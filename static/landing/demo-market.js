@@ -2033,33 +2033,108 @@
     entranceGlass.position.set(0, 1.42, 18.0);
     scene.add(entranceGlass);
 
-    // Outdoor daylight sky & street horizon visible through entrance glass doors
+    // Eshik oynasidan ko'rinadigan ko'cha: osmon, narigi betdagi binolar, daraxtlar, to'xtash joyi va
+    // mashinalar. Ufq ko'z balandligida (1,6 m). Kunduzi tashqari ichkaridan ancha yorqin (`refreshTheme`).
     var skyCanvas = document.createElement("canvas");
-    skyCanvas.width = 256;
-    skyCanvas.height = 128;
+    skyCanvas.width = 1024;
+    skyCanvas.height = 480;
     var skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
     function paintOutdoorSky(isDark) {
-      var sc = skyCanvas.getContext("2d");
-      var g = sc.createLinearGradient(0, 0, 0, 128);
-      if (isDark) {
-        g.addColorStop(0, "#0b192c");
-        g.addColorStop(0.62, "#1c334a");
-        g.addColorStop(0.65, "#232a32");
-        g.addColorStop(1, "#14191f");
-      } else {
-        g.addColorStop(0, "#7dd3fc");
-        g.addColorStop(0.58, "#e0f2fe");
-        g.addColorStop(0.62, "#cbd5e1");
-        g.addColorStop(1, "#94a3b8");
-      }
+      var sc = skyCanvas.getContext("2d"), W = 1024, H = 480, hz = 236, rnd = seeded(77), i, k;
+      var g = sc.createLinearGradient(0, 0, 0, hz);
+      g.addColorStop(0, isDark ? "#060b15" : "#58aeea");
+      g.addColorStop(1, isDark ? "#1b2a40" : "#e2f2fd");
       sc.fillStyle = g;
-      sc.fillRect(0, 0, 256, 128);
-      // Soft distant building silhouettes
-      sc.fillStyle = isDark ? "#0f1c2b" : "#94a3b8";
-      [[10, 48, 34, 34], [52, 36, 42, 46], [112, 44, 38, 38], [164, 32, 48, 50], [218, 50, 32, 32]].forEach(function (b) {
-        sc.fillRect(b[0], b[1], b[2], b[3]);
+      sc.fillRect(0, 0, W, hz);
+      for (i = 0; i < (isDark ? 0 : 9); i++) { // bulutlar
+        var cr = 40 + rnd() * 70;
+        sc.save();
+        sc.translate(rnd() * W, 18 + rnd() * 100);
+        sc.scale(1, 0.36);
+        var cg = sc.createRadialGradient(0, 0, 0, 0, 0, cr);
+        cg.addColorStop(0, "rgba(255,255,255,0.8)");
+        cg.addColorStop(1, "rgba(255,255,255,0)");
+        sc.fillStyle = cg;
+        sc.fillRect(-cr, -cr, cr * 2, cr * 2);
+        sc.restore();
+      }
+      for (var bx = -20; bx < W; bx += 6 + rnd() * 30) { // binolar derazalari bilan
+        var bw = 70 + rnd() * 110, bh = 60 + rnd() * 120, tone = Math.round(150 + rnd() * 60);
+        sc.fillStyle = isDark ? "rgb(" + Math.round(tone * 0.1) + "," + Math.round(tone * 0.13) + "," + Math.round(tone * 0.19) + ")"
+          : "rgb(" + (tone + 22) + "," + (tone + 16) + "," + (tone + 6) + ")";
+        sc.fillRect(bx, hz - bh, bw, bh);
+        for (var wy = hz - bh + 10; wy < hz - 14; wy += 16) {
+          for (var wx = bx + 8; wx < bx + bw - 10; wx += 14) {
+            sc.fillStyle = isDark ? (rnd() < 0.34 ? "#ffd98a" : "#0b1320") : "rgba(66,92,118,0.5)";
+            sc.fillRect(wx, wy, 8, 10);
+          }
+        }
+        bx += bw;
+      }
+      for (i = 0; i < 7; i++) { // daraxtlar
+        var tx = 40 + i * 150 + rnd() * 60, th = 46 + rnd() * 24;
+        sc.fillStyle = isDark ? "#0c1311" : "#5b4636";
+        sc.fillRect(tx - 2, hz - th * 0.5, 4, th * 0.5 + 4);
+        sc.fillStyle = isDark ? "#0f1d18" : (i % 2 ? "#4f8a4a" : "#5f9a52");
+        for (k = 0; k < 6; k++) {
+          sc.beginPath();
+          sc.arc(tx + (rnd() - 0.5) * 28, hz - th * 0.55 - rnd() * th * 0.45, 11 + rnd() * 9, 0, 6.2832);
+          sc.fill();
+        }
+      }
+      // yo'lak va asfalt, to'xtash joyi chiziqlari ufqqa qarab yig'iladi
+      var gg = sc.createLinearGradient(0, hz, 0, H);
+      gg.addColorStop(0, isDark ? "#1a2028" : "#8f959d");
+      gg.addColorStop(1, isDark ? "#0d1116" : "#5d636c");
+      sc.fillStyle = gg;
+      sc.fillRect(0, hz, W, H - hz);
+      sc.fillStyle = isDark ? "#2a313b" : "#c6c9cd";
+      sc.fillRect(0, hz, W, 8);
+      sc.strokeStyle = isDark ? "rgba(200,210,220,0.22)" : "rgba(255,255,255,0.72)";
+      sc.lineWidth = 3;
+      for (i = -7; i <= 7; i++) {
+        sc.beginPath();
+        sc.moveTo(W / 2 + i * 62, hz + 44);
+        sc.lineTo(W / 2 + i * 152, H);
+        sc.stroke();
+      }
+      [[120, "#b23b3b"], [452, "#ececee"], [790, "#2f5079"]].forEach(function (c) { // mashinalar
+        var x = c[0], y = hz + 14;
+        sc.fillStyle = "rgba(0,0,0,0.28)";
+        sc.fillRect(x + 2, y + 34, 104, 6);
+        sc.fillStyle = isDark ? "#131922" : c[1];
+        sc.fillRect(x, y + 14, 108, 22);
+        sc.beginPath();
+        sc.moveTo(x + 18, y + 14); sc.lineTo(x + 32, y); sc.lineTo(x + 76, y); sc.lineTo(x + 92, y + 14);
+        sc.fill();
+        sc.fillStyle = isDark ? "#0a0f16" : "#33475c";
+        sc.beginPath();
+        sc.moveTo(x + 24, y + 14); sc.lineTo(x + 34, y + 3); sc.lineTo(x + 74, y + 3); sc.lineTo(x + 86, y + 14);
+        sc.fill();
+        sc.fillStyle = "#101216";
+        [x + 24, x + 84].forEach(function (wxc) { sc.beginPath(); sc.arc(wxc, y + 36, 8, 0, 6.2832); sc.fill(); });
+        if (isDark) { sc.fillStyle = "#ffe9b0"; sc.fillRect(x + 102, y + 18, 6, 5); }
       });
+      [286, 664].forEach(function (lx) { // ko'cha chiroqlari
+        sc.fillStyle = isDark ? "#222933" : "#6f757d";
+        sc.fillRect(lx - 2, hz - 150, 4, 160);
+        sc.fillRect(lx - 2, hz - 150, 34, 4);
+        sc.fillStyle = isDark ? "#fff0c4" : "#d9dde2";
+        sc.fillRect(lx + 20, hz - 148, 16, 6);
+        if (isDark) {
+          var lg = sc.createRadialGradient(lx + 28, hz - 140, 0, lx + 28, hz - 140, 120);
+          lg.addColorStop(0, "rgba(255,226,160,0.55)");
+          lg.addColorStop(1, "rgba(255,226,160,0)");
+          sc.fillStyle = lg;
+          sc.fillRect(lx - 92, hz - 260, 240, 300);
+        }
+      });
+      if (sc.filter !== undefined) { // uzoqdagi narsa bir oz xira — bilmaydigan brauzerda (eski Safari) o'tkir qoladi
+        sc.filter = "blur(1.4px)";
+        sc.drawImage(skyCanvas, 0, 0);
+        sc.filter = "none";
+      }
       skyTex.needsUpdate = true;
     }
     paintOutdoorSky(false);
@@ -5423,7 +5498,12 @@
     // -------------------------------------------------------------------------
     // Hands: basket handle, trolley handlebar grip, and right-hand inspection
     // -------------------------------------------------------------------------
-    var skinMat = new THREE.MeshStandardMaterial({ color: 0xbd8763, roughness: 0.68, metalness: 0 });
+    // Teri: mayin "sheen" cheti va soyada iliq tus — yalang'och plastmassa ko'rinmasin
+    var skinMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb98562, roughness: 0.58, metalness: 0,
+      sheen: 0.55, sheenColor: new THREE.Color(0xff9d7c), sheenRoughness: 0.5,
+      emissive: 0x4a160c, emissiveIntensity: 0.1
+    });
     var sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88, bumpMap: fabricBumpTex, bumpScale: 0.004 });
 
     var limbUp = new THREE.Vector3(0, 1, 0);
@@ -5438,35 +5518,51 @@
     }
     // Qo'l: mahalliy +z — tirsak tomon. "grip" — barmoqlar x bo'ylab yotgan tutqichni o'raydi
     // (savat, aravacha); "palm" — ochiq kaft, ustida tovar turadi. thumbSide: bosh barmoq qaysi tomonda.
+    // Barmoqlar ko'rsatkichdan jimjiloqqa: yo'g'onligi, uzunligi, bo'g'im chizig'idagi o'rni (yoy)
+    var FINGERS = [[0.0091, 0.97, 0.002], [0.0094, 1.06, -0.003], [0.0089, 0.99, 0], [0.0077, 0.82, 0.007]];
     function makeHand(pose, thumbSide, elbowDir) {
       var g = new THREE.Group();
+      var grip = pose === "grip";
       var tx = thumbSide * 0.05;
-      for (var i = 0; i < 4; i++) {
-        var fx = -0.036 + i * 0.024;
-        var r = (thumbSide > 0 ? i === 0 : i === 3) ? 0.0082 : 0.0093; // jimjiloq ingichkaroq; oralari ochiq
-        if (pose === "grip") {
-          limb(g, skinMat, fx, 0.026, 0.014, fx, 0.014, -0.028, r);
-          limb(g, skinMat, fx, 0.014, -0.028, fx, -0.02, -0.024, r * 0.95);
-          limb(g, skinMat, fx, -0.02, -0.024, fx, -0.026, 0.004, r * 0.9);
+      var wristY = grip ? 0.034 : -0.008;
+      for (var k = 0; k < 4; k++) {
+        var r = FINGERS[k][0], len = FINGERS[k][1];
+        var fx = thumbSide * (0.036 - k * 0.024);
+        var my = grip ? 0.027 : 0.002, mz = (grip ? 0.014 : -0.046) + FINGERS[k][2];
+        if (grip) {
+          limb(g, skinMat, fx, my, mz, fx, 0.014, -0.028, r);
+          limb(g, skinMat, fx, 0.014, -0.028, fx, -0.02, -0.024, r * 0.94);
+          limb(g, skinMat, fx, -0.02, -0.024, fx, -0.026, -0.024 + 0.028 * len, r * 0.88);
+          // kaft suyagi — qo'l ustidagi pay chizig'i
+          limb(g, skinMat, fx, my, mz, fx * 0.42, wristY - 0.002, 0.082, 0.0112);
         } else {
-          limb(g, skinMat, fx, 0.002, -0.046, fx * 1.1, 0.006, -0.098, r);
-          limb(g, skinMat, fx * 1.1, 0.006, -0.098, fx * 1.14, 0.022, -0.128, r * 0.92);
+          var pz = mz - 0.052 * len;
+          limb(g, skinMat, fx, my, mz, fx * 1.1, 0.006, pz, r);
+          limb(g, skinMat, fx * 1.1, 0.006, pz, fx * 1.14, 0.022, pz - 0.03 * len, r * 0.9);
         }
+        var knuckle = new THREE.Mesh(getSphGeo(r * 1.22, 10, 8), skinMat);
+        knuckle.position.set(fx, my + 0.0015, mz);
+        g.add(knuckle);
       }
       var palm = new THREE.Mesh(getSphGeo(0.052, 14, 10), skinMat);
-      if (pose === "grip") {
-        palm.scale.set(0.9, 0.4, 0.98);
-        palm.position.set(0, 0.03, 0.042);
+      var thenar = new THREE.Mesh(getSphGeo(0.021, 10, 8), skinMat); // bosh barmoq tagidagi yostiqcha
+      if (grip) {
+        palm.scale.set(0.9, 0.31, 0.94);
+        palm.position.set(0, 0.0262, 0.05);
+        thenar.scale.set(1, 0.8, 1.25);
+        thenar.position.set(tx * 0.72, 0.016, 0.058);
         limb(g, skinMat, tx, 0.02, 0.04, tx * 0.92, -0.012, 0.004, 0.0125);
-        limb(g, skinMat, tx * 0.92, -0.012, 0.004, tx * 0.5, -0.026, -0.012, 0.0115);
-        limb(g, skinMat, 0, 0.032, 0.078, 0, 0.034, 0.1, 0.029);
+        limb(g, skinMat, tx * 0.92, -0.012, 0.004, tx * 0.5, -0.026, -0.012, 0.0112);
       } else {
         palm.scale.set(0.95, 0.3, 1.05);
-        limb(g, skinMat, tx, 0.0, 0.004, tx * 1.75, 0.012, -0.044, 0.0125);
-        limb(g, skinMat, 0, -0.004, 0.05, 0, -0.008, 0.1, 0.029);
+        thenar.scale.set(1, 0.7, 1.3);
+        thenar.position.set(tx * 0.7, 0.004, 0.02);
+        limb(g, skinMat, tx, 0.0, 0.004, tx * 1.6, 0.01, -0.036, 0.0125);
+        limb(g, skinMat, tx * 1.6, 0.01, -0.036, tx * 1.82, 0.02, -0.066, 0.0112);
       }
-      g.add(palm);
-      var wristY = pose === "grip" ? 0.034 : -0.008;
+      g.add(palm, thenar);
+      // bilak: eni qalinligidan katta
+      limb(g, skinMat, 0, wristY - 0.002, grip ? 0.078 : 0.05, 0, wristY, 0.1, 0.027).scale.set(1.16, 1, 0.8);
       var cuff = new THREE.Mesh(getCylGeo(0.05, 0.05, 0.03, 12), sleeveMat);
       cuff.rotation.x = Math.PI / 2;
       cuff.position.set(0, wristY, 0.118); // yeng bilakkacha — yalang'och teri kam ko'rinadi
@@ -6066,6 +6162,139 @@
       delete keysDown[e.key.toLowerCase()];
     });
 
+    // Yakuniy ishlov: sahna HDR nishonga chiziladi, keyin to'liq ekran o'tishi burchak soyasini (chuqurlikdan —
+    // SSAO), chiroq nurini (nishonning mipmaplaridan), vinyetka va donni qo'shadi. Tasvir ekranga faqat shu
+    // o'tishda chiqadi — rang xaritasi (ACES) ham shu yerda. Kuchsiz GPU'da o'chiq, FPS tushsa o'zi o'chadi.
+    var postOn = !liteGpu && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float"));
+    var postTarget = null, aoTarget = null, aoMat = null, postMat = null, postQuad = null;
+    var postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    if (postOn) {
+      // Zich (Retina) ekranda 1,5 baravardan ortiq piksel chizilmaydi: yakuniy ishlov har pikselga ishlaydi
+      renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5));
+      postTarget = new THREE.WebGLRenderTarget(256, 256, {
+        type: THREE.HalfFloatType,
+        samples: renderer.getPixelRatio() > 1.25 ? 2 : 4, // zich ekranda piksel mayda — 2 namuna yetadi
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter,
+        depthTexture: new THREE.DepthTexture(256, 256)
+      });
+      aoTarget = new THREE.WebGLRenderTarget(128, 128, { depthBuffer: false });
+      var POST_VERT = "varying vec2 vUv;\nvoid main() {\n  vUv = uv;\n  gl_Position = vec4(position.xy, 0.0, 1.0);\n}";
+      var postDepth = { value: postTarget.depthTexture }, postNear = { value: camera.near }, postFar = { value: camera.far };
+      // Burchak soyasi (Scalable Ambient Obscurance): nuqta atrofidagi yarim metr ichida to'siq bormi —
+      // chuqurlikdan tiklangan joy va normal bo'yicha; shovqini yakuniy o'tishda tekislanadi
+      aoMat = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: { tDepth: postDepth, uNear: postNear, uFar: postFar, uTexel: { value: new THREE.Vector2() }, uProj: { value: new THREE.Vector2(1, 1) } },
+        vertexShader: POST_VERT,
+        fragmentShader: [
+          "#include <packing>",
+          "uniform sampler2D tDepth;",
+          "uniform vec2 uTexel;",
+          "uniform vec2 uProj;",
+          "uniform float uNear;",
+          "uniform float uFar;",
+          "varying vec2 vUv;",
+          "const int TAPS = 16;",
+          "const float RADIUS = 0.5;",
+          "vec3 viewPos(vec2 uv) {",
+          // yarim o'lchamli nuqta chuqurlikning to'rt texeli orasiga tushadi — bittasining markaziga tortiladi
+          "  uv = (floor(uv / uTexel + 0.001) + 0.5) * uTexel;",
+          "  float z = perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar);",
+          "  return vec3((uv * 2.0 - 1.0) * -z / uProj, z);",
+          "}",
+          "void main() {",
+          "  if (texture2D(tDepth, vUv).x >= 0.99995) { gl_FragColor = vec4(1.0); return; }",
+          "  vec3 P = viewPos(vUv);",
+          "  vec3 Pr = viewPos(vUv + vec2(uTexel.x, 0.0)), Pl = viewPos(vUv - vec2(uTexel.x, 0.0));",
+          "  vec3 Pu = viewPos(vUv + vec2(0.0, uTexel.y)), Pd = viewPos(vUv - vec2(0.0, uTexel.y));",
+          "  vec3 dx = abs(Pr.z - P.z) < abs(P.z - Pl.z) ? Pr - P : P - Pl;",
+          "  vec3 dy = abs(Pu.z - P.z) < abs(P.z - Pd.z) ? Pu - P : P - Pd;",
+          "  vec3 N = normalize(cross(dx, dy));",
+          // yaqin narsada radius ekranga sig'adigan qilib kichrayadi (qo'l, savat — bir necha santimetr)
+          "  float R = min(RADIUS, 0.128 * -P.z);",
+          "  vec2 ruv = uProj * 0.5 * R / -P.z;",
+          // namunalar 2x2 naqshda buriladi: yakuniy o'tishning bitta nuqtasi (2x2 o'rtacha) ham shovqinni
+          // yo'qotadi — chetda qo'shni nuqtalar rad etilganda ham katak-katak iz qolmaydi
+          "  vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);",
+          "  float turn = cell.x + cell.y * 2.0;",
+          "  float bias = R * 0.03 - P.z * 0.002;",
+          "  float occ = 0.0;",
+          "  for (int i = 0; i < TAPS; i++) {",
+          "    float a = (float(i) + 0.2 + turn * 0.2) / float(TAPS);",
+          "    float ang = turn * 1.5707963 + a * 43.98;",
+          "    vec3 v = viewPos(vUv + vec2(cos(ang), sin(ang)) * a * ruv) - P;",
+          "    float vv = dot(v, v);",
+          "    float f = max(R * R - vv, 0.0);",
+          "    occ += f * f * f * max((dot(v, N) - bias) / (vv + 0.0001), 0.0);",
+          "  }",
+          "  float ao = max(0.0, 1.0 - occ * 5.0 / (R * R * R * R * R * R * float(TAPS)));",
+          "  gl_FragColor = vec4(ao, ao, ao, 1.0);",
+          "}"
+        ].join("\n")
+      });
+      postMat = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          tColor: { value: postTarget.texture }, tDepth: postDepth, tAo: { value: aoTarget.texture },
+          uNear: postNear, uFar: postFar, uAoTexel: { value: new THREE.Vector2() }, uTexel: aoMat.uniforms.uTexel,
+          uAo: { value: 0.8 }, uBloom: { value: 0.06 }, uGlare: { value: 0.3 }, uVignette: { value: 0.3 }, uGrain: { value: 0.016 }, uTime: { value: 0 }
+        },
+        vertexShader: POST_VERT,
+        fragmentShader: [
+          "#include <packing>",
+          "uniform sampler2D tColor;",
+          "uniform sampler2D tDepth;",
+          "uniform sampler2D tAo;",
+          "uniform vec2 uAoTexel;",
+          "uniform vec2 uTexel;",
+          "uniform float uNear;",
+          "uniform float uFar;",
+          "uniform float uAo;",
+          "uniform float uBloom;",
+          "uniform float uGlare;",
+          "uniform float uVignette;",
+          "uniform float uGrain;",
+          "uniform float uTime;",
+          "varying vec2 vUv;",
+          "float linZ(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }",
+          "void main() {",
+          "  vec3 col = texture2D(tColor, vUv).rgb;",
+          // soya qo'shni nuqtalar bilan tekislanadi, lekin faqat o'sha chuqurlikdagilari bilan (chetdan oqmasin)
+          "  float zc = linZ(vUv);",
+          "  float ao = 0.0;",
+          "  float wsum = 0.0;",
+          // to'rtta nuqta texel burchagida — har biri 2x2 ni o'rtalaydi, birga 4x4
+          "  vec2 corner = floor(vUv / uAoTexel + 0.5) * uAoTexel;",
+          // qiya sirtda chuqurlik qo'shni nuqtada qonuniy o'zgaradi — sirt qiyaligi bo'yicha kutilgani bilan solishtiriladi
+          "  vec2 slope = vec2(dFdx(zc), dFdy(zc)) / uTexel;",
+          "  for (int i = 0; i < 4; i++) {",
+          "    vec2 t = corner + vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0) * uAoTexel;",
+          "    float w = max(0.0, 1.0 - abs(linZ(t) - zc - dot(slope, t - vUv)) / (0.035 * zc + 0.02));",
+          "    ao += texture2D(tAo, t).r * w;",
+          "    wsum += w;",
+          "  }",
+          "  ao = mix(1.0, wsum > 0.001 ? ao / wsum : texture2D(tAo, vUv).r, uAo);",
+          // chiroqning o'zi (1 dan yorqin) soyalanmaydi
+          "  col *= mix(ao, 1.0, smoothstep(0.9, 2.2, dot(col, vec3(0.2126, 0.7152, 0.0722))));",
+          "  vec3 glow = textureLod(tColor, vUv, 2.5).rgb * 0.3 + textureLod(tColor, vUv, 4.0).rgb * 0.35 + textureLod(tColor, vUv, 5.5).rgb * 0.35;",
+          "  col = mix(col, glow, uBloom) + max(glow - 1.0, 0.0) * uGlare;",
+          "  vec2 q = vUv - 0.5;",
+          "  col *= 1.0 - uVignette * dot(q, q) * 2.0;",
+          "  gl_FragColor = vec4(col, 1.0);",
+          "  #include <tonemapping_fragment>",
+          "  #include <colorspace_fragment>",
+          "  gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * uGrain;",
+          "}"
+        ].join("\n")
+      });
+      postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+      postQuad.frustumCulled = false;
+    }
+
     function resize() {
       if (!viewport) return;
       var w = Math.max(280, wrap.clientWidth || viewport.clientWidth);
@@ -6073,9 +6302,17 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
-      if (reflTarget) {
-        var buf = renderer.getDrawingBufferSize(new THREE.Vector2());
-        reflTarget.setSize(Math.max(64, Math.round(buf.x / 2)), Math.max(64, Math.round(buf.y / 2)));
+      var buf = renderer.getDrawingBufferSize(new THREE.Vector2());
+      var halfW = Math.max(64, Math.round(buf.x / 2)), halfH = Math.max(64, Math.round(buf.y / 2));
+      if (reflectOn) reflTarget.setSize(halfW, halfH);
+      if (postOn) {
+        // Soya zich ekranda yarim o'lchamda (piksel mayda — ko'rinmaydi), oddiy ekranda to'liq o'lchamda
+        var aoHalf = renderer.getPixelRatio() > 1.25;
+        var aoW = aoHalf ? halfW : buf.x, aoH = aoHalf ? halfH : buf.y;
+        postTarget.setSize(buf.x, buf.y);
+        aoTarget.setSize(aoW, aoH);
+        aoMat.uniforms.uTexel.value.set(1 / buf.x, 1 / buf.y);
+        postMat.uniforms.uAoTexel.value.set(1 / aoW, 1 / aoH);
       }
     }
     resize();
@@ -6100,8 +6337,14 @@
       keyLight.intensity = dark ? 0.95 : 1.5;
       entranceFillLight.intensity = dark ? 0.75 : 1.2;
       renderer.toneMappingExposure = dark ? 1.02 : 1.12;
+      if (postMat) {
+        // Qorong'i zalda chiroq nuri ko'proq yoyiladi
+        postMat.uniforms.uBloom.value = dark ? 0.12 : 0.07;
+        postMat.uniforms.uGlare.value = dark ? 0.6 : 0.35;
+      }
       paintFloor(dark);
       paintOutdoorSky(dark);
+      outdoorBackdrop.material.color.setScalar(dark ? 1 : 2.2); // kunduzi ko'cha ichkaridan yorqin
     }
     refreshTheme();
 
@@ -6204,16 +6447,24 @@
       floorMesh.visible = true;
       floorAoMesh.visible = true;
     }
-    // Aks sahnani ikki marta chizadi: qurilma ulgurmasa o'zi o'chadi (qayta yoqilmaydi)
-    var reflSlow = 0;
-    function reflectionGovernor(fps) {
-      if (!reflectOn) return;
-      reflSlow = fps < 45 ? reflSlow + 1 : 0;
-      if (reflSlow < 4) return;
-      reflectOn = false;
-      reflUniforms.uReflGain.value = 0;
-      floorMat.specularIntensity = 1;
-      reflTarget.dispose();
+    // Aks sahnani ikki marta chizadi, yakuniy ishlov to'liq ekran o'tishlarini qo'shadi: qurilma ulgurmasa
+    // avval aks, yana ulgurmasa yakuniy ishlov o'chadi (qayta yoqilmaydi)
+    var slowWindows = 0;
+    function qualityGovernor(fps) {
+      if (!reflectOn && !postOn) return;
+      slowWindows = fps < 45 ? slowWindows + 1 : 0;
+      if (slowWindows < 4) return;
+      slowWindows = 0;
+      if (reflectOn) {
+        reflectOn = false;
+        reflUniforms.uReflGain.value = 0;
+        floorMat.specularIntensity = 1;
+        reflTarget.dispose();
+      } else {
+        postOn = false;
+        postTarget.dispose();
+        aoTarget.dispose();
+      }
     }
 
     function tick(now) {
@@ -6235,7 +6486,7 @@
       if (fpsAccum >= 0.45) {
         var fps = Math.round(fpsFrames / fpsAccum);
         if (fpsBadge) fpsBadge.textContent = fps + " FPS · 3D PBR";
-        reflectionGovernor(fps);
+        qualityGovernor(fps);
         fpsFrames = 0;
         fpsAccum = 0;
       }
@@ -6488,7 +6739,20 @@
       updateStorePeople(dt);
       renderer.shadowMap.needsUpdate = true; // soya xaritasi kadrga bir marta (aks o'tishida qayta chizilmaydi)
       if (reflectOn) renderReflection();
+      if (!postOn) {
+        renderer.render(scene, camera);
+        return;
+      }
+      renderer.setRenderTarget(postTarget);
       renderer.render(scene, camera);
+      aoMat.uniforms.uProj.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
+      postQuad.material = aoMat;
+      renderer.setRenderTarget(aoTarget);
+      renderer.render(postQuad, postCam);
+      postQuad.material = postMat;
+      postMat.uniforms.uTime.value = (now * 0.001) % 7;
+      renderer.setRenderTarget(null);
+      renderer.render(postQuad, postCam);
     }
 
     rafId = requestAnimationFrame(tick);
