@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from config.timezone import TZ_CONNECT_ARGS
 
 from config import tenancy
+from config.first_run import ensure_first_run
 
 load_dotenv()
 
@@ -164,6 +165,7 @@ async def create_all_tables():
     from apps.desktop_update.migrate import copy_tenant_versions_to_control
 
     tenants = await tenancy.prepare_all_tenants(SCALE_INDEXES)
+    tenants = await ensure_first_run(tenants, SCALE_INDEXES)
     active = [t for t in tenants if t.status == "active"]
     try:
         await copy_tenant_versions_to_control(active)
