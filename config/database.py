@@ -7,7 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "") or "postgresql+asyncpg://localhost:5432/postgres"
+
+def _asyncpg_url(url: str) -> str:
+    # Hosting panellari postgresql:// yoki postgres:// beradi; async engine drayverni talab qiladi
+    scheme, sep, rest = url.partition("://")
+    return f"postgresql+asyncpg://{rest}" if sep and scheme in ("postgres", "postgresql") else url
+
+
+DATABASE_URL = _asyncpg_url(os.getenv("DATABASE_URL", "")) or "postgresql+asyncpg://localhost:5432/postgres"
+if os.getenv("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = DATABASE_URL  # migrations/env.py va /setup shu env'dan o'qiydi
 
 # PostgreSQL mijoz asboblari (pg_dump/pg_restore) endi bu yerda o'rnatilmaydi:
 # ilgari import paytida `apt install` ishlab, har konteyner starti sekin

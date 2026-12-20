@@ -45,7 +45,8 @@ Server sukut bo'yicha `http://0.0.0.0:8001` manzilida ishga tushadi. PORT qiymat
 
 | O'zgaruvchi | Tavsifi | Sukut qiymati |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL ulanish manzili | `postgresql+asyncpg://localhost:5432/postgres` |
+| `DATABASE_URL` | PostgreSQL ulanish manzili (`postgresql://` va `postgres://` ham qabul qilinadi) | `postgresql+asyncpg://localhost:5432/postgres` |
+| `DEFAULT_ADMIN_USERNAME`, `DEFAULT_ADMIN_PASSWORD`, `DEFAULT_ADMIN_EMAIL` | Baza bo'sh bo'lsa birinchi ishga tushishda yaratiladigan SUPERADMIN. Parol berilmasa tasodifiy yaratilib, startup logiga bir marta chiqadi | `admin`, tasodifiy, `admin@localhost` |
 | `PORT` | Server porti | `8002` |
 | `JWT_SECRET_KEY` | JWT token imzo kaliti | `mxsoft-distr-jwt-secret-key-2026` |
 | `GROQ_API_KEY` | AI so'rovlar uchun Groq API kaliti | — |

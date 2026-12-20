@@ -28,6 +28,7 @@ from apps.marking.admin import MarkingCodeAdmin
 from apps.fiscal.admin import FiscalReceiptAdmin
 from apps.sync.admin import SyncQueueAdmin, SyncLogAdmin
 from apps.sync.worker import start_sync_worker, stop_sync_worker
+from apps.user.seed import ensure_default_superadmin
 from config.dashboard_security import authentication_backend
 from config.database import create_all_tables, engine
 from config.db_setup import apply_and_reconnect, recover_current_engine, test_connection, get_current_db_params
@@ -89,8 +90,9 @@ async def lifespan(app: FastAPI):
         print(f"[!] Database connection failed: {e}")
         print("[!] Serving database setup page at http://0.0.0.0:8002/setup")
 
-    # 2. AppStore default admin seeding (only if DB connected)
+    # 2. Bo'sh bazada default SUPERADMIN, so'ng AppStore default admin (only if DB connected)
     if app.state.db_connected:
+        await ensure_default_superadmin()
         try:
             from apps.app_store.services.user_service import UserService
 
@@ -324,6 +326,7 @@ async def setup_save(settings: DBSettings, request: Request):
             return JSONResponse({"success": False, "error": error or "Failed to save"})
         if reconnected:
             request.app.state.db_connected = True
+            await ensure_default_superadmin()  # /setup orqali ulangan baza ham bo'sh bo'lishi mumkin
             return JSONResponse(
                 {"success": True, "reconnected": True, "db_url": db_url}
             )
