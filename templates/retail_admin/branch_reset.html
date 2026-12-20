@@ -4,65 +4,152 @@
 {% block content %}
 <div class="card" style="border-color:#b3261e">
   <h2 style="color:#b3261e">Diqqat — bu amalni qaytarib bo'lmaydi</h2>
-  <p>«<b>{{ branch.name }}</b>»{% if company %} ({{ company.name }}){% endif %} filialining
-     sotuvlari, narxlari va qoldig'i <b>butunlay o'chiriladi</b>. Filial yangidek bo'ladi.</p>
+  <p>«<b>{{ branch.name }}</b>»{% if company %} ({{ company.name }}){% endif %} filialidan
+     <b>tanlangan bo'limlar butunlay o'chiriladi</b>. Qaysi bo'limlarni tozalashni belgilang —
+     har biri mustaqil, bir nechtasini birga tanlash mumkin. Boshqa filiallarga tegilmaydi.</p>
+  <p><a class="btn ghost" href="/retail-admin/reset-audits">Tozalash tarixi →</a>
+     <span class="muted" style="font-size:12px">har bir tozalashda o'chirilgan sotuvlarning POS raqamlari saqlanadi</span></p>
 
-  <div class="grid cols2">
-    <div>
-      <h3>O'chadi</h3>
-      <div class="tablewrap"><table>
-        <tr><td>Sotuvlar</td><td class="num"><b>{{ preview.sales }}</b></td></tr>
-        <tr><td>Sotuv qatorlari</td><td class="num">{{ preview.sale_items }}</td></tr>
-        <tr><td>To'lovlar</td><td class="num">{{ preview.payments }}</td></tr>
-        <tr><td>Qaytarishlar</td><td class="num">{{ preview.returns }}</td></tr>
-        <tr><td>Sotuvdan kelib chiqqan qarz harakatlari</td><td class="num">{{ preview.debt_transactions }}</td></tr>
-        <tr><td>Narxlar (filialga kiritilgan)</td><td class="num"><b>{{ preview.prices }}</b></td></tr>
-        <tr><td>Qoldiq qatorlari</td><td class="num"><b>{{ preview.stocks }}</b></td></tr>
-        <tr><td>Qoldiq tarixi (harakatlar)</td><td class="num">{{ preview.movements }}</td></tr>
-        <tr><td>1C navbatidagi yozuvlar</td><td class="num">{{ preview.pending_sync }}</td></tr>
-      </table></div>
+  <form method="post" action="/retail-admin/branches/{{ branch.id }}/reset" id="reset-form"
+        onsubmit="return confirm('Rostdan ham «{{ branch.name }}» filialining tanlangan bo\'limlarini tozalaysizmi? Qaytarib bo\'lmaydi.')">
+    <div class="grid cols2">
+      <div>
+        <label class="scope-row"><input type="checkbox" name="scope" value="full" id="sc-full">
+          <span><b>To'liq tozalash</b> — quyidagilarning hammasi (filial yangidek bo'ladi)</span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="sales" id="sc-sales" class="sc">
+          <span><b>Sotuvlar</b> — {{ preview.sales }} ta
+            <span class="muted">sotuv qatorlari, to'lovlar, tahrir tarixi, fiskal cheklar, qaytarishlar, sotuvdan kelib chiqqan qarz harakat yozuvlari, sotuv turidagi qoldiq harakatlari, 1C navbatidagi sotuv/qaytarish, sotuvga bog'liq kashbek bonus harakatlari ({{ preview.bonus_transactions }} — mijoz bonus balansi teskari qaytariladi). <b>Sotilgan miqdor qoldiqqa qaytadi</b> ({{ preview.restore_rows }} tovar qatori, jami {{ preview.restore_units|qty }}){% if preview.kitchen_linked_orders %}. Oshxona: sotuvga bog'langan {{ preview.kitchen_linked_orders }} ta yopilgan stol hisobi sotuvdan uziladi — hisobning o'zi «Oshxona buyurtmalari» doirasida o'chadi{% endif %}</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="write_offs" id="sc-write_offs" class="sc">
+          <span><b>Hisobdan chiqarishlar</b> — {{ preview.write_offs }} ta harakat, {{ preview.write_off_docs }} hujjat
+            <span class="muted">filial omborlaridagi WRITE_OFF harakatlari (1C WRITE_OFF hujjatlari, manfiy STOCK hujjatlari, qo'lda chiqarish); <b>chiqarilgan miqdor qoldiqqa qaytadi</b> (jami {{ preview.write_off_units|qty }})</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="debts" id="sc-debts" class="sc">
+          <span><b>Qarzlar</b> — {{ preview.branch_debts }} ta harakat, {{ preview.debt_customers }} mijoz
+            <span class="muted">shu filial sotuvi yoki kassasi orqali yozilgan qarz/to'lov harakatlari; mijoz balansi teskari qaytariladi</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="stocks" id="sc-stocks" class="sc">
+          <span><b>Qoldiqlar</b> — {{ preview.stocks }} ta qator
+            <span class="muted">filial omborlarining qoldig'i va butun harakat tarixi ({{ preview.movements }}), 1C navbatidagi harakatlar</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="prices" id="sc-prices" class="sc">
+          <span><b>Narxlar</b> — {{ preview.prices }} ta
+            <span class="muted">filialga kiritilgan narxlar; kompaniya/umumiy narx qoladi</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="promotions" id="sc-promotions" class="sc">
+          <span><b>Aksiyalar</b> — {{ preview.promotions }} ta
+            <span class="muted">filialga bog'langan aksiyalar va tovar ro'yxati ({{ preview.promotion_products }})</span></span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="labels" id="sc-labels" class="sc">
+          <span><b>Etiketka so'rovlari</b> — {{ preview.label_requests }} ta</span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="kitchen" id="sc-kitchen" class="sc">
+          <span><b>Oshxona buyurtmalari</b> — {{ preview.kitchen_orders }} ta{% if preview.kitchen_open_orders %} (shundan {{ preview.kitchen_open_orders }} ta hali ochiq){% endif %}
+            <span class="muted">stol hisoblari (v1 va v2) qatorlari bilan ({{ preview.kitchen_order_items }}), ticketlar ({{ preview.kitchen_tickets }}), buyurtma qaytarishlari ({{ preview.kitchen_returns }}), joy bandliklari ({{ preview.kitchen_seatings }}), chop navbati ({{ preview.kitchen_print_jobs }}), buyurtmadan kelib chiqqan porsiya harakatlari ({{ preview.kitchen_movements }} — kun balanslarida band/berilgan/qaytgan 0 bo'ladi, kirim qoladi), buyurtma hodisalari ({{ preview.kitchen_events }}). Zal/stol/qavat, bo'limlar, bronlar, kunlar va kirimlar, sozlamalar qoladi</span></span></label>
+      </div>
+      <div>
+        <h3>Qoladi</h3>
+        <ul>
+          <li>Filialning o'zi, 1C kodi, kompaniyasi</li>
+          <li>Omborlar, kassalar, sotuv nuqtalari</li>
+          <li>Xodimlar</li>
+          <li>Tovarlar (milliy katalog), kategoriya va brendlar</li>
+          <li>Mijozlar — «Qarzlar» tanlanmasa balans <b>o'zgarmaydi</b> (sotuvlar tozalanganda faqat harakat yozuvlari ketadi)</li>
+          <li>Qoldiq — «Sotuvlar» tozalanganda sotilgan miqdor, «Hisobdan chiqarishlar» tozalanganda chiqarilgan miqdor qoldiqqa <b>qaytadi</b> (amal bo'lmagandek); «Qoldiqlar» tanlansa qoldiq butunlay o'chadi</li>
+          <li>Markirovka kodlari — sotuvdan uzilib «omborda» holatiga qaytadi</li>
+          <li>Oshxona: zallar, stollar, qavatlar, bo'limlar, taom sozlamalari, bronlar, kunlar va porsiya kirimlari, chop agentlari/printerlar, davomat — «Oshxona buyurtmalari» tanlansa ham qoladi</li>
+          <li>Tanlanmagan bo'limlar va boshqa filiallarning hamma narsasi</li>
+        </ul>
+      </div>
     </div>
-    <div>
-      <h3>Qoladi</h3>
-      <ul>
-        <li>Filialning o'zi, 1C kodi, kompaniyasi</li>
-        <li>Omborlar va kassalar (bo'sh holda)</li>
-        <li>Foydalanuvchilar</li>
-        <li>Tovarlar (milliy katalog), kategoriya va brendlar</li>
-        <li>Mijozlar (balansi bo'lsa — balans <b>o'zgarmaydi</b>, faqat shu filial sotuvining harakat yozuvlari ketadi)</li>
-        <li>Markirovka kodlari — sotuvdan uzilib «omborda» holatiga qaytadi</li>
-        <li>Boshqa filiallarning hamma narsasi</li>
-      </ul>
+
+    <div class="grid cols2" style="margin-top:14px">
+      <div>
+        <h3>Sotuvlar</h3>
+        <div class="tablewrap"><table id="tbl-sales">
+          <tr><td>Sotuvlar</td><td class="num"><b>{{ preview.sales }}</b></td></tr>
+          <tr><td>Sotuv qatorlari</td><td class="num">{{ preview.sale_items }}</td></tr>
+          <tr><td>To'lovlar</td><td class="num">{{ preview.payments }}</td></tr>
+          <tr><td>Sotuv tahrir tarixi</td><td class="num">{{ preview.revisions }}</td></tr>
+          <tr><td>Fiskal cheklar</td><td class="num">{{ preview.fiscal_receipts }}</td></tr>
+          <tr><td>Qaytarishlar / qatorlari / to'lovlari</td><td class="num">{{ preview.returns }} / {{ preview.return_items }} / {{ preview.return_payments }}</td></tr>
+          <tr><td>Sotuvdan kelib chiqqan qarz harakat yozuvlari</td><td class="num">{{ preview.debt_transactions }}</td></tr>
+          <tr><td>Sotuv turidagi qoldiq harakatlari</td><td class="num">{{ preview.sale_movements }}</td></tr>
+          <tr><td>Qoldiqqa qaytadi (sotilgan − qaytarilgan): tovar qatorlari / jami miqdor</td><td class="num"><b>{{ preview.restore_rows }} / {{ preview.restore_units|qty }}</b></td></tr>
+          <tr><td>Markirovka kodlari — sotuvdan uzilib «omborda» bo'ladi</td><td class="num">{{ preview.marking_codes }}</td></tr>
+          <tr><td>1C navbatidagi sotuv/qaytarish</td><td class="num">{{ preview.pending_sync }}</td></tr>
+        </table></div>
+        <h3 style="margin-top:12px">Qarzlar</h3>
+        <div class="tablewrap"><table id="tbl-debts">
+          <tr><td>Filialga bog'liq qarz/to'lov harakatlari</td><td class="num"><b>{{ preview.branch_debts }}</b></td></tr>
+          <tr><td>Balansi qaytariladigan mijozlar</td><td class="num">{{ preview.debt_customers }}</td></tr>
+          <tr><td>Mijoz balanslariga qaytadi (UZS, + qarz kamayadi)</td><td class="num">{{ preview.debt_reversal|money }}</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <h3>Qoldiqlar va narxlar</h3>
+        <div class="tablewrap"><table id="tbl-stocks">
+          <tr><td>Qoldiq qatorlari</td><td class="num"><b>{{ preview.stocks }}</b></td></tr>
+          <tr><td>Qoldiq tarixi (harakatlar)</td><td class="num">{{ preview.movements }}</td></tr>
+          <tr><td>1C navbatidagi qoldiq harakatlari</td><td class="num">{{ preview.pending_stock_sync }}</td></tr>
+          <tr><td>Narxlar (filialga kiritilgan)</td><td class="num"><b>{{ preview.prices }}</b></td></tr>
+          <tr><td>Hisobdan chiqarishlar (WRITE_OFF): harakatlar / hujjatlar / qoldiqqa qaytadi</td><td class="num"><b>{{ preview.write_offs }}</b> / {{ preview.write_off_docs }} / {{ preview.write_off_units|qty }}</td></tr>
+        </table></div>
+        <h3 style="margin-top:12px">Aksiyalar va etiketkalar</h3>
+        <div class="tablewrap"><table id="tbl-other">
+          <tr><td>Aksiyalar / tovar ro'yxati</td><td class="num">{{ preview.promotions }} / {{ preview.promotion_products }}</td></tr>
+          <tr><td>Etiketka so'rovlari</td><td class="num">{{ preview.label_requests }}</td></tr>
+          <tr><td>Kashbek: sotuvga bog'liq bonus harakatlari / mijoz bonus balansiga qaytadi</td><td class="num">{{ preview.bonus_transactions }} / {{ preview.bonus_reversal|money }}</td></tr>
+          <tr><td>Oshxona: sotuvga bog'langan stol hisoblari (sotuvdan uziladi)</td><td class="num">{{ preview.kitchen_linked_orders }}</td></tr>
+          <tr><td>Oshxona buyurtmalari: hisoblar / qatorlar / ticketlar / qaytarishlar</td><td class="num"><b>{{ preview.kitchen_orders }}</b> / {{ preview.kitchen_order_items }} / {{ preview.kitchen_tickets }} / {{ preview.kitchen_returns }}</td></tr>
+          <tr><td>Oshxona: joy bandliklari / chop navbati / porsiya harakatlari / hodisalar</td><td class="num">{{ preview.kitchen_seatings }} / {{ preview.kitchen_print_jobs }} / {{ preview.kitchen_movements }} / {{ preview.kitchen_events }}</td></tr>
+        </table></div>
+      </div>
     </div>
-  </div>
 
-  {% if preview.pending_sync %}
-  <p class="badge b-bad" style="display:inline-block;padding:8px 12px">
-    ⚠ {{ preview.pending_sync }} ta sotuv/qaytarish hali 1C ga yuborilmagan — tozalasangiz ular 1C ga <b>hech qachon yetib bormaydi</b>.
-    Avval «1C Sinxronizatsiya» sahifasida navbat bo'shashini kuting.
-  </p>
-  {% endif %}
+    {% if preview.pending_sync %}
+    <p class="badge b-bad" style="display:inline-block;padding:8px 12px;margin-top:12px">
+      ⚠ {{ preview.pending_sync }} ta sotuv/qaytarish hali 1C ga yuborilmagan — sotuvlar tozalansa ular 1C ga <b>hech qachon yetib bormaydi</b>.
+      Avval «1C Sinxronizatsiya» sahifasida navbat bo'shashini kuting.
+    </p>
+    {% endif %}
 
-  <h3 style="margin-top:14px">Tozalashdan oldin CSV ga saqlab oling</h3>
-  <p>
-    <a class="btn ghost" href="/retail-admin/sales?branch_id={{ branch.id }}&format=csv">Sotuvlar CSV</a>
-    <a class="btn ghost" href="/retail-admin/returns?branch_id={{ branch.id }}&format=csv">Qaytarishlar CSV</a>
-    {% for wid, wname in preview.warehouses %}
-    <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=csv&what=stocks">Qoldiq CSV — {{ wname }}</a>
-    <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=csv&what=movements">Harakatlar CSV — {{ wname }}</a>
-    {% endfor %}
-  </p>
+    <h3 style="margin-top:14px">Zaxira</h3>
+    {% if backup_ok %}
+    <p>Tozalashdan oldin bazaning to'liq nusxasi avtomatik olinadi (<span class="mono">pg_dump</span>,
+       <span class="mono">backups/company_&lt;id&gt;_before_reset_&lt;vaqt&gt;.dump</span>, MinIO'ga ham yuboriladi).</p>
+    {% else %}
+    <p class="badge b-bad" style="display:inline-block;padding:8px 12px">⚠ Serverda <span class="mono">pg_dump</span> yo'q — avtomatik nusxa olinmaydi. Avval Excel faylga saqlab oling.</p>
+    {% endif %}
+    <p>
+      <a class="btn ghost" href="/retail-admin/sales?branch_id={{ branch.id }}&format=xlsx">Sotuvlar Excel</a>
+      <a class="btn ghost" href="/retail-admin/returns?branch_id={{ branch.id }}&format=xlsx">Qaytarishlar Excel</a>
+      {% for wid, wname in preview.warehouses %}
+      <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=xlsx&what=stocks">Qoldiq Excel — {{ wname }}</a>
+      <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=xlsx&what=movements">Harakatlar Excel — {{ wname }}</a>
+      {% endfor %}
+    </p>
 
-  <form method="post" action="/retail-admin/branches/{{ branch.id }}/reset"
-        onsubmit="return confirm('Rostdan ham «{{ branch.name }}» filialini tozalaysizmi? Qaytarib bo\'lmaydi.')"
-        style="margin-top:14px;max-width:460px">
-    <div><label>Tasdiqlash uchun filial nomini aynan yozing: <b>{{ branch.name }}</b></label>
-      <input name="confirm_name" autocomplete="off" required placeholder="{{ branch.name }}"></div>
-    <div class="dlg-actions">
-      <a class="btn ghost" href="/retail-admin/branches">Bekor qilish</a>
-      <button type="submit" class="danger">Filialni tozalash</button>
+    <div style="margin-top:14px;max-width:460px">
+      <div><label>Tasdiqlash uchun filial nomini aynan yozing: <b>{{ branch.name }}</b></label>
+        <input name="confirm_name" autocomplete="off" required placeholder="{{ branch.name }}"></div>
+      <div class="dlg-actions">
+        <a class="btn ghost" href="/retail-admin/branches">Bekor qilish</a>
+        <button type="submit" class="danger" id="reset-btn" disabled>Tanlanganlarni tozalash</button>
+      </div>
     </div>
   </form>
-  <p class="muted" style="margin-top:10px">Tozalashdan keyin: 1C dan PRICE va STOCK qayta yuborilsin; har kassada bir marta «yangilash» bosilsin.</p>
+  <p class="muted" style="margin-top:10px">Tozalashdan keyin: 1C dan kerakli ma'lumotlar (PRICE, STOCK, CUSTOMER) qayta yuborilsin; har kassada bir marta «yangilash» bosilsin.</p>
+  <p class="muted">Avvalroq (qoldiq qaytarilmasdan) tozalangan sotuvlar bo'lsa — <a href="/retail-admin/branches/{{ branch.id }}/restock">zaxira nusxadan qoldiqni qaytarish</a>.</p>
 </div>
+<style>.scope-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.scope-row input{margin-top:3px}.scope-row .muted{display:block;font-size:12px;font-weight:400}</style>
+<script>
+(function(){
+  var full = document.getElementById('sc-full'), btn = document.getElementById('reset-btn'),
+      each = Array.prototype.slice.call(document.querySelectorAll('input.sc'));
+  function sync(){
+    if (full.checked) { each.forEach(function(el){ el.checked = true; }); }
+    each.forEach(function(el){ el.disabled = full.checked; });
+    var any = full.checked || each.some(function(el){ return el.checked; });
+    btn.disabled = !any;
+    btn.textContent = full.checked ? "Filialni to'liq tozalash" : "Tanlanganlarni tozalash";
+  }
+  [full].concat(each).forEach(function(el){ el.addEventListener('change', sync); });
+  sync();
+})();
+</script>
 {% endblock %}

@@ -1,143 +1,1188 @@
 {% extends "retail_admin/base.html" %}
-{% block title %}Kategoriya / Brend — MXSell Retail{% endblock %}
-{% block heading %}Kategoriya va Brendlar{% endblock %}
-{% macro th2(param, dirparam, key, label, cur, curdir) -%}
-<a href="?{{ qs(**{param: key, dirparam: ('asc' if not (cur == key and curdir == 'asc') else 'desc')}) }}"
-   class="{{ 'on' if cur == key else '' }}">{{ label }}
-  {%- if cur == key %} <span class="arr">{{ '▲' if curdir == 'asc' else '▼' }}</span>{% endif %}</a>
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}{{ biz.t.catalog }} — MXSell {{ biz.brand }}{% endblock %}
+{% block heading %}{{ biz.t.catalog }}{% endblock %}
+{% set cur_tab = active_tab if active_tab in ('categories', 'brands') else 'categories' %}
+
+{% macro sort_pill(tab_name, param, dirparam, key, label, cur, curdir) -%}
+<a href="?{{ qs(tab=tab_name, **{param: key, dirparam: ('asc' if not (cur == key and curdir == 'asc') else 'desc')}) }}"
+   class="cat-sort-btn{% if cur == key %} on{% endif %}">{{ label }}
+  {%- if cur == key %} <span>{{ '↑' if curdir == 'asc' else '↓' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% macro cat_form_body(prefix, is_edit=False) -%}
+<div class="cm-preview" data-cm-preview>
+  <div class="cm-ptile" data-cm-ptile>
+    <img data-cm-pimg alt="" hidden>
+    <span class="cm-picon" data-cm-picon hidden></span>
+    <span class="cm-pinit" data-cm-pinit>?</span>
+    <span class="cm-pbadge" data-cm-pbadge hidden></span>
+  </div>
+  <div class="cm-pinfo">
+    <div class="cm-pname" data-cm-pname>Kategoriya nomi</div>
+    <div class="cm-pmeta" data-cm-pmeta>
+      <span class="cm-chip" data-cm-chip-img>Rasm yo‘q</span>
+      <span class="cm-chip" data-cm-chip-icon>Ikonkasiz</span>
+      <span class="cm-chip" data-cm-chip-col>Standart fon</span>
+    </div>
+  </div>
+</div>
+
+<div class="cm-sec">
+  <label>Nomi *</label>
+  <input name="name" required placeholder="Masalan: Ichimliklar, Smartfonlar, Kiyim…" oninput="catFormSync(this.form)">
+</div>
+
+<div class="cm-sec">
+  <div class="cm-sec-head">
+    <span>Surat</span>
+    <small>PNG / WebP / JPG · 10 MB gacha</small>
+  </div>
+  <div class="cm-drop" data-cm-drop>
+    <input type="file" id="{{ prefix }}-file" name="file" accept="image/png,image/webp,image/jpeg" hidden
+           onchange="catPhotoSelected(this)">
+    <input type="hidden" name="remove_image" value="0" data-cm-rmimg>
+    <div class="cm-drop-body">
+      <div class="cm-drop-thumb" data-cm-dthumb>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/>
+        </svg>
+      </div>
+      <div class="cm-drop-tx">
+        <b data-cm-dtitle>Rasm yuklash yoki shu yerga tashlash</b>
+        <span data-cm-dsub>Shaffof fonli PNG/WebP tavsiya etiladi (300×200)</span>
+      </div>
+      <div class="cm-drop-acts">
+        <button type="button" class="ghost sm" onclick="mxPickFile(document.getElementById('{{ prefix }}-file'))">Tanlash</button>
+        <button type="button" class="ghost sm danger-tx" data-cm-dclear hidden onclick="catPhotoClear(this.form)">O‘chirish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cm-sec">
+  <div class="cm-sec-head">
+    <span>Ikonka <b class="cm-picked-lbl" data-cm-iclabel></b></span>
+    <button type="button" class="cm-link" data-cm-icclear hidden onclick="catIconPick(this.form, '')">Tozalash</button>
+  </div>
+  <input type="hidden" name="icon" value="" data-cm-icon>
+  <div class="cm-icbar">
+    <input type="search" class="cm-icsearch" placeholder="Ikonka qidirish (meva, kiyim, telefon…)"
+           oninput="catIconFilter(this.form)" autocomplete="off">
+  </div>
+  <div class="cm-ictabs" role="tablist">
+    <button type="button" class="cm-ictab on" data-grp="all" onclick="catIconGroup(this)">Barchasi</button>
+    {% for g in icon_groups %}
+    <button type="button" class="cm-ictab" data-grp="{{ g.key }}" onclick="catIconGroup(this)">{{ g.short }}</button>
+    {% endfor %}
+  </div>
+  <div class="cm-icgrid" data-cm-icgrid>
+    {% for g in icon_groups %}
+      {% for it in g.icons %}
+      <button type="button" class="cm-icbtn" data-icon="{{ it.id }}" data-grp="{{ g.key }}"
+              data-label="{{ it.label }}" title="{{ it.label }}"
+              onclick="catIconPick(this.form, '{{ it.id }}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ it.svg|safe }}</svg>
+      </button>
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="cm-icempty" data-cm-icempty hidden>Mos ikonka topilmadi</div>
+</div>
+
+<div class="cm-sec">
+  <div class="cm-sec-head">
+    <span>Plitka fon rangi</span>
+    <small>Och pastel rang tavsiya etiladi</small>
+  </div>
+  <div class="cm-colors">
+    <button type="button" class="cm-sw none" title="Rangsiz" data-col="" onclick="catColorPick(this.form, '')">∅</button>
+    {% for col in preset_colors %}
+    <button type="button" class="cm-sw" style="background:{{ col }}" title="{{ col }}" data-col="{{ col }}"
+            onclick="catColorPick(this.form, '{{ col }}')"></button>
+    {% endfor %}
+    <input name="color" class="cm-hex" maxlength="9" placeholder="#F8D7E3"
+           pattern="#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})" oninput="catFormSync(this.form)">
+  </div>
+</div>
+
+<details class="cm-adv">
+  <summary>Qo‘shimcha (ota kategoriya, 1C kodi, kod)</summary>
+  <div class="cm-adv-grid">
+    <div>
+      <label>Ota kategoriya</label>
+      <select name="parent_id">
+        <option value="">— Asosiy —</option>
+        {% for c in all_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>1C kodi</label>
+      <input name="external_id" placeholder="Ixtiyoriy">
+    </div>
+    <div>
+      <label>Ichki kod</label>
+      <input name="code" maxlength="50" placeholder="Ixtiyoriy">
+    </div>
+  </div>
+</details>
+
+<div class="dlg-actions">
+  <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+  <button type="submit">{{ 'Saqlash' if is_edit else 'Qo‘shish' }}</button>
+</div>
+{%- endmacro %}
+
+{% macro brand_form_body(prefix, is_edit=False) -%}
+<div class="cm-sec">
+  <div class="cm-sec-head">
+    <span>Brend rasmi / logotipi</span>
+    <small>PNG / WebP / JPG · 10 MB gacha</small>
+  </div>
+  <div class="cm-drop cm-drop-brand" data-bm-drop>
+    <input type="file" id="{{ prefix }}-file" name="file" accept="image/png,image/webp,image/jpeg" hidden
+           onchange="brandPhotoSelected(this)">
+    <input type="hidden" name="remove_image" value="0" data-bm-rmimg>
+    <div class="cm-drop-body">
+      <div class="cm-brand-prev" data-bm-prev>
+        <img data-bm-img alt="" hidden>
+        <span data-bm-init>B</span>
+      </div>
+      <div class="cm-drop-tx">
+        <b data-bm-dtitle>Logotip yoki rasm yuklash</b>
+        <span data-bm-dsub>Shaffof fonli PNG/WebP tavsiya etiladi (300×300)</span>
+      </div>
+      <div class="cm-drop-acts">
+        <button type="button" class="ghost sm" onclick="mxPickFile(document.getElementById('{{ prefix }}-file'))">Tanlash</button>
+        <button type="button" class="ghost sm danger-tx" data-bm-dclear hidden onclick="brandPhotoClear(this.form)">O‘chirish</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cm-sec">
+  <label>Brend nomi *</label>
+  <input name="name" required placeholder="Masalan: Apple, Samsung, Artel…" oninput="brandFormSync(this.form)">
+</div>
+
+<div class="cm-sec">
+  <label>1C kodi (ixtiyoriy)</label>
+  <input name="external_id" placeholder="Ixtiyoriy">
+</div>
+
+<div class="dlg-actions">
+  <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+  <button type="submit">{{ 'Saqlash' if is_edit else 'Qo‘shish' }}</button>
+</div>
 {%- endmacro %}
 
 {% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/catalog">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Kategoriya / brend nomi yoki 1C kodi…" style="width:260px"></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q %}<a class="btn ghost" href="/retail-admin/catalog">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ categories|length }} kategoriya · {{ brands|length }} brend</span>
-  </form>
+<style>
+/* Minimalist alohida tabli katalog sahifasi — har bir ekranda (360px → 1440px+) mukammal responsive */
+.cat-wrap{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+.cat-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cat-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cat-stat-lbl{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.cat-stat-val{font-size:22px;font-weight:750;letter-spacing:-.025em;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums}
+.cat-stat-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Tab paneli + qidiruv */
+.cat-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.cat-tabs{display:inline-grid;grid-template-columns:repeat(2,auto);background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:3px;gap:3px;max-width:100%}
+.cat-tab{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:600;height:36px;min-height:36px;padding:0 14px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:none;white-space:nowrap}
+.cat-tab svg{width:15px;height:15px;flex:0 0 auto;opacity:.75}
+.cat-tab:hover{color:var(--ink)}
+.cat-tab.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.cat-tab.on svg{opacity:1;color:var(--accent-ink)}
+.cat-tab-cnt{font-size:11px;font-weight:650;color:var(--muted);background:var(--card2);padding:1px 7px;border-radius:99px;font-variant-numeric:tabular-nums}
+.cat-tab.on .cat-tab-cnt{background:var(--accent-soft);color:var(--accent-ink)}
+
+.cat-search{display:flex;align-items:center;gap:7px;flex:1 1 260px;max-width:420px;min-width:0}
+.cat-search-box{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.cat-search-box svg{position:absolute;left:11px;width:15px;height:15px;color:var(--muted);pointer-events:none}
+.cat-search-box input{width:100%;padding:0 10px 0 33px;height:36px;min-height:36px;border-radius:9px;font-size:13px}
+.cat-search-btn{display:inline-flex;align-items:center;justify-content:center;height:36px;min-height:36px;padding:0 13px;font-size:12.5px;border-radius:9px;line-height:1;white-space:nowrap}
+
+/* Faol tab paneli — to'liq kenglikda */
+.cat-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.cat-panel[hidden]{display:none !important}
+.cat-phead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line2)}
+.cat-ptitle{display:flex;align-items:center;gap:9px;min-width:0}
+.cat-ptitle h2{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.015em}
+.cat-pcount{font-size:11.5px;font-weight:650;color:var(--muted);background:var(--card2);border:1px solid var(--line2);padding:2px 9px;border-radius:99px;font-variant-numeric:tabular-nums}
+.cat-pacts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cat-pacts .btn,.cat-pacts button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;min-height:34px;padding:0 13px;font-size:12.5px;line-height:1;border-radius:9px;vertical-align:middle;white-space:nowrap}
+
+.cat-sortbar{display:flex;align-items:center;gap:5px;padding:8px 18px;border-bottom:1px solid var(--line2);background:var(--card2);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cat-sortbar::-webkit-scrollbar{display:none}
+.cat-sortbar small{font-size:11px;color:var(--muted);margin-right:4px;white-space:nowrap;flex:0 0 auto}
+.cat-sort-btn{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border-radius:7px;font-size:11.5px;font-weight:550;color:var(--muted);text-decoration:none;white-space:nowrap;flex:0 0 auto;transition:background .12s,color .12s}
+.cat-sort-btn:hover{background:var(--card);color:var(--ink)}
+.cat-sort-btn.on{background:var(--card);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+
+/* Kategoriyalar ro'yxati */
+.cat-list{display:flex;flex-direction:column}
+.cat-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line2);transition:background .12s;min-width:0}
+.cat-row:last-child{border-bottom:0}
+.cat-row:hover{background:var(--card2)}
+
+.cat-thumb{position:relative;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card2);display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:0;transition:transform .14s,border-color .14s}
+.cat-thumb:hover{transform:translateY(-1px);border-color:var(--accent)}
+.cat-thumb img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
+.cat-thumb .cat-ic{width:22px;height:22px;color:var(--ink)}
+.cat-thumb.toned .cat-ic{color:#14161A}
+.cat-thumb .cat-init{font-size:15px;font-weight:700;color:var(--muted);letter-spacing:-.02em}
+.cat-thumb.toned .cat-init{color:#14161A;opacity:.65}
+.cat-thumb-icbadge{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:6px;background:rgba(255,255,255,.94);color:#14161A;border:1px solid rgba(15,23,42,.08);display:grid;place-items:center;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+.cat-thumb-icbadge svg{width:11px;height:11px}
+
+.cat-main{min-width:0;display:flex;flex-direction:column;gap:4px}
+.cat-name-line{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.cat-name{font-size:14px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.cat-parent{font-size:11px;color:var(--muted);background:var(--card2);border:1px solid var(--line2);padding:1px 8px;border-radius:6px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.cat-meta .mono{font-size:11px;color:var(--muted)}
+.cat-meta-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink2)}
+.cat-meta-dot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(15,23,42,.16);display:inline-block}
+.cat-meta-ic{width:12px;height:12px;color:var(--muted)}
+
+.cat-right{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.cat-qty{font-size:11.5px;font-weight:650;color:var(--ink2);background:var(--card2);border:1px solid var(--line2);padding:4px 10px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cat-qty.zero{color:var(--muted);font-weight:500}
+.cat-qedit{width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:none}
+.cat-qedit:hover{background:var(--card);border-color:var(--line);color:var(--ink)}
+.cat-qedit svg{width:15px;height:15px}
+
+/* Brendlar — to'liq kenglikda chiroyli responsive kartalar tarmog'i */
+.brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:16px 18px}
+.brand-card{display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid var(--line2);border-radius:12px;background:var(--card);transition:border-color .14s,background .14s,transform .14s;min-width:0}
+.brand-card:hover{border-color:var(--line);background:var(--card2);transform:translateY(-1px)}
+.brand-thumb{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card2);flex:0 0 52px;display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:0;transition:border-color .14s}
+.brand-thumb.has-img{background:#fff;border-color:var(--line)}
+.brand-thumb:hover{border-color:var(--accent)}
+.brand-thumb img{width:100%;height:100%;object-fit:contain;padding:5px;display:block}
+.brand-thumb span{font-size:14px;font-weight:750;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.brand-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.brand-name{font-size:14px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.brand-acts{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+
+.cat-empty{padding:44px 20px;text-align:center;color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:8px;grid-column:1 / -1}
+.cat-empty svg{width:30px;height:30px;opacity:.4}
+
+/* ---- Minimalist Dialogs (Category & Brand Studio) ---- */
+dialog.cm-dlg{--dlg-px:18px;width:min(540px,94vw);max-width:540px;padding:0;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.32)}
+dialog.cm-dlg-sm{--dlg-px:18px;width:min(440px,94vw);max-width:440px;padding:0;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.32)}
+dialog.cm-dlg .dlg-head,dialog.cm-dlg-sm .dlg-head{background:var(--card);border-bottom:1px solid var(--line2)}
+dialog.cm-dlg .dlg-body,dialog.cm-dlg-sm .dlg-body{padding:0 var(--dlg-px) 0;overflow-x:hidden;overflow-y:auto;background:var(--card)}
+dialog.cm-dlg .dlg-body::-webkit-scrollbar-corner,dialog.cm-dlg-sm .dlg-body::-webkit-scrollbar-corner{background:transparent}
+dialog.cm-dlg-sm .dlg-body{padding-top:16px}
+dialog.cm-dlg .dlg-body form,dialog.cm-dlg-sm .dlg-body form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;min-width:0;max-width:100%}
+dialog.cm-dlg .dlg-body form>*:not(.cm-preview):not(.dlg-actions),dialog.cm-dlg-sm .dlg-body form>*:not(.cm-preview):not(.dlg-actions){min-width:0;max-width:100%}
+dialog.cm-dlg .dlg-body form>.cm-preview,dialog.cm-dlg .dlg-body form>.dlg-actions,dialog.cm-dlg-sm .dlg-body form>.dlg-actions{min-width:0;max-width:none}
+
+.cm-preview{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:14px;padding:12px var(--dlg-px);margin:0 calc(-1 * var(--dlg-px)) 2px;background:var(--card);border-bottom:1px solid var(--line2)}
+.cm-ptile{position:relative;width:60px;height:60px;border-radius:14px;border:1px solid var(--line);background:var(--card2);flex:0 0 60px;display:grid;place-items:center;overflow:hidden;transition:background .15s}
+.cm-ptile img{width:100%;height:100%;object-fit:contain;padding:5px;display:block}
+.cm-ptile img[hidden],.cm-picon[hidden],.cm-pinit[hidden],.cm-pbadge[hidden]{display:none}
+.cm-picon{display:grid;place-items:center;color:var(--ink)}
+.cm-picon svg{width:26px;height:26px}
+.cm-ptile.toned .cm-picon,.cm-ptile.toned .cm-pinit{color:#14161A}
+.cm-pinit{font-size:19px;font-weight:750;color:var(--muted)}
+.cm-pbadge{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.94);color:#14161A;border:1px solid rgba(15,23,42,.08);display:grid;place-items:center}
+.cm-pbadge svg{width:12px;height:12px}
+.cm-pinfo{min-width:0;flex:1}
+.cm-pname{font-size:14.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-pmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.cm-chip{font-size:11px;font-weight:550;color:var(--muted);background:var(--card2);border:1px solid var(--line2);padding:2px 8px;border-radius:99px}
+.cm-chip.on{color:var(--accent-ink);background:var(--accent-soft);border-color:transparent}
+
+.cm-sec{margin:0;min-width:0;max-width:100%}
+.cm-sec>label{display:block;font-size:12px;font-weight:650;color:var(--ink2);margin-bottom:5px}
+.cm-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.cm-sec-head span{font-size:12px;font-weight:650;color:var(--ink2)}
+.cm-sec-head small{font-size:11px;color:var(--muted)}
+.cm-picked-lbl{font-weight:600;color:var(--accent-ink);margin-left:4px}
+.cm-link{border:0;background:none;padding:0;font-size:11.5px;font-weight:600;color:var(--bad,#dc2626);cursor:pointer;box-shadow:none}
+.cm-link:hover{text-decoration:underline}
+
+.cm-drop{position:relative;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--card2);transition:border-color .15s,background .15s}
+.cm-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.cm-drop-body{display:flex;align-items:center;gap:11px;min-width:0}
+.cm-drop-thumb{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);flex:0 0 42px;display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.cm-drop-thumb svg{width:20px;height:20px}
+.cm-drop-thumb img{width:100%;height:100%;object-fit:contain;padding:3px}
+.cm-brand-prev{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);flex:0 0 56px;display:grid;place-items:center;overflow:hidden}
+.cm-brand-prev.has-img{background:#fff}
+.cm-brand-prev img{width:100%;height:100%;object-fit:contain;padding:5px;display:block}
+.cm-brand-prev img[hidden],.cm-brand-prev span[hidden]{display:none}
+.cm-brand-prev span{font-size:17px;font-weight:750;color:var(--muted);text-transform:uppercase}
+.cm-drop-tx{flex:1;min-width:0}
+.cm-drop-tx b{display:block;font-size:12.5px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-drop-tx span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.cm-drop-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.cm-drop-acts button.sm{display:inline-flex;align-items:center;justify-content:center;height:32px;min-height:32px;padding:0 11px;font-size:12px;line-height:1;border-radius:8px}
+.danger-tx{color:var(--bad,#dc2626) !important}
+
+.cm-icbar{margin-bottom:7px}
+.cm-icsearch{width:100%;height:36px;min-height:36px;border-radius:9px;font-size:12.5px;padding:0 11px}
+.cm-ictabs{display:flex;gap:5px;width:100%;max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.cm-ictabs::-webkit-scrollbar{display:none}
+.cm-ictab{border:1px solid var(--line2);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap;box-shadow:none;transition:all .12s;flex:0 0 auto}
+.cm-ictab:hover{color:var(--ink);border-color:var(--line)}
+.cm-ictab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+
+.cm-icgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-height:176px;overflow-y:auto;padding:5px;border:1px solid var(--line2);border-radius:11px;background:var(--card2)}
+.cm-icbtn{height:40px;border-radius:9px;border:1px solid transparent;background:var(--card);color:var(--ink2);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:none;transition:border-color .12s,background .12s,transform .1s}
+.cm-icbtn:hover{border-color:var(--line);color:var(--ink);transform:translateY(-1px)}
+.cm-icbtn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);box-shadow:0 0 0 1px var(--accent)}
+.cm-icbtn[hidden]{display:none}
+.cm-icbtn svg{width:19px;height:19px}
+.cm-icempty{text-align:center;font-size:12px;color:var(--muted);padding:14px 8px}
+
+.cm-colors{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.cm-sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--line);cursor:pointer;color:var(--muted);font-size:12px;line-height:1;display:grid;place-items:center;box-shadow:none;transition:transform .12s}
+.cm-sw:hover{transform:scale(1.08)}
+.cm-sw.none{background:var(--card)}
+.cm-sw.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
+.cm-hex{width:102px !important;height:32px !important;min-height:32px !important;font-size:12px !important;font-family:ui-monospace,"SF Mono",Menlo,monospace;border-radius:8px !important;padding:0 8px !important}
+
+.cm-adv{border:1px solid var(--line2);border-radius:10px;padding:9px 12px;margin:0;background:var(--card2)}
+.cm-adv>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);list-style:none;display:flex;align-items:center;justify-content:space-between}
+.cm-adv>summary::-webkit-details-marker{display:none}
+.cm-adv>summary::after{content:"▾";font-size:11px;transition:transform .15s}
+.cm-adv[open]>summary::after{transform:rotate(180deg)}
+.cm-adv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cm-adv-grid label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.cm-adv-grid input,.cm-adv-grid select{height:36px;min-height:36px;font-size:12.5px}
+
+/* ---- Planshet (≤ 920px) ---- */
+@media (max-width:920px){
+  .cat-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cat-bar{flex-direction:column;align-items:stretch}
+  .cat-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .cat-tab{height:40px;min-height:40px;padding:0 10px}
+  .cat-search{max-width:none;width:100%;flex:none}
+  .brand-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));padding:14px}
+}
+
+/* ---- Mobil (≤ 640px) ---- */
+@media (max-width:640px){
+  .cat-wrap{gap:10px}
+  .cat-stats{gap:8px}
+  .cat-stat{padding:10px 12px;border-radius:10px}
+  .cat-stat-lbl{font-size:10.5px}
+  .cat-stat-val{font-size:18px}
+  .cat-stat-sub{font-size:10.5px}
+  .cat-bar{padding:8px 10px;gap:8px;border-radius:12px}
+  .cat-tab{font-size:12.5px;gap:5px}
+  .cat-tab svg{width:14px;height:14px}
+  .cat-search{gap:6px}
+  .cat-search-btn{padding:0 10px;font-size:12px}
+
+  .cat-phead{padding:12px 13px;gap:8px}
+  .cat-ptitle h2{font-size:14.5px}
+  .cat-pacts .btn,.cat-pacts button{height:32px;min-height:32px;padding:0 10px;font-size:12px}
+  .cat-sortbar{padding:7px 13px}
+
+  /* Kategoriya qatori mobilda: siqilmasdan, toza 2 qatorli ko'rinish */
+  .cat-row{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:11px 13px;align-items:start}
+  .cat-thumb{width:44px;height:44px;border-radius:10px}
+  .cat-name{font-size:13.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .cat-right{flex-direction:column;align-items:flex-end;gap:6px}
+  .cat-qedit{display:none}
+  .cat-qty{font-size:11px;padding:2px 8px}
+
+  /* Brend kartalari mobilda: 1 ustun, keng va qulay */
+  .brand-grid{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}
+  .brand-card{padding:10px 11px;gap:10px}
+  .brand-thumb{width:46px;height:46px;flex:0 0 46px;border-radius:10px}
+  .brand-acts .cat-qedit{display:none}
+
+  /* Dialoglar mobilda */
+  dialog.cm-dlg,dialog.cm-dlg-sm{--dlg-px:16px;border-radius:16px 16px 0 0}
+  dialog.cm-dlg .dlg-body,dialog.cm-dlg-sm .dlg-body{padding:0 var(--dlg-px) 0}
+  dialog.cm-dlg-sm .dlg-body{padding-top:14px}
+  .cm-preview{gap:11px}
+  .cm-ptile{width:52px;height:52px;flex:0 0 52px;border-radius:12px}
+  .cm-icgrid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:190px}
+  .cm-icbtn{height:42px}
+  .cm-adv-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (max-width:440px){
+  .cm-drop-body{flex-wrap:wrap}
+  .cm-drop-acts{width:100%;justify-content:flex-end;padding-top:4px}
+  .cm-icgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+</style>
+
+<div class="cat-wrap">
+  <div class="cat-stats">
+    <div class="cat-stat">
+      <span class="cat-stat-lbl">Kategoriyalar</span>
+      <span class="cat-stat-val">{{ categories|length }}</span>
+      <span class="cat-stat-sub">{{ cat_visual_count }} tasida rasm/ikonka bor</span>
+    </div>
+    <div class="cat-stat">
+      <span class="cat-stat-lbl">Brendlar</span>
+      <span class="cat-stat-val">{{ brands|length }}</span>
+      <span class="cat-stat-sub">{{ brand_visual_count }} tasida logotip bor</span>
+    </div>
+    <div class="cat-stat">
+      <span class="cat-stat-lbl">Biriktirilgan tovarlar</span>
+      <span class="cat-stat-val">{{ cat_counts.values()|sum }}</span>
+      <span class="cat-stat-sub">kategoriyalar bo‘yicha</span>
+    </div>
+    <div class="cat-stat">
+      <span class="cat-stat-lbl">Ikonkalar to‘plami</span>
+      <span class="cat-stat-val">{{ icon_svg_map|length }}</span>
+      <span class="cat-stat-sub">6 guruh · minimalistik SVG</span>
+    </div>
+  </div>
+
+  <div class="cat-bar">
+    <div class="cat-tabs" role="tablist" aria-label="Katalog bo‘limlari">
+      <button type="button" role="tab" id="tab-btn-categories"
+              class="cat-tab{% if cur_tab == 'categories' %} on{% endif %}"
+              aria-selected="{{ 'true' if cur_tab == 'categories' else 'false' }}"
+              aria-controls="panel-categories"
+              data-tab="categories" onclick="catSwitchTab('categories')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/>
+          <rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>
+        </svg>
+        <span>Kategoriyalar</span>
+        <span class="cat-tab-cnt">{{ categories|length }}</span>
+      </button>
+      <button type="button" role="tab" id="tab-btn-brands"
+              class="cat-tab{% if cur_tab == 'brands' %} on{% endif %}"
+              aria-selected="{{ 'true' if cur_tab == 'brands' else 'false' }}"
+              aria-controls="panel-brands"
+              data-tab="brands" onclick="catSwitchTab('brands')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.5 3H5a2 2 0 0 0-2 2v7.5l8.8 8.8a2 2 0 0 0 2.8 0l6.7-6.7a2 2 0 0 0 0-2.8L12.5 3Z"/>
+          <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>
+        </svg>
+        <span>Brendlar</span>
+        <span class="cat-tab-cnt">{{ brands|length }}</span>
+      </button>
+    </div>
+
+    <form class="cat-search" method="get" action="/retail-admin/catalog">
+      <input type="hidden" name="tab" id="cat-search-tab" value="{{ cur_tab }}">
+      <div class="cat-search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input name="q" value="{{ q }}" placeholder="Nomi yoki 1C kodi bo‘yicha qidirish…">
+      </div>
+      <button type="submit" class="ghost cat-search-btn">Qidirish</button>
+      {% if q %}<a class="btn ghost cat-search-btn" id="cat-search-clear" href="/retail-admin/catalog?tab={{ cur_tab }}">Tozalash</a>{% endif %}
+    </form>
+  </div>
+
+  <!-- TAB 1: KATEGORIYALAR -->
+  <section class="cat-panel" id="panel-categories" role="tabpanel" aria-labelledby="tab-btn-categories"
+           data-panel="categories"{% if cur_tab != 'categories' %} hidden{% endif %}>
+    <div class="cat-phead">
+      <div class="cat-ptitle">
+        <h2>Kategoriyalar</h2>
+        <span class="cat-pcount">{{ categories|length }}</span>
+      </div>
+      <div class="cat-pacts">
+        <a class="btn ghost" href="?{{ qs(format='xlsx', what='categories') }}">Excel</a>
+        {% if writable %}<button type="button" onclick="openNewCatDlg()">+ Yangi kategoriya</button>{% endif %}
+      </div>
+    </div>
+    <div class="cat-sortbar">
+      <small>Saralash:</small>
+      {{ sort_pill('categories','csort','cdir','name','Nomi',cat_sort,cat_dir) }}
+      {{ sort_pill('categories','csort','cdir','id','ID',cat_sort,cat_dir) }}
+      {{ sort_pill('categories','csort','cdir','external_id','1C kodi',cat_sort,cat_dir) }}
+      {{ sort_pill('categories','csort','cdir','code','Kod',cat_sort,cat_dir) }}
+    </div>
+    <div class="cat-list">
+      {% for c in categories %}
+      {% set c_img = cat_images.get(c.id) or '' %}
+      {% set c_ic = icon_svg_map.get(c.icon) if c.icon else '' %}
+      <div class="cat-row">
+        <button type="button" class="cat-thumb{% if c.color %} toned{% endif %}"
+                style="{% if c.color %}background:{{ c.color }}{% endif %}"
+                title="{{ c.name }}{% if c.icon %} · {{ icon_labels.get(c.icon, c.icon) }}{% endif %}{% if c.color %} · {{ c.color }}{% endif %}"
+                {% if writable %}onclick="openCatEditFromBtn(this)"{% endif %}
+                data-id="{{ c.id }}"
+                data-action="/retail-admin/catalog/category/{{ c.id }}/update"
+                data-name="{{ c.name }}"
+                data-parent_id="{{ c.parent_id or '' }}"
+                data-external_id="{{ c.external_id or '' }}"
+                data-code="{{ c.code or '' }}"
+                data-color="{{ c.color or '' }}"
+                data-icon="{{ c.icon or '' }}"
+                data-image="{{ c_img }}">
+          {% if c_img %}
+            <img src="{{ c_img }}" alt="" loading="lazy">
+            {% if c_ic %}
+            <span class="cat-thumb-icbadge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{{ c_ic|safe }}</svg>
+            </span>
+            {% endif %}
+          {% elif c_ic %}
+            <svg class="cat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ c_ic|safe }}</svg>
+          {% else %}
+            <span class="cat-init">{{ (c.name[:1] or '?')|upper }}</span>
+          {% endif %}
+        </button>
+
+        <div class="cat-main">
+          <div class="cat-name-line">
+            <span class="cat-name">{{ c.name }}</span>
+            {% if c.parent_id and cat_names.get(c.parent_id) %}
+            <span class="cat-parent">↳ {{ cat_names[c.parent_id] }}</span>
+            {% endif %}
+          </div>
+          <div class="cat-meta">
+            <span class="mono">#{{ c.id }}</span>
+            {% if c.external_id %}<span class="mono">1C: {{ c.external_id }}</span>{% endif %}
+            {% if c.code %}<span class="mono">Kod: {{ c.code }}</span>{% endif %}
+            {% if c.icon and icon_labels.get(c.icon) %}
+            <span class="cat-meta-tag">
+              <svg class="cat-meta-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ c_ic|safe }}</svg>
+              {{ icon_labels[c.icon] }}
+            </span>
+            {% endif %}
+            {% if c.color %}
+            <span class="cat-meta-tag"><i class="cat-meta-dot" style="background:{{ c.color }}"></i>{{ c.color }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="cat-right">
+          {% set cqty = cat_counts.get(c.id, 0) %}
+          <span class="cat-qty{% if not cqty %} zero{% endif %}">{{ cqty }} tovar</span>
+          {% if writable %}
+          <button type="button" class="cat-qedit" title="Tahrirlash" aria-label="Tahrirlash"
+                  onclick="openCatEditFromBtn(this)"
+                  data-id="{{ c.id }}"
+                  data-action="/retail-admin/catalog/category/{{ c.id }}/update"
+                  data-name="{{ c.name }}"
+                  data-parent_id="{{ c.parent_id or '' }}"
+                  data-external_id="{{ c.external_id or '' }}"
+                  data-code="{{ c.code or '' }}"
+                  data-color="{{ c.color or '' }}"
+                  data-icon="{{ c.icon or '' }}"
+                  data-image="{{ c_img }}">
+            {{ ic('edit') }}
+          </button>
+          {% call rmenu(c.name) %}
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openCatEditFromBtn(this)"
+              data-id="{{ c.id }}"
+              data-action="/retail-admin/catalog/category/{{ c.id }}/update"
+              data-name="{{ c.name }}"
+              data-parent_id="{{ c.parent_id or '' }}"
+              data-external_id="{{ c.external_id or '' }}"
+              data-code="{{ c.code or '' }}"
+              data-color="{{ c.color or '' }}"
+              data-icon="{{ c.icon or '' }}"
+              data-image="{{ c_img }}">{{ ic('edit') }}Tahrirlash</button>
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openQuickImgDlg('dlg-cat-img', this)"
+              data-action="/retail-admin/catalog/category/{{ c.id }}/image"
+              data-title="{{ c.name }}" data-image="{{ c_img }}">{{ ic('image') }}{{ 'Rasmni almashtirish' if c_img else 'Rasm yuklash' }}</button>
+            {% if c_img %}
+            <form method="post" action="/retail-admin/catalog/category/{{ c.id }}/image/delete"
+                  onsubmit="return confirm('Kategoriya rasmi olib tashlansinmi?')"><button type="submit" class="rmenu-item">{{ ic('trash') }}Rasmni olib tashlash</button></form>
+            {% endif %}
+          {% endcall %}
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="cat-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/>
+          <rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>
+        </svg>
+        <div>Hozircha kategoriya yo‘q</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- TAB 2: BRENDLAR -->
+  <section class="cat-panel" id="panel-brands" role="tabpanel" aria-labelledby="tab-btn-brands"
+           data-panel="brands"{% if cur_tab != 'brands' %} hidden{% endif %}>
+    <div class="cat-phead">
+      <div class="cat-ptitle">
+        <h2>Brendlar</h2>
+        <span class="cat-pcount">{{ brands|length }}</span>
+      </div>
+      <div class="cat-pacts">
+        <a class="btn ghost" href="?{{ qs(format='xlsx', what='brands') }}">Excel</a>
+        {% if writable %}<button type="button" onclick="openNewBrandDlg()">+ Yangi brend</button>{% endif %}
+      </div>
+    </div>
+    <div class="cat-sortbar">
+      <small>Saralash:</small>
+      {{ sort_pill('brands','bsort','bdir','name','Nomi',brand_sort,brand_dir) }}
+      {{ sort_pill('brands','bsort','bdir','id','ID',brand_sort,brand_dir) }}
+      {{ sort_pill('brands','bsort','bdir','external_id','1C kodi',brand_sort,brand_dir) }}
+    </div>
+    <div class="brand-grid">
+      {% for b in brands %}
+      {% set b_img = brand_images.get(b.id) or '' %}
+      {% set bqty = brand_counts.get(b.id, 0) %}
+      <article class="brand-card">
+        <button type="button" class="brand-thumb{% if b_img %} has-img{% endif %}" title="{{ b.name }}"
+                {% if writable %}onclick="openBrandEditFromBtn(this)"{% endif %}
+                data-action="/retail-admin/catalog/brand/{{ b.id }}/update"
+                data-name="{{ b.name }}"
+                data-external_id="{{ b.external_id or '' }}"
+                data-image="{{ b_img }}">
+          {% if b_img %}
+            <img src="{{ b_img }}" alt="{{ b.name }}" loading="lazy">
+          {% else %}
+            <span>{{ (b.name[:2] or 'B')|upper }}</span>
+          {% endif %}
+        </button>
+
+        <div class="brand-info">
+          <div class="brand-name">{{ b.name }}</div>
+          <div class="brand-meta">
+            <span class="mono">#{{ b.id }}</span>
+            {% if b.external_id %}<span class="mono">1C: {{ b.external_id }}</span>{% endif %}
+            <span class="cat-qty{% if not bqty %} zero{% endif %}" style="padding:1px 7px;font-size:11px">{{ bqty }} tovar</span>
+          </div>
+        </div>
+
+        {% if writable %}
+        <div class="brand-acts">
+          <button type="button" class="cat-qedit" title="Tahrirlash" aria-label="Tahrirlash"
+                  onclick="openBrandEditFromBtn(this)"
+                  data-action="/retail-admin/catalog/brand/{{ b.id }}/update"
+                  data-name="{{ b.name }}"
+                  data-external_id="{{ b.external_id or '' }}"
+                  data-image="{{ b_img }}">
+            {{ ic('edit') }}
+          </button>
+          {% call rmenu(b.name) %}
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openBrandEditFromBtn(this)"
+              data-action="/retail-admin/catalog/brand/{{ b.id }}/update"
+              data-name="{{ b.name }}"
+              data-external_id="{{ b.external_id or '' }}"
+              data-image="{{ b_img }}">{{ ic('edit') }}Tahrirlash</button>
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openQuickImgDlg('dlg-br-img', this)"
+              data-action="/retail-admin/catalog/brand/{{ b.id }}/image"
+              data-title="{{ b.name }}" data-image="{{ b_img }}">{{ ic('image') }}{{ 'Rasmni almashtirish' if b_img else 'Rasm yuklash' }}</button>
+            {% if b_img %}
+            <form method="post" action="/retail-admin/catalog/brand/{{ b.id }}/image/delete"
+                  onsubmit="return confirm('Brend rasmi olib tashlansinmi?')"><button type="submit" class="rmenu-item">{{ ic('trash') }}Rasmni olib tashlash</button></form>
+            {% endif %}
+          {% endcall %}
+        </div>
+        {% endif %}
+      </article>
+      {% else %}
+      <div class="cat-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.5 3H5a2 2 0 0 0-2 2v7.5l8.8 8.8a2 2 0 0 0 2.8 0l6.7-6.7a2 2 0 0 0 0-2.8L12.5 3Z"/>
+          <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/>
+        </svg>
+        <div>Hozircha brend yo‘q</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
 </div>
 
-<div class="grid cols2">
-  <div class="card">
-    <div class="toolbar" style="padding:0;border:0">
-      <h2 style="margin:0">Kategoriyalar</h2>
-      <div class="spacer"></div>
-      <a class="btn ghost" href="?{{ qs(format='csv', what='categories') }}">CSV</a>
-      {% if writable %}<button type="button" class="ghost" onclick="openDlg('dlg-cat')">+ Yangi</button>{% endif %}
-    </div>
-    <div class="tablewrap" style="margin-top:10px"><table>
-      <tr><th>{{ th2('csort','cdir','id','ID',cat_sort,cat_dir) }}</th>
-          <th>{{ th2('csort','cdir','name','Nomi',cat_sort,cat_dir) }}</th>
-          <th>{{ th2('csort','cdir','external_id','1C kodi',cat_sort,cat_dir) }}</th>
-          <th>Ota</th><th class="num">Tovarlar</th>{% if writable %}<th></th>{% endif %}</tr>
-      {% for c in categories %}
-      <tr><td>{{ c.id }}</td><td><b>{{ c.name }}</b></td><td class="mono">{{ c.external_id or '' }}</td>
-        <td class="muted">{{ cat_names.get(c.parent_id, '—') }}</td>
-        <td class="num">{{ cat_counts.get(c.id, 0) }}</td>
-        {% if writable %}
-        <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit-cat', this)"
-          data-action="/retail-admin/catalog/category/{{ c.id }}/update" data-name="{{ c.name }}"
-          data-external_id="{{ c.external_id or '' }}"
-        >Tahrirlash</button></td>
-        {% endif %}
-      </tr>
-      {% else %}<tr><td colspan="6" class="muted">Bo'sh</td></tr>{% endfor %}
-    </table></div>
-  </div>
-  <div class="card">
-    <div class="toolbar" style="padding:0;border:0">
-      <h2 style="margin:0">Brendlar</h2>
-      <div class="spacer"></div>
-      <a class="btn ghost" href="?{{ qs(format='csv', what='brands') }}">CSV</a>
-      {% if writable %}<button type="button" class="ghost" onclick="openDlg('dlg-br')">+ Yangi</button>{% endif %}
-    </div>
-    <div class="tablewrap" style="margin-top:10px"><table>
-      <tr><th>{{ th2('bsort','bdir','id','ID',brand_sort,brand_dir) }}</th>
-          <th>{{ th2('bsort','bdir','name','Nomi',brand_sort,brand_dir) }}</th>
-          <th>{{ th2('bsort','bdir','external_id','1C kodi',brand_sort,brand_dir) }}</th>
-          <th class="num">Tovarlar</th>{% if writable %}<th></th>{% endif %}</tr>
-      {% for b in brands %}
-      <tr><td>{{ b.id }}</td><td><b>{{ b.name }}</b></td><td class="mono">{{ b.external_id or '' }}</td>
-        <td class="num">{{ brand_counts.get(b.id, 0) }}</td>
-        {% if writable %}
-        <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit-br', this)"
-          data-action="/retail-admin/catalog/brand/{{ b.id }}/update" data-name="{{ b.name }}"
-          data-external_id="{{ b.external_id or '' }}"
-        >Tahrirlash</button></td>
-        {% endif %}
-      </tr>
-      {% else %}<tr><td colspan="5" class="muted">Bo'sh</td></tr>{% endfor %}
-    </table></div>
-  </div>
-</div>
+<script>
+(function(){
+  // Alohida tab almashishi: Kategoriyalar ↔ Brendlar (URL ?tab= va qidiruv bilan sinxron)
+  window.catSwitchTab = function(tab, skipUrl){
+    var name = (tab === 'brands') ? 'brands' : 'categories';
+    document.querySelectorAll('.cat-tab[data-tab]').forEach(function(btn){
+      var on = btn.dataset.tab === name;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.cat-panel[data-panel]').forEach(function(sec){
+      sec.hidden = (sec.dataset.panel !== name);
+    });
+    var hid = document.getElementById('cat-search-tab');
+    if (hid) hid.value = name;
+    var clr = document.getElementById('cat-search-clear');
+    if (clr) clr.href = '/retail-admin/catalog?tab=' + name;
+    if (!skipUrl && window.history && window.history.replaceState) {
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set('tab', name);
+        window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+      } catch(e){}
+    }
+  };
+  // Klaviatura (← / →) bilan tablar orasida o'tish
+  var tabList = document.querySelector('.cat-tabs');
+  if (tabList) {
+    tabList.addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var cur = document.activeElement;
+      if (!cur || !cur.dataset || !cur.dataset.tab) return;
+      e.preventDefault();
+      var next = cur.dataset.tab === 'categories' ? 'brands' : 'categories';
+      window.catSwitchTab(next);
+      var target = document.getElementById('tab-btn-' + next);
+      if (target) target.focus();
+    });
+  }
+})();
+</script>
 
 {% if writable %}
-<dialog id="dlg-cat">
+<dialog id="dlg-cat" class="cm-dlg">
   <div class="dlg-head"><h3>Yangi kategoriya</h3>
     <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dlg-body">
-    <form method="post" action="/retail-admin/catalog/category">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div class="row">
-        <div><label>Ota kategoriya (ixtiyoriy)</label>
-          <select name="parent_id"><option value="">—</option>
-            {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-          </select></div>
-        <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
-      </div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Qo'shish</button>
-      </div>
+    <form method="post" action="/retail-admin/catalog/category" enctype="multipart/form-data">
+      {{ cat_form_body('new-cat', is_edit=False) }}
     </form>
   </div>
 </dialog>
-<dialog id="dlg-br">
-  <div class="dlg-head"><h3>Yangi brend</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
-  <div class="dlg-body">
-    <form method="post" action="/retail-admin/catalog/brand">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Qo'shish</button>
-      </div>
-    </form>
-  </div>
-</dialog>
-{% endif %}
 
-{% if writable %}
-<dialog id="dlg-edit-cat">
+<dialog id="dlg-edit-cat" class="cm-dlg">
   <div class="dlg-head"><h3>Kategoriyani tahrirlash</h3>
     <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dlg-body">
-    <form method="post" action="">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Saqlash</button>
-      </div>
+    <form method="post" action="" enctype="multipart/form-data">
+      {{ cat_form_body('edit-cat', is_edit=True) }}
     </form>
   </div>
 </dialog>
-<dialog id="dlg-edit-br">
+
+<dialog id="dlg-br" class="cm-dlg-sm">
+  <div class="dlg-head"><h3>Yangi brend</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/catalog/brand" enctype="multipart/form-data">
+      {{ brand_form_body('new-br', is_edit=False) }}
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-edit-br" class="cm-dlg-sm">
   <div class="dlg-head"><h3>Brendni tahrirlash</h3>
     <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dlg-body">
-    <form method="post" action="">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
+    <form method="post" action="" enctype="multipart/form-data">
+      {{ brand_form_body('edit-br', is_edit=True) }}
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-cat-img" class="cm-dlg-sm">
+  <div class="dlg-head"><h3>Kategoriya rasmi</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="" enctype="multipart/form-data">
+      <div class="cm-sec"><label>Kategoriya</label><input name="title" disabled></div>
+      <div class="cm-sec">
+        <div class="cm-drop" data-qimg-drop>
+          <input type="file" id="qcat-file" name="file" accept="image/png,image/webp,image/jpeg" hidden required
+                 onchange="quickImgPicked(this)">
+          <div class="cm-drop-body">
+            <div class="cm-brand-prev" data-qimg-prev><img alt="" hidden><span>IMG</span></div>
+            <div class="cm-drop-tx">
+              <b data-qimg-title>Rasm tanlang</b>
+              <span>PNG / WebP / JPG · 300×200 WEBP · 10 MB gacha</span>
+            </div>
+            <div class="cm-drop-acts">
+              <button type="button" class="ghost sm" onclick="mxPickFile(document.getElementById('qcat-file'))">Tanlash</button>
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Saqlash</button>
+        <button type="submit">Yuklash</button>
       </div>
     </form>
   </div>
 </dialog>
+
+<dialog id="dlg-br-img" class="cm-dlg-sm">
+  <div class="dlg-head"><h3>Brend rasmi</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="" enctype="multipart/form-data">
+      <div class="cm-sec"><label>Brend</label><input name="title" disabled></div>
+      <div class="cm-sec">
+        <div class="cm-drop" data-qimg-drop>
+          <input type="file" id="qbr-file" name="file" accept="image/png,image/webp,image/jpeg" hidden required
+                 onchange="quickImgPicked(this)">
+          <div class="cm-drop-body">
+            <div class="cm-brand-prev" data-qimg-prev><img alt="" hidden><span>LOGO</span></div>
+            <div class="cm-drop-tx">
+              <b data-qimg-title>Rasm tanlang</b>
+              <span>PNG / WebP / JPG · 300×300 WEBP · 10 MB gacha</span>
+            </div>
+            <div class="cm-drop-acts">
+              <button type="button" class="ghost sm" onclick="mxPickFile(document.getElementById('qbr-file'))">Tanlash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Yuklash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script id="cat-icons-json" type="application/json">{{ icon_svg_map|tojson }}</script>
+<script id="cat-icon-labels-json" type="application/json">{{ icon_labels|tojson }}</script>
+<script>
+(function(){
+  var ICON_SVG = {};
+  var ICON_LBL = {};
+  try { ICON_SVG = JSON.parse(document.getElementById('cat-icons-json').textContent || '{}'); } catch(e){}
+  try { ICON_LBL = JSON.parse(document.getElementById('cat-icon-labels-json').textContent || '{}'); } catch(e){}
+
+  function svgTag(code, strokeW){
+    var inner = ICON_SVG[code];
+    if (!inner) return '';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (strokeW || 1.75) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+  }
+
+  function validHex(v){
+    return /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(v);
+  }
+
+  // ---- Kategoriya formasi (live preview + ikonka + rang + rasm) ----
+  window.catFormSync = function(form){
+    if (!form) return;
+    var nameInp = form.querySelector('[name="name"]');
+    var colInp = form.querySelector('[name="color"]');
+    var icInp = form.querySelector('[data-cm-icon]');
+    var rmInp = form.querySelector('[data-cm-rmimg]');
+
+    var name = (nameInp && nameInp.value || '').trim();
+    var col = (colInp && colInp.value || '').trim().toUpperCase();
+    var icCode = (icInp && icInp.value || '').trim();
+    var removed = rmInp && rmInp.value === '1';
+    var imgSrc = form.__previewImg || (!removed && form.__existingImg) || '';
+
+    var ptile = form.querySelector('[data-cm-ptile]');
+    var pimg = form.querySelector('[data-cm-pimg]');
+    var picon = form.querySelector('[data-cm-picon]');
+    var pinit = form.querySelector('[data-cm-pinit]');
+    var pbadge = form.querySelector('[data-cm-pbadge]');
+    var pname = form.querySelector('[data-cm-pname]');
+    var chipImg = form.querySelector('[data-cm-chip-img]');
+    var chipIcon = form.querySelector('[data-cm-chip-icon]');
+    var chipCol = form.querySelector('[data-cm-chip-col]');
+    var dthumb = form.querySelector('[data-cm-dthumb]');
+    var dtitle = form.querySelector('[data-cm-dtitle]');
+    var dclear = form.querySelector('[data-cm-dclear]');
+    var icLbl = form.querySelector('[data-cm-iclabel]');
+    var icClr = form.querySelector('[data-cm-icclear]');
+
+    if (pname) pname.textContent = name || 'Kategoriya nomi';
+    if (ptile) {
+      var hasCol = validHex(col);
+      ptile.style.background = hasCol ? col : '';
+      ptile.classList.toggle('toned', hasCol);
+    }
+
+    if (imgSrc) {
+      if (pimg) { pimg.src = imgSrc; pimg.hidden = false; }
+      if (picon) picon.hidden = true;
+      if (pinit) pinit.hidden = true;
+      if (pbadge) {
+        if (icCode && ICON_SVG[icCode]) { pbadge.innerHTML = svgTag(icCode, 2); pbadge.hidden = false; }
+        else { pbadge.hidden = true; }
+      }
+      if (dthumb) dthumb.innerHTML = '<img src="' + imgSrc + '" alt="">';
+      if (dtitle) dtitle.textContent = form.__fileName || 'Rasm biriktirilgan';
+      if (dclear) dclear.hidden = false;
+    } else {
+      if (pimg) { pimg.hidden = true; pimg.removeAttribute('src'); }
+      if (pbadge) pbadge.hidden = true;
+      if (icCode && ICON_SVG[icCode]) {
+        if (picon) { picon.innerHTML = svgTag(icCode, 1.75); picon.hidden = false; }
+        if (pinit) pinit.hidden = true;
+      } else {
+        if (picon) picon.hidden = true;
+        if (pinit) { pinit.textContent = (name ? name.charAt(0).toUpperCase() : '?'); pinit.hidden = false; }
+      }
+      if (dthumb) dthumb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>';
+      if (dtitle) dtitle.textContent = 'Rasm yuklash yoki shu yerga tashlash';
+      if (dclear) dclear.hidden = true;
+    }
+
+    if (chipImg) { chipImg.textContent = imgSrc ? 'Rasm ✓' : 'Rasm yo‘q'; chipImg.classList.toggle('on', !!imgSrc); }
+    if (chipIcon) { chipIcon.textContent = icCode ? (ICON_LBL[icCode] || icCode) : 'Ikonkasiz'; chipIcon.classList.toggle('on', !!icCode); }
+    if (chipCol) { chipCol.textContent = validHex(col) ? col : 'Standart fon'; chipCol.classList.toggle('on', validHex(col)); }
+    if (icLbl) icLbl.textContent = icCode ? '· ' + (ICON_LBL[icCode] || icCode) : '';
+    if (icClr) icClr.hidden = !icCode;
+
+    form.querySelectorAll('.cm-sw').forEach(function(b){
+      b.classList.toggle('on', (b.dataset.col || '') === col);
+    });
+    form.querySelectorAll('.cm-icbtn').forEach(function(b){
+      b.classList.toggle('on', (b.dataset.icon || '') === icCode);
+    });
+  };
+
+  window.catColorPick = function(form, hex){
+    var inp = form.querySelector('[name="color"]');
+    if (inp) inp.value = hex || '';
+    catFormSync(form);
+  };
+
+  window.catIconPick = function(form, code){
+    var inp = form.querySelector('[data-cm-icon]');
+    if (!inp) return;
+    inp.value = (inp.value === code && code) ? '' : (code || '');
+    catFormSync(form);
+  };
+
+  window.catIconGroup = function(btn){
+    var form = btn.form || btn.closest('form');
+    if (!form) return;
+    form.querySelectorAll('.cm-ictab').forEach(function(t){ t.classList.toggle('on', t === btn); });
+    form.__icGrp = btn.dataset.grp || 'all';
+    catIconFilter(form);
+  };
+
+  window.catIconFilter = function(form){
+    if (!form) return;
+    var q = (form.querySelector('.cm-icsearch') && form.querySelector('.cm-icsearch').value || '').trim().toLowerCase();
+    var grp = form.__icGrp || 'all';
+    var shown = 0;
+    form.querySelectorAll('.cm-icbtn').forEach(function(b){
+      var matchGrp = (grp === 'all' || b.dataset.grp === grp);
+      var lbl = (b.dataset.label || '').toLowerCase() + ' ' + (b.dataset.icon || '').toLowerCase();
+      var matchQ = !q || lbl.indexOf(q) >= 0;
+      var ok = matchGrp && matchQ;
+      b.hidden = !ok;
+      if (ok) shown++;
+    });
+    var emp = form.querySelector('[data-cm-icempty]');
+    if (emp) emp.hidden = shown > 0;
+  };
+
+  window.catPhotoSelected = function(inp){
+    var form = inp.form;
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (form.__previewObjUrl) { try { URL.revokeObjectURL(form.__previewObjUrl); } catch(e){} }
+    form.__previewObjUrl = URL.createObjectURL(f);
+    form.__previewImg = form.__previewObjUrl;
+    form.__fileName = f.name;
+    var rm = form.querySelector('[data-cm-rmimg]');
+    if (rm) rm.value = '0';
+    catFormSync(form);
+  };
+
+  window.catPhotoClear = function(form){
+    var inp = form.querySelector('input[type="file"]');
+    if (inp) inp.value = '';
+    if (form.__previewObjUrl) { try { URL.revokeObjectURL(form.__previewObjUrl); } catch(e){} form.__previewObjUrl = null; }
+    form.__previewImg = '';
+    form.__fileName = '';
+    var rm = form.querySelector('[data-cm-rmimg]');
+    if (rm) rm.value = form.__existingImg ? '1' : '0';
+    catFormSync(form);
+  };
+
+  function resetCatForm(form){
+    form.reset();
+    form.__existingImg = '';
+    form.__previewImg = '';
+    form.__fileName = '';
+    form.__icGrp = 'all';
+    var rm = form.querySelector('[data-cm-rmimg]'); if (rm) rm.value = '0';
+    var ic = form.querySelector('[data-cm-icon]'); if (ic) ic.value = '';
+    var q = form.querySelector('.cm-icsearch'); if (q) q.value = '';
+    form.querySelectorAll('.cm-ictab').forEach(function(t){ t.classList.toggle('on', t.dataset.grp === 'all'); });
+    var adv = form.querySelector('.cm-adv'); if (adv) adv.open = false;
+    catIconFilter(form);
+  }
+
+  window.openNewCatDlg = function(){
+    var dlg = document.getElementById('dlg-cat');
+    var form = dlg.querySelector('form');
+    resetCatForm(form);
+    catFormSync(form);
+    dlg.showModal();
+  };
+
+  window.openCatEditFromBtn = function(btn){
+    var dlg = document.getElementById('dlg-edit-cat');
+    var form = dlg.querySelector('form');
+    resetCatForm(form);
+    form.action = btn.dataset.action || '';
+    form.querySelector('[name="name"]').value = btn.dataset.name || '';
+    form.querySelector('[name="external_id"]').value = btn.dataset.external_id || '';
+    form.querySelector('[name="code"]').value = btn.dataset.code || '';
+    form.querySelector('[name="color"]').value = btn.dataset.color || '';
+    form.querySelector('[data-cm-icon]').value = btn.dataset.icon || '';
+    var parSel = form.querySelector('[name="parent_id"]');
+    if (parSel) {
+      var selfId = btn.dataset.id || '';
+      Array.prototype.forEach.call(parSel.options, function(opt){
+        opt.disabled = (selfId && opt.value === selfId);
+      });
+      parSel.value = btn.dataset.parent_id || '';
+    }
+    var adv = form.querySelector('.cm-adv');
+    if (adv) adv.open = !!(btn.dataset.parent_id || btn.dataset.external_id || btn.dataset.code);
+    form.__existingImg = btn.dataset.image || '';
+    catFormSync(form);
+    dlg.showModal();
+  };
+
+  // ---- Brend formasi (live preview + logotip yuklash) ----
+  window.brandFormSync = function(form){
+    if (!form) return;
+    var name = (form.querySelector('[name="name"]') && form.querySelector('[name="name"]').value || '').trim();
+    var rm = form.querySelector('[data-bm-rmimg]');
+    var removed = rm && rm.value === '1';
+    var imgSrc = form.__previewImg || (!removed && form.__existingImg) || '';
+    var prevBox = form.querySelector('[data-bm-prev]');
+    var imgEl = form.querySelector('[data-bm-img]');
+    var initEl = form.querySelector('[data-bm-init]');
+    var dtitle = form.querySelector('[data-bm-dtitle]');
+    var dclear = form.querySelector('[data-bm-dclear]');
+
+    if (imgSrc) {
+      if (prevBox) prevBox.classList.add('has-img');
+      if (imgEl) { imgEl.src = imgSrc; imgEl.hidden = false; }
+      if (initEl) initEl.hidden = true;
+      if (dtitle) dtitle.textContent = form.__fileName || 'Logotip biriktirilgan';
+      if (dclear) dclear.hidden = false;
+    } else {
+      if (prevBox) prevBox.classList.remove('has-img');
+      if (imgEl) { imgEl.hidden = true; imgEl.removeAttribute('src'); }
+      if (initEl) { initEl.textContent = (name ? name.slice(0, 2).toUpperCase() : 'B'); initEl.hidden = false; }
+      if (dtitle) dtitle.textContent = 'Logotip yoki rasm yuklash';
+      if (dclear) dclear.hidden = true;
+    }
+  };
+
+  window.brandPhotoSelected = function(inp){
+    var form = inp.form;
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (form.__previewObjUrl) { try { URL.revokeObjectURL(form.__previewObjUrl); } catch(e){} }
+    form.__previewObjUrl = URL.createObjectURL(f);
+    form.__previewImg = form.__previewObjUrl;
+    form.__fileName = f.name;
+    var rm = form.querySelector('[data-bm-rmimg]');
+    if (rm) rm.value = '0';
+    brandFormSync(form);
+  };
+
+  window.brandPhotoClear = function(form){
+    var inp = form.querySelector('input[type="file"]');
+    if (inp) inp.value = '';
+    if (form.__previewObjUrl) { try { URL.revokeObjectURL(form.__previewObjUrl); } catch(e){} form.__previewObjUrl = null; }
+    form.__previewImg = '';
+    form.__fileName = '';
+    var rm = form.querySelector('[data-bm-rmimg]');
+    if (rm) rm.value = form.__existingImg ? '1' : '0';
+    brandFormSync(form);
+  };
+
+  window.openNewBrandDlg = function(){
+    var dlg = document.getElementById('dlg-br');
+    var form = dlg.querySelector('form');
+    form.reset();
+    form.__existingImg = '';
+    form.__previewImg = '';
+    form.__fileName = '';
+    var rm = form.querySelector('[data-bm-rmimg]'); if (rm) rm.value = '0';
+    brandFormSync(form);
+    dlg.showModal();
+  };
+
+  window.openBrandEditFromBtn = function(btn){
+    var dlg = document.getElementById('dlg-edit-br');
+    var form = dlg.querySelector('form');
+    form.reset();
+    form.action = btn.dataset.action || '';
+    form.querySelector('[name="name"]').value = btn.dataset.name || '';
+    form.querySelector('[name="external_id"]').value = btn.dataset.external_id || '';
+    form.__existingImg = btn.dataset.image || '';
+    form.__previewImg = '';
+    form.__fileName = '';
+    var rm = form.querySelector('[data-bm-rmimg]'); if (rm) rm.value = '0';
+    brandFormSync(form);
+    dlg.showModal();
+  };
+
+  // ---- Tezkor rasm yuklash dialoglari (rmenu orqali) ----
+  window.openQuickImgDlg = function(id, btn){
+    var dlg = document.getElementById(id);
+    var form = dlg.querySelector('form');
+    form.reset();
+    form.action = btn.dataset.action || '';
+    var t = form.querySelector('[name="title"]'); if (t) t.value = btn.dataset.title || '';
+    var prev = form.querySelector('[data-qimg-prev]');
+    var img = prev && prev.querySelector('img');
+    var sp = prev && prev.querySelector('span');
+    var dt = form.querySelector('[data-qimg-title]');
+    var existing = btn.dataset.image || '';
+    if (existing && img) {
+      if (prev) prev.classList.add('has-img');
+      img.src = existing; img.hidden = false;
+      if (sp) sp.hidden = true;
+      if (dt) dt.textContent = 'Joriy rasmni almashtirish';
+    } else {
+      if (prev) prev.classList.remove('has-img');
+      if (img) { img.hidden = true; img.removeAttribute('src'); }
+      if (sp) sp.hidden = false;
+      if (dt) dt.textContent = 'Rasm tanlang';
+    }
+    dlg.showModal();
+  };
+
+  window.quickImgPicked = function(inp){
+    var form = inp.form;
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var prev = form.querySelector('[data-qimg-prev]');
+    var img = prev && prev.querySelector('img');
+    var sp = prev && prev.querySelector('span');
+    var dt = form.querySelector('[data-qimg-title]');
+    if (prev) prev.classList.add('has-img');
+    if (img) { img.src = URL.createObjectURL(f); img.hidden = false; }
+    if (sp) sp.hidden = true;
+    if (dt) dt.textContent = f.name;
+  };
+
+  // ---- Drag & drop qo'llab-quvvatlash (barcha rasm zonalarida) ----
+  document.querySelectorAll('[data-cm-drop],[data-bm-drop],[data-qimg-drop]').forEach(function(zone){
+    zone.addEventListener('dragover', function(e){ e.preventDefault(); zone.classList.add('over'); });
+    zone.addEventListener('dragleave', function(){ zone.classList.remove('over'); });
+    zone.addEventListener('drop', function(e){
+      e.preventDefault();
+      zone.classList.remove('over');
+      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
+      var inp = zone.querySelector('input[type="file"]');
+      if (!inp) return;
+      try {
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        inp.files = dt.files;
+        inp.dispatchEvent(new Event('change', {bubbles: true}));
+      } catch(err){}
+    });
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}

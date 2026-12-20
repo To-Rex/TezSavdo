@@ -1,0 +1,276 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/_service_ui.html" import svc_styles, flow_styles, ico %}
+{% block title %}Valyuta kurslari — MXSell Retail{% endblock %}
+{% block heading %}Valyuta kurslari{% endblock %}
+{% block content %}
+{{ svc_styles() }}
+{{ flow_styles() }}
+<style>
+.cur-rates{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cur-rate{padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.cur-rate .c{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink2)}
+.cur-rate .c i{font-style:normal;display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:var(--accent-soft);color:var(--accent-ink);font-weight:800}
+.cur-rate .v{margin-top:8px;font-size:21px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cur-rate .v small{font-size:12px;font-weight:600;color:var(--muted)}
+.cur-rate .m{margin-top:3px;font-size:11.5px;color:var(--muted)}
+.cur-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.cur-form label{display:block;font-size:12px;margin-bottom:4px}
+.cur-form input,.cur-form select{display:block;width:100%}
+.cur-br{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.cur-b{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--card2)}
+.cur-b.on{border-color:var(--accent);background:var(--accent-soft)}
+.cur-b b{display:block;font-size:13.5px}
+.cur-b small{display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.45}
+.cur-b form{flex:none}
+.cur-all-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.cur-all-act form{margin:0}
+.cur-box select{min-width:120px}
+.cur-how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.cur-how div{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px dashed var(--line);border-radius:12px;font-size:12.8px;line-height:1.45;color:var(--ink2)}
+.cur-how i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:800;font-style:normal}
+.cur-how b{color:var(--ink)}
+.cur-code{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.cbu-box{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--card2)}
+.cbu-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.cbu-box > small{display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.5;max-width:860px}
+.cbu-codes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.cbu-codes > input{flex:1;min-width:170px;max-width:260px}
+.cbu-chip{position:relative;display:inline-flex;margin:0;cursor:pointer}
+.cbu-chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.cbu-chip span{padding:7px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-size:12.5px;font-weight:700;color:var(--ink2)}
+.cbu-chip input:checked + span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.cbu-chip input:focus-visible + span{box-shadow:var(--focus)}
+.cbu-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+@media (max-width:900px){ .cur-form{grid-template-columns:1fr 1fr} .cur-how{grid-template-columns:1fr} }
+@media (max-width:520px){ .cur-form{grid-template-columns:1fr} }
+</style>
+
+{# ================= Sarlavha ================= #}
+<section class="fx-hero" aria-label="Valyutada savdo">
+  <div class="fx-hero-top">
+    <div>
+      <span class="fx-eyebrow">Valyutada savdo</span>
+      <h2>So‘mdan tashqari dollar, yevro va boshqa valyutalarda sotish</h2>
+      <p class="fx-hero-sub">Kassir savatni bir tugma bilan boshqa valyutaga o‘tkazadi, to‘lovni istalgan valyutada qabul qiladi, qaytimni ham istalgan valyutada beradi. Valyutada qarzga sotilsa qarz shu valyutada yuradi. Hisobotlar so‘mda qoladi — har sotuvda kurs va valyutadagi summa yonida saqlanadi.</p>
+    </div>
+    <div class="fx-hero-side">
+      <span class="fx-live {{ '' if live_count else ('warn' if company_rates else 'off') }}">{% if live_count %}{{ live_count }} ta filialda ishlayapti{% elif company_rates %}Kurs bor — filialda yoqilmagan{% else %}Kurs yuklanmagan{% endif %}</span>
+    </div>
+  </div>
+  <div class="cur-how">
+    <div><i>1</i><span><b>Kursni yuklang</b> — 1C dan (<span class="svc-code">CURRENCY_RATE</span>) yoki shu sahifada qo‘lda. Kurs: 1 birlik valyuta necha so‘m.</span></div>
+    <div><i>2</i><span><b>Filialda yoqing.</b> Kurs yuklanmagan filialda yoqib bo‘lmaydi; yoqilmagan filial avvalgidek faqat so‘mda ishlaydi.</span></div>
+    <div><i>3</i><span><b>Kassa o‘zi oladi</b> — kirishda va har 15 daqiqada. Internet yo‘q paytda oxirgi yuklangan kurs bilan sotaveradi.</span></div>
+  </div>
+</section>
+
+{# ================= 1. Amaldagi kurslar ================= #}
+<div class="card" id="kurslar">
+  <div class="fx-head"><div><h2>Amaldagi kurslar</h2><span class="fx-sub">Har valyutaning eng oxirgi kuchga kirgan kursi. Kelajak sanali kurs o‘z vaqtida kuchga kiradi.</span></div></div>
+  {% if company_rates %}
+  <div class="cur-rates">
+    {% for r in company_rates %}
+    <div class="cur-rate">
+      <div class="c"><i>{{ r.symbol }}</i>{{ r.currency }} · {{ r.name }}</div>
+      <div class="v">{{ r.rate|rate }} <small>so‘m</small></div>
+      <div class="m">{{ r.valid_from.strftime('%d.%m.%Y %H:%M') }} dan · {{ '1C' if r.source == '1C' else ('Markaziy bank' if r.source == 'CBU' else 'qo‘lda') }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ empty("Kurs hali yuklanmagan", "1C dan CURRENCY_RATE yuboring yoki pastdagi forma orqali kiriting. Kurs bo‘lmaguncha valyutada savdo hech bir filialda ishlamaydi.", true) }}
+  {% endif %}
+
+  {% if writable %}
+  <form method="post" action="/retail-admin/currency/rates" id="kurs" style="margin-top:16px">
+    <div class="cur-form">
+      <div><label for="cur-code">Valyuta</label>
+        <select id="cur-code" name="currency">
+          {% for code, pair in known.items() if code != base %}<option value="{{ code }}">{{ code }} — {{ pair[0] }}</option>{% endfor %}
+        </select></div>
+      <div><label for="cur-custom">Boshqa kod (ixtiyoriy)</label><input id="cur-custom" name="custom" maxlength="10" placeholder="masalan CHF" autocomplete="off" list="cur-world"></div>
+      <div><label for="cur-rate">Kurs — 1 birlik necha so‘m</label><input id="cur-rate" name="rate" inputmode="decimal" required placeholder="12850.5" autocomplete="off"></div>
+      <div><label for="cur-when">Qachondan (bo‘sh — hozirdan)</label><input id="cur-when" name="valid_from" type="datetime-local"></div>
+      <div><button type="submit">Kursni saqlash</button></div>
+    </div>
+    <div style="margin-top:10px;max-width:320px"><label for="cur-branch" style="display:block;font-size:12px;margin-bottom:4px">Faqat bitta filial uchun (ixtiyoriy)</label>
+      <select id="cur-branch" name="branch_id" style="display:block;width:100%"><option value="">Hamma filial</option>{% for row in rows %}<option value="{{ row.branch.id }}">{{ row.branch.name }}</option>{% endfor %}</select></div>
+  </form>
+  {# Dunyo valyutalari — «Boshqa kod» maydonlari uchun tanlov (kod baribir erkin yoziladi) #}
+  <datalist id="cur-world">{% for code, name in world %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</datalist>
+
+  {# ----- Markaziy bank kursi — IXTIYORIY manba: bir bosishda yuklash yoki har kuni o'zi (standart o'chiq) ----- #}
+  {% if cbu %}
+  <form method="post" action="/retail-admin/currency/cbu/load" class="cbu-box" id="cbu">
+    <div class="cbu-head"><b>Markaziy bank kursi</b>
+      <span class="badge {{ 'b-ok' if cbu.auto else 'b-mute' }}">{{ ('har kuni o‘zi yuklanadi: ' ~ cbu.auto|join(', ')) if cbu.auto else 'avtomatik yuklash o‘chiq' }}</span></div>
+    <small>Kursni odatda yuqoridagi forma orqali qo‘lda kiritasiz. Xohlasangiz O‘zbekiston Markaziy bankining rasmiy kursini bir bosishda yuklang yoki har kuni o‘zi yuklanadigan qiling — kurs hamma filialga amal qiladi. Keyin qo‘lda kiritilgan kurs keyingi kungacha o‘z kuchida qoladi.</small>
+    <div class="cbu-codes">
+      {% for code in cbu.common %}<label class="cbu-chip"><input type="checkbox" name="codes" value="{{ code }}" {{ 'checked' if code in cbu.picked }}><span>{{ code }}</span></label>{% endfor %}
+      <input name="more" list="cur-world" value="{{ cbu.more }}" maxlength="120" placeholder="Boshqa: JPY, CHF" autocomplete="off" aria-label="Boshqa valyuta kodlari">
+    </div>
+    <div class="cbu-act">
+      <button type="submit">Markaziy bankdan hozir yuklash</button>
+      <button type="submit" class="ghost" formaction="/retail-admin/currency/cbu/auto">{{ 'Avtomatik ro‘yxatni saqlash' if cbu.auto else 'Har kuni o‘zi yuklansin' }}</button>
+      {% if cbu.auto %}<button type="submit" class="ghost" formaction="/retail-admin/currency/cbu/auto" name="off" value="1">Avtomatik yuklashni o‘chirish</button>{% endif %}
+      {% if cbu.last %}<span class="muted" style="font-size:12px">Oxirgi yuklash: {{ cbu.last.valid_from.strftime('%d.%m.%Y %H:%M') }}</span>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+
+{# ================= 2. Filiallar ================= #}
+<div class="card" id="filiallar" style="margin-top:12px">
+  <div class="fx-head"><div><h2>Filiallarda valyutada savdo</h2><span class="fx-sub">O‘chiq filialda hech narsa o‘zgarmaydi — kassa faqat so‘mda ishlaydi. Kurs yuklanmagan bo‘lsa yoqilgan belgi ham ishlamaydi.</span></div>
+    {# Kompaniya darajasi: bir bosishda hamma filial (holat filiallardan o'qiladi) #}
+    {% if rows %}
+    {% set on_n = rows|selectattr('enabled')|list|length %}
+    <div class="cur-all-act">
+      <span class="badge {{ 'b-ok' if on_n == rows|length else ('b-warn' if on_n else 'b-mute') }}">kompaniya: {% if on_n == rows|length %}hamma filialda yoqilgan{% elif on_n %}{{ on_n }} / {{ rows|length }} filialda{% else %}o‘chiq{% endif %}</span>
+      {% if writable %}
+      {% if on_n != rows|length %}
+      <form method="post" action="/retail-admin/currency/branches"><input type="hidden" name="on" value="1">
+        <button type="submit"{% if not rows|selectattr('ready')|list %} disabled title="Avval kurs yuklang"{% endif %}>Hamma filialda yoqish</button></form>
+      {% endif %}
+      {% if on_n %}
+      <form method="post" action="/retail-admin/currency/branches" onsubmit="return confirm('Valyutada savdo HAMMA filialda o‘chirilsinmi? Kassalar faqat so‘mda ishlaydi.')">
+        <button type="submit" class="ghost">Hamma filialda o‘chirish</button></form>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% if rows %}
+  <div class="cur-br">
+    {% for row in rows %}
+    <div class="cur-b {{ 'on' if row.live }}">
+      <div>
+        <b>{{ row.branch.name }}</b>
+        <small>
+          {% if row.live %}Ishlayapti: {% for r in row.rates %}{{ r.currency }} {{ r.rate|rate }}{% if not loop.last %}, {% endif %}{% endfor %}
+          {% elif row.enabled %}Yoqilgan, lekin kurs yuklanmagan — kassa so‘mda ishlaydi
+          {% elif row.ready %}O‘chiq — faqat so‘m
+          {% else %}O‘chiq — avval kurs yuklang{% endif %}
+          {% if row.own %}<br>Filialning o‘z kursi: {% for r in row.own %}{{ r.currency }} {{ r.rate|rate }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+        </small>
+      </div>
+      {% if writable %}
+      <form method="post" action="/retail-admin/currency/branches/{{ row.branch.id }}"{% if row.enabled %} onsubmit="return confirm('«{{ row.branch.name }}» filialida valyutada savdo o‘chirilsinmi? Kassa faqat so‘mda ishlaydi.')"{% endif %}>
+        {% if not row.enabled %}<input type="hidden" name="on" value="1">{% endif %}
+        <button type="submit" class="{{ 'ghost' if row.enabled else '' }}" {% if not row.enabled and not row.ready %}disabled title="Avval kurs yuklang"{% endif %}>{{ 'O‘chirish' if row.enabled else 'Yoqish' }}</button>
+      </form>
+      {% else %}<span class="badge {{ 'b-ok' if row.live else 'b-mute' }}">{{ 'yoqilgan' if row.enabled else 'o‘chiq' }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}{{ empty("Filiallar yo‘q", "Avval filial qo‘shing.", true) }}{% endif %}
+</div>
+
+{# ================= Valyutadagi narxlar (docs/MULTI_CURRENCY.md 11) ================= #}
+<div class="card" id="narxlar" style="margin-top:12px">
+  <div class="fx-head"><div><h2>Valyutadagi narxlar</h2><span class="fx-sub">1C narxni dollar, yevro va boshqa valyutada ham yuborishi mumkin (<span class="svc-code">PRICE</span> → <span class="svc-code">currency</span>). Narx amaldagi kurs bilan so‘mga o‘giriladi: kassa, etiketka (MXManager) va mijoz ilovasi so‘mdagi narxni oladi, valyutada savdo yoqilgan filialda kassa uni tanlangan valyutada ham ko‘rsatadi. Kurs o‘zgarsa so‘mdagi narx o‘zi qayta hisoblanadi. So‘mda yuborilgan narx avvalgidek.</span></div></div>
+  {% if price_rows %}
+  <div class="cur-rates">
+    {% for r in price_rows %}
+    <div class="cur-rate">
+      <div class="c"><i>{{ r.symbol }}</i>{{ r.currency }} · {{ r.name }}</div>
+      <div class="v">{{ r.products }} <small>ta tovar</small></div>
+      <div class="m">{{ r.rows }} ta narx{% if r.branch_rows %} (filial narxi: {{ r.branch_rows }}){% endif %} · {% if r.rate is not none %}kompaniya kursi {{ r.rate|rate }} so‘m{% else %}kompaniya kursi yo‘q{% endif %}</div>
+      {% if r.stale %}<div class="m" style="color:var(--bad)">{{ r.stale }} ta narxning amaldagi kursi yo‘q — oxirgi so‘mdagi qiymatida turibdi</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  {{ empty("Valyutadagi narx yo‘q", "Hamma narx so‘mda. 1C narxni currency: \"USD\" bilan yuborsa (avval shu valyuta kursini yuklang) shu yerda ko‘rinadi.", true) }}
+  {% endif %}
+
+  {% if writable and company %}
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:14px">
+    <form method="post" action="/retail-admin/currency/prices/round" style="display:flex;gap:8px;align-items:flex-end">
+      <div><label for="cur-round" style="display:block;font-size:12px;margin-bottom:4px">So‘mga o‘girilgan narxni yaxlitlash</label>
+        <select id="cur-round" name="step">
+          {% for s in round_steps %}<option value="{{ s }}" {% if s == price_round %}selected{% endif %}>{{ 'butun so‘mgacha' if s == 1 else (s|money ~ ' so‘mgacha') }}</option>{% endfor %}
+        </select></div>
+      <button type="submit" class="ghost">Saqlash</button>
+    </form>
+    {% if price_rows %}<form method="post" action="/retail-admin/currency/prices/reprice"><button type="submit" class="ghost" title="Odatda o‘zi bo‘ladi: kurs yozilganda va kelajak sanali kurs kuchga kirganda">Hozir qayta hisoblash</button></form>{% endif %}
+  </div>
+  {% elif company %}
+  <p class="muted" style="font-size:12.5px;margin:12px 0 0">Yaxlitlash: {{ 'butun so‘mgacha' if price_round == 1 else (price_round|money ~ ' so‘mgacha') }}.</p>
+  {% endif %}
+  <div class="cur-code">{
+  "entity_type": "PRICE",
+  "items": [
+    {"product_external_id": "1C-P-100", "price": 10, "currency": "USD"},
+    {"product_external_id": "1C-P-200", "branch_external_id": "F-02", "price": 9.5, "currency": "EUR"},
+    {"product_external_id": "1C-P-300", "price": 15000}
+  ]
+}</div>
+  <p class="muted" style="font-size:12.5px;margin:10px 0 0"><b>Kurs yuklanmagan valyutadagi narx yozilmaydi</b> — 1C javobida <span class="svc-code">CURRENCY_RATE_MISSING</span> xatosi (10 dollarlik tovar 10 so‘mga sotilib ketmasin). Filial narxi filialning amaldagi kursi bilan, kompaniya narxi (<span class="svc-code">branch_id: 0</span>) kompaniya kursi (filialsiz) bilan o‘giriladi. Kurs olib tashlanib boshqasi qolmasa narx oxirgi so‘mdagi qiymatida qoladi. Tovar kartasida narxni valyutada qo‘lda ham kiritsa bo‘ladi.</p>
+</div>
+
+{# ================= 3. Valyuta kassalari ================= #}
+<div class="card" id="kassalar" style="margin-top:12px">
+  <div class="fx-head"><div><h2>Valyuta kassalari</h2><span class="fx-sub">Valyutadagi pul alohida kassada yuritilsa shu yerda belgilang — kassa dasturi valyutadagi to‘lovga shu kassani taklif qiladi, 1C esa pul qaysi kassaga tushganini ko‘radi. Belgilanmagan kassa — so‘m (avvalgidek). 1C dan <span class="svc-code">CASHBOX</span> ichida <span class="svc-code">currency</span> bilan ham keladi.</span></div></div>
+  {% if cashboxes %}
+  <div class="tablewrap"><table class="cur-box">
+    <tr><th>Kassa</th><th>Turi</th><th>Filial</th><th>Valyuta</th></tr>
+    {% for c in cashboxes %}
+    <tr>
+      <td><b>{{ c.name }}</b>{% if not c.is_active %} <span class="badge b-mute">noaktiv</span>{% endif %}</td>
+      <td class="muted">{{ c.type or '—' }}</td>
+      <td class="muted">{{ branch_names.get(c.branch_id, '—') if c.branch_id else 'hamma filial' }}</td>
+      <td>{% if writable %}
+        <form method="post" action="/retail-admin/currency/cashboxes/{{ c.id }}" style="display:flex;gap:8px;align-items:center">
+          <select name="currency" aria-label="{{ c.name }} valyutasi">
+            <option value="">so‘m (belgilanmagan)</option>
+            {% for code in (codes + ([c.currency] if c.currency and c.currency not in codes else [])) %}<option value="{{ code }}" {% if c.currency == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="ghost">Saqlash</button>
+        </form>
+        {% else %}{% if c.currency %}<span class="badge b-info">{{ c.currency }}</span>{% else %}<span class="muted">so‘m</span>{% endif %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}{{ empty("Kassalar yo‘q", "Kassalar «Kassalar» bo‘limida yoki 1C dan qo‘shiladi.", true) }}{% endif %}
+</div>
+
+{# ================= 4. 1C ================= #}
+<div class="card" id="onec" style="margin-top:12px">
+  <div class="fx-head"><div><h2>1C dan yuklash</h2><span class="fx-sub">Tovar va narxlar kabi: <span class="svc-code">POST /api/v1/sync/from-1c</span>. Bir xil valyuta va sana qayta yuborilsa o‘sha kurs yangilanadi — dublikat bo‘lmaydi.</span></div></div>
+  <div class="cur-code">{
+  "entity_type": "CURRENCY_RATE",
+  "items": [
+    {"currency": "USD", "rate": 12850.5, "date": "{{ now.strftime('%Y-%m-%d') }}"},
+    {"currency": "EUR", "rate": 14100},
+    {"currency": "RUB", "rate": 14200, "multiplier": 100},
+    {"currency": "USD", "rate": 12900, "branch_external_id": "F-02"}
+  ]
+}</div>
+  <p class="muted" style="font-size:12.5px;margin:10px 0 0"><b>rate</b> — 1 birlik valyuta necha so‘m; <b>multiplier</b> — kurs shuncha birlik uchun berilgan bo‘lsa (100 rubl = 14 200); <b>date</b> — qachondan amal qiladi (bo‘sh — hozirdan); <b>branch_external_id</b> — faqat shu filial uchun. Sotuv 1C ga qaytganda <span class="svc-code">currency</span>, <span class="svc-code">currency_rate</span> va valyutadagi summalar bilan boradi — to‘liq tavsif «API hujjatlari» da.</p>
+</div>
+
+{# ================= 5. Tarix ================= #}
+<div class="card" id="tarix" style="margin-top:12px">
+  <div class="fx-head"><div><h2>Kurslar tarixi</h2><span class="fx-sub">Har yuklangan kurs saqlanadi. O‘tgan sotuvlar o‘z kursi bilan qoladi — kurs o‘zgarsa ular o‘zgarmaydi.</span></div></div>
+  {% if history %}
+  <div class="tablewrap"><table>
+    <tr><th>Valyuta</th><th class="num">Kurs (so‘m)</th><th>Qachondan</th><th>Filial</th><th>Manba</th><th>Kiritilgan</th>{% if writable %}<th></th>{% endif %}</tr>
+    {% for h in history %}
+    <tr>
+      <td><b>{{ h.currency }}</b> <span class="muted">{{ name_of(h.currency, h.name) }}</span></td>
+      <td class="num"><b>{{ h.rate|rate }}</b></td>
+      <td>{{ h.valid_from.strftime('%d.%m.%Y %H:%M') }}{% if h.valid_from > now %} <span class="badge b-warn">hali kuchga kirmagan</span>{% endif %}</td>
+      <td class="muted">{{ branch_names.get(h.branch_id, '#' ~ h.branch_id) if h.branch_id else 'hamma filial' }}</td>
+      <td><span class="badge {{ 'b-info' if h.source in ('1C', 'CBU') else 'b-mute' }}">{{ '1C' if h.source == '1C' else ('Markaziy bank' if h.source == 'CBU' else 'qo‘lda') }}</span></td>
+      <td class="muted">{{ h.created_at.strftime('%d.%m.%Y %H:%M') if h.created_at else '—' }}</td>
+      {% if writable %}<td class="act"><form method="post" action="/retail-admin/currency/rates/{{ h.id }}/delete" onsubmit="return confirm('{{ h.currency }} {{ h.rate|rate }} kursi olib tashlansinmi? O‘tgan sotuvlar o‘zgarmaydi.')"><button type="submit" class="ghost" style="color:var(--bad)">Olib tashlash</button></form></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% if history|length >= limit %}<p class="muted" style="font-size:12px;margin:8px 0 0">Oxirgi {{ limit }} ta yozuv ko‘rsatildi.</p>{% endif %}
+  {% else %}{{ empty("Tarix bo‘sh", "Kurs yuklangach shu yerda ko‘rinadi.", true) }}{% endif %}
+</div>
+{% endblock %}

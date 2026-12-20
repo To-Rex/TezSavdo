@@ -1,0 +1,189 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Chop (printerlar) — MXSell Oshxona{% endblock %}
+{% block heading %}Chop: print agent, printerlar, yo'nalish, navbat{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Agentlar', active_agents, 'faol Windows agent', 'ok' if active_agents else 'warn') }}
+  {{ kpi('Printerlar', printers|selectattr('is_active')|list|length, printers|length ~ ' ta jami', 'info') }}
+  {{ kpi('Navbat', job_rows|selectattr('j.status', 'in', ['PENDING','LEASED','SENDING'])|list|length, 'chop etilmoqda') }}
+  {{ kpi("E'tibor", attention, 'xato / noaniq / to‘xtatilgan', 'warn' if attention else '') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/print">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="spacer"></div>
+    {% if writable and bid %}
+    <button type="button" class="ghost" onclick="openDlg('dlg-pair')">Agent ulash kodi</button>
+    {% if active_agents %}<button type="button" onclick="openDlg('dlg-new-printer')">+ Printer</button>{% endif %}
+    {% endif %}
+  </form>
+  {{ hint("Telefon printerga to'g'ridan-to'g'ri ulanmaydi: server chop vazifasini (job) yaratadi, filialdagi Windows kompyuterdagi print agent uni oladi va LAN/USB printerga chiqaradi. Tartib: 1) «Agent ulash kodi» — kodni Windows agentga kiriting; 2) printer qo'shing (agentga bog'lanadi); 3) bo'limga va chek/oldindan hisobga yo'nalish bering. Printer o'chiq bo'lsa taom tayyorlash to'xtamaydi — ticket telefonda ko'rinadi.") }}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Print agentlar (Windows)</h2>
+  {% if agent_rows %}
+  <div class="tablewrap"><table>
+    <tr><th>Qurilma</th><th>Holat</th><th>Oxirgi aloqa</th><th>Token muddati</th><th>Printerlar holati</th><th></th></tr>
+    {% for x in agent_rows %}{% set a = x.a %}
+    <tr>
+      <td><b>{{ a.device_name or a.device_id }}</b><div class="muted" style="font-size:11px">{{ a.device_id }} · #{{ a.id }}</div></td>
+      <td>{% if a.status == 'ACTIVE' %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">uzilgan</span>{% if a.revoke_reason %} <span class="muted">{{ a.revoke_reason }}</span>{% endif %}{% endif %}</td>
+      <td>{{ x.seen }}</td><td class="muted">{{ x.expires }}</td>
+      <td>{% for pid, st in x.printers.items() %}<span class="badge {{ 'b-ok' if st.status == 'ONLINE' else 'b-warn' }}" title="{{ st.message or '' }}">{{ printer_names.get(pid|int, '#' ~ pid) }}: {{ st.status }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td class="act">{% if writable and a.status == 'ACTIVE' %}{% call rmenu(a.device_name) %}
+        <form method="post" action="/retail-admin/kitchen/print/agents/{{ a.id }}/revoke" onsubmit="return confirm('Agent uzilsinmi? Yuborilayotgan joblar «noaniq» bo\'ladi.')">
+          <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="reason" value="Admin panel"><button type="submit" class="rmenu-item danger">{{ ic('lock') }}Uzish</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Agent ulanmagan — «Agent ulash kodi» oling va Windows kompyuterdagi print agentga kiriting.</p>{% endif %}
+  {% if pending_codes %}<p class="muted" style="margin:8px 0 0">Kutilayotgan ulash kodlari: {% for c in pending_codes %}<span class="badge b-warn">{{ c.device_name }} · {{ c.expires }} gacha</span> {% endfor %}<span class="muted">(kod faqat yaratilganda ko'rsatiladi)</span></p>{% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Printerlar</h2>
+  {% if printers %}
+  <div class="tablewrap"><table>
+    <tr><th>Nomi</th><th>Agent</th><th>Ulanish</th><th>Qog'oz</th><th>Holat</th><th></th></tr>
+    {% for p in printers %}
+    <tr>
+      <td><b>{{ p.name }}</b> <span class="muted">#{{ p.id }}</span></td>
+      <td>{{ agent_names.get(p.agent_id, '#' ~ p.agent_id) }}</td>
+      <td class="muted">{% if p.connection_kind == 'NETWORK' %}{{ p.address }}:{{ p.port }}{% else %}Windows: {{ p.queue_name }}{% endif %}</td>
+      <td>{{ p.paper_width_mm }} mm</td>
+      <td>{% if p.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
+      <td class="act">{% if writable %}{% call rmenu(p.name) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit-printer', this)"
+          data-action="/retail-admin/kitchen/print/printers/{{ p.id }}/update" data-expected_version="{{ p.version }}" data-name="{{ p.name }}"
+          data-connection_kind="{{ p.connection_kind }}" data-address="{{ p.address or '' }}" data-port="{{ p.port or '' }}" data-queue_name="{{ p.queue_name or '' }}" data-paper_width_mm="{{ p.paper_width_mm }}">{{ ic('edit') }}Tahrirlash</button>
+        <form method="post" action="/retail-admin/kitchen/print/printers/{{ p.id }}/update"><input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ p.version }}"><input type="hidden" name="is_active" value="{{ '0' if p.is_active else '1' }}"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if p.is_active else "Yoqish" }}</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Printer yo'q{% if active_agents %} — «+ Printer» bilan qo'shing{% endif %}.</p>{% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Chop yo'nalishi</h2>
+  <p class="muted" style="margin:0 0 8px">Bo'lim → oshxona ticketi printeri; filial → oldindan hisob (prebill) va chek printeri. Yo'nalish o'chiq bo'lsa job yaratilmaydi (faqat telefon). Nusxalar 1–3.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Maqsad</th><th>Yoqilgan</th><th>Printer</th><th class="num">Nusxa</th><th></th></tr>
+    {% for st in stations %}{% set r = routes.get(st.id) %}
+    <tr><form method="post" action="/retail-admin/kitchen/print/routing">
+      <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="target" value="station:{{ st.id }}"><input type="hidden" name="expected_version" value="{{ r.version if r else 0 }}">
+      <td><b>{{ st.name }}</b> <span class="muted">oshxona ticketi</span></td>
+      <td><input type="checkbox" name="enabled" value="1" style="width:auto" {% if r and r.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}></td>
+      <td><select name="printer_id" {% if not writable %}disabled{% endif %}><option value="">—</option>{% for p in printers %}<option value="{{ p.id }}" {% if r and r.printer_id == p.id %}selected{% endif %}>{{ p.name }}{% if not p.is_active %} (o'chiq){% endif %}</option>{% endfor %}</select></td>
+      <td class="num"><input name="copies" type="number" min="1" max="3" value="{{ r.copies if r else 1 }}" style="width:60px" {% if not writable %}disabled{% endif %}></td>
+      <td class="act">{% if writable %}<button type="submit" class="ghost">Saqlash</button>{% endif %}</td>
+    </form></tr>
+    {% endfor %}
+    {% for doc, label in [('PREBILL', 'Oldindan hisob (prebill)'), ('SALE_RECEIPT', 'Chek (hisob yopilganda)')] %}{% set r = branch_routes.get(doc) %}
+    <tr><form method="post" action="/retail-admin/kitchen/print/routing">
+      <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="target" value="doc:{{ doc }}"><input type="hidden" name="expected_version" value="{{ r.version if r else 0 }}">
+      <td><b>{{ label }}</b> <span class="muted">filial</span></td>
+      <td><input type="checkbox" name="enabled" value="1" style="width:auto" {% if r and r.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}></td>
+      <td><select name="printer_id" {% if not writable %}disabled{% endif %}><option value="">—</option>{% for p in printers %}<option value="{{ p.id }}" {% if r and r.printer_id == p.id %}selected{% endif %}>{{ p.name }}{% if not p.is_active %} (o'chiq){% endif %}</option>{% endfor %}</select></td>
+      <td class="num"><input name="copies" type="number" min="1" max="3" value="{{ r.copies if r else 1 }}" style="width:60px" {% if not writable %}disabled{% endif %}></td>
+      <td class="act">{% if writable %}<button type="submit" class="ghost">Saqlash</button>{% endif %}</td>
+    </form></tr>
+    {% endfor %}
+    {% if not stations %}<tr><td colspan="5" class="muted">Bo'lim yo'q — «Bo'limlar va taomlar» tabida yarating.</td></tr>{% endif %}
+  </table></div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/print">
+    <input type="hidden" name="branch" value="{{ bid or '' }}">
+    <h2 style="margin:0">Chop navbati</h2>
+    <div class="spacer"></div>
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()">
+        <option value="" {% if not status %}selected{% endif %}>Hammasi (oxirgi 150)</option>
+        <option value="ATTENTION" {% if status == 'ATTENTION' %}selected{% endif %}>E'tibor: xato / noaniq / to'xtatilgan</option>
+        {% for k, v in job_labels.items() %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select></div>
+  </form>
+  {% if job_rows %}
+  <div class="tablewrap" style="margin-top:8px"><table>
+    <tr><th>#</th><th>Hujjat</th><th>Printer</th><th>Holat</th><th class="num">Urinish</th><th>Yaratilgan</th><th>Kim</th><th>Buyurtma</th><th></th></tr>
+    {% for x in job_rows %}{% set j = x.j %}
+    <tr>
+      <td>{{ j.id }}{% if j.copy_of %} <span class="badge b-mute" title="{{ j.copy_reason or '' }}">nusxa #{{ j.copy_of }}</span>{% endif %}</td>
+      <td>{{ {'KITCHEN_TICKET': 'oshxona ticketi', 'PREBILL': 'oldindan hisob', 'SALE_RECEIPT': 'chek'}.get(j.document_type, j.document_type) }} <span class="muted">v{{ j.document_version }}</span></td>
+      <td>{{ x.printer }}</td>
+      <td><span class="badge {{ 'b-ok' if j.status == 'SENT' else ('b-warn' if j.status in ('FAILED','UNKNOWN','BLOCKED') else 'b-info') }}">{{ x.label }}</span>{% if j.physically_verified %} <span class="badge b-ok" title="Menejer tasdiqladi">✓</span>{% endif %}{% if j.result_error %} <span class="muted">{{ j.result_error }}</span>{% endif %}</td>
+      <td class="num">{{ j.attempt }}</td><td class="muted">{{ x.created }}</td><td class="muted">{{ x.by }}</td>
+      <td>{% if j.order_id %}<a href="/retail-admin/kitchen/orders/{{ j.order_id }}">#{{ j.order_id }}</a>{% else %}—{% endif %}</td>
+      <td class="act">{% if writable %}{% call rmenu('Job ' ~ j.id) %}
+        {% if j.status in ('UNKNOWN', 'FAILED', 'SENDING', 'LEASED') %}
+        <form method="post" action="/retail-admin/kitchen/print/jobs/{{ j.id }}/resolve"><input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ j.version }}"><input type="hidden" name="resolution" value="CONFIRM_PRINTED"><input type="hidden" name="reason" value="Chek chiqqani tasdiqlandi"><button type="submit" class="rmenu-item">{{ ic('receipt') }}Chop etilgan — tasdiqlash</button></form>
+        {% endif %}
+        {% if j.status in ('UNKNOWN', 'FAILED', 'BLOCKED') %}
+        <form method="post" action="/retail-admin/kitchen/print/jobs/{{ j.id }}/resolve"><input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ j.version }}"><input type="hidden" name="resolution" value="AUTHORIZE_RETRY"><input type="hidden" name="reason" value="Chiqmagani tekshirildi — qayta"><button type="submit" class="rmenu-item">{{ ic('restore') }}Chiqmagan — qayta yuborish</button></form>
+        {% endif %}
+        <form method="post" action="/retail-admin/kitchen/print/jobs/{{ j.id }}/copy"><input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="reason" value="Admin panel: nusxa"><button type="submit" class="rmenu-item">{{ ic('receipt') }}Nusxa chiqarish</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted" style="margin:8px 0 0">Job yo'q</p>{% endif %}
+</div>
+
+{% if writable and bid %}
+<dialog id="dlg-pair">
+  <div class="dlg-head"><h3>Print agent ulash kodi</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/print/pairing">
+    <input type="hidden" name="branch" value="{{ bid }}">
+    <div><label>Kompyuter nomi</label><input name="device_name" placeholder="Asosiy kassa Windows" value="Asosiy kassa Windows"></div>
+    <p class="muted" style="margin:4px 0 0">8 raqamli bir martalik kod 5 daqiqa yashaydi; Windows print agentda «Ulash» oynasiga kompaniya ID va kodni kiritasiz. Kod moliyaviy huquq bermaydi.</p>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Kod olish</button></div>
+  </form></div>
+</dialog>
+<dialog id="dlg-new-printer">
+  <div class="dlg-head"><h3>Yangi printer</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/print/printers/create">
+    <input type="hidden" name="branch" value="{{ bid }}">
+    <div class="row">
+      <div><label>Agent *</label><select name="agent_id" required>{% for x in agent_rows if x.a.status == 'ACTIVE' %}<option value="{{ x.a.id }}">{{ x.a.device_name or x.a.device_id }}</option>{% endfor %}</select></div>
+      <div><label>Nomi *</label><input name="name" required placeholder="Grill printer"></div>
+    </div>
+    <div class="row">
+      <div><label>Ulanish</label><select name="connection_kind"><option value="NETWORK">Tarmoq (IP:port)</option><option value="WINDOWS_QUEUE">Windows printer (queue)</option></select></div>
+      <div><label>Qog'oz</label><select name="paper_width_mm"><option value="80">80 mm</option><option value="76">76 mm</option><option value="58">58 mm</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>IP manzil</label><input name="address" placeholder="192.168.1.50"></div>
+      <div><label>Port</label><input name="port" type="number" min="1" max="65535" value="9100"></div>
+      <div><label>Windows queue nomi</label><input name="queue_name" placeholder="XP-80C"></div>
+    </div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Qo'shish</button></div>
+  </form></div>
+</dialog>
+<dialog id="dlg-edit-printer">
+  <div class="dlg-head"><h3>Printerni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version">
+    <div><label>Nomi</label><input name="name"></div>
+    <div class="row">
+      <div><label>Ulanish</label><select name="connection_kind"><option value="NETWORK">Tarmoq (IP:port)</option><option value="WINDOWS_QUEUE">Windows printer (queue)</option></select></div>
+      <div><label>Qog'oz</label><select name="paper_width_mm"><option value="80">80 mm</option><option value="76">76 mm</option><option value="58">58 mm</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>IP manzil</label><input name="address"></div>
+      <div><label>Port</label><input name="port" type="number" min="1" max="65535"></div>
+      <div><label>Windows queue nomi</label><input name="queue_name"></div>
+    </div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% block title %}{{ category.title }} — API hujjatlari{% endblock %}
+{% block heading %}API · {{ category.title }}{% endblock %}
+
+{% macro keys(rows) -%}
+<div class="tablewrap"><table class="keys">
+  <tr><th>Kalit</th><th>Izoh</th><th>Misol</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="d{{ [r.depth, 4]|min }}"><code>{{ r.path }}</code>{% if r.required %}<span class="req" title="majburiy">*</span>{% endif %}<div class="ktype">{{ r.type }}</div></td>
+    <td class="kdesc">{{ r.description or '—' }}</td>
+    <td class="kex">{{ r.example }}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{%- endmacro %}
+
+{% block content %}
+{% include "retail_admin/_api_docs_assets.html" %}
+{% set prev, next = cat.neighbours(category.slug) %}
+<div class="doc-layout">
+  <aside class="card doc-side">
+    <a href="/retail-admin/api-docs">← Barcha kategoriyalar</a>
+    <select onchange="location.href=this.value" style="width:100%;margin:8px 0">
+      {% for sec in cat.sections %}<optgroup label="{{ sec.title }}">
+        {% for c in sec.categories %}<option value="/retail-admin/api-docs/{{ c.slug }}" {% if c.slug == category.slug %}selected{% endif %}>{{ c.title }} ({{ c.ops|length }})</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+    <input id="doc-filter" placeholder="Shu kategoriyada filtr…" autocomplete="off" oninput="docFilter('doc-filter', '.op, .op-link')" style="width:100%;margin-bottom:8px">
+    {% for o in category.ops %}
+    <a class="op-link" href="#op-{{ o.id }}" data-search="{{ o.method }} {{ o.path }} {{ o.purpose }}" onclick="opOpen('{{ o.id }}')"><span class="m {{ o.method }}">{{ o.method }}</span> {{ o.path }}</a>
+    {% endfor %}
+    <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+      <button type="button" class="ghost sm" onclick="opOpenAll(true)">Hammasini ochish</button>
+      <button type="button" class="ghost sm" onclick="opOpenAll(false)">Yopish</button>
+      <button type="button" class="ghost sm" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Yuqoriga</button>
+    </div>
+  </aside>
+
+  <div>
+    <div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <a class="btn ghost" href="/retail-admin/api-docs">← Barcha kategoriyalar</a>
+      {% if prev %}<a class="btn ghost" href="/retail-admin/api-docs/{{ prev.slug }}" title="Oldingi kategoriya">‹ {{ prev.title }}</a>{% endif %}
+      {% if next %}<a class="btn ghost" href="/retail-admin/api-docs/{{ next.slug }}" title="Keyingi kategoriya">{{ next.title }} ›</a>{% endif %}
+      <span style="flex:1"></span>
+      <span class="count-pill">{{ category.ops|length }} ta endpoint</span>
+    </div>
+    <div class="card">
+      <b>{{ category.title }}</b>
+      {% if category.blurb %}<div class="muted" style="font-size:12.5px;margin-top:4px">{{ category.blurb }}</div>{% endif %}
+      <div class="legend" style="margin-top:8px">Kartani bosing — tavsif ochiladi. <span class="req">*</span> majburiy maydon · 🔒 token kerak · «Sinab ko'rish» so'rovni shu yerdan yuboradi.</div>
+    </div>
+
+    {% include "retail_admin/_api_docs_auth.html" %}
+
+    {% for o in category.ops %}
+    <div class="card op" id="op-{{ o.id }}" data-search="{{ o.method }} {{ o.path }} {{ o.purpose }} {{ o.summary }}">
+      <div class="op-head" onclick="opToggle('{{ o.id }}')">
+        <span class="method {{ o.method }}">{{ o.method }}</span>
+        <span class="op-path">{{ o.path }}</span>
+        {% if o.secured %}<span class="badge b-mute" title="Authorization: Bearer <token> kerak">🔒</span>{% endif %}
+        {% if o.deprecated %}<span class="badge b-warn">eskirgan</span>{% endif %}
+        <span style="flex:1"></span>
+        <button type="button" class="ghost sm" title="Manzilni nusxalash" onclick="event.stopPropagation(); copyText(this, '{{ o.path }}')">⧉ manzil</button>
+        <button type="button" class="ghost sm" onclick="event.stopPropagation(); opTab('{{ o.id }}', 'try')">Sinab ko'rish</button>
+      </div>
+      <div class="op-purpose">{{ o.purpose }}</div>
+      <div class="op-meta muted" onclick="opToggle('{{ o.id }}')">{{ o.meta }} <span class="op-arrow">▾ batafsil</span></div>
+      <div class="op-body" id="op-body-{{ o.id }}" hidden>
+        <div class="tabs">
+          <button type="button" class="tab on" data-tab="desc" onclick="opTab('{{ o.id }}', 'desc')">Tavsif</button>
+          {% if o.entities %}<button type="button" class="tab" data-tab="ent" onclick="opTab('{{ o.id }}', 'ent')">Turlar ({{ o.entities|length }})</button>{% endif %}
+          <button type="button" class="tab" data-tab="ex" onclick="opTab('{{ o.id }}', 'ex')">Misollar</button>
+          <button type="button" class="tab" data-tab="try" onclick="opTab('{{ o.id }}', 'try')">Sinab ko'rish</button>
+        </div>
+
+        {% if o.entities %}
+        <div class="pane" id="pane-ent-{{ o.id }}" hidden>
+          <div class="muted" style="font-size:12.5px;margin-bottom:8px">{{ o.entity_intro }}</div>
+          <div class="ent-chips">
+            {% for e in o.entities %}<a class="ent-chip" href="#ent-{{ o.id }}-{{ e.code }}" onclick="entOpen('{{ o.id }}', '{{ e.code }}')">{{ e.code }}</a>{% endfor %}
+          </div>
+          {% for e in o.entities %}
+          <details class="ent" id="ent-{{ o.id }}-{{ e.code }}">
+            <summary><code class="ent-code">{{ e.code }}</code> <b>{{ e.title }}</b>
+              <span class="ent-methods">{% for m in e.method_list %}<span class="m {{ m }}" title="{{ e.methods[m] }}">{{ m }}</span>{% endfor %}</span>
+              <span class="muted ent-purpose">{{ e.purpose }}</span></summary>
+            <div class="ent-body">
+              <div class="md"><p>{{ e.purpose }}</p></div>
+              <h4>Bu usulda ({{ o.method }}) nima bo'ladi</h4>
+              <div class="muted" style="font-size:12.5px">{{ e.methods.get(o.method, e.methods.get('POST', '')) }}</div>
+              {% if e.method_list|length > 1 %}
+              <div class="muted" style="font-size:12px;margin-top:4px">Boshqa usullar: {% for m in e.method_list if m != o.method %}<b>{{ m }}</b> — {{ e.methods[m] }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+              {% endif %}
+              <h4>Element kalitlari (items[] ichida)</h4>
+              <div class="tablewrap"><table class="keys">
+                <tr><th>Kalit</th><th>Majburiy</th><th>Izoh</th></tr>
+                {% for k in e.keys %}
+                <tr><td><code>{{ k.name }}</code></td><td>{% if k.required.startswith('ha') %}<b>{{ k.required }}</b>{% else %}{{ k.required }}{% endif %}</td><td class="kdesc">{{ k.desc }}</td></tr>
+                {% endfor %}
+              </table></div>
+              <div class="ex-head"><b>Misol tana ({{ o.method }})</b>
+                <span>
+                  <button type="button" class="ghost sm" onclick="copyFrom(this, 'ent-ex-{{ o.id }}-{{ e.code }}')">Nusxa olish</button>
+                  <button type="button" class="sm" onclick="tryUse('{{ o.id }}', '{{ e.code }}')">Sinab ko'rish</button>
+                </span></div>
+              <pre class="json" id="ent-ex-{{ o.id }}-{{ e.code }}">{{ e.example_for(o.method) }}</pre>
+              {% if e.examples and o.method == 'POST' %}
+              <h4>Misollar ({{ e.examples|length }}) — bittasini tanlang</h4>
+              <div class="ent-exs" id="ent-exs-{{ o.id }}-{{ e.code }}">
+                <div class="ent-ex-chips">
+                  {% for x in e.examples %}<button type="button" class="ent-ex-chip{{ ' on' if loop.first }}" onclick="exShow('ent-exs-{{ o.id }}-{{ e.code }}', {{ loop.index }})">{{ x.title }}</button>{% endfor %}
+                </div>
+                {% for x in e.examples %}
+                <div class="ent-ex"{{ '' if loop.first else ' hidden' }}>
+                  <div class="ent-ex-note">{{ x.note }}</div>
+                  <div class="ex-head"><b>{{ x.title }}</b>
+                    <span>
+                      <button type="button" class="ghost sm" onclick="copyFrom(this, 'ent-exm-{{ o.id }}-{{ e.code }}-{{ loop.index }}')">Nusxa olish</button>
+                      <button type="button" class="sm" onclick="tryUseFrom('{{ o.id }}', 'ent-exm-{{ o.id }}-{{ e.code }}-{{ loop.index }}', '{{ e.code }}: {{ x.title }}')">Sinab ko'rish</button>
+                    </span></div>
+                  <pre class="json" id="ent-exm-{{ o.id }}-{{ e.code }}-{{ loop.index }}">{{ x.json }}</pre>
+                  {% if x.result %}<div class="ent-ex-res">{{ x.result }}</div>{% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% if e.notes %}<h4>Qoidalar</h4><ul class="ent-notes">{% for n in e.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+              {% if e.response %}<h4>Javobda</h4><div class="muted" style="font-size:12.5px">{{ e.response }}</div>{% endif %}
+              <div class="muted" style="font-size:12px;margin-top:8px">Batafsil: <a href="/retail-admin/api-docs/guide/1c">1C integratsiya qo'llanmasi</a> → «{{ e.code }}».</div>
+            </div>
+          </details>
+          {% endfor %}
+          <h4 style="margin-top:14px">Javob (hamma turlar uchun bir xil)</h4>
+          <div class="tablewrap"><table class="keys">
+            <tr><th>Kalit</th><th>Izoh</th></tr>
+            {% for k, d in o.response_keys %}<tr><td><code>{{ k }}</code></td><td class="kdesc">{{ d }}</td></tr>{% endfor %}
+          </table></div>
+          <h4>Umumiy qoidalar</h4>
+          <div class="muted" style="font-size:12.5px">Tavsiya etilgan yuborish tartibi: <code>{{ o.entity_order }}</code></div>
+          <ul class="ent-notes">{% for r in o.entity_rules %}<li>{{ r }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+
+        <div class="pane" id="pane-desc-{{ o.id }}">
+          {% if o.description_html %}<div class="md">{{ o.description_html|safe }}</div>{% endif %}
+          {% if o.params %}
+          <h4>Manzil va filtr parametrlari</h4>
+          <div class="tablewrap"><table class="keys">
+            <tr><th>Nomi</th><th>Izoh</th><th>Misol</th></tr>
+            {% for p in o.params %}
+            <tr>
+              <td><code>{{ p.name }}</code>{% if p.required %}<span class="req" title="majburiy">*</span>{% endif %} <span class="badge b-mute">{{ p.where }}</span><div class="ktype">{{ p.type }}</div></td>
+              <td class="kdesc">{{ p.description or '—' }}</td>
+              <td class="kex">{{ p.example }}</td>
+            </tr>
+            {% endfor %}
+          </table></div>
+          {% endif %}
+          {% if o.body %}
+          <h4>Yuboriladigan ma'lumot (body) — {{ o.body.content_type }}{% if o.body.schema_name %} · <span class="mono">{{ o.body.schema_name }}</span>{% endif %}</h4>
+          {% if o.body.rows %}{{ keys(o.body.rows) }}{% else %}<div class="muted" style="font-size:12px">Maydonlari sxemada ko'rsatilmagan — «Misollar» bo'limiga qarang.</div>{% endif %}
+          {% endif %}
+          {% for r in o.success %}
+          <h4>Qaytadigan javob — HTTP {{ r.status }}{% if r.schema_name %} · <span class="mono">{{ r.schema_name }}</span>{% endif %}</h4>
+          {% if r.description and r.description != 'Muvaffaqiyatli javob.' %}<div class="muted" style="font-size:12px;margin-bottom:4px">{{ r.description }}</div>{% endif %}
+          {% if r.rows %}{{ keys(r.rows) }}{% elif r.example %}<pre class="json">{{ r.example }}</pre>{% else %}<div class="muted" style="font-size:12px">Tanasiz javob.</div>{% endif %}
+          {% endfor %}
+          {% if not o.success %}<h4>Qaytadigan javob</h4><div class="muted" style="font-size:12px">Muvaffaqiyatli javob sxemada ko'rsatilmagan.</div>{% endif %}
+          {% if o.errors %}
+          <details class="errs" style="margin-top:10px">
+            <summary>Xato javoblari ({{ o.errors|length }})</summary>
+            <ul style="margin:6px 0 4px 18px;padding:0;font-size:12.5px">
+              {% for r in o.errors %}<li><b>HTTP {{ r.status }}</b> — {{ r.description }}</li>{% endfor %}
+            </ul>
+            <div class="muted" style="font-size:12px">Hamma xato bir xil formatda: <code>detail</code> (sabab, o'zbekcha) va <code>error{status, code, message, request_id}</code>; validatsiya xatosi 400 va <code>errors[]</code> (maydon bo'yicha). 401 — token yo'q/eskirgan, 403 — ruxsat yo'q yoki boshqa kompaniya, 404 — topilmadi.</div>
+          </details>
+          {% endif %}
+        </div>
+
+        <div class="pane" id="pane-ex-{{ o.id }}" hidden>
+          {% if o.body %}
+          <div class="ex-head"><b>So'rov tanasi (misol)</b><button type="button" class="ghost sm" onclick="copyFrom(this, 'ex-req-{{ o.id }}')">Nusxa olish</button></div>
+          <pre class="json" id="ex-req-{{ o.id }}">{{ o.body.example }}</pre>
+          {% endif %}
+          {% for r in o.responses if r.example %}
+          <div class="ex-head"><b>Javob — HTTP {{ r.status }}</b><button type="button" class="ghost sm" onclick="copyFrom(this, 'ex-res-{{ o.id }}-{{ r.status }}')">Nusxa olish</button></div>
+          <pre class="json" id="ex-res-{{ o.id }}-{{ r.status }}">{{ r.example }}</pre>
+          {% endfor %}
+          <div class="ex-head"><b>curl</b><button type="button" class="ghost sm" onclick="copyFrom(this, 'ex-curl-{{ o.id }}')">Nusxa olish</button></div>
+<pre class="json curl" id="ex-curl-{{ o.id }}">curl -X {{ o.method }} '{{ '{{ORIGIN}}' }}{{ o.path }}'{% if o.secured %} \
+  -H 'Authorization: Bearer &lt;token&gt;'{% endif %}{% if o.body and o.body.is_file %} \
+  -F 'file=@&lt;fayl&gt;'{% elif o.body %} \
+  -H 'Content-Type: application/json' \
+  -d '{{ o.curl_body }}'{% endif %}</pre>
+        </div>
+
+        <div class="pane try" id="try-{{ o.id }}" hidden></div>
+      </div>
+      <script type="application/json" id="op-json-{{ o.id }}">{{ o.try_json|safe }}</script>
+    </div>
+    {% endfor %}
+
+    <div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      {% if prev %}<a class="btn ghost" href="/retail-admin/api-docs/{{ prev.slug }}">‹ {{ prev.title }}</a>{% endif %}
+      {% if next %}<a class="btn ghost" href="/retail-admin/api-docs/{{ next.slug }}">{{ next.title }} ›</a>{% endif %}
+      <span style="flex:1"></span>
+      <a class="btn ghost" href="/retail-admin/api-docs">← Barcha kategoriyalar</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

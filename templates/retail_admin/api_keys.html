@@ -1,0 +1,203 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, ago %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}API kalitlar — MXSell Retail{% endblock %}
+{% block heading %}API kalitlar{% endblock %}
+{#- Kalit holati: bloklangan → muddati tugagan (kirish rad etiladi) → tez orada tugaydi → faol -#}
+{%- macro kstate(k) -%}
+{%- if k.status != 'ACTIVE' -%}blocked
+{%- elif k.expires_at and k.expires_at < now -%}expired
+{%- elif k.expires_at and (k.expires_at - now).days < 14 -%}soon
+{%- else -%}active{%- endif -%}
+{%- endmacro -%}
+{%- set K_LABEL = {'active': ('Faol', 'ok'), 'soon': ('Muddati yaqin', 'warn'), 'expired': ('Muddati tugagan', 'bad'), 'blocked': ('Bloklangan', 'bad')} -%}
+
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+.ak-grid{--mk-gap:16px}
+.ak-card.is-blocked{background:var(--card2)}
+.ak-card.is-blocked .ak-name{color:var(--ink2)}
+.ak-top{display:flex;align-items:flex-start;gap:12px;padding:18px var(--mk-pad) 0}
+.ak-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--line2);color:var(--ink2)}
+.ak-ic svg{width:19px;height:19px}
+.ak-card.is-active .ak-ic,.ak-card.is-soon .ak-ic{background:var(--accent-soft);color:var(--accent-ink)}
+.ak-title{flex:1;min-width:0}
+.ak-name{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.ak-title small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px}
+.ak-key{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px var(--mk-pad) 0;padding:10px 12px;border:1px dashed var(--line-hover);border-radius:10px;background:var(--card2)}
+.ak-key code{flex:1;min-width:0;overflow:hidden;color:var(--ink);font:13px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.02em;text-overflow:ellipsis;white-space:nowrap}
+.ak-key code i{font-style:normal;color:var(--muted);letter-spacing:.12em}
+.ak-kv{padding:16px var(--mk-pad) 18px}
+.ak-kv dd small.bad{color:var(--bad);font-weight:650}
+.ak-kv dd small.warn{color:var(--warn);font-weight:650}
+.ak-card .mk-foot .rmenu{margin-left:auto}
+.ak-form .row{display:flex;gap:12px;flex-wrap:wrap}
+.ak-form .row > div{flex:1 1 180px;min-width:0}
+.ak-form input:not([type=checkbox]),.ak-form select{width:100%}
+</style>
+{%- set ns = namespace(active=0, soon=0, expired=0, blocked=0, sandbox=0, used=none) -%}
+{%- for k in keys -%}
+  {%- set st = kstate(k) -%}
+  {%- if st == 'active' %}{% set ns.active = ns.active + 1 %}{% elif st == 'soon' %}{% set ns.soon = ns.soon + 1 %}{% elif st == 'expired' %}{% set ns.expired = ns.expired + 1 %}{% else %}{% set ns.blocked = ns.blocked + 1 %}{% endif -%}
+  {%- if k.prefix.startswith('mx1c_test_') %}{% set ns.sandbox = ns.sandbox + 1 %}{% endif -%}
+  {%- if k.last_used_at and (ns.used is none or k.last_used_at > ns.used) %}{% set ns.used = k.last_used_at %}{% endif -%}
+{%- endfor -%}
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>API kalitlar</h2>
+      <p>Kalit 1C va boshqa dasturlarga kompaniya nomidan serverga ulanish imkonini beradi — foydalanuvchi va parolsiz. Kalitni faqat ishonchli dasturchiga bering; kerak bo‘lmay qolsa yoki begona qo‘liga o‘tgan bo‘lsa — darhol bloklang.</p>
+    </div>
+    <div class="mk-actions">
+      {% if 'api-docs' in (allowed or []) %}<a class="mk-btn ghost" href="/retail-admin/api-docs/guide/quickstart" title="1C dasturchisi uchun: kalit bilan ulanish va birinchi so‘rov">{{ ico('info') }}Ulash qo‘llanmasi</a>{% endif %}
+      {% if writable %}<button type="button" class="mk-btn" onclick="document.getElementById('dlg-key').showModal()">{{ ico('plus') }}Yangi kalit</button>{% endif %}
+    </div>
+  </header>
+
+  {% if scope_id %}
+  <div class="nz-note">{{ ico('globe') }}<span>Kalitlar yuqorida tanlangan kompaniya — <b>{{ scope_name or ('#' ~ scope_id) }}</b> — nomidan ishlaydi; faqat shu kompaniya kalitlari ko‘rsatilgan. Boshqa kompaniya uchun yuqoridagi menyudan kompaniyani almashtiring.</span></div>
+  {% elif is_sa %}
+  <div class="nz-note">{{ ico('globe') }}<span>Kompaniya tanlanmagan (global rejim): hamma kompaniyalar kalitlari ko‘rsatilmoqda, yaratishda kompaniyani formadan tanlang.</span></div>
+  {% endif %}
+
+  {% if not keys %}
+  <section class="nz-health t-mute" role="status">
+    <span class="nz-health-ic">{{ ico('key') }}</span>
+    <div class="nz-health-t"><b>Hali kalit yo‘q</b>
+      <p>1C yoki boshqa dasturni ulash uchun kalit yarating — dasturchi uni dastur sozlamasiga qo‘yadi.</p></div>
+    {% if writable %}<div class="mk-actions"><button type="button" class="mk-btn sm" onclick="document.getElementById('dlg-key').showModal()">Kalit yaratish</button></div>{% endif %}
+  </section>
+  {% elif ns.expired %}
+  <section class="nz-health t-bad" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{{ ns.expired }} ta kalitning muddati tugagan</b>
+      <p>Shu kalit bilan ishlayotgan dastur (masalan, 1C) serverga kira olmaydi. Kalit menyusidagi «Almashtirish» bilan yangisini oling va dasturga qo‘ying.</p></div>
+  </section>
+  {% elif ns.soon %}
+  <section class="nz-health t-warn" role="status">
+    <span class="nz-health-ic">{{ ico('wait') }}</span>
+    <div class="nz-health-t"><b>{{ ns.soon }} ta kalitning muddati 2 hafta ichida tugaydi</b>
+      <p>Muddat tugagach u bilan ulanib bo‘lmaydi — oldindan «Almashtirish» bilan yangi kalit oling.</p></div>
+  </section>
+  {% elif not ns.active %}
+  <section class="nz-health t-warn" role="status">
+    <span class="nz-health-ic">{{ ico('lock') }}</span>
+    <div class="nz-health-t"><b>Faol kalit yo‘q</b>
+      <p>Hamma kalitlar bloklangan — 1C va boshqa dasturlar kalit bilan ulana olmaydi.</p></div>
+  </section>
+  {% else %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('shield') }}</span>
+    <div class="nz-health-t"><b>{{ ns.active }} ta kalit ishlayapti</b>
+      <p>{% if ns.used %}Oxirgi marta {{ ago(ns.used, now) }} oldin ishlatilgan.{% else %}Kalitlar hali ishlatilmagan.{% endif %} Ishlatilmayotgan kalitni bloklab qo‘yish xavfsizroq.</p></div>
+  </section>
+  {% endif %}
+
+  {% if keys %}
+  <div class="mk-strip">
+    <div class="mk-cell"><span class="k">Kalitlar</span><span class="v">{{ keys|length }}</span><small>ro‘yxatdagi</small></div>
+    <div class="mk-cell is-ok"><span class="k"><i class="mk-dot"></i>Faol</span><span class="v">{{ ns.active + ns.soon }}</span><small>ishlayapti</small></div>
+    <div class="mk-cell is-warn{{ ' hot' if ns.soon or ns.expired }}"><span class="k"><i class="mk-dot"></i>Muddati yaqin / tugagan</span><span class="v">{{ ns.soon + ns.expired }}</span><small>2 hafta ichida yoki o‘tgan</small></div>
+    <div class="mk-cell is-info"><span class="k"><i class="mk-dot"></i>Sinov kalitlari</span><span class="v">{{ ns.sandbox }}</span><small>hech narsani o‘zgartirmaydi</small></div>
+    <div class="mk-cell is-bad"><span class="k"><i class="mk-dot"></i>Bloklangan</span><span class="v">{{ ns.blocked }}</span><small>endi ishlamaydi</small></div>
+  </div>
+
+  <div class="nz-label">Kalitlar ro‘yxati{% if scope_id %} — {{ scope_name or ('#' ~ scope_id) }}{% endif %} <small>«Nusxalash» kalitni ko‘rsatmasdan clipboard’ga ko‘chiradi</small></div>
+  <div class="mk-grid ak-grid">
+    {% for k in keys|sort(attribute='status') %}{# faollari oldin (tartib barqaror — ichida yangisi oldin) #}
+    {%- set st = kstate(k) -%}
+    <article class="mk-card ak-card is-{{ st }}">
+      <div class="ak-top">
+        <span class="ak-ic">{{ ico('key') }}</span>
+        <div class="ak-title"><h3 class="ak-name">{{ k.name }}</h3><small>#{{ k.id }} · {{ tenant_names.get(k.company_id) or ('#' ~ k.company_id) }}</small></div>
+        <span class="mk-state s-{{ K_LABEL[st][1] }}" title="{{ k.status }}">{{ K_LABEL[st][0] }}</span>
+      </div>
+      <div class="ak-key" title="Kalitning faqat boshi ko‘rsatiladi">
+        <code>{{ k.prefix }}<i aria-hidden="true">••••••••••••</i></code>{% if k.prefix.startswith('mx1c_test_') %}<span class="badge b-warn" title="Sinov kaliti: so‘rovlar tekshiriladi, hech narsa saqlanmaydi">sinov</span>{% endif %}
+      </div>
+      <dl class="mk-kv ak-kv">
+        <dt>Yaratgan</dt><dd>{{ k.created_by or '—' }}{% if k.created_at %}<small>{{ k.created_at.strftime('%d.%m.%Y') }}</small>{% endif %}</dd>
+        <dt>Muddat</dt><dd>{% if k.expires_at %}{{ k.expires_at.strftime('%d.%m.%Y') }}
+          {%- if st == 'expired' %}<small class="bad">tugagan — ulanib bo‘lmaydi</small>
+          {%- elif k.status == 'ACTIVE' %}{% set left = (k.expires_at - now).days %}<small class="{{ 'warn' if st == 'soon' }}">{{ 'bugun tugaydi' if left < 1 else left ~ ' kun qoldi' }}</small>{% endif %}
+          {%- else %}Muddatsiz{% endif %}</dd>
+        <dt>Ishlatilgan</dt><dd>{% if k.last_used_at %}{{ k.last_used_at.strftime('%d.%m.%Y %H:%M') }}<small>{{ ago(k.last_used_at, now) }} oldin</small>{% else %}<span class="muted">ishlatilmagan</span>{% endif %}</dd>
+      </dl>
+      <div class="mk-foot">
+        <button type="button" class="mk-act" onclick="copyApiKey({{ k.id }}, this)" title="Kalitni clipboard’ga ko‘chirish (ekranda ko‘rsatilmaydi)">{{ ico('copy') }}Nusxalash</button>
+        <div class="act" data-label="Amallar">{% call rmenu(k.name) %}
+          {% if k.status == 'ACTIVE' %}
+          <button type="button" class="rmenu-item" role="menuitem"
+            onclick="if(confirm('Yangi kalit yaratiladi, eskisi darhol bloklanadi. Davom etilsinmi?')){var f=document.createElement('form');f.method='post';f.action='/retail-admin/api-keys/{{ k.id }}/rotate';document.body.appendChild(f);f.submit();}">{{ ic('restore') }}Almashtirish</button>
+          <button type="button" class="rmenu-item" role="menuitem"
+            onclick="if(confirm('Kalit bloklanadi — eski tokenlar darhol ishlamaydi. Davom etilsinmi?')){var f=document.createElement('form');f.method='post';f.action='/retail-admin/api-keys/{{ k.id }}/block';document.body.appendChild(f);f.submit();}">{{ ic('lock') }}Bloklash</button>
+          {% endif %}
+          <button type="button" class="rmenu-item danger" role="menuitem"
+            onclick="if(confirm('Kalit butunlay o‘chiriladi?')){var f=document.createElement('form');f.method='post';f.action='/retail-admin/api-keys/{{ k.id }}/delete';document.body.appendChild(f);f.submit();}">{{ ic('trash') }}O'chirish</button>
+        {% endcall %}</div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if writable %}
+<dialog id="dlg-key" class="dlg-sm">
+  <div class="dlg-head"><div><h3>Yangi API kalit</h3><p>{% if scope_id %}Kalit <b>{{ scope_name or ('#' ~ scope_id) }}</b> nomidan ishlaydi.{% else %}Kalit tanlangan kompaniya nomidan ishlaydi.{% endif %} Yaratilgach ro‘yxatdagi «Nusxalash» bilan oling.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/api-keys/create" class="ak-form mk-form">
+      <section class="mk-sec">
+        <div><label>Nomi *</label><input name="name" required placeholder="masalan: 1C integratsiya"><small class="mk-hint">Kim yoki qaysi dastur ishlatishini yozing — keyin tanib olish oson bo‘ladi</small></div>
+        {% if is_sa and companies %}
+        {# Faqat global rejim (yuqorida kompaniya tanlanmagan): kalit qaysi kompaniyaga #}
+        <div><label>Kompaniya *</label>
+          <select name="company_id">
+            {% for cid, cname in companies %}<option value="{{ cid }}">{{ cname }}</option>{% endfor %}
+          </select></div>
+        {% endif %}
+        <div><label>Muddat (kun, bo‘sh — muddatsiz)</label><input name="expires_days" placeholder="365" inputmode="numeric">
+          <small class="mk-hint">Muddat tugagach kalit bilan ulanib bo‘lmaydi; keyin «Almashtirish» bilan yangilanadi</small></div>
+        <label class="mk-switch" title="Yangi dasturchi uchun: so‘rovlar tekshiriladi, lekin hech narsa saqlanmaydi"><span><b>Sinov kaliti (hech narsani o‘zgartirmaydi)</b><small>Yangi dasturchi uchun: so‘rovlar tekshiriladi, lekin hech narsa saqlanmaydi</small></span>
+          <span class="mk-tg"><input type="checkbox" name="sandbox" value="1"><i></i></span></label>
+      </section>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Yaratish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+
+<script>
+async function copyApiKey(id, btn){
+  var old = btn.innerHTML;
+  btn.textContent = 'So‘ralmoqda…';
+  try{
+    var r = await fetch('/retail-admin/api-keys/' + id + '/reveal', {method:'POST', credentials:'same-origin'});
+    var d = {}; try{ d = await r.json(); }catch(e){}
+    if(!r.ok){ alert(d.detail || ('HTTP ' + r.status)); btn.innerHTML = old; return; }
+    var text = d.api_key || '';
+    function done(){
+      btn.textContent = 'Nusxalandi ✓';
+      setTimeout(function(){ btn.innerHTML = old; }, 1500);
+    }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); done(); });
+    } else { fallback(); done(); }
+  }catch(e){ alert(e.message); btn.innerHTML = old; }
+}
+</script>
+{% endblock %}

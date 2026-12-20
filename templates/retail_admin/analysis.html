@@ -1,0 +1,51 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Qoldiq analizi — MXSell Retail{% endblock %}
+{% block heading %}Qoldiq analizi{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Analizlar', analyses|length, 'saqlangan solishtiruvlar') }}
+  {{ kpi('Omborlar', warehouses|length, 'tanlash mumkin', 'info') }}
+  {{ kpi('Oxirgi analiz', (analyses[0][0].created_at.strftime('%d.%m.%Y %H:%M') if analyses else '—'), 'yuklangan vaqt', 'violet') }}
+</div>
+<div class="card">
+  <div class="ui-section-head"><div><h2>Yangi analiz yuklash</h2><p>Shablon faylini tanlang — tizim qoldiqlarni avtomatik solishtiradi.</p></div><a class="btn ghost" href="/retail-admin/analysis/template">Shablonni yuklab olish</a></div>
+  <form method="post" action="/retail-admin/analysis/upload" enctype="multipart/form-data" class="toolbar" id="analysis-upload">
+    <div><label>Fayl (xlsx)</label><input type="file" name="file" accept=".xlsx" required></div>
+    <div><label>Ombor</label>
+      <select name="warehouse_id">
+        <option value="">Hamma omborlar (yig'indi)</option>
+        {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Sanoq vaqti <span class="muted" title="Fayldagi qoldiq qaysi paytga tegishli; bo'sh — yuklangan vaqt. Server soati hozir: {{ server_now.strftime('%d.%m %H:%M') }}">?</span></label>
+      <input type="datetime-local" name="counted_at" value="{{ server_now.strftime('%Y-%m-%dT%H:%M') }}"></div>
+    <div><label>Izoh</label><input name="note" placeholder="masalan: 29.09 inventarizatsiya" style="width:220px"></div>
+    <button type="submit">Analiz qilish</button>
+  </form>
+  <details style="margin-top:9px"><summary class="muted" style="cursor:pointer;font-size:11.5px">Fayl formati va solishtirish qoidalari</summary>
+    <p class="muted" style="font-size:12px;margin-top:7px">Fayldagi har bir qator bazadagi tovar bilan <b>1C kodi</b> (Код), bo'lmasa <b>shtrix-kod</b>, bo'lmasa <b>nom</b> bo'yicha topiladi. Qoldiq, narx, tannarx, MXIK, shtrix-kodlar, faollik / markirovka / tarozili belgilari, birlik, kategoriya va PLU solishtiriladi. Bazadagi hech narsa o'zgarmaydi — faqat analiz saqlanadi.</p>
+    <p class="muted" style="font-size:12px">Ustunlar: Код · Товар · PLU код · Вес (кг.) · Родитель · Ед изм · Все штрих кода · Категория · MXIK код · Активный · Маркировка · Весовой · Приходная цена · Цена продажи · Количество Остаток. Tartibi muhim emas; «Количество Остаток» bo'sh qator miqdorsiz hisoblanadi. Har bir natijada <b>Izlash</b> — farq sababini harakatlar jurnalida ko'rsatadi. 1C ham faylsiz yuborishi mumkin: <code>POST /api/v1/stock-analysis/</code>.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Avvalgi analizlar</h3>
+  <div class="tablewrap"><table id="analysis-list">
+    <tr><th>ID</th><th>Sana</th><th>Fayl</th><th>Ombor</th><th>Kim</th><th class="num">Qatorlar</th><th class="num">Kamomat</th><th class="num">Ortiqcha</th><th class="num">Topilmadi</th><th>Izoh</th></tr>
+    {% for a, s in analyses %}
+    <tr>
+      <td><a href="/retail-admin/analysis/{{ a.id }}">#{{ a.id }}</a></td>
+      <td class="muted">{{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td><a href="/retail-admin/analysis/{{ a.id }}">{{ a.file_name }}</a>{% if a.source %} <span class="badge b-ok" title="1C qatorlarni API orqali yubordi{% if a.external_id %}: {{ a.external_id }}{% endif %}">1C API</span>{% endif %}</td>
+      <td>{{ a.warehouse_name or 'Hamma omborlar' }}</td>
+      <td>{{ a.uploaded_by_name or '—' }}</td>
+      <td class="num">{{ a.rows_total }}</td>
+      <td class="num">{{ s.get('shortage', 0) }}</td>
+      <td class="num">{{ s.get('surplus', 0) }}</td>
+      <td class="num">{{ s.get('not_found', 0) }}</td>
+      <td class="muted">{{ a.note or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="10" class="muted">Hali analiz qilinmagan</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

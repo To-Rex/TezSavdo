@@ -1,0 +1,75 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Xarajatlar — Fitnes{% endblock %}
+{% block heading %}Xarajatlar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" style="margin:0">
+      <div><label>Dan</label>
+        <input type="date" name="date_from" value="{{ dfrom.isoformat() }}"></div>
+      <div><label>Gacha</label>
+        <input type="date" name="date_to" value="{{ dto.isoformat() }}"></div>
+      <button type="submit" class="btn">{{ ico('search') }}&nbsp;Ko‘rsatish</button>
+      <div class="ft-tile t-bad" style="margin-left:auto;padding:9px 14px">
+        <span class="lbl">Jami</span><span class="num" style="font-size:19px">{{ "{:,.0f}".format(total) }}</span>
+      </div>
+      {% if writable %}<div style="align-self:center">
+        <button type="button" class="btn" onclick="document.getElementById('dlg-new-exp').showModal()">{{ ico('plus') }}&nbsp;Xarajat</button>
+      </div>{% endif %}
+    </form>
+  </div>
+
+  {% if by_cat %}
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))">
+    {% for cat, amt in by_cat.items() %}
+    <div class="ft-tile"><span class="lbl">{{ expense_categories.get(cat, cat) }}</span>
+      <span class="num" style="font-size:19px">{{ "{:,.0f}".format(amt) }}</span><span class="cap">so'm</span></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="ft-card">
+    {{ card_head('expenses', 'Xarajatlar', rows|length ~ ' ta') }}
+    {% if rows %}
+    <div class="ft-table-wrap">
+    <table class="ft-t stack">
+      <thead><tr><th class="nowrap">Sana</th><th>Kategoriya</th><th class="ft-num">Summa</th>
+        <th>Izoh</th><th>Manba</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="muted nowrap" style="font-size:11.5px" data-l="Sana">{{ r.expense_date.strftime('%d.%m.%Y') }}</td>
+        <td data-l="Kategoriya">{{ expense_categories.get(r.category, r.category) }}</td>
+        <td class="ft-num" data-l="Summa"><b>{{ "{:,.0f}".format(r.amount or 0) }}</b></td>
+        <td class="muted" style="font-size:11.5px" data-l="Izoh">{{ r.comment or '—' }}</td>
+        <td class="nowrap" data-l="Manba">{% if r.source == 'SALARY' %}{{ chip('maosh', 'y') }}{% else %}{{ chip('qo‘lda', 'n') }}{% endif %}</td>
+        <td class="nowrap" data-l="—">{% if writable and r.source != 'SALARY' %}
+          <form method="post" action="/retail-admin/fitness/expenses/{{ r.id }}/delete" style="margin:0"
+                onsubmit="return confirm('O‘chirilsinmi?')"><button class="btn sm ghost">O‘chirish</button></form>
+          {% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}{{ empty('Xarajat yo‘q', 'Bu davrda xarajat yozilmagan') }}{% endif %}
+    <p class="ft-hint">Maosh xarajati trener maoshini to'lashda avtomatik yaratiladi va qo'lda o'chirilmaydi.</p>
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-new-exp"><div class="dlg-head"><h3>Yangi xarajat</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/fitness/expenses/create">
+    <div class="row"><div><label>Kategoriya</label><select name="category">{% for k, v in expense_categories.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Summa *</label><input name="amount" type="number" min="1" required></div></div>
+    <div class="row"><div><label>Sana</label><input type="date" name="expense_date" value="{{ today.isoformat() }}"></div>
+      <div><label>Izoh</label><input name="comment" placeholder="Elektr va suv…"></div></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor</button><button type="submit">Qo'shish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endblock %}

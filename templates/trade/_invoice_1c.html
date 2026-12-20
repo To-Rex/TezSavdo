@@ -1,0 +1,53 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C chiqim markirovkasi (Eski Distr `GetInvoicemarksbygroup`) — `invoice_marks_1c.js`. #}
+<section class="tr-kpis" id="imKpis">
+  <div class="tr-kpi"><div class="lab">Partiyalar</div><div class="val" data-ik="groups">—</div>
+    <div class="sub">hujjat guruhlari</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Mahsulotlar</div><div class="val" data-ik="products">—</div>
+    <div class="sub">kod qatorlari</div><span class="ico">{{ ic('tag', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Mijozlar</div><div class="val" data-ik="clients">—</div>
+    <div class="sub">chiqim qilingan mijozlar</div><span class="ico">{{ ic('users', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C chiqimi</h2>
+    <span class="sub" id="imMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="imQ" placeholder="Mahsulot, kod, mijoz, guruh" autocomplete="off" aria-label="Qidirish"></label>
+      <select id="imGroup" class="tr-select" aria-label="Partiya"><option value="">Barcha partiyalar</option></select>
+      <select id="imSort" class="tr-select" aria-label="Saralash">
+        <option value="name">Mahsulot</option><option value="id">ID</option>
+        <option value="client">Mijoz</option><option value="group">Guruh</option>
+      </select>
+      <button type="button" class="tr-btn sm" id="imDir" title="Tartib">ASC</button>
+      <div class="tr-viewsw" id="imView">
+        <button type="button" data-view="table" class="on" title="Jadval">{{ ic('grid', 15) }}</button>
+        <button type="button" data-view="cards" title="Kartalar">{{ ic('inbox', 15) }}</button>
+      </div>
+      <a class="tr-btn" href="/trade/report/invoice-marks.xlsx">{{ ic('arrow', 15) }}Excel</a>
+      <button type="button" class="tr-btn" id="imRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="imBody">
+    <div class="tr-empty" id="imLoading"><b>Yuklanmoqda…</b>1C’dan chiqim markirovkasi olinmoqda</div>
+    <div class="tr-empty" id="imError" hidden></div>
+    <div id="imGroups"></div>
+    <div class="tr-empty" id="imEmpty" hidden><b>Ma’lumot yo‘q</b>1C chiqim bo‘yicha qator qaytarmadi.</div>
+  </div>
+</section>
+
+<dialog id="imProd" class="tr-dlg">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b id="imProdName">Mahsulot</b><small id="imProdGroup"></small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-dlg-b">
+      <div class="tr-rp-kv"><span>GTIN</span><b class="mk-code" id="imProdMark">—</b></div>
+      <div class="tr-rp-kv"><span>Mijoz</span><b id="imProdClient">—</b></div>
+      <div class="tr-rp-kv"><span>Yuridik nom</span><b id="imProdLegal">—</b></div>
+      <div class="tr-rp-kv"><span>Mijoz ID</span><b id="imProdClientId">—</b></div>
+      <div class="tr-rp-full"><span>To‘liq mark</span><code id="imProdFull"></code></div>
+    </div>
+    <div class="tr-dlg-a"><button type="button" class="tr-btn" data-close>Yopish</button></div>
+  </div>
+</dialog>

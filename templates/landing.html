@@ -1,0 +1,1866 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f0" id="metaTheme">
+<script>
+  (function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
+<meta name="description" content="MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d7490'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='25' fill='white' text-anchor='middle'%3EMX%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MXSell — do'kon uchun kassa, ombor va 1C dasturi">
+<meta property="og:description" content="MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
+<title>MXSell — do'kon uchun kassa, ombor va 1C dasturi</title>
+<style>
+/* unbounded-cyrillic-ext-roman.woff2 */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-cyrillic-ext-roman.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* unbounded-cyrillic-roman.woff2 */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* unbounded-latin-ext-roman.woff2 */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-latin-ext-roman.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* unbounded-latin-roman.woff2 */
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* onest-cyrillic-ext-roman.woff2 */
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-cyrillic-ext-roman.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* onest-cyrillic-roman.woff2 */
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* onest-latin-ext-roman.woff2 */
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-latin-ext-roman.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* onest-latin-roman.woff2 */
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* jetbrains-cyrillic-ext-roman.woff2 */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-cyrillic-ext-roman.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* jetbrains-cyrillic-roman.woff2 */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* jetbrains-latin-ext-roman.woff2 */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-latin-ext-roman.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* jetbrains-latin-roman.woff2 */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+  :root{
+    --bg:#f6f5f0; --bg2:#efece4; --surface:#ffffff; --surface2:#faf9f5;
+    --ink:#111416; --ink2:#33383c; --muted:#5c6469;
+    --line:#e6e3da; --line2:#eeece5;
+    --accent:#0d7490; --accent2:#095a70; --accent-soft:#e2f0f3;
+    --brass:#b7791f; --brass-soft:#f6ecd8;
+    --ok:#177245; --bad:#b3261e;
+    --shadow:0 26px 60px -30px rgba(17,20,22,.3);
+    --shadow-sm:0 12px 30px -20px rgba(17,20,22,.34);
+    --radius:18px;
+    --sans:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --display:'Unbounded','Onest',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#0a0f12; --bg2:#0e1418; --surface:#12191d; --surface2:#161f24;
+    --ink:#f2f5f6; --ink2:#c4cdd1; --muted:#8d989e;
+    --line:#232c31; --line2:#1b2429;
+    --accent:#3fc0d4; --accent2:#7dd9e7; --accent-soft:#0e2b32;
+    --brass:#e0b15a; --brass-soft:#2a2317;
+    --ok:#4ade80; --bad:#f87171;
+    --shadow:0 30px 70px -32px rgba(0,0,0,.75);
+    --shadow-sm:0 16px 40px -24px rgba(0,0,0,.85);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0; font-family:var(--sans); background:var(--bg); color:var(--ink); font-size:16px;
+    line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    transition:background .35s ease, color .35s ease}
+  ::selection{background:var(--accent); color:#fff}
+  a{color:inherit; text-decoration:none}
+  button{font-family:inherit}
+  svg{display:block}
+  .wrap{max-width:1200px; margin:0 auto; padding:0 26px}
+  .mono{font-family:var(--mono); font-size:.74rem; letter-spacing:.04em}
+  .dim{color:var(--muted)}
+
+  /* ---------- ambient background (restored): aurora + grid ---------- */
+  .aurora{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none}
+  .aurora span{position:absolute; width:60vw; height:60vw; border-radius:50%; filter:blur(90px); opacity:.55;
+    background:radial-gradient(circle at 40% 40%, var(--accent-soft), transparent 62%);
+    animation:drift 26s ease-in-out infinite alternate}
+  .aurora span:nth-child(1){top:-26vw; left:-14vw}
+  .aurora span:nth-child(2){bottom:-32vw; right:-18vw; animation-delay:-9s; opacity:.35;
+    background:radial-gradient(circle at 60% 40%, var(--brass-soft), transparent 60%)}
+  .aurora span:nth-child(3){top:30vh; left:54vw; width:40vw; height:40vw; animation-delay:-16s; opacity:.3}
+  [data-theme="dark"] .aurora span{opacity:.34}
+  @keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)} to{transform:translate3d(4%,3%,0) scale(1.12)}}
+  .grid-overlay{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.55;
+    background-image:linear-gradient(var(--line2) 1px, transparent 1px), linear-gradient(90deg, var(--line2) 1px, transparent 1px);
+    background-size:76px 76px;
+    mask-image:radial-gradient(ellipse 85% 60% at 50% 0%, #000 18%, transparent 78%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 60% at 50% 0%, #000 18%, transparent 78%)}
+  @media (prefers-reduced-motion: reduce){ .aurora span{animation:none} }
+
+  /* ---------- nav ---------- */
+  .nav{position:sticky; top:0; z-index:50; border-bottom:1px solid transparent;
+    transition:background .25s, border-color .25s, backdrop-filter .25s}
+  .nav.is-scrolled{background:color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(16px) saturate(1.15);
+    border-color:var(--line)}
+  .nav-inner{max-width:1200px; margin:0 auto; padding:14px 26px; display:flex; align-items:center; gap:20px}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:600;
+    letter-spacing:-.02em; font-size:17px}
+  .brand-mark{width:32px; height:32px; border-radius:9px; background:var(--ink); color:var(--bg);
+    display:grid; place-items:center; font-family:var(--mono); font-size:10px; font-weight:700}
+  .brand b{color:var(--accent); font-weight:600}
+  .nav-links{display:flex; gap:22px; margin-left:8px; font-size:14px; color:var(--ink2)}
+  .nav-links a{padding:5px 0; position:relative}
+  .nav-links a:after{content:""; position:absolute; left:0; right:0; bottom:0; height:1.5px; background:var(--accent);
+    transform:scaleX(0); transform-origin:left; transition:transform .25s ease}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a:hover:after{transform:scaleX(1)}
+  .nav-actions{margin-left:auto; display:flex; align-items:center; gap:9px}
+  .seg{display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--surface)}
+  .seg-btn{border:0; background:transparent; color:var(--muted); font-size:11px; font-weight:700;
+    padding:7px 9px; cursor:pointer; letter-spacing:.03em}
+  .seg-btn:hover{color:var(--ink)}
+  .seg-btn.is-on{background:var(--ink); color:var(--bg)}
+  .icon-btn{width:36px; height:36px; border-radius:9px; border:1px solid var(--line); background:var(--surface);
+    color:var(--ink2); display:grid; place-items:center; cursor:pointer; transition:border-color .2s, transform .2s}
+  .icon-btn:hover{border-color:var(--accent); transform:translateY(-1px)}
+  .icon-btn svg{width:17px; height:17px}
+  [data-theme="light"] .i-moon{display:block} [data-theme="light"] .i-sun{display:none}
+  [data-theme="dark"] .i-moon{display:none} [data-theme="dark"] .i-sun{display:block}
+  .menu-btn{display:none}
+
+  .btn{display:inline-flex; align-items:center; gap:9px; border-radius:11px; padding:12px 19px; font-size:14px;
+    font-weight:650; border:1px solid transparent; cursor:pointer; transition:transform .18s ease, box-shadow .25s,
+    background .2s, border-color .2s, color .2s}
+  .btn svg{width:16px; height:16px; transition:transform .2s ease}
+  .btn:hover svg{transform:translateX(3px)}
+  .btn-primary{background:var(--ink); color:var(--bg); box-shadow:var(--shadow-sm)}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:var(--shadow)}
+  .btn-ghost{background:var(--surface); color:var(--ink2); border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--ink); transform:translateY(-2px)}
+  .nav-admin{padding:8px 14px; font-size:13px}
+  .menu-panel{display:none}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative; padding:clamp(44px, 6vw, 84px) 0 clamp(26px, 4vw, 46px)}
+  .hero-inner{display:grid; grid-template-columns:1.02fr .98fr; gap:clamp(26px, 4vw, 54px); align-items:center}
+  .hero-label{display:inline-flex; align-items:center; gap:9px; font-size:13px; color:var(--accent);
+    font-weight:650; margin-bottom:18px}
+  .hero-label:before{content:""; width:7px; height:7px; background:var(--accent); border-radius:50%}
+  .hero-title{font-family:var(--display); font-weight:500; font-size:clamp(30px, 4.4vw, 54px); line-height:1.06;
+    letter-spacing:-.03em; margin:0 0 22px}
+  .hero-title .line{display:block; overflow:hidden; padding-bottom:.06em}
+  .hero-title .line > span{display:inline-block; transform:translateY(105%);
+    animation:rise .95s cubic-bezier(.22,.7,.25,1) forwards}
+  .hero-title .line:nth-child(2) > span{animation-delay:.09s}
+  .hero-title .line:nth-child(3) > span{animation-delay:.18s}
+  .hero-title .accent{color:var(--accent)}
+  @keyframes rise{to{transform:translateY(0)}}
+  @media (prefers-reduced-motion: reduce){ .hero-title .line > span{animation:none; transform:none} }
+  .hero-sub{font-size:clamp(15.5px, 1.35vw, 17.5px); color:var(--ink2); max-width:56ch; margin:0 0 26px}
+  .hero-cta{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px}
+  .hero-chips{display:flex; flex-wrap:wrap; gap:7px}
+  .chip{font-size:12.5px; color:var(--ink2); background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:5px 12px; display:inline-flex; align-items:center; gap:6px}
+  .chip:before{content:""; width:5px; height:5px; background:var(--accent); border-radius:50%}
+
+  .hero-visual{position:relative}
+  .dash{position:relative; z-index:1; background:var(--surface); border:1px solid var(--line); border-radius:22px;
+    box-shadow:var(--shadow); transition:transform .5s cubic-bezier(.22,.7,.25,1)}
+  .dash-bar{display:flex; align-items:center; gap:10px; padding:13px 18px; border-bottom:1px solid var(--line2);
+    background:var(--surface2); border-radius:22px 22px 0 0}
+  .dash-dots{display:flex; gap:5px}
+  .dash-dots i{width:8px; height:8px; border-radius:50%; background:var(--line); display:block}
+  .dash-dots i:nth-child(1){background:var(--bad)} .dash-dots i:nth-child(2){background:var(--brass)} .dash-dots i:nth-child(3){background:var(--ok)}
+  .dash-name{font-size:14px; font-weight:700}
+  .dash-name .dim{font-weight:500; color:var(--muted)}
+  .dash-live{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted)}
+  .dash-live i{width:7px; height:7px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent)}
+    70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .dash-body{padding:22px 22px 16px}
+  .kpi-label{display:block; font-size:13px; color:var(--muted); font-weight:600; margin-bottom:3px}
+  .kpi-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:18px}
+  .kpi-number{font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:clamp(32px, 3.7vw, 48px);
+    letter-spacing:-.02em; line-height:1; font-variant-numeric:tabular-nums}
+  .kpi-number small{font-family:var(--sans); font-size:13px; color:var(--muted); font-weight:400}
+  .kpi-up{font-size:12px; font-weight:700; color:var(--ok); border:1px solid var(--ok); border-radius:999px; padding:2px 9px}
+  .dash-main{display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:end}
+  .bars{display:flex; align-items:flex-end; gap:9px; height:172px; padding-bottom:3px}
+  .bars span{flex:1; height:var(--h); border-radius:3px; background:var(--accent); transform-origin:bottom;
+    animation:grow .9s cubic-bezier(.22,.7,.25,1) backwards}
+  .bars span:nth-child(even){background:var(--line)}
+  .bars span:nth-child(1){animation-delay:.16s} .bars span:nth-child(2){animation-delay:.22s}
+  .bars span:nth-child(3){animation-delay:.28s} .bars span:nth-child(4){animation-delay:.34s}
+  .bars span:nth-child(5){animation-delay:.4s} .bars span:nth-child(6){animation-delay:.46s}
+  .bars span:nth-child(7){animation-delay:.52s}
+  @keyframes grow{from{transform:scaleY(0)}}
+  .dash-side{display:grid; gap:12px; padding-bottom:2px}
+  .mini{background:var(--surface2); border:1px solid var(--line2); border-radius:13px; padding:13px 15px}
+  .mini-label{display:block; font-size:12.5px; color:var(--muted); font-weight:600; margin-bottom:2px}
+  .mini-value{font-size:21px; font-weight:750; letter-spacing:-.02em}
+  .mini-value small{font-size:11px; color:var(--muted); font-weight:500}
+  .dash-list{margin-top:16px; border-top:1px dashed var(--line); padding-top:9px}
+  .dash-row{display:flex; align-items:center; gap:9px; font-size:13.5px; padding:6px 0; color:var(--ink2)}
+  .dash-row b{margin-left:auto; font-weight:650; font-size:13px}
+  .dot{width:8px; height:8px; border-radius:50%; flex:none}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--brass)}
+  .stamp{position:absolute; right:-26px; top:47%; width:118px; height:118px; border-radius:50%;
+    border:1px solid var(--brass); color:var(--brass); display:grid; place-items:center; text-align:center;
+    font-family:var(--mono); font-size:.62rem; line-height:1.6; letter-spacing:.08em; transform:rotate(-11deg);
+    background:var(--surface); z-index:3; box-shadow:var(--shadow-sm)}
+  .stamp:before{content:""; position:absolute; inset:7px; border:1px dashed var(--brass); border-radius:50%}
+  @media (prefers-reduced-motion: reduce){ .bars span{animation:none} .dash-live i{animation:none} }
+
+  /* ---------- marquee ---------- */
+  .marquee{border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--surface2);
+    overflow:hidden; padding:12px 0; margin-top:clamp(24px, 3.5vw, 42px)}
+  .marquee-track{display:flex; gap:34px; width:max-content; animation:slide 32s linear infinite;
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.16em; color:var(--muted); text-transform:uppercase}
+  .marquee-track span{display:inline-flex; align-items:center; gap:34px}
+  .marquee-track i{font-style:normal; color:var(--accent)}
+  @keyframes slide{to{transform:translateX(-50%)}}
+  .marquee:hover .marquee-track{animation-play-state:paused}
+  @media (prefers-reduced-motion: reduce){ .marquee-track{animation:none} }
+
+  /* ---------- sections ---------- */
+  .section{padding:clamp(56px, 7.5vw, 104px) 0}
+  #mahsulot, #demo-market, #imkoniyatlar, #integratsiya, #rollar, #ishga-tushirish, #faq, #holatlar{scroll-margin-top:74px}
+  .section-head{display:grid; gap:10px; max-width:760px; margin-bottom:clamp(28px, 3.5vw, 46px)}
+  .section-label{display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--accent)}
+  .section-label:before{content:""; width:6px; height:6px; background:var(--accent); border-radius:50%}
+  .section-title{font-family:var(--display); font-weight:500; font-size:clamp(26px, 3.4vw, 42px);
+    line-height:1.12; letter-spacing:-.03em; margin:0}
+  .section-title .accent{color:var(--accent)}
+  .section-sub{color:var(--ink2); margin:0; max-width:62ch; font-size:15.5px}
+  [data-reveal]{opacity:0; transform:translateY(24px); transition:opacity .8s cubic-bezier(.22,.7,.25,1), transform .8s cubic-bezier(.22,.7,.25,1)}
+  [data-reveal].in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){ [data-reveal]{opacity:1; transform:none; transition:none} }
+
+  /* stats band */
+  .stats{border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--surface2)}
+  .stats-inner{display:grid; grid-template-columns:repeat(6,1fr); gap:0}
+  .stat{padding:22px 18px; border-right:1px solid var(--line)}
+  .stat:last-child{border-right:0}
+  .stat .n{font-family:var(--display); font-weight:500; font-size:clamp(22px, 2.6vw, 32px); letter-spacing:-.03em; line-height:1}
+  .stat .l{font-size:12px; color:var(--muted); margin-top:5px}
+
+  /* products */
+  .products{display:grid; grid-template-columns:1.15fr .85fr; gap:16px}
+  .product{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:26px;
+    display:flex; flex-direction:column; transition:transform .3s ease, box-shadow .3s ease, border-color .3s}
+  .product:hover{transform:translateY(-4px); box-shadow:var(--shadow); border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+  .product:first-child{grid-row:span 2}
+  .product-head{display:flex; align-items:center; gap:12px; margin-bottom:15px}
+  .p-ico{width:42px; height:42px; border:1px solid var(--line); border-radius:11px; display:grid; place-items:center; color:var(--accent)}
+  .p-ico svg{width:21px; height:21px}
+  .prod-tag{font-size:11.5px; color:var(--muted); font-weight:650}
+  .prod-name{font-family:var(--display); font-weight:500; font-size:19px; letter-spacing:-.02em; margin:0}
+  .product p{margin:0 0 14px; color:var(--ink2); font-size:14px}
+  .product ul{list-style:none; margin:0 0 16px; padding:0; display:grid; gap:8px}
+  .product li{display:flex; gap:9px; font-size:13.5px; color:var(--ink2)}
+  .product li:before{content:""; flex:none; width:5px; height:5px; margin-top:8px; background:var(--accent); border-radius:50%}
+  .prod-note{margin-top:auto; padding-top:14px; border-top:1px solid var(--line2); font-size:12.5px; color:var(--muted)}
+
+  /* use cases */
+  .cases{display:grid; grid-template-columns:repeat(2,1fr); gap:16px}
+  .case{border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:24px;
+    display:grid; gap:10px; transition:transform .3s ease, border-color .3s}
+  .case:hover{transform:translateY(-3px); border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+  .case .c-label{font-size:11.5px; color:var(--accent); font-weight:700}
+  .case h3{font-family:var(--display); font-weight:500; font-size:17px; margin:0; letter-spacing:-.02em}
+  .case p{margin:0; color:var(--ink2); font-size:13.6px}
+  .case .c-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:2px}
+  .case .c-tags span{font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:3px 8px}
+
+  /* modules */
+  .modules{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  .module{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:24px;
+    transition:transform .3s ease, box-shadow .3s ease}
+  .module:hover{transform:translateY(-3px); box-shadow:var(--shadow-sm)}
+  .module h3{font-family:var(--display); font-weight:500; font-size:17px; margin:0 0 3px; letter-spacing:-.02em}
+  .module .m-sub{font-size:12.5px; color:var(--muted); margin:0 0 15px}
+  .module ul{list-style:none; margin:0; padding:0; display:grid; gap:11px}
+  .module li{font-size:13.3px; color:var(--ink2); padding-top:10px; border-top:1px solid var(--line2)}
+  .module li:first-child{padding-top:0; border-top:0}
+  .module li b{display:block; color:var(--ink); font-weight:650; font-size:13.5px; margin-bottom:1px}
+
+  /* integration */
+  .int-grid{display:grid; grid-template-columns:1.02fr .98fr; gap:clamp(26px, 4vw, 52px); align-items:start}
+  .int-list{display:grid; gap:9px; margin:0}
+  .int-item{display:grid; grid-template-columns:22px 1fr; gap:9px; align-items:start; font-size:13.5px; color:var(--ink2);
+    padding:11px 13px; border:1px solid var(--line); border-radius:11px; background:var(--surface)}
+  .int-item i{font-style:normal; color:var(--accent); font-family:var(--mono); font-size:.72rem; padding-top:2px}
+  .flow{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow-sm)}
+  .flow-node{display:flex; align-items:center; gap:12px; border:1px solid var(--line); border-radius:12px; padding:13px 15px; background:var(--surface2)}
+  .flow-node .n-ico{width:36px; height:36px; border-radius:9px; display:grid; place-items:center; font-weight:800;
+    font-family:var(--mono); font-size:10px; background:var(--ink); color:var(--bg)}
+  .flow-node b{display:block; font-size:14px}
+  .flow-node span{display:block; font-size:11.5px; color:var(--muted)}
+  .flow-mid{position:relative; height:58px; display:flex; align-items:center; justify-content:center}
+  .flow-line{position:absolute; left:20px; right:20px; top:50%; height:0; border-top:1px dashed var(--line)}
+  .flow-pill{position:relative; z-index:2; background:var(--surface); border:1px solid var(--line); border-radius:999px;
+    padding:4px 11px; font-size:11px; color:var(--muted); font-weight:600}
+  .flow-dot{position:absolute; top:calc(50% - 3px); width:6px; height:6px; border-radius:50%; background:var(--accent);
+    animation:travel 4.2s linear infinite}
+  .flow-dot.d2{animation-delay:2.1s}
+  @keyframes travel{from{left:20px} to{left:calc(100% - 26px)}}
+  @media (prefers-reduced-motion: reduce){ .flow-dot{animation:none; left:50%} }
+  .flow-legend{display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:var(--muted); margin-top:10px}
+  .flow-legend span{display:inline-flex; align-items:center; gap:6px}
+  .flow-legend i{width:6px; height:6px; background:var(--accent); border-radius:50%; font-style:normal}
+  .flow-legend i.brass{background:var(--brass)}
+
+  /* roles */
+  .roles{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+  .role{border:1px solid var(--line); border-radius:var(--radius); padding:22px; background:var(--surface);
+    transition:transform .3s ease, border-color .3s}
+  .role:hover{transform:translateY(-3px); border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+  .role h3{font-family:var(--display); font-weight:500; font-size:15px; margin:0 0 2px; letter-spacing:-.02em}
+  .role .r-sub{font-size:12px; color:var(--accent); font-weight:650; margin:0 0 11px}
+  .role ul{list-style:none; margin:0; padding:0; display:grid; gap:7px}
+  .role li{font-size:12.8px; color:var(--ink2); padding-left:12px; position:relative}
+  .role li:before{content:""; position:absolute; left:0; top:8px; width:5px; height:1px; background:var(--muted)}
+
+  /* reliability */
+  .rel-grid{display:grid; grid-template-columns:.9fr 1.1fr; gap:clamp(26px, 4vw, 54px); align-items:start}
+  .rel-lead{font-family:var(--display); font-weight:500; font-size:clamp(21px, 2.6vw, 30px); line-height:1.25;
+    margin:0; letter-spacing:-.03em}
+  .rel-lead .accent{color:var(--accent)}
+  .facts{display:grid; grid-template-columns:1fr 1fr; gap:0 24px}
+  .fact{padding:15px 0; border-top:1px solid var(--line)}
+  .fact:nth-child(-n+2){border-top:0}
+  .fact b{display:block; font-size:13.8px; margin-bottom:2px}
+  .fact span{font-size:12.8px; color:var(--muted)}
+  .tech{display:flex; flex-wrap:wrap; gap:8px; margin-top:26px}
+  .tech span{font-size:12px; color:var(--ink2); border:1px solid var(--line); border-radius:7px; padding:6px 11px; background:var(--surface)}
+
+  /* steps */
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:22px}
+  .step{border-top:2px solid var(--ink); padding-top:16px; position:relative}
+  .step .n{font-family:var(--mono); font-size:.7rem; color:var(--accent); display:block; margin-bottom:6px}
+  .step h3{margin:0 0 6px; font-size:16.5px; font-weight:700}
+  .step p{margin:0; color:var(--ink2); font-size:13.6px}
+
+  /* faq */
+  .faq{display:grid; gap:0; border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{list-style:none; cursor:pointer; padding:18px 36px 18px 0; position:relative; font-size:15px; font-weight:650}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+"; position:absolute; right:6px; top:14px; font-family:var(--mono); font-size:18px; color:var(--accent); transition:transform .2s}
+  .faq details[open] summary:after{content:"−"}
+  .faq .a{padding:0 36px 18px 0; color:var(--ink2); font-size:13.8px; max-width:78ch;
+    animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(-3px)} to{opacity:1; transform:none}}
+
+  /* CTA */
+  .cta{padding:clamp(46px, 6vw, 84px) 0}
+  .cta-card{position:relative; overflow:hidden; border:1px solid var(--line); border-radius:22px;
+    padding:clamp(30px, 4.5vw, 58px); background:var(--surface); box-shadow:var(--shadow-sm)}
+  .cta-ring{position:absolute; right:-120px; top:-140px; width:430px; height:430px; border:1px dashed var(--line);
+    border-radius:50%; pointer-events:none; animation:spin 90s linear infinite}
+  .cta-ring.r2{right:-40px; top:-40px; width:250px; height:250px; border-style:solid; border-color:var(--line2); animation:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){ .cta-ring{animation:none} }
+  .cta-card h2{font-family:var(--display); font-weight:500; font-size:clamp(24px, 3.4vw, 40px); line-height:1.12;
+    letter-spacing:-.03em; margin:0 0 12px; max-width:22ch}
+  .cta-card h2 .accent{color:var(--accent)}
+  .cta-card p{color:var(--ink2); margin:0 0 24px; max-width:56ch}
+  .cta-actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:relative; z-index:1}
+  .cta-note{font-size:12.5px; color:var(--muted); margin-left:4px}
+
+  /* footer */
+  footer{padding:46px 0 30px; background:var(--surface2); border-top:1px solid var(--line)}
+  .foot-grid{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:30px}
+  .foot-brand{display:flex; align-items:center; gap:9px; font-family:var(--display); font-weight:600;
+    font-size:15px; margin-bottom:9px}
+  .foot-desc{color:var(--muted); font-size:12.8px; max-width:34ch; margin:0}
+  .foot-h{font-size:12px; font-weight:750; margin-bottom:10px}
+  .foot-links{display:grid; gap:7px; font-size:13px; color:var(--ink2)}
+  .foot-links a:hover{color:var(--accent)}
+  .foot-bottom{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-top:32px; padding-top:18px;
+    border-top:1px solid var(--line); font-size:12.3px; color:var(--muted)}
+  .foot-bottom .spacer{flex:1}
+  .foot-lang{display:flex; gap:11px}
+  .foot-lang button{background:none; border:0; color:var(--muted); cursor:pointer; font-size:12.3px; padding:0}
+  .foot-lang button.is-on{color:var(--accent); font-weight:700}
+
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:3px}
+  .progress{position:fixed; top:0; left:0; height:2px; width:0; background:var(--accent); z-index:60; pointer-events:none}
+  .skip{position:absolute; left:-9999px; top:0; background:var(--ink); color:var(--bg); padding:9px 14px; z-index:100}
+  .skip:focus{left:12px; top:12px}
+
+  @media (max-width: 1000px){
+    .nav-links{display:none}
+    .menu-btn{display:grid}
+    .nav-admin{display:none}
+    .hero-inner{grid-template-columns:1fr; gap:40px}
+    .hero-visual{max-width:620px; width:100%}
+    .stamp{right:-10px; width:104px; height:104px; font-size:.56rem}
+    .stats-inner{grid-template-columns:repeat(3,1fr)}
+    .stat:nth-child(3){border-right:0}
+    .stat:nth-child(-n+3){border-bottom:1px solid var(--line)}
+    .products{grid-template-columns:1fr 1fr}
+    .product:first-child{grid-row:auto; grid-column:1 / -1}
+    .cases{grid-template-columns:1fr}
+    .modules{grid-template-columns:1fr 1fr}
+    .int-grid,.rel-grid{grid-template-columns:1fr}
+    .roles{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr; gap:26px}
+    .foot-grid{grid-template-columns:1fr 1fr}
+    .menu-panel{position:fixed; left:0; right:0; top:61px; z-index:49; background:var(--surface);
+      border-bottom:1px solid var(--line); padding:10px 22px 16px; display:none}
+    .menu-panel.is-open{display:grid; gap:2px}
+    .menu-panel a{padding:10px 2px; border-bottom:1px solid var(--line2); font-size:15px}
+    .menu-panel .btn{margin-top:10px; justify-content:center}
+  }
+  @media (max-width: 640px){
+    .wrap,.nav-inner{padding-left:18px; padding-right:18px}
+    .hero-title{font-size:clamp(26px, 8.4vw, 40px)}
+    .stats-inner{grid-template-columns:repeat(2,1fr)}
+    .stat:nth-child(2n){border-right:0}
+    .stat:nth-child(-n+4){border-bottom:1px solid var(--line)}
+    .products,.modules,.roles{grid-template-columns:1fr}
+    .facts{grid-template-columns:1fr}
+    .fact:nth-child(2){border-top:1px solid var(--line)}
+    .foot-grid{grid-template-columns:1fr}
+    .dash{transform:none}
+    .dash-main{grid-template-columns:1fr}
+    .dash-side{grid-template-columns:1fr 1fr}
+    .bars{height:120px}
+    .stamp{width:86px; height:86px; right:-2px; top:52%; font-size:.48rem}
+  }
+/* Mijozlar bo'limi (MXSell mijoz ilovasi) */
+.mijoz-grid{display:grid;grid-template-columns:1fr .9fr;gap:38px;align-items:center}
+.mijoz-steps{list-style:none;margin:0;padding:0;counter-reset:ms;display:flex;flex-direction:column;gap:20px}
+.mijoz-steps li{position:relative;padding-left:54px;counter-increment:ms}
+.mijoz-steps li::before{content:counter(ms,decimal-leading-zero);position:absolute;left:0;top:2px;font-family:var(--mono);font-size:13px;color:var(--brass);font-weight:700}
+.mijoz-steps b{display:block;font-size:17px;letter-spacing:-.01em}
+.mijoz-steps span{color:var(--muted);font-size:14.5px}
+.mijoz-app-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:18px}
+.mijoz-app-head{display:flex;align-items:center;gap:12px}
+.mijoz-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--accent);color:#fff;font-family:var(--display);font-weight:700;font-size:15px}
+.mijoz-app-head b{display:block;font-size:18px;letter-spacing:-.01em}
+.mijoz-app-head span{color:var(--muted);font-size:13px}
+.mijoz-app-card p{margin:0;color:var(--ink2);font-size:14.5px}
+.mijoz-stores{display:flex;gap:10px;flex-wrap:wrap}
+.store-badge{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid var(--ink);border-radius:12px;color:var(--ink);font-size:12.5px;font-weight:600;background:var(--surface)}
+.store-badge svg{width:17px;height:17px;flex:none}
+.store-badge small{display:block;font-size:9.5px;color:var(--muted);font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.mijoz-app-card .btn{align-self:flex-start}
+.mijoz-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}
+.mfeat{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface)}
+.mfeat .mf-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);flex:none}
+.mfeat .mf-ico svg{width:17px;height:17px}
+.mfeat b{display:block;font-size:14px;letter-spacing:-.01em}
+.mfeat span{color:var(--muted);font-size:13px;line-height:1.45}
+.store-badge:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.store-badge:hover small{color:var(--accent)}
+[data-theme="dark"] .store-badge{border-color:var(--ink2)}
+@media (max-width:760px){.mijoz-grid{grid-template-columns:1fr;gap:26px}.mijoz-feats{grid-template-columns:1fr}}
+/* ---------- 3D Virtual Demo Market ---------- */
+.demo-sec{content-visibility:auto;contain-intrinsic-size:auto 780px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--surface2) 0%,var(--bg) 100%)}
+.dm-cams{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.dm-cam-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:650;cursor:pointer;transition:border-color .2s,background .2s,color .2s,transform .18s}
+.dm-cam-btn:hover{border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}
+.dm-cam-btn.is-on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dm-layout{display:grid;grid-template-columns:1.34fr .86fr;gap:18px;align-items:start;contain:layout style}
+.dm-stage-col{display:grid;gap:12px;min-width:0}
+.dm-viewport{position:relative;height:470px;border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.dm-canvas-wrap{position:absolute;inset:0;width:100%;height:100%}
+.dm-canvas-wrap canvas{display:block;width:100% !important;height:100% !important;outline:none;touch-action:none}
+.dm-hud-top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;z-index:4}
+.dm-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-family:var(--mono);font-size:11px;font-weight:600;background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);color:var(--ink)}
+.dm-pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:block}
+.dm-toast{position:absolute;bottom:14px;left:14px;z-index:5;max-width:calc(100% - 28px);padding:8px 13px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;box-shadow:var(--shadow-sm);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .22s,transform .22s}
+.dm-toast.is-visible{opacity:1;transform:none}
+.dm-tooltip{position:absolute;top:0;left:0;z-index:6;width:220px;padding:10px 12px;border-radius:13px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);border:1px solid var(--accent);box-shadow:var(--shadow-sm);pointer-events:none;opacity:0;transition:opacity .14s;will-change:transform}
+.dm-tooltip.is-visible{opacity:1}
+.dm-tt-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.dm-tt-top b{font-size:13px;line-height:1.25}
+.dm-tt-badge{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:700;white-space:nowrap}
+.dm-tt-price{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent)}
+.dm-tt-price s{margin-left:6px;color:var(--muted);font-weight:400;font-size:11px}
+.dm-tooltip small{display:block;margin-top:3px;font-size:11px;color:var(--muted);line-height:1.35}
+.dm-poster{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,var(--accent-soft),var(--surface) 72%);transition:opacity .35s,visibility .35s}
+.dm-poster.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.dm-poster-box{max-width:360px;display:grid;gap:12px;justify-items:center}
+.dm-poster-box p{margin:0;font-size:13.5px;color:var(--ink2)}
+.dm-hint{margin:0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dm-quick{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dm-quick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.dm-quick-head b{font-size:13px;letter-spacing:-.01em}
+.dm-filters{display:flex;flex-wrap:wrap;gap:5px}
+.dm-fbtn{border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:650;cursor:pointer}
+.dm-fbtn.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dm-qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:210px;overflow-y:auto;padding-right:2px}
+.dm-qitem{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer;transition:border-color .18s,transform .15s}
+.dm-qitem:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.dm-qitem.is-in-cart{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.dm-qitem.is-out{opacity:.48;cursor:not-allowed}
+.dm-qswatch{width:10px;height:28px;border-radius:4px;background:var(--sw,#0d7490);flex:none}
+.dm-qbody{display:grid;min-width:0;flex:1}
+.dm-qbody b{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-qbody small{font-size:10.8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-qadd{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--accent);flex:none}
+.dm-pos{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow);display:grid;gap:14px}
+.dm-pos-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line2)}
+.dm-pos-title b{display:block;font-family:var(--display);font-size:15px;font-weight:500;letter-spacing:-.02em}
+.dm-pos-title span{font-size:11.5px;color:var(--accent);font-weight:650}
+.dm-pos-tools{display:flex;align-items:center;gap:6px}
+.dm-tool-btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:border-color .18s,background .18s}
+.dm-tool-btn:hover{border-color:var(--accent)}
+.dm-tool-btn.scan{background:var(--accent);border-color:var(--accent);color:#fff}
+.dm-tool-btn.scan:hover{background:var(--accent2)}
+.dm-tool-btn.is-muted{opacity:.5}
+.dm-tool-btn svg{width:14px;height:14px}
+.dm-cart-head{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)}
+.dm-cart-head span{font-family:var(--mono);background:var(--accent-soft);color:var(--accent);padding:1px 8px;border-radius:999px;font-size:11.5px}
+.dm-cart-box{min-height:150px;max-height:220px;overflow-y:auto;border:1px solid var(--line2);border-radius:13px;padding:8px 10px;background:var(--surface2)}
+.dm-cart-empty{margin:24px 8px;text-align:center;font-size:12.8px;color:var(--muted)}
+.dm-crow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.dm-crow:last-child{border-bottom:0}
+.dm-cinfo{min-width:0;flex:1}
+.dm-cinfo b{display:block;font-size:12.8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-cinfo span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.dm-cctrl{display:flex;align-items:center;gap:5px;flex:none}
+.dm-cstep{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.dm-cstep:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.dm-cstep:disabled{opacity:.4;cursor:not-allowed}
+.dm-csum{font-family:var(--mono);font-size:12px;min-width:58px;text-align:right}
+.dm-pay-block{display:grid;gap:6px}
+.dm-pay-label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.dm-pay-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dm-pay-btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink2);border-radius:9px;padding:7px 6px;font-size:12px;font-weight:650;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
+.dm-pay-btn.is-on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dm-totals{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px;font-size:12.5px}
+.dm-tline{display:flex;justify-content:space-between;color:var(--ink2)}
+.dm-tline b{font-family:var(--mono);font-weight:600}
+.dm-tline.disc b{color:var(--ok)}
+.dm-tline.cb b{color:var(--brass)}
+.dm-tline.grand{margin-top:4px;padding-top:8px;border-top:1px dashed var(--line);font-size:15px;font-weight:750;color:var(--ink)}
+.dm-tline.grand b{font-size:16px;color:var(--accent);font-weight:700}
+.dm-checkout-btn{width:100%;justify-content:center;padding:13px 18px;font-size:14px}
+.dm-checkout-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.dm-receipt{border:1px solid var(--accent);border-radius:14px;padding:13px;background:var(--surface2);display:grid;gap:10px}
+.dm-rhead{border-bottom:1px dashed var(--line);padding-bottom:7px}
+.dm-rhead b{display:block;font-family:var(--mono);font-size:12.5px;color:var(--accent)}
+.dm-rhead span{font-size:11.5px;color:var(--muted)}
+.dm-rlines{display:grid;gap:4px;max-height:120px;overflow-y:auto;font-size:11.8px}
+.dm-rline{display:flex;justify-content:space-between;gap:8px;color:var(--ink2)}
+.dm-rline b{font-family:var(--mono);white-space:nowrap}
+.dm-rfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px dashed var(--line);padding-top:8px}
+.dm-rmeta{display:grid;gap:4px}
+.dm-rtotal{font-family:var(--mono);font-size:13px;font-weight:700}
+.dm-rmeta small{font-size:11px;color:var(--muted)}
+.dm-rbadges{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.dm-rbadge{font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px}
+.dm-rbadge.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border:1px solid var(--ok)}
+.dm-rbadge.sync{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.dm-rqr{padding:5px;border-radius:8px;background:var(--surface);border:1px solid var(--line);color:var(--ink);flex:none}
+@media (max-width:1000px){.dm-layout{grid-template-columns:1fr}.dm-viewport{height:400px}.dm-qgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.dm-viewport{height:330px}.dm-qgrid{grid-template-columns:1fr}.dm-pos-top{flex-wrap:wrap}}
+
+/* ---- 3D demo: fullscreen, HUD, crosshair, walk D-pad, held-product HUD ---- */
+.dm-arena{min-width:0}
+.dm-hud-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;min-width:0}
+.dm-hud-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:blur(10px);color:var(--ink);font-size:11.5px;font-weight:650;
+  cursor:pointer;transition:border-color .18s,background .18s,color .18s,transform .12s;white-space:nowrap}
+.dm-hud-btn:hover{border-color:var(--accent);color:var(--accent)}
+.dm-hud-btn:active{transform:scale(.96)}
+.dm-hud-btn svg{width:14px;height:14px;flex:none}
+.dm-hud-btn.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dm-hud-btn b{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent);max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.dm-hud-btn.is-on b{background:rgba(255,255,255,.2);color:#fff}
+.dm-fs-pos{display:none}
+.dm-fs-pos-close{display:none}
+
+.dm-crosshair{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;z-index:5;pointer-events:none;
+  color:#fff;opacity:0;transition:opacity .16s,transform .16s;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.dm-crosshair::before,.dm-crosshair::after{content:"";position:absolute;background:currentColor;border-radius:2px}
+.dm-crosshair::before{left:50%;top:1px;width:2px;height:7px;margin-left:-1px;box-shadow:0 15px 0 currentColor}
+.dm-crosshair::after{top:50%;left:1px;height:2px;width:7px;margin-top:-1px;box-shadow:15px 0 0 currentColor}
+.dm-crosshair.is-locked{opacity:.9}
+.dm-crosshair.is-aimed{opacity:1;transform:scale(1.28)}
+
+.dm-pad{position:absolute;left:12px;bottom:12px;z-index:2;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);
+  grid-template-areas:"tl up tr" "left mid right" ". down .";gap:4px;pointer-events:none}
+.dm-pad button{pointer-events:auto;width:34px;height:34px;border-radius:10px;border:1px solid color-mix(in srgb,var(--line) 88%,transparent);
+  background:color-mix(in srgb,var(--surface) 76%,transparent);backdrop-filter:blur(9px);color:var(--ink);display:grid;place-items:center;
+  cursor:pointer;font-size:17px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .12s,color .12s,transform .1s}
+.dm-pad button:hover{background:var(--accent-soft);color:var(--accent)}
+.dm-pad button.is-pressed{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(.94)}
+.dm-pad svg{width:15px;height:15px}
+.dm-pad [data-dm-move="turnL"]{grid-area:tl}.dm-pad [data-dm-move="up"]{grid-area:up}.dm-pad [data-dm-move="turnR"]{grid-area:tr}
+.dm-pad [data-dm-move="left"]{grid-area:left}.dm-pad [data-dm-move="down"]{grid-area:down}.dm-pad [data-dm-move="right"]{grid-area:right}
+
+.dm-inspect{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;width:min(560px,calc(100% - 24px));
+  display:flex;align-items:center;gap:10px;padding:9px 10px 9px 12px;border:1px solid var(--accent);border-radius:14px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);box-shadow:var(--shadow);color:var(--ink)}
+.dm-inspect[hidden]{display:none}
+.dm-inspect:not([hidden]) ~ .dm-pad{display:none}
+.dm-inspect-copy{display:grid;gap:1px;min-width:0;flex:1}
+.dm-inspect-kicker{font-size:9px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.dm-inspect-copy b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-inspect-copy small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-inspect-price{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap;flex:none}
+.dm-inspect-acts{display:flex;align-items:center;gap:5px;flex:none}
+.dm-inspect-btn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface2);color:var(--ink);font-size:11.5px;font-weight:650;cursor:pointer;white-space:nowrap}
+.dm-inspect-btn:hover{border-color:var(--accent);color:var(--accent)}
+.dm-inspect-btn.is-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.dm-inspect-btn.is-primary:hover{background:var(--accent2);color:#fff}
+.dm-inspect-btn:disabled{opacity:.45;cursor:not-allowed}
+.dm-inspect-btn svg{width:14px;height:14px}
+.dm-toast{left:auto;right:12px;bottom:12px;max-width:min(360px,calc(100% - 130px))}
+
+/* `content-visibility:auto` bo'lgan section fixed bolani o'z ichida ushlab qolmasin */
+body.dm-fs-active #demo-market.demo-sec{content-visibility:visible;contain:none}
+#dmArena.is-fullscreen{position:fixed;inset:0;z-index:9999;background:var(--bg);padding:10px 12px 12px;height:100vh;height:100dvh;overflow:hidden;
+  display:flex;flex-direction:column;contain:none;content-visibility:visible}
+#dmArena.is-fullscreen .dm-cams{position:sticky;top:0;z-index:30;flex:none;margin:0 0 8px;padding:5px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);
+  border-radius:12px;flex-wrap:nowrap;overflow-x:auto}
+#dmArena.is-fullscreen .dm-layout{flex:1;grid-template-columns:minmax(0,1fr);height:auto;min-height:0;gap:12px}
+#dmArena.is-fullscreen .dm-stage-col{height:100%;min-height:0}
+#dmArena.is-fullscreen .dm-viewport{height:100%}
+#dmArena.is-fullscreen .dm-quick,#dmArena.is-fullscreen .dm-hint{display:none}
+/* To'liq ekranda 3D sahna butun ekranni egallaydi - o'ng kassa paneli joy egallamaydi.
+   Kassa faqat «Kassa» tugmasi bosilganda chetdan drawer bo'lib chiqadi. */
+#dmArena.is-fullscreen .dm-pos{position:fixed;top:0;right:0;bottom:0;width:min(430px,94vw);height:auto;z-index:10001;
+  border-radius:18px 0 0 18px;transform:translateX(104%);transition:transform .25s ease;box-shadow:-12px 0 40px rgba(0,0,0,.28);
+  padding-top:16px;overflow:auto}
+#dmArena.is-fullscreen.is-pos-open .dm-pos{transform:none}
+#dmArena.is-fullscreen .dm-fs-pos{display:inline-flex}
+#dmArena.is-fullscreen .dm-fs-pos-close{display:inline-flex}
+#dmArena.is-fullscreen .dm-pad{left:16px;bottom:16px;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}
+#dmArena.is-fullscreen .dm-pad button{width:38px;height:38px}
+body.dm-body-fs{overflow:hidden}
+@media (max-width:640px){
+  .dm-hud-tools .dm-pill-tech{display:none}
+  .dm-hud-btn{height:28px;padding:0 8px;font-size:11px}
+  .dm-hud-btn span{display:none}
+  .dm-hud-btn b{display:inline;max-width:88px}
+  .dm-inspect{flex-wrap:wrap;gap:6px;padding:8px 9px;bottom:10px}
+  .dm-inspect-copy{flex:1 1 100%}
+  .dm-inspect-price{font-size:11.5px;flex:1}
+  .dm-inspect-acts{flex:1;justify-content:flex-end}
+  .dm-inspect-btn{height:30px;padding:0 9px;font-size:11px}
+  .dm-pad{grid-template-columns:repeat(3,31px);grid-template-rows:repeat(3,31px);left:10px;bottom:10px}
+  .dm-pad button{width:31px;height:31px;border-radius:9px}
+  .dm-toast{max-width:calc(100% - 120px)}
+}
+@media (hover:none){.dm-fps-lock{display:none}}</style>
+<noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="a11y.skip">Asosiy mazmunga o'tish</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="grid-overlay" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><span>MX</span></span>
+      <span class="brand-text">MX<b>Sell</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Asosiy navigatsiya">
+      <a href="#mahsulot" data-i18n="nav.products">Mahsulotlar</a>
+      <a href="#demo-market" data-i18n="nav.demo">3D Demo</a>
+      <a href="#imkoniyatlar" data-i18n="nav.modules">Imkoniyatlar</a>
+      <a href="#integratsiya" data-i18n="nav.integration">1C</a>
+      <a href="#faq" data-i18n="nav.faq">Savollar</a>
+      <a href="#mijozlar" data-i18n="nav.customer">Mijozlar</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="seg" role="group" aria-label="Til / Язык / Language">
+        <button type="button" class="seg-btn is-on" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" class="seg-btn" data-lang="ru" aria-pressed="false">RU</button>
+        <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Tun / kun mavzusi">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn-primary nav-admin" href="/retail-admin/login">
+        <span data-i18n="nav.admin">Admin panel</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Menyu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="menu-panel" id="menuPanel">
+    <a href="#mahsulot" data-i18n="nav.products">Mahsulotlar</a>
+    <a href="#demo-market" data-i18n="nav.demo">3D Demo</a>
+    <a href="#imkoniyatlar" data-i18n="nav.modules">Imkoniyatlar</a>
+    <a href="#integratsiya" data-i18n="nav.integration">1C</a>
+    <a href="#faq" data-i18n="nav.faq">Savollar</a>
+    <a href="#mijozlar" data-i18n="nav.customer">Mijozlar</a>
+    <a class="btn btn-primary" href="/retail-admin/login" data-i18n="nav.admin">Admin panel</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="hero-label" data-i18n="hero.label">MXSell platformasi</p>
+        <h1 class="hero-title">
+          <span class="line"><span data-i18n="hero.t1">Savdo, ombor</span></span>
+          <span class="line"><span data-i18n="hero.t2">va 1C —</span></span>
+          <span class="line"><span class="accent" data-i18n="hero.t3">bitta tizimda.</span></span>
+        </h1>
+        <p class="hero-sub" data-i18n="hero.sub">Kassa, qoldiq, 1C va etiketka — kundalik ishingiz uchun yagona platforma. Internet uzilsa ham savdo to'xtamaydi; ulanish tiklanganda hammasi o'zi sinxronlanadi. Mijozlaringiz esa telefoni bilan kirib, sizning katalogingizdan buyurtma beradi.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#mahsulot">
+            <span data-i18n="hero.cta1">Platformani ko'rish</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#demo-market">
+            <span data-i18n="hero.ctaDemo">3D Virtual do'kon</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+          </a>
+          <a class="btn btn-primary" href="/mijoz/kirish">
+            <span data-i18n="hero.cta3">Mijoz kabineti</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#integratsiya" data-i18n="hero.cta2">1C integratsiya</a>
+        </div>
+        <div class="hero-chips">
+          <span class="chip" data-i18n="hero.chip1">Oflayn-first kassa</span>
+          <span class="chip" data-i18n="hero.chip2">1C bilan ikki tomonlama</span>
+          <span class="chip" data-i18n="hero.chip3">Mijozlar ilovasi — Play Market, App Store</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" id="heroVisual">
+        <div class="dash" id="dash">
+          <div class="dash-bar">
+            <span class="dash-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="dash-name">MXSell <span class="dim">/ bugun</span></span>
+            <span class="dash-live"><i></i> <span data-i18n="dash.demo">demo</span></span>
+          </div>
+          <div class="dash-body">
+            <span class="kpi-label" data-i18n="dash.sales">Savdo</span>
+            <div class="kpi-line">
+              <span class="kpi-number"><span data-count="84980000">0</span> <small data-i18n="dash.sum">so'm</small></span>
+              <span class="kpi-up">+12.4%</span>
+            </div>
+            <div class="dash-main">
+              <div class="bars" aria-hidden="true">
+                <span style="--h:42%"></span><span style="--h:54%"></span><span style="--h:46%"></span>
+                <span style="--h:64%"></span><span style="--h:55%"></span><span style="--h:82%"></span><span style="--h:70%"></span>
+              </div>
+              <div class="dash-side">
+                <div class="mini">
+                  <span class="mini-label" data-i18n="dash.receipts">Cheklar</span>
+                  <span class="mini-value"><span data-count="1248">0</span></span>
+                </div>
+                <div class="mini">
+                  <span class="mini-label" data-i18n="dash.avg">O'rtacha chek</span>
+                  <span class="mini-value"><span data-count="68125">0</span> <small data-i18n="dash.sum">so'm</small></span>
+                </div>
+              </div>
+            </div>
+            <div class="dash-list">
+              <div class="dash-row"><span class="dot ok"></span><span data-i18n="dash.row1">Chek chop etildi</span><b>#1248</b></div>
+              <div class="dash-row"><span class="dot ok"></span><span data-i18n="dash.row2">1C sinxron</span><b>24</b></div>
+              <div class="dash-row"><span class="dot warn"></span><span data-i18n="dash.row3">Qoldiq ogohlantirish</span><b>3</b></div>
+            </div>
+          </div>
+          <span class="stamp" aria-hidden="true">1C<br>SYNC<br>OK</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>KASSA <i>·</i> OMBOR <i>·</i> 1C <i>·</i> ETIKETKA <i>·</i> ANALITIKA <i>·</i> FISKAL <i>·</i> MARKIROVKA <i>·</i> TAROZI <i>·</i></span>
+      <span>KASSA <i>·</i> OMBOR <i>·</i> 1C <i>·</i> ETIKETKA <i>·</i> ANALITIKA <i>·</i> FISKAL <i>·</i> MARKIROVKA <i>·</i> TAROZI <i>·</i></span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="wrap stats-inner">
+      <div class="stat"><div class="n" data-count="3">0</div><div class="l" data-i18n="stats.1">Mahsulot</div></div>
+      <div class="stat"><div class="n" data-count="20">0</div><div class="l" data-i18n="stats.2">Modullar</div></div>
+      <div class="stat"><div class="n" data-count="4">0</div><div class="l" data-i18n="stats.3">Rollar</div></div>
+      <div class="stat"><div class="n" data-count="2">0</div><div class="l" data-i18n="stats.4">Platforma (Windows, Android)</div></div>
+      <div class="stat"><div class="n">1C</div><div class="l" data-i18n="stats.5">Ikki tomonlama</div></div>
+      <div class="stat"><div class="n">0</div><div class="l" data-i18n="stats.6">Dublikat (idempotent)</div></div>
+      <div class="stat"><div class="n">1</div><div class="l" data-i18n="stats.7">Mijoz ilovasi (Play Market, App Store)</div></div>
+    </div>
+  </div>
+
+  <section class="section" id="mahsulot">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="products.label">Mahsulotlar</span>
+        <h2 class="section-title" data-i18n-html="products.title">Uchta mahsulot, <span class="accent">bitta ish oqimi.</span></h2>
+        <p class="section-sub" data-i18n="products.sub">Kassadan etiketkagacha — bitta ma'lumot, uch xil qulaylik. Har bir mahsulot mustaqil ishlaydi, birgalikda esa to'liq tizim bo'ladi.</p>
+      </div>
+      <div class="products">
+        <article class="product" data-reveal>
+          <div class="product-head">
+            <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M7 20h10M12 16v4M7 8h4"/></svg></span>
+            <div><div class="prod-tag" data-i18n="p1.tag">Kassa dasturi</div><h3 class="prod-name" data-i18n="p1.name">NaqdSavdo Kassa</h3></div>
+          </div>
+          <p data-i18n="p1.desc">Oflayn-first kassa: savdo internetga bog'liq emas. Chek, fiskal va markirovka — kassir uchun oddiy, hisobot uchun aniq.</p>
+          <ul>
+            <li data-i18n="p1.b1">Chek, to'lovlar va qaytarishlar; naqd, karta, o'tkazma, bonus, qarz</li>
+            <li data-i18n="p1.b2">Fiskal modul (E-POS) va DataMatrix markirovka</li>
+            <li data-i18n="p1.b3">Tarozi, PLU va shtrix-kod bilan ishlash</li>
+            <li data-i18n="p1.b4">Oflayn navbat — ulanish tiklanganda yuboriladi</li>
+            <li data-i18n="p1.b5">Smenalar, X/Z hisobotlar va kassa stansiyalari</li>
+            <li data-i18n="p1.b6">Windows va Android kassalarda bir xil ish oqimi</li>
+          </ul>
+          <div class="prod-note" data-i18n="p1.note">Kim uchun: kassir, sotuvchi va filial menejeri.</div>
+        </article>
+
+        <article class="product" data-reveal>
+          <div class="product-head">
+            <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span>
+            <div><div class="prod-tag" data-i18n="p2.tag">Admin panel</div><h3 class="prod-name" data-i18n="p2.name">MXSell Retail</h3></div>
+          </div>
+          <p data-i18n="p2.desc">Ombor, narxlar, xodimlar va hisobotlar — bitta ekranda, filiallar kesimida.</p>
+          <ul>
+            <li data-i18n="p2.b1">Qoldiq va harakatlar tarixi: kirim, chiqim, ko'chirish, reviziya</li>
+            <li data-i18n="p2.b2">Narxlar, aksiyalar va chegirma qoidalari</li>
+            <li data-i18n="p2.b3">Mijozlar, qarzlar va to'lov tarixi</li>
+            <li data-i18n="p2.b4">Hisobotlar, tahlil va Excel eksport</li>
+          </ul>
+          <div class="prod-note" data-i18n="p2.note">Kim uchun: rahbar, menejer, omborchi va buxgalter.</div>
+        </article>
+
+        <article class="product" data-reveal>
+          <div class="product-head">
+            <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M4 17v2h16v-2M12 5v14"/><path d="M7 9h10M7 12h10M7 15h10"/></svg></span>
+            <div><div class="prod-tag" data-i18n="p3.tag">Etiketka</div><h3 class="prod-name" data-i18n="p3.name">MXManager</h3></div>
+          </div>
+          <p data-i18n="p3.desc">Etiketka va tarozi uchun ish stoli yordamchisi — shablonlar, PLU va shtrixsiz tovarlar navbati.</p>
+          <ul>
+            <li data-i18n="p3.b1">Etiketka shablonlari va jonli ko'rinish</li>
+            <li data-i18n="p3.b2">Tarozi PLU raqamlari va tekshiruv</li>
+            <li data-i18n="p3.b3">Shtrixsiz tovarlar navbati</li>
+          </ul>
+          <div class="prod-note" data-i18n="p3.note">Kim uchun: omborchi va savdo nuqtasi xodimi.</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section demo-sec" id="demo-market">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="dm.label">Interaktiv 3D Demo · 120 FPS</span>
+        <h2 class="section-title" data-i18n-html="dm.title">Virtual supermarketga kiring — <span class="accent">savdoni jonli sinang.</span></h2>
+        <p class="section-sub" data-i18n="dm.sub">3D polkalarni 360° aylantiring, mahsulotni bosing yoki shtrix-kodni skanerlang: tovar savatga uchib tushadi, tarozi PLU hisoblaydi, E-POS fiskal chek chiqadi va 1C bilan sinxronlanadi.</p>
+      </div>
+
+      <div id="dmArena" class="dm-arena">
+      <div class="dm-cams" role="group" aria-label="3D kamera zonalari">
+        <button type="button" class="dm-cam-btn is-on" data-dm-cam="walk" aria-pressed="true" data-i18n="dm.camWalk">Sayr rejimi</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="chiller" aria-pressed="false" data-i18n="dm.cam1">01 · Sut va ichimlik</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="gondola" aria-pressed="false" data-i18n="dm.cam2">02 · Choy va bakaleya</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="bakery" aria-pressed="false" data-i18n="dm.cam3">03 · Non va tarozi PLU</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="checkout" aria-pressed="false" data-i18n="dm.cam4">04 · MXSell Kassa</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="overview" aria-pressed="false" data-i18n="dm.camAll">Umumiy zal</button>
+      </div>
+
+      <div class="dm-layout">
+        <div class="dm-stage-col">
+          <div class="dm-viewport" id="dmViewport">
+            <div class="dm-canvas-wrap" id="dmCanvasWrap"></div>
+            <div class="dm-crosshair" id="dmCrosshair" aria-hidden="true"></div>
+            <div class="dm-hud-top">
+              <span class="dm-pill"><i></i> <span id="dmFpsBadge">3D PBR · 120Hz Ready</span></span>
+              <div class="dm-hud-tools">
+                <span class="dm-pill dm-pill-tech">1C · E-POS · PLU</span>
+                <button type="button" class="dm-hud-btn dm-fps-lock" id="dmFpsLockBtn" aria-label="Sichqoncha bilan qarash" data-i18n-aria="dm.fpsLock" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/></svg>
+                  <span data-i18n="dm.look">Sichqoncha</span>
+                </button>
+                <button type="button" class="dm-hud-btn" id="dmCarryBtn" aria-label="Savat yoki aravacha" data-i18n-aria="dm.carryToggle" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2 11H6L4 9Z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/><path d="M8 13h8"/></svg>
+                  <span id="dmCarryLabel" data-i18n="dm.basket">Savat</span>
+                </button>
+                <span hidden data-i18n="dm.trolley">Aravacha</span>
+                <button type="button" class="dm-hud-btn dm-fs-pos" id="dmFsPosToggle" aria-label="Kassa paneli" data-i18n-aria="dm.posToggle" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg>
+                  <span data-i18n="dm.pos">Kassa</span><b id="dmFsPosBadge">0</b>
+                </button>
+                <button type="button" class="dm-hud-btn" id="dmFsBtn" aria-label="To'liq ekran" data-i18n-aria="dm.fsBtn" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+                  <span data-fs-label data-i18n="dm.fsBtn">To'liq ekran</span>
+                </button>
+                <span hidden data-i18n="dm.fsExit">Kichraytirish</span>
+              </div>
+            </div>
+            <div class="dm-tooltip" id="dmTooltip" aria-hidden="true"></div>
+            <div class="dm-toast" id="dmScanToast" role="status" aria-live="polite"></div>
+            <div class="dm-poster" id="dmPoster">
+              <div class="dm-poster-box">
+                <p data-i18n="dm.hint">Sichqoncha / barmoq bilan 360° aylantiring · Tovar ustiga bosib ushlab ko'ring · WASD yoki ekrandagi tugmalar bilan yuring</p>
+                <button type="button" class="btn btn-primary" id="dmStartBtn">
+                  <span data-i18n="dm.startBtn">3D do'konni ishga tushirish</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="dm-inspect" id="dmInspectHud" hidden>
+              <div class="dm-inspect-copy">
+                <span class="dm-inspect-kicker" data-i18n="dm.inspect">Qo'lda ko'rish</span>
+                <b id="dmInspectTitle"></b>
+                <small id="dmInspectMeta"></small>
+              </div>
+              <span class="dm-inspect-price" id="dmInspectPrice"></span>
+              <div class="dm-inspect-acts">
+                <button type="button" class="dm-inspect-btn is-primary" id="dmPutBasketBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg>
+                  <span data-i18n="dm.putBasket">Savatga solish</span>
+                </button>
+                <button type="button" class="dm-inspect-btn" id="dmPutBackBtn"><span data-i18n="dm.putBack">Polkaga qaytarish</span></button>
+              </div>
+            </div>
+
+            <div class="dm-pad" role="group" aria-label="Yurish boshqaruvi" data-i18n-aria="dm.walkPad">
+              <button type="button" data-dm-move="turnL" aria-label="Chapga burilish" data-i18n-aria="dm.turnLeft">&#8634;</button>
+              <button type="button" data-dm-move="up" aria-label="Oldinga" data-i18n-aria="dm.walkUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+              <button type="button" data-dm-move="turnR" aria-label="O'ngga burilish" data-i18n-aria="dm.turnRight">&#8635;</button>
+              <button type="button" data-dm-move="left" aria-label="Chapga" data-i18n-aria="dm.walkLeft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+              <button type="button" data-dm-move="down" aria-label="Orqaga" data-i18n-aria="dm.walkDown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+              <button type="button" data-dm-move="right" aria-label="O'ngga" data-i18n-aria="dm.walkRight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </div>
+          </div>
+
+          <p class="dm-hint" data-i18n="dm.hint">Sichqoncha / barmoq bilan 360° aylantiring · Tovar ustiga bosib ushlab ko'ring · WASD yoki ekrandagi tugmalar bilan yuring</p>
+
+          <div class="dm-quick">
+            <div class="dm-quick-head">
+              <b data-i18n="dm.qTitle">Tezkor polka katalogi</b>
+              <div class="dm-filters" role="group">
+                <button type="button" class="dm-fbtn is-on" data-dm-filter="all" aria-pressed="true" data-i18n="dm.fAll">Barchasi</button>
+                <button type="button" class="dm-fbtn" data-dm-filter="chiller" aria-pressed="false" data-i18n="dm.f1">Sovutkich</button>
+                <button type="button" class="dm-fbtn" data-dm-filter="gondola" aria-pressed="false" data-i18n="dm.f2">Bakaleya</button>
+                <button type="button" class="dm-fbtn" data-dm-filter="bakery" aria-pressed="false" data-i18n="dm.f3">Non va PLU</button>
+              </div>
+            </div>
+            <div class="dm-qgrid" id="dmQuickGrid"></div>
+          </div>
+        </div>
+
+        <aside class="dm-pos" id="dmPos">
+          <div class="dm-pos-top">
+            <div class="dm-pos-title">
+              <span>NaqdSavdo POS · #01</span>
+              <b data-i18n="dm.posTag">Jonli kassa terminali</b>
+            </div>
+            <div class="dm-pos-tools">
+              <button type="button" class="dm-tool-btn scan" id="dmScanBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5h3M17 5h3v2M4 17v2h3M17 19h3v-2M7 8v8M11 8v8M14 8v8M17 8v8"/></svg>
+                <span data-i18n="dm.scanBtn">Shtrix-kod skan</span>
+              </button>
+              <button type="button" class="dm-tool-btn" id="dmClearBtn" data-i18n="dm.clearBtn">Tozalash</button>
+              <button type="button" class="dm-tool-btn" id="dmSoundBtn" aria-label="Skaner ovozi" data-i18n-aria="dm.soundAria" aria-pressed="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+              </button>
+              <button type="button" class="dm-tool-btn dm-fs-pos-close" id="dmFsPosClose" aria-label="Yopish" data-i18n-aria="dm.close">×</button>
+            </div>
+          </div>
+
+          <div class="dm-cart-head">
+            <b data-i18n="dm.cartHead">Chek tarkibi</b>
+            <span id="dmCartCount">0</span>
+          </div>
+
+          <div class="dm-cart-box">
+            <p class="dm-cart-empty" id="dmCartEmpty"></p>
+            <div id="dmCartList"></div>
+          </div>
+
+          <div class="dm-pay-block">
+            <span class="dm-pay-label" data-i18n="dm.payLabel">To'lov turi</span>
+            <div class="dm-pay-row" role="group">
+              <button type="button" class="dm-pay-btn" data-dm-pay="cash" aria-pressed="false" data-i18n="dm.payCash">Naqd</button>
+              <button type="button" class="dm-pay-btn is-on" data-dm-pay="card" aria-pressed="true" data-i18n="dm.payCard">Karta</button>
+              <button type="button" class="dm-pay-btn" data-dm-pay="bonus" aria-pressed="false" data-i18n="dm.payBonus">Keshbek -5%</button>
+            </div>
+          </div>
+
+          <div class="dm-totals">
+            <div class="dm-tline"><span data-i18n="dm.lblSub">Summa</span><b id="dmSubTotal">0 so'm</b></div>
+            <div class="dm-tline disc"><span data-i18n="dm.lblDisc">Aksiya va chegirma</span><b id="dmDiscount">0 so'm</b></div>
+            <div class="dm-tline"><span data-i18n="dm.lblVat">QQS (12% ichida)</span><b id="dmVat">0 so'm</b></div>
+            <div class="dm-tline cb"><span data-i18n="dm.lblCb">Yig'iladigan keshbek (+3%)</span><b id="dmCashbackEarn">+0 so'm</b></div>
+            <div class="dm-tline grand"><span data-i18n="dm.lblTotal">Jami to'lov</span><b id="dmGrandTotal">0 so'm</b></div>
+          </div>
+
+          <button type="button" class="btn btn-primary dm-checkout-btn" id="dmCheckoutBtn">
+            <span data-i18n="dm.checkoutBtn">Chek chiqarish · E-POS + 1C</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+
+          <div class="dm-receipt" id="dmReceipt" hidden>
+            <div id="dmReceiptBody"></div>
+            <button type="button" class="btn btn-ghost dm-checkout-btn" id="dmNewSaleBtn" data-i18n="dm.newSale">Yangi xarid boshlash</button>
+          </div>
+        </aside>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="holatlar">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="cases.label">Qo'llanish</span>
+        <h2 class="section-title" data-i18n-html="cases.title">Qaysi savdoga <span class="accent">mos keladi?</span></h2>
+        <p class="section-sub" data-i18n="cases.sub">Tizim bitta do'kon uchun ham, bir necha filialli tarmoq uchun ham ishlaydi. Quyida — eng ko'p uchraydigan holatlar.</p>
+      </div>
+      <div class="cases">
+        <div class="case" data-reveal>
+          <span class="c-label" data-i18n="case1.label">Oziq-ovqat</span>
+          <h3 data-i18n="case1.t">Mahalla do'koni</h3>
+          <p data-i18n="case1.d">Tez sotuv, tarozi va kunlik hisobot. Kichik jamoa uchun oddiy: kassir, qoldiq va 1C — bitta panelda.</p>
+          <div class="c-tags"><span data-i18n="case1.t1">Kassa</span><span data-i18n="case1.t2">Tarozi</span><span data-i18n="case1.t3">Qoldiq</span></div>
+        </div>
+        <div class="case" data-reveal>
+          <span class="c-label" data-i18n="case2.label">Go'sht / chorva</span>
+          <h3 data-i18n="case2.t">Go'sht do'koni</h3>
+          <p data-i18n="case2.d">Vaznli tovar, PLU va tannarx. Har gramm qoldiqda va tarixda — 1C bilan solishtirish oson.</p>
+          <div class="c-tags"><span data-i18n="case2.t1">Tarozi</span><span data-i18n="case2.t2">Vaznli tovar</span><span data-i18n="case2.t3">Tannarx</span></div>
+        </div>
+        <div class="case" data-reveal>
+          <span class="c-label" data-i18n="case3.label">Chakana tarmoq</span>
+          <h3 data-i18n="case3.t">Ko'p filialli tarmoq</h3>
+          <p data-i18n="case3.d">Har filial alohida, nazorat yagona. Rahbar barcha kassalarni, qoldiqlarni va kassirlarni bir joydan ko'radi.</p>
+          <div class="c-tags"><span data-i18n="case3.t1">Filiallar</span><span data-i18n="case3.t2">Rollar</span><span data-i18n="case3.t3">Hisobot</span></div>
+        </div>
+        <div class="case" data-reveal>
+          <span class="c-label" data-i18n="case4.label">Ulgurji / ombor</span>
+          <h3 data-i18n="case4.t">Ulgurji savdo va ombor</h3>
+          <p data-i18n="case4.d">Ko'chirishlar, reviziya va hujjatlar. Qoldiq harakati to'liq tarix bilan — yo'qolgan miqdor topiladi.</p>
+          <div class="c-tags"><span data-i18n="case4.t1">Ko'chirish</span><span data-i18n="case4.t2">Reviziya</span><span data-i18n="case4.t3">Etiketka</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="imkoniyatlar">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="modules.label">Imkoniyatlar</span>
+        <h2 class="section-title" data-i18n-html="modules.title">Kundalik ishning <span class="accent">hamma qismi.</span></h2>
+        <p class="section-sub" data-i18n="modules.sub">Kassa, ombor va boshqaruv — alohida modullar, lekin bitta ma'lumot manbasi. Har bir amal tarixda qoladi.</p>
+      </div>
+      <div class="modules">
+        <div class="module" data-reveal>
+          <h3 data-i18n="m1.name">Kassa</h3>
+          <p class="m-sub" data-i18n="m1.sub">Sotuv nuqtasidagi har bir amal</p>
+          <ul>
+            <li><b data-i18n="m1.i1t">Chek va to'lovlar</b><span data-i18n="m1.i1d">Naqd, karta, o'tkazma, bonus, qarz; qaytim va sof summa.</span></li>
+            <li><b data-i18n="m1.i2t">Fiskal chek</b><span data-i18n="m1.i2d">E-POS modul orqali; holat va QR chekda saqlanadi.</span></li>
+            <li><b data-i18n="m1.i3t">Markirovka</b><span data-i18n="m1.i3d">DataMatrix kodlar, qaytarishda kodni tanlash.</span></li>
+            <li><b data-i18n="m1.i4t">Tarozi va shtrix-kod</b><span data-i18n="m1.i4d">PLU, vaznli tovar va oddiy skanerlash.</span></li>
+            <li><b data-i18n="m1.i5t">Oflayn navbat</b><span data-i18n="m1.i5d">Internet yo'q — savdo davom etadi; keyin o'zi yuboriladi.</span></li>
+            <li><b data-i18n="m1.i6t">Qaytarish va smena</b><span data-i18n="m1.i6d">Qisman qaytarish, smena ochish/yopish, X/Z hisobot.</span></li>
+            <li><b data-i18n="m1.i7t">Jonli ogohlantirish</b><span data-i18n="m1.i7d">Minusga sotish haqida darhol xabar.</span></li>
+          </ul>
+        </div>
+        <div class="module" data-reveal>
+          <h3 data-i18n="m2.name">Ombor</h3>
+          <p class="m-sub" data-i18n="m2.sub">Qoldiq har doim izchil</p>
+          <ul>
+            <li><b data-i18n="m2.i1t">Qoldiq va harakatlar</b><span data-i18n="m2.i1d">Kirim, chiqim, ko'chirish, tuzatish, reviziya — har biri tarixda.</span></li>
+            <li><b data-i18n="m2.i2t">Ko'chirish</b><span data-i18n="m2.i2d">Bitta hujjat bilan: bir ombordan chiqim, ikkinchisiga kirim.</span></li>
+            <li><b data-i18n="m2.i3t">Reviziya</b><span data-i18n="m2.i3d">Sanalgan miqdor bilan solishtirish; farq tarixga yoziladi.</span></li>
+            <li><b data-i18n="m2.i4t">Qoldiq analizi</b><span data-i18n="m2.i4d">1C yoki Excel bilan solishtirish, farqlarni ko'rish.</span></li>
+            <li><b data-i18n="m2.i5t">Narxlar</b><span data-i18n="m2.i5d">Filial, kompaniya va umumiy narx darajalari.</span></li>
+            <li><b data-i18n="m2.i6t">Kam qoldiq</b><span data-i18n="m2.i6d">Minimal chegara va tugayotgan tovarlar ro'yxati.</span></li>
+            <li><b data-i18n="m2.i7t">Etiketka navbati</b><span data-i18n="m2.i7d">Shtrixsiz tovarlar MXManager'ga navbat bilan.</span></li>
+          </ul>
+        </div>
+        <div class="module" data-reveal>
+          <h3 data-i18n="m3.name">Boshqaruv</h3>
+          <p class="m-sub" data-i18n="m3.sub">Nazorat va hisobot</p>
+          <ul>
+            <li><b data-i18n="m3.i1t">Filial va kassalar</b><span data-i18n="m3.i1d">Har filial o'z ombori, kassasi va stansiyalari bilan.</span></li>
+            <li><b data-i18n="m3.i2t">Rollar va huquqlar</b><span data-i18n="m3.i2d">Kim nimani ko'rishi va o'zgartirishi mumkin.</span></li>
+            <li><b data-i18n="m3.i3t">Mijozlar va qarzlar</b><span data-i18n="m3.i3d">Balans, qarz tarixi va to'lovlar.</span></li>
+            <li><b data-i18n="m3.i4t">Hisobotlar</b><span data-i18n="m3.i4d">Sotuv, qoldiq, kassirlar, davr kesimida; Excel.</span></li>
+            <li><b data-i18n="m3.i5t">1C sinxron</b><span data-i18n="m3.i5d">Katalog, narx, qoldiq va sotuvlar — ikki tomonlama.</span></li>
+            <li><b data-i18n="m3.i6t">Audit</b><span data-i18n="m3.i6d">Har o'zgarish tarixi; tozalash amallari alohida auditda.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="integratsiya">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="int.label">1C integratsiya</span>
+        <h2 class="section-title" data-i18n-html="int.title">1C va MXSell — <span class="accent">bir tilda.</span></h2>
+        <p class="section-sub" data-i18n="int.sub">Sotuvlar 1C'ga, katalog va qoldiq MXSell'ga: ikki tomonlama almashinuv. Har yozuv o'z ID'si bilan keladi — qayta yuborish ham xavfsiz, dublikat bo'lmaydi.</p>
+      </div>
+      <div class="int-grid">
+        <div data-reveal>
+          <ul class="int-list">
+            <li class="int-item"><i>→</i><span data-i18n="int.i1">Sotuvlar, qaytarishlar va qarzlar — 1C'ga</span></li>
+            <li class="int-item"><i>←</i><span data-i18n="int.i2">Katalog va tovarlar — 1C'dan</span></li>
+            <li class="int-item"><i>←</i><span data-i18n="int.i3">Narxlar va qoldiq — 1C'dan</span></li>
+            <li class="int-item"><i>↔</i><span data-i18n="int.i4">Mijozlar va kontragentlar — ikki tomonga</span></li>
+            <li class="int-item"><i>=</i><span data-i18n="int.i5">`external_id` bo'yicha idempotentlik: takroriy yuborish dublikat yaratmaydi</span></li>
+            <li class="int-item"><i>±</i><span data-i18n="int.i6">Qoldiq rejimi: `apply_stock` — 1C boshqaradi (STOCK alohida yoki sotuv bilan)</span></li>
+          </ul>
+        </div>
+        <div class="flow" data-reveal aria-hidden="true">
+          <div class="flow-node">
+            <span class="n-ico">1C</span>
+            <div><b>1C</b><span data-i18n="flow.onec">Buxgalteriya manbasi</span></div>
+          </div>
+          <div class="flow-mid">
+            <span class="flow-line"></span>
+            <span class="flow-pill" data-i18n="flow.auto">avtomatik</span>
+            <span class="flow-dot"></span><span class="flow-dot d2"></span>
+          </div>
+          <div class="flow-node">
+            <span class="n-ico">MX</span>
+            <div><b>MXSell</b><span data-i18n="flow.mx">Savdo va ombor</span></div>
+          </div>
+          <div class="flow-legend">
+            <span><i></i> <span data-i18n="flow.legend1">Sotuv, qaytarish, qarz</span></span>
+            <span><i class="brass"></i> <span data-i18n="flow.legend2">Katalog, narx, qoldiq</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rollar">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="roles.label">Rollar</span>
+        <h2 class="section-title" data-i18n-html="roles.title">Har kim o'z ishini <span class="accent">ko'radi.</span></h2>
+        <p class="section-sub" data-i18n="roles.sub">Huquqlar rolga bog'langan: ortiqcha ma'lumot ko'rinmaydi, kerakli amal ochiq bo'ladi.</p>
+      </div>
+      <div class="roles">
+        <div class="role" data-reveal>
+          <h3 data-i18n="r1.name">Kassir</h3>
+          <p class="r-sub" data-i18n="r1.sub">Sotuv nuqtasi</p>
+          <ul>
+            <li data-i18n="r1.b1">Sotuv, qaytarish, smena</li>
+            <li data-i18n="r1.b2">Faqat o'z cheklari tarixi</li>
+            <li data-i18n="r1.b3">Chegirma — ruxsat bo'lsa</li>
+          </ul>
+        </div>
+        <div class="role" data-reveal>
+          <h3 data-i18n="r2.name">Asosiy kassir / menejer</h3>
+          <p class="r-sub" data-i18n="r2.sub">Filial nazorati</p>
+          <ul>
+            <li data-i18n="r2.b1">Filial sotuvlari va kassirlar</li>
+            <li data-i18n="r2.b2">Chekni bekor qilish / tahrir</li>
+            <li data-i18n="r2.b3">Smena va davr hisobotlari</li>
+          </ul>
+        </div>
+        <div class="role" data-reveal>
+          <h3 data-i18n="r3.name">Omborchi</h3>
+          <p class="r-sub" data-i18n="r3.sub">Qoldiq va hujjatlar</p>
+          <ul>
+            <li data-i18n="r3.b1">Kirim, chiqim, ko'chirish</li>
+            <li data-i18n="r3.b2">Reviziya va tuzatish</li>
+            <li data-i18n="r3.b3">Etiketka va tarozi</li>
+          </ul>
+        </div>
+        <div class="role" data-reveal>
+          <h3 data-i18n="r4.name">Rahbar / admin</h3>
+          <p class="r-sub" data-i18n="r4.sub">Butun tizim</p>
+          <ul>
+            <li data-i18n="r4.b1">Filiallar, xodimlar, huquqlar</li>
+            <li data-i18n="r4.b2">1C va integratsiyalar</li>
+            <li data-i18n="r4.b3">Audit va barcha hisobotlar</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="rel.label">Ishonchlilik</span>
+        <h2 class="section-title" data-i18n-html="rel.title">Ma'lumot <span class="accent">yo'qolmaydi.</span></h2>
+      </div>
+      <div class="rel-grid">
+        <p class="rel-lead" data-reveal data-i18n-html="rel.lead">Har sotuv, har gramm va har chek — <span class="accent">o'z joyida</span> va o'z tarixi bilan.</p>
+        <div class="facts" data-reveal>
+          <div class="fact"><b data-i18n="rel.f1t">Alohida baza</b><span data-i18n="rel.f1d">Har kompaniya o'z bazasida — ma'lumotlar aralashmaydi.</span></div>
+          <div class="fact"><b data-i18n="rel.f2t">To'liq tarix</b><span data-i18n="rel.f2d">Har qoldiq harakati: kim, qachon, qaysi hujjat bilan.</span></div>
+          <div class="fact"><b data-i18n="rel.f3t">Idempotent sinxron</b><span data-i18n="rel.f3d">Qayta yuborilgan yozuv dublikat yaratmaydi.</span></div>
+          <div class="fact"><b data-i18n="rel.f4t">Zaxira nusxalar</b><span data-i18n="rel.f4d">pg_dump va MinIO nusxalari; tozalashdan oldin avtomatik.</span></div>
+          <div class="fact"><b data-i18n="rel.f5t">Ruxsatlar</b><span data-i18n="rel.f5d">Token, rollar, filial chegarasi va kassa stansiyalari.</span></div>
+          <div class="fact"><b data-i18n="rel.f6t">Tozalash auditi</b><span data-i18n="rel.f6d">Har tozalashda o'chirilgan sotuvlarning ID'lari saqlanadi.</span></div>
+        </div>
+      </div>
+      <div class="tech" data-reveal>
+        <span>1C</span><span>E-POS</span><span>GoDex</span><span>PostgreSQL</span><span>Windows</span><span>Android</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ishga-tushirish">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="steps.label">Ishga tushirish</span>
+        <h2 class="section-title" data-i18n-html="steps.title">Uch qadam — <span class="accent">va ishlaydi.</span></h2>
+        <p class="section-sub" data-i18n="steps.sub">Murakkab sozlash yo'q: har bir qadam oldingisining ustiga quriladi.</p>
+      </div>
+      <div class="steps">
+        <div class="step" data-reveal><span class="n">01</span><h3 data-i18n="st1.t">Ulash</h3><p data-i18n="st1.d">1C manzili va token kiritiladi; aloqa ikki tomondan tekshiriladi.</p></div>
+        <div class="step" data-reveal><span class="n">02</span><h3 data-i18n="st2.t">Ko'chirish</h3><p data-i18n="st2.d">Katalog, narx, qoldiq va tarixiy sotuvlar import qilinadi — ID'lar saqlanadi.</p></div>
+        <div class="step" data-reveal><span class="n">03</span><h3 data-i18n="st3.t">Ishga tushirish</h3><p data-i18n="st3.d">Kassalar ishga tushadi; sinxronizatsiya fonda, avtomatik davom etadi.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="faq.label">Savollar</span>
+        <h2 class="section-title" data-i18n-html="faq.title">Ko'p so'raladigan <span class="accent">savollar.</span></h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary data-i18n="q1">Internet uzilsa kassa ishlaydimi?</summary>
+          <div class="a" data-i18n="a1">Ha. Savdo oflayn rejimda davom etadi: cheklar va qoldiq lokal saqlanadi, ulanish tiklanganda navbat avtomatik yuboriladi. Har yozuv idempotent — takroriy yuborish dublikat yaratmaydi.</div>
+        </details>
+        <details>
+          <summary data-i18n="q2">1C bilan qanday bog'lanadi?</summary>
+          <div class="a" data-i18n="a2">Ikki tomonlama API orqali: 1C katalog, narx va qoldiqni yuboradi; MXSell sotuv, qaytarish va qarzlarni 1C'ga yetkazadi. Har yozuv external_id bilan keladi, shuning uchun qayta yuborish xavfsiz.</div>
+        </details>
+        <details>
+          <summary data-i18n="q3">Qaysi qurilmalarda ishlaydi?</summary>
+          <div class="a" data-i18n="a3">Kassa — Windows va Android qurilmalarda; admin panel brauzerda. Tarozi, fiskal modul va etiketka printeri kassa bilan birga ishlaydi.</div>
+        </details>
+        <details>
+          <summary data-i18n="q4">Bir nechta filial bo'lsa-chi?</summary>
+          <div class="a" data-i18n="a4">Har filialning o'z ombori, kassalari va xodimlari bo'ladi; rahbariyat barcha filiallarni yagona paneldan ko'radi. Filial chegarasi ma'lumot darajasida saqlanadi.</div>
+        </details>
+        <details>
+          <summary data-i18n="q5">Qoldiq qanday tiklanadi va tekshiriladi?</summary>
+          <div class="a" data-i18n="a5">Har harakat tarixga yoziladi. Reviziya sanalgan miqdorni kiritish imkonini beradi; 1C qoldig'i bilan solishtirish va farqlarni ko'rish mumkin. Tozalash amallari alohida auditda qoladi.</div>
+        </details>
+        <details>
+          <summary data-i18n="q6">Ma'lumotlar xavfsizligi qanday?</summary>
+          <div class="a" data-i18n="a6">Har kompaniya alohida bazada; kirish token va rollar orqali. Amallar tarixi, zaxira nusxalar va audit — ma'lumotni tiklash va tekshirish uchun.</div>
+        </details>
+        <details>
+          <summary data-i18n="q7">Mijozlar qanday buyurtma beradi?</summary>
+          <div class="a" data-i18n="a7">Mijoz telefoni bilan kiradi (SMS kod), kompaniyaning katalogidan savat yig'adi va buyurtma beradi. Buyurtma sizning paneldan tasdiqlangach sotuv va qarz bo'lib yoziladi; kuryer manzilni Google Maps'da ochib yetkazadi.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="mijozlar">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="mijoz.label">Mijozlar uchun</span>
+        <h2 class="section-title" data-i18n-html="mijoz.title">Do'koningiz endi <span class="accent">mijoz cho'ntagida.</span></h2>
+        <p class="section-sub" data-i18n="mijoz.sub">Mijoz telefoni bilan kiradi, katalogdan buyurtma beradi, tarixini kuzatadi. Kuryer manzilni ochib yetkazadi — hammasi MXSell ichida.</p>
+      </div>
+      <div class="mijoz-grid" data-reveal>
+        <ol class="mijoz-steps">
+          <li><b data-i18n="mijoz.s1t">Telefon bilan kirish</b><span data-i18n="mijoz.s1d">SMS kod bilan tasdiqlash — parol yodlash shart emas.</span></li>
+          <li><b data-i18n="mijoz.s2t">Buyurtma berish</b><span data-i18n="mijoz.s2d">Kompaniya katalogi, savat va izoh — ikki daqiqada.</span></li>
+          <li><b data-i18n="mijoz.s3t">Yetkazib berish</b><span data-i18n="mijoz.s3d">Kuryer manzilni Google Maps'da ochadi, holat yangilanadi.</span></li>
+        </ol>
+        <div class="mijoz-app">
+          <div class="mijoz-app-card">
+            <div class="mijoz-app-head"><span class="mijoz-mark" aria-hidden="true">MX</span><div><b>MXSell</b><span data-i18n="mijoz.appsub">mijoz ilovasi</span></div></div>
+            <p data-i18n="mijoz.appdesc">Korporativ mijozlar uchun ham: xodimlar, o'z yetkazib beruvchilari va buyurtmalar tarixi.</p>
+            <div class="mijoz-stores">
+              <a class="store-badge" href="https://play.google.com/store/apps/details?id=uz.mxsoft.mxsell" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.5c-.5.8-.8 1.7-1 2.7L2.3 10c-.2 1.2.4 2.4 1.4 3 .9.6 2.1.7 3.2.3.4-.1.7-.3 1-.6.5.8 1.2 1.4 2.1 1.8.9-.4 1.6-1 2.1-1.8.3.3.6.5 1 .6 1.1.4 2.3.3 3.2-.3 1-.6 1.6-1.8 1.4-3l-.7-3.8c-.2-1-.5-1.9-1-2.7L4 3.5Z"/><path d="M3.6 12.2v6.3a2 2 0 0 0 2 2h12.8a2 2 0 0 0 2-2v-6.3"/></svg><span><small data-i18n="mijoz.download">Yuklab olish</small>Google Play</span></a>
+              <a class="store-badge" href="https://apps.apple.com/uz/app/id6480000000" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.52-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.09ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/></svg><span><small data-i18n="mijoz.download">Yuklab olish</small>App Store</span></a>
+            </div>
+            <a class="btn btn-primary" href="/mijoz/kirish"><span data-i18n="mijoz.btn">Veb-kabinetga kirish</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="mijoz-feats" data-reveal>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span><div><b data-i18n="mijoz.f1t">Parolsiz kirish</b><span data-i18n="mijoz.f1d">Telefon va SMS kod — hisob o'zi yaratiladi.</span></div></div>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a2 2 0 0 1-2 2.5h-11a2 2 0 0 1-2-2.5L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></span><div><b data-i18n="mijoz.f2t">Katalog va buyurtma</b><span data-i18n="mijoz.f2d">Kompaniyaning jonli katalogi, narxlar va savat.</span></div></div>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><b data-i18n="mijoz.f3t">Buyurtma tarixi</b><span data-i18n="mijoz.f3d">Har bir buyurtmaning holati va tarkibi saqlanadi.</span></div></div>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><div><b data-i18n="mijoz.f4t">Kuryer va manzil</b><span data-i18n="mijoz.f4d">Yetkazib berish Google Maps orqali, holat yangilanadi.</span></div></div>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span><div><b data-i18n="mijoz.f5t">Korporativ hisob</b><span data-i18n="mijoz.f5d">Xodimlar va o'z yetkazib beruvchilari ro'yxati.</span></div></div>
+        <div class="mfeat"><span class="mf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></span><div><b data-i18n="mijoz.f6t">Qarz va hisob</b><span data-i18n="mijoz.f6d">Tasdiqlangan buyurtma qarz (DEBT) sifatida hisobga yoziladi.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <div class="cta-card" data-reveal>
+        <span class="cta-ring" aria-hidden="true"></span>
+        <span class="cta-ring r2" aria-hidden="true"></span>
+        <h2 data-i18n-html="cta.title">Bugun boshlang. <span class="accent">Ertaga hisobot tayyor.</span></h2>
+        <p data-i18n="cta.sub">Kassa va ofis uchun yagona kirish nuqtasi. Admin panelda filial, ombor va xodimlarni boshqaring.</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="/retail-admin/login">
+            <span data-i18n="cta.btn">Admin panelga kirish</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#mahsulot" data-i18n="cta.btn2">Mahsulotlarni ko'rish</a>
+          <span class="cta-note" data-i18n="cta.note">Admin panel — mavjud hisob bilan.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand"><span class="brand-mark" aria-hidden="true"><span>MX</span></span> <span class="brand-text">MX<b>Sell</b></span></div>
+        <p class="foot-desc" data-i18n="foot.desc">Kassa, ombor va 1C uchun yagona platforma. MX-Soft mahsuloti.</p>
+      </div>
+      <div>
+        <div class="foot-h" data-i18n="foot.product">Mahsulot</div>
+        <div class="foot-links">
+          <a href="#mahsulot" data-i18n="foot.kassa">NaqdSavdo Kassa</a>
+          <a href="#mahsulot" data-i18n="foot.admin">MXSell Retail</a>
+          <a href="#mahsulot" data-i18n="foot.label">MXManager</a>
+          <a href="#demo-market" data-i18n="nav.demo">3D Demo</a>
+        </div>
+      </div>
+      <div>
+        <div class="foot-h" data-i18n="foot.platform">Platforma</div>
+        <div class="foot-links">
+          <a href="#holatlar" data-i18n="nav.cases">Qo'llanish</a>
+          <a href="#imkoniyatlar" data-i18n="nav.modules">Imkoniyatlar</a>
+          <a href="#integratsiya" data-i18n="nav.integration">1C integratsiya</a>
+          <a href="#rollar" data-i18n="nav.roles">Rollar</a>
+          <a href="#faq" data-i18n="nav.faq">Savollar</a>
+        </div>
+      </div>
+      <div>
+        <div class="foot-h" data-i18n="foot.enter">Kirish</div>
+        <div class="foot-links">
+          <a href="/mijoz/kirish" data-i18n="nav.customer">Mijozlar</a>
+          <a href="/retail-admin/login" data-i18n="nav.admin">Admin panel</a>
+          <a href="#ishga-tushirish" data-i18n="nav.start">Ishga tushirish</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 MX-Soft</span>
+      <span class="dim" data-i18n="foot.made">O'zbekistonda ishlab chiqilgan</span>
+      <span class="spacer"></span>
+      <div class="foot-lang" role="group" aria-label="Til">
+        <button type="button" data-lang="uz" class="is-on">UZ</button>
+        <button type="button" data-lang="ru">RU</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var I18N = {
+    uz: {},
+    ru: {
+      "nav.products":"Продукты","nav.cases":"Применение","nav.modules":"Возможности","nav.integration":"1С","nav.roles":"Роли","nav.faq":"Вопросы","nav.start":"Запуск","nav.admin":"Админ-панель",
+      "hero.label":"Платформа MXSell",
+      "hero.t1":"Продажи, склад","hero.t2":"и 1С —","hero.t3":"в одной системе.",
+      "hero.sub":"Касса, остатки, 1С и этикетки — одна платформа для ежедневной работы. Без интернета продажи не останавливаются; при подключении всё синхронизируется само. А ваши клиенты входят по телефону и заказывают из вашего каталога.",
+      "hero.cta1":"Смотреть платформу","hero.cta2":"Интеграция 1С","hero.cta3":"Кабинет клиента",
+      "hero.chip1":"Касса offline-first","hero.chip2":"Двусторонняя 1С","hero.chip3":"Приложение для клиентов — Play Market, App Store",
+      "dash.demo":"демо","dash.sales":"Продажи","dash.sum":"сум","dash.receipts":"Чеки","dash.avg":"Средний чек",
+      "dash.row1":"Чек напечатан","dash.row2":"Синхронизация 1С","dash.row3":"Предупреждение об остатке",
+      "float.onec":"Синхр. 1С","float.stock":"Остаток: 6 шт","float.print":"Чек напечатан",
+      "stats.1":"Продукта","stats.2":"Модуля","stats.3":"Роли","stats.4":"Платформы (Windows, Android)","stats.5":"Двусторонняя","stats.6":"Дублей (идемпотентно)","stats.7":"Приложение для клиентов (Play Market, App Store)",
+      "products.label":"Продукты","products.title":"Три продукта, <span class='accent'>один рабочий процесс.</span>",
+      "products.sub":"От кассы до этикетки — одни данные, три вида удобства. Каждый продукт работает самостоятельно, вместе — полная система.",
+      "p1.tag":"Кассовая программа","p1.name":"NaqdSavdo Касса",
+      "p1.desc":"Касса offline-first: продажи не зависят от интернета. Чек, фискальный и маркировка — просто для кассира, точно для отчётов.",
+      "p1.b1":"Чеки, платежи и возвраты; наличные, карта, перевод, бонус, долг","p1.b2":"Фискальный модуль (E-POS) и маркировка DataMatrix","p1.b3":"Весы, PLU и штрихкоды","p1.b4":"Офлайн-очередь — отправка при подключении","p1.b5":"Смены, X/Z-отчёты и кассовые станции","p1.b6":"Один сценарий на Windows и Android","p1.note":"Для кого: кассир, продавец и менеджер филиала.",
+      "p2.tag":"Админ-панель","p2.name":"MXSell Retail","p2.desc":"Склад, цены, сотрудники и отчёты — на одном экране, по филиалам.",
+      "p2.b1":"Остатки и история движений: приход, расход, перемещение, ревизия","p2.b2":"Цены, акции и правила скидок","p2.b3":"Клиенты, долги и история платежей","p2.b4":"Отчёты, аналитика и экспорт Excel","p2.note":"Для кого: руководитель, менеджер, кладовщик и бухгалтер.",
+      "p3.tag":"Этикетки","p3.name":"MXManager","p3.desc":"Настольный помощник для этикеток и весов — шаблоны, PLU и очередь товаров без штрихкода.",
+      "p3.b1":"Шаблоны этикеток и живой предпросмотр","p3.b2":"PLU весов и проверка","p3.b3":"Очередь товаров без штрихкода","p3.note":"Для кого: кладовщик и сотрудник торговой точки.",
+      "cases.label":"Применение","cases.title":"Какому бизнесу <span class='accent'>подходит?</span>",
+      "cases.sub":"Система работает и для одного магазина, и для сети с несколькими филиалами. Ниже — самые частые случаи.",
+      "case1.label":"Продукты","case1.t":"Магазин у дома","case1.d":"Быстрые продажи, весы и ежедневный отчёт. Для небольшой команды всё просто: касса, остатки и 1С — в одной панели.","case1.t1":"Касса","case1.t2":"Весы","case1.t3":"Остатки",
+      "case2.label":"Мясо / животноводство","case2.t":"Мясной магазин","case2.d":"Весовой товар, PLU и себестоимость. Каждый грамм — в остатках и истории; сравнение с 1С простое.","case2.t1":"Весы","case2.t2":"Весовой товар","case2.t3":"Себестоимость",
+      "case3.label":"Розничная сеть","case3.t":"Сеть филиалов","case3.d":"Каждый филиал отдельно, контроль — единый. Руководитель видит все кассы, остатки и кассиров из одного места.","case3.t1":"Филиалы","case3.t2":"Роли","case3.t3":"Отчёты",
+      "case4.label":"Опт / склад","case4.t":"Опт и склад","case4.d":"Перемещения, ревизия и документы. Полная история движений остатка — потерянное количество найдётся.","case4.t1":"Перемещения","case4.t2":"Ревизия","case4.t3":"Этикетки",
+      "modules.label":"Возможности","modules.title":"Вся <span class='accent'>ежедневная работа.</span>","modules.sub":"Касса, склад и управление — отдельные модули с единым источником данных. Каждое действие остаётся в истории.",
+      "m1.name":"Касса","m1.sub":"Каждое действие на точке продаж",
+      "m1.i1t":"Чеки и платежи","m1.i1d":"Наличные, карта, перевод, бонус, долг; сдача и итог.",
+      "m1.i2t":"Фискальный чек","m1.i2d":"Через модуль E-POS; статус и QR сохраняются в чеке.",
+      "m1.i3t":"Маркировка","m1.i3d":"Коды DataMatrix, выбор кода при возврате.",
+      "m1.i4t":"Весы и штрихкод","m1.i4d":"PLU, весовой товар и обычное сканирование.",
+      "m1.i5t":"Офлайн-очередь","m1.i5d":"Нет интернета — продажи идут, отправка позже.",
+      "m1.i6t":"Возвраты и смена","m1.i6d":"Частичный возврат, открытие/закрытие смены, X/Z-отчёт.",
+      "m1.i7t":"Живые оповещения","m1.i7d":"Мгновенное сообщение о продаже в минус.",
+      "m2.name":"Склад","m2.sub":"Остатки всегда согласованы",
+      "m2.i1t":"Остатки и движения","m2.i1d":"Приход, расход, перемещение, корректировка, ревизия — всё в истории.",
+      "m2.i2t":"Перемещение","m2.i2d":"Один документ: расход с одного склада, приход на другой.",
+      "m2.i3t":"Ревизия","m2.i3d":"Сравнение с подсчитанным количеством; разница — в историю.",
+      "m2.i4t":"Анализ остатков","m2.i4d":"Сравнение с 1С или Excel, просмотр расхождений.",
+      "m2.i5t":"Цены","m2.i5d":"Уровни цен: филиал, компания, общая.",
+      "m2.i6t":"Низкий остаток","m2.i6d":"Минимальный порог и список заканчивающихся товаров.",
+      "m2.i7t":"Очередь этикеток","m2.i7d":"Товары без штрихкода — в очередь MXManager.",
+      "m3.name":"Управление","m3.sub":"Контроль и отчётность",
+      "m3.i1t":"Филиалы и кассы","m3.i1d":"У каждого филиала свой склад, кассы и станции.",
+      "m3.i2t":"Роли и права","m3.i2d":"Кто что видит и что может изменить.",
+      "m3.i3t":"Клиенты и долги","m3.i3d":"Баланс, история долга и платежи.",
+      "m3.i4t":"Отчёты","m3.i4d":"Продажи, остатки, кассиры, периоды; Excel.",
+      "m3.i5t":"Синхронизация 1С","m3.i5d":"Каталог, цены, остатки и продажи — двусторонне.",
+      "m3.i6t":"Аудит","m3.i6d":"История изменений; очистки — в отдельном аудите.",
+      "int.label":"Интеграция 1С","int.title":"1С и MXSell — <span class='accent'>на одном языке.</span>",
+      "int.sub":"Продажи в 1С, каталог и остатки в MXSell: двусторонний обмен. Каждая запись со своим ID — повторная отправка безопасна, дублей нет.",
+      "int.i1":"Продажи, возвраты и долги — в 1С","int.i2":"Каталог и товары — из 1С","int.i3":"Цены и остатки — из 1С","int.i4":"Клиенты и контрагенты — в обе стороны",
+      "int.i5":"Идемпотентность по `external_id`: повторная отправка не создаёт дубль","int.i6":"Режим остатков: `apply_stock` — управляет 1С (STOCK отдельно или вместе с продажей)",
+      "flow.onec":"Источник учёта","flow.mx":"Продажи и склад","flow.auto":"автоматически","flow.legend1":"Продажи, возвраты, долги","flow.legend2":"Каталог, цены, остатки",
+      "roles.label":"Роли","roles.title":"Каждый видит <span class='accent'>своё.</span>","roles.sub":"Права привязаны к роли: лишнее не видно, нужное действие доступно.",
+      "r1.name":"Кассир","r1.sub":"Точка продаж","r1.b1":"Продажи, возвраты, смена","r1.b2":"Только свои чеки в истории","r1.b3":"Скидка — при разрешении",
+      "r2.name":"Старший кассир / менеджер","r2.sub":"Контроль филиала","r2.b1":"Продажи филиала и кассиры","r2.b2":"Отмена / редактирование чека","r2.b3":"Отчёты по сменам и периодам",
+      "r3.name":"Кладовщик","r3.sub":"Остатки и документы","r3.b1":"Приход, расход, перемещение","r3.b2":"Ревизия и корректировка","r3.b3":"Этикетки и весы",
+      "r4.name":"Руководитель / админ","r4.sub":"Вся система","r4.b1":"Филиалы, сотрудники, права","r4.b2":"1С и интеграции","r4.b3":"Аудит и все отчёты",
+      "rel.label":"Надёжность","rel.title":"Данные <span class='accent'>не теряются.</span>",
+      "rel.lead":"Каждая продажа, каждый грамм и каждый чек — <span class='accent'>на своём месте</span> и со своей историей.",
+      "rel.f1t":"Отдельная база","rel.f1d":"У каждой компании своя база — данные не смешиваются.",
+      "rel.f2t":"Полная история","rel.f2d":"Каждое движение остатка: кто, когда, по какому документу.",
+      "rel.f3t":"Идемпотентная синхронизация","rel.f3d":"Повторная запись не создаёт дубль.",
+      "rel.f4t":"Резервные копии","rel.f4d":"pg_dump и копии в MinIO; автоматически перед очисткой.",
+      "rel.f5t":"Права доступа","rel.f5d":"Токены, роли, границы филиала и кассовые станции.",
+      "rel.f6t":"Аудит очистки","rel.f6d":"При каждой очистке сохраняются ID удалённых продаж.",
+      "steps.label":"Запуск","steps.title":"Три шага — <span class='accent'>и работает.</span>","steps.sub":"Без сложной настройки: каждый шаг строится на предыдущем.",
+      "st1.t":"Подключение","st1.d":"Адрес 1С и токен; связь проверяется с обеих сторон.",
+      "st2.t":"Перенос","st2.d":"Каталог, цены, остатки и исторические продажи — с сохранением ID.",
+      "st3.t":"Запуск","st3.d":"Кассы начинают работу; синхронизация идёт в фоне автоматически.",
+      "faq.label":"Вопросы","faq.title":"Частые <span class='accent'>вопросы.</span>",
+      "q1":"Касса работает без интернета?","a1":"Да. Продажи идут офлайн: чеки и остатки хранятся локально, при подключении очередь отправляется автоматически. Записи идемпотентны — повторная отправка не создаёт дубль.",
+      "q2":"Как связана с 1С?","a2":"Через двусторонний API: 1С отправляет каталог, цены и остатки; MXSell передаёт продажи, возвраты и долги. Каждая запись с external_id — повторная отправка безопасна.",
+      "q3":"На каких устройствах работает?","a3":"Касса — на Windows и Android; админ-панель — в браузере. Весы, фискальный модуль и принтер этикеток работают вместе с кассой.",
+      "q4":"А если несколько филиалов?","a4":"У каждого филиала свой склад, кассы и сотрудники; руководство видит все филиалы в одной панели. Граница филиала сохраняется на уровне данных.",
+      "q5":"Как проверяется и восстанавливается остаток?","a5":"Каждое движение попадает в историю. Ревизия позволяет ввести подсчитанное количество; можно сравнить с остатком 1С и увидеть расхождения. Очистки остаются в отдельном аудите.",
+      "q6":"Как защищены данные?","a6":"Каждая компания в отдельной базе; доступ через токены и роли. История действий, резервные копии и аудит — для восстановления и проверки.",
+      "q7":"Как клиенты заказывают?","a7":"Клиент входит по номеру телефона (SMS-код), собирает корзину из каталога компании и оформляет заказ. После подтверждения в вашей панели заказ становится продажей и долгом; курьер открывает адрес в Google Maps и доставляет.",
+      "cta.title":"Начните сегодня. <span class='accent'>Завтра отчёт готов.</span>","cta.sub":"Единая точка входа для кассы и офиса. Управляйте филиалами, складом и сотрудниками в админ-панели.","cta.btn":"Войти в админ-панель","cta.btn2":"Смотреть продукты","cta.note":"Админ-панель — с существующим аккаунтом.",
+      "foot.desc":"Единая платформа для кассы, склада и 1С. Продукт MX-Soft.","foot.product":"Продукт","foot.platform":"Платформа","foot.enter":"Вход",
+      "foot.kassa":"NaqdSavdo Касса","foot.admin":"MXSell Retail","foot.label":"MXManager","foot.made":"Сделано в Узбекистане","a11y.skip":"Перейти к содержимому",
+      "nav.customer":"Клиентам","mijoz.label":"Для клиентов","mijoz.title":"Ваш магазин теперь <span class='accent'>в кармане клиента.</span>","mijoz.sub":"Клиент входит по номеру телефона, заказывает из каталога и следит за историей. Курьер открывает адрес и доставляет — всё внутри MXSell.","mijoz.s1t":"Вход по телефону","mijoz.s1d":"Подтверждение по SMS-коду — пароли не нужны.","mijoz.s2t":"Заказ","mijoz.s2d":"Каталог компании, корзина и комментарий — за две минуты.","mijoz.s3t":"Доставка","mijoz.s3d":"Курьер открывает адрес в Google Maps, статус обновляется.","mijoz.appsub":"приложение для клиентов","mijoz.appdesc":"И для корпоративных клиентов: сотрудники, свои поставщики и история заказов.","mijoz.download":"Скачать","mijoz.btn":"Войти в веб-кабинет","mijoz.f1t":"Вход без пароля","mijoz.f1d":"Телефон и SMS-код — аккаунт создаётся сам.","mijoz.f2t":"Каталог и заказ","mijoz.f2d":"Живой каталог компании, цены и корзина.","mijoz.f3t":"История заказов","mijoz.f3d":"Статус и состав каждого заказа сохраняются.","mijoz.f4t":"Курьер и адрес","mijoz.f4d":"Доставка через Google Maps, статус обновляется.","mijoz.f5t":"Корпоративный аккаунт","mijoz.f5d":"Список сотрудников и своих поставщиков.","mijoz.f6t":"Долг и счёт","mijoz.f6d":"Подтверждённый заказ записывается как долг (DEBT).",
+      "nav.demo":"3D-демо","hero.ctaDemo":"3D-магазин (демо)",
+      "dm.label":"Интерактивное 3D-демо · 120 FPS","dm.title":"Зайдите в 3D-супермаркет — <span class='accent'>проверьте кассу вживую.</span>",
+      "dm.sub":"Вращайте 3D-полки на 360°, нажимайте на товары или сканируйте штрихкод: товар летит в корзину, весы считают PLU, печатается фискальный чек E-POS и уходит в 1С.",
+      "dm.camWalk":"Прогулка 3D","dm.camAll":"Общий зал","dm.cam1":"01 · Молоко и напитки","dm.cam2":"02 · Чай и бакалея","dm.cam3":"03 · Пекарня и весы PLU","dm.cam4":"04 · Касса MXSell",
+      "dm.startBtn":"Запустить 3D-магазин","dm.hint":"Вращайте на 360° мышью или пальцем · Нажмите на товар для добавления · WASD или экранные кнопки — ходьба",
+      "dm.fsBtn":"На весь экран","dm.fsExit":"Свернуть","dm.fpsLock":"Управление мышью","dm.look":"Мышь",
+      "dm.basket":"Корзина","dm.trolley":"Тележка","dm.carryToggle":"Корзина или тележка",
+      "dm.posToggle":"Панель кассы","dm.pos":"Касса","dm.inspect":"Осмотр в руке","dm.putBasket":"В корзину",
+      "dm.putBack":"На полку","dm.close":"Закрыть","dm.walkPad":"Управление ходьбой",
+      "dm.walkUp":"Вперёд","dm.walkDown":"Назад","dm.walkLeft":"Влево","dm.walkRight":"Вправо",
+      "dm.turnLeft":"Повернуть влево","dm.turnRight":"Повернуть вправо",
+      "dm.qTitle":"Быстрый каталог полки","dm.fAll":"Все","dm.f1":"Холодильник","dm.f2":"Бакалея","dm.f3":"Пекарня и PLU",
+      "dm.posTag":"Живой терминал кассы","dm.scanBtn":"Скан штрихкода","dm.clearBtn":"Очистить","dm.soundAria":"Звук сканера",
+      "dm.cartHead":"Состав чека","dm.payLabel":"Способ оплаты","dm.payCash":"Наличные","dm.payCard":"Карта","dm.payBonus":"Кешбэк -5%",
+      "dm.lblSub":"Сумма","dm.lblDisc":"Акция и скидка","dm.lblVat":"НДС (12% в т.ч.)","dm.lblCb":"Начисляемый кешбэк (+3%)","dm.lblTotal":"Итого к оплате",
+      "dm.checkoutBtn":"Пробить чек · E-POS + 1С","dm.newSale":"Начать новую покупку"
+    },
+    en: {
+      "nav.products":"Products","nav.cases":"Use cases","nav.modules":"Capabilities","nav.integration":"1C","nav.roles":"Roles","nav.faq":"FAQ","nav.start":"Get started","nav.admin":"Admin panel",
+      "hero.label":"The MXSell platform",
+      "hero.t1":"Sales, stock","hero.t2":"and 1C —","hero.t3":"in one system.",
+      "hero.sub":"Checkout, stock, 1C and labels — one platform for daily work. Sales don't stop without internet; everything syncs itself once connected. Your customers sign in by phone and order from your catalog.",
+      "hero.cta1":"Explore the platform","hero.cta2":"1C integration","hero.cta3":"Customer cabinet",
+      "hero.chip1":"Offline-first POS","hero.chip2":"Two-way 1C sync","hero.chip3":"Customer app — Play Market, App Store",
+      "dash.demo":"demo","dash.sales":"Sales","dash.sum":"UZS","dash.receipts":"Receipts","dash.avg":"Avg. receipt",
+      "dash.row1":"Receipt printed","dash.row2":"1C sync","dash.row3":"Low stock alert",
+      "float.onec":"1C sync","float.stock":"Stock: 6 pcs","float.print":"Receipt printed",
+      "stats.1":"Products","stats.2":"Modules","stats.3":"Roles","stats.4":"Platforms (Windows, Android)","stats.5":"Two-way","stats.6":"Duplicates (idempotent)","stats.7":"Customer app (Play Market, App Store)",
+      "products.label":"Products","products.title":"Three products, <span class='accent'>one workflow.</span>",
+      "products.sub":"From checkout to label — one dataset, three kinds of comfort. Each product works on its own; together they form a complete system.",
+      "p1.tag":"POS app","p1.name":"NaqdSavdo POS",
+      "p1.desc":"Offline-first checkout: sales don't depend on the internet. Receipts, fiscal and marking — simple for the cashier, exact for reports.",
+      "p1.b1":"Receipts, payments and returns; cash, card, transfer, bonus, debt","p1.b2":"Fiscal module (E-POS) and DataMatrix marking","p1.b3":"Scales, PLU and barcodes","p1.b4":"Offline queue — syncs when connected","p1.b5":"Shifts, X/Z reports and till stations","p1.b6":"The same flow on Windows and Android","p1.note":"For: cashier, salesperson and branch manager.",
+      "p2.tag":"Admin panel","p2.name":"MXSell Retail","p2.desc":"Stock, prices, staff and reports — one screen, across branches.",
+      "p2.b1":"Stock and movement history: income, write-off, transfer, audit","p2.b2":"Prices, promotions and discount rules","p2.b3":"Customers, debts and payment history","p2.b4":"Reports, analytics and Excel export","p2.note":"For: owner, manager, storekeeper and accountant.",
+      "p3.tag":"Labels","p3.name":"MXManager","p3.desc":"Desktop companion for labels and scales — templates, PLU and a no-barcode queue.",
+      "p3.b1":"Label templates and live preview","p3.b2":"Scale PLU and checks","p3.b3":"No-barcode product queue","p3.note":"For: storekeeper and store staff.",
+      "cases.label":"Use cases","cases.title":"Which business <span class='accent'>does it fit?</span>",
+      "cases.sub":"The system works for a single shop and for a multi-branch chain. Here are the most common cases.",
+      "case1.label":"Groceries","case1.t":"Neighbourhood store","case1.d":"Fast sales, scales and a daily report. Simple for a small team: checkout, stock and 1C in one panel.","case1.t1":"Checkout","case1.t2":"Scales","case1.t3":"Stock",
+      "case2.label":"Meat / livestock","case2.t":"Butcher shop","case2.d":"Weighed goods, PLU and cost price. Every gram is in stock and history; comparing with 1C is easy.","case2.t1":"Scales","case2.t2":"Weighed goods","case2.t3":"Cost price",
+      "case3.label":"Retail chain","case3.t":"Multi-branch chain","case3.d":"Each branch separately, control in one place. Management sees all tills, stock and cashiers from one panel.","case3.t1":"Branches","case3.t2":"Roles","case3.t3":"Reports",
+      "case4.label":"Wholesale / warehouse","case4.t":"Wholesale and warehouse","case4.d":"Transfers, inventory audits and documents. A complete movement history — lost quantity is found.","case4.t1":"Transfers","case4.t2":"Audit","case4.t3":"Labels",
+      "modules.label":"Capabilities","modules.title":"All the <span class='accent'>daily work.</span>","modules.sub":"Checkout, stock and management — separate modules with a single source of data. Every action stays in history.",
+      "m1.name":"Checkout","m1.sub":"Every action at the point of sale",
+      "m1.i1t":"Receipts and payments","m1.i1d":"Cash, card, transfer, bonus, debt; change and totals.",
+      "m1.i2t":"Fiscal receipt","m1.i2d":"Through the E-POS module; status and QR stay on the receipt.",
+      "m1.i3t":"Marking","m1.i3d":"DataMatrix codes; choose a code on return.",
+      "m1.i4t":"Scales and barcodes","m1.i4d":"PLU, weighed goods and regular scanning.",
+      "m1.i5t":"Offline queue","m1.i5d":"No internet — sales continue, syncing happens later.",
+      "m1.i6t":"Returns and shifts","m1.i6d":"Partial returns, shift open/close, X/Z reports.",
+      "m1.i7t":"Live alerts","m1.i7d":"Instant notification about selling into negative stock.",
+      "m2.name":"Warehouse","m2.sub":"Stock is always consistent",
+      "m2.i1t":"Stock and movements","m2.i1d":"Income, write-off, transfer, adjustment, audit — all in history.",
+      "m2.i2t":"Transfers","m2.i2d":"One document: out of one warehouse, into another.",
+      "m2.i3t":"Inventory audit","m2.i3d":"Compare against counted quantity; the difference is logged.",
+      "m2.i4t":"Stock analysis","m2.i4d":"Compare with 1C or Excel; see discrepancies.",
+      "m2.i5t":"Prices","m2.i5d":"Price levels: branch, company, global.",
+      "m2.i6t":"Low stock","m2.i6d":"Minimum threshold and a list of running-out products.",
+      "m2.i7t":"Label queue","m2.i7d":"No-barcode products go to the MXManager queue.",
+      "m3.name":"Management","m3.sub":"Control and reporting",
+      "m3.i1t":"Branches and tills","m3.i1d":"Each branch has its own warehouse, tills and stations.",
+      "m3.i2t":"Roles and permissions","m3.i2d":"Who sees what and who can change it.",
+      "m3.i3t":"Customers and debts","m3.i3d":"Balance, debt history and payments.",
+      "m3.i4t":"Reports","m3.i4d":"Sales, stock, cashiers, periods; Excel.",
+      "m3.i5t":"1C sync","m3.i5d":"Catalog, prices, stock and sales — two-way.",
+      "m3.i6t":"Audit","m3.i6d":"History of changes; purges are kept in a separate audit.",
+      "int.label":"1C integration","int.title":"1C and MXSell — <span class='accent'>the same language.</span>",
+      "int.sub":"Sales to 1C, catalog and stock to MXSell: two-way exchange. Every record carries its own ID — resending is safe, no duplicates.",
+      "int.i1":"Sales, returns and debts — to 1C","int.i2":"Catalog and products — from 1C","int.i3":"Prices and stock — from 1C","int.i4":"Customers and contractors — both ways",
+      "int.i5":"Idempotency by `external_id`: resending never creates a duplicate","int.i6":"Stock mode: `apply_stock` — 1C decides (STOCK separately or with the sale)",
+      "flow.onec":"Accounting source","flow.mx":"Sales and stock","flow.auto":"automatic","flow.legend1":"Sales, returns, debt","flow.legend2":"Catalog, prices, stock",
+      "roles.label":"Roles","roles.title":"Everyone sees <span class='accent'>their own.</span>","roles.sub":"Permissions follow the role: no extra data, no missing action.",
+      "r1.name":"Cashier","r1.sub":"Point of sale","r1.b1":"Sales, returns, shift","r1.b2":"Only their own receipts","r1.b3":"Discount — when allowed",
+      "r2.name":"Main cashier / manager","r2.sub":"Branch control","r2.b1":"Branch sales and cashiers","r2.b2":"Cancel / edit a receipt","r2.b3":"Shift and period reports",
+      "r3.name":"Storekeeper","r3.sub":"Stock and documents","r3.b1":"Income, write-off, transfer","r3.b2":"Inventory audit and adjustment","r3.b3":"Labels and scales",
+      "r4.name":"Owner / admin","r4.sub":"The whole system","r4.b1":"Branches, staff, permissions","r4.b2":"1C and integrations","r4.b3":"Audit and all reports",
+      "rel.label":"Reliability","rel.title":"Data <span class='accent'>never disappears.</span>",
+      "rel.lead":"Every sale, every gram and every receipt — <span class='accent'>in its place</span>, with its own history.",
+      "rel.f1t":"A separate database","rel.f1d":"Each company has its own database — no data mixing.",
+      "rel.f2t":"Full history","rel.f2d":"Every stock movement: who, when, under which document.",
+      "rel.f3t":"Idempotent sync","rel.f3d":"A resent record never creates a duplicate.",
+      "rel.f4t":"Backups","rel.f4d":"pg_dump and MinIO copies; taken automatically before purges.",
+      "rel.f5t":"Access control","rel.f5d":"Tokens, roles, branch boundaries and till stations.",
+      "rel.f6t":"Purge audit","rel.f6d":"Each purge keeps the IDs of deleted sales.",
+      "steps.label":"Get started","steps.title":"Three steps — <span class='accent'>and it works.</span>","steps.sub":"No complicated setup: each step builds on the previous one.",
+      "st1.t":"Connect","st1.d":"1C address and token; the link is verified both ways.",
+      "st2.t":"Migrate","st2.d":"Catalog, prices, stock and historic sales — IDs preserved.",
+      "st3.t":"Go live","st3.d":"Tills start working; sync continues automatically in the background.",
+      "faq.label":"FAQ","faq.title":"Frequently asked <span class='accent'>questions.</span>",
+      "q1":"Does the POS work without internet?","a1":"Yes. Sales continue offline: receipts and stock stay local; the queue syncs automatically once connected. Records are idempotent — resending never duplicates.",
+      "q2":"How does it connect to 1C?","a2":"Through a two-way API: 1C sends catalog, prices and stock; MXSell delivers sales, returns and debts. Every record has an external_id, so resending is safe.",
+      "q3":"Which devices are supported?","a3":"The POS runs on Windows and Android; the admin panel runs in a browser. Scales, the fiscal module and the label printer work alongside the till.",
+      "q4":"What about multiple branches?","a4":"Each branch has its own warehouse, tills and staff; management sees all branches in one panel. Branch boundaries are enforced at the data level.",
+      "q5":"How is stock verified and restored?","a5":"Every movement is logged. An inventory audit lets you enter the counted quantity; you can compare with 1C and see discrepancies. Purges remain in a separate audit.",
+      "q6":"How is data protected?","a6":"Each company lives in its own database; access uses tokens and roles. Action history, backups and audit — for recovery and verification.",
+      "q7":"How do customers order?","a7":"A customer signs in by phone (SMS code), builds a cart from the company catalog and places an order. Once confirmed in your panel, the order becomes a sale and debt; the courier opens the address in Google Maps and delivers.",
+      "cta.title":"Start today. <span class='accent'>The report is ready tomorrow.</span>","cta.sub":"One entry point for the till and the office. Manage branches, stock and staff in the admin panel.","cta.btn":"Enter admin panel","cta.btn2":"Explore products","cta.note":"Admin panel — with your existing account.",
+      "foot.desc":"One platform for checkout, stock and 1C. An MX-Soft product.","foot.product":"Product","foot.platform":"Platform","foot.enter":"Entry",
+      "foot.kassa":"NaqdSavdo POS","foot.admin":"MXSell Retail","foot.label":"MXManager","foot.made":"Made in Uzbekistan","a11y.skip":"Skip to content",
+      "nav.customer":"Customers","mijoz.label":"For customers","mijoz.title":"Your store now lives <span class='accent'>in the customer's pocket.</span>","mijoz.sub":"Customers sign in with their phone, order from the catalog and follow the history. The courier opens the address and delivers — all inside MXSell.","mijoz.s1t":"Sign in by phone","mijoz.s1d":"SMS-code confirmation — no passwords to remember.","mijoz.s2t":"Place an order","mijoz.s2d":"Company catalog, cart and a note — in two minutes.","mijoz.s3t":"Delivery","mijoz.s3d":"The courier opens the address in Google Maps and updates the status.","mijoz.appsub":"customer app","mijoz.appdesc":"For corporate customers too: staff, their own suppliers and order history.","mijoz.download":"Download","mijoz.btn":"Open the web cabinet","mijoz.f1t":"Passwordless sign-in","mijoz.f1d":"Phone and SMS code — the account creates itself.","mijoz.f2t":"Catalog and ordering","mijoz.f2d":"The company's live catalog, prices and cart.","mijoz.f3t":"Order history","mijoz.f3d":"Status and contents of every order are kept.","mijoz.f4t":"Courier and address","mijoz.f4d":"Delivery via Google Maps, status updates.","mijoz.f5t":"Corporate account","mijoz.f5d":"A list of staff and your own suppliers.","mijoz.f6t":"Debt and balance","mijoz.f6d":"A confirmed order is recorded as debt (DEBT).",
+      "nav.demo":"3D Demo","hero.ctaDemo":"3D Virtual store",
+      "dm.label":"Interactive 3D Demo · 120 FPS","dm.title":"Step inside the 3D supermarket — <span class='accent'>test the POS live.</span>",
+      "dm.sub":"Rotate the 3D shelves 360°, click any item or scan a barcode: products fly into the basket, scales compute PLU weight, an E-POS fiscal receipt prints and syncs to 1C.",
+      "dm.camWalk":"3D Walk","dm.camAll":"Store overview","dm.cam1":"01 · Dairy and drinks","dm.cam2":"02 · Tea and grocery","dm.cam3":"03 · Bakery and PLU","dm.cam4":"04 · MXSell POS",
+      "dm.startBtn":"Launch 3D supermarket","dm.hint":"Drag to orbit 360° · Click any product on the shelf to add · Walk with WASD or the on-screen D-pad",
+      "dm.fsBtn":"Fullscreen","dm.fsExit":"Exit fullscreen","dm.fpsLock":"Mouse look","dm.look":"Mouse",
+      "dm.basket":"Basket","dm.trolley":"Trolley","dm.carryToggle":"Basket or trolley",
+      "dm.posToggle":"POS panel","dm.pos":"POS","dm.inspect":"In hand","dm.putBasket":"Add to basket",
+      "dm.putBack":"Put back","dm.close":"Close","dm.walkPad":"Walk controls",
+      "dm.walkUp":"Forward","dm.walkDown":"Back","dm.walkLeft":"Left","dm.walkRight":"Right",
+      "dm.turnLeft":"Turn left","dm.turnRight":"Turn right",
+      "dm.qTitle":"Quick shelf catalog","dm.fAll":"All","dm.f1":"Chiller","dm.f2":"Grocery","dm.f3":"Bakery and PLU",
+      "dm.posTag":"Live POS terminal","dm.scanBtn":"Scan barcode","dm.clearBtn":"Clear","dm.soundAria":"Scanner beep",
+      "dm.cartHead":"Receipt items","dm.payLabel":"Payment method","dm.payCash":"Cash","dm.payCard":"Card","dm.payBonus":"Cashback -5%",
+      "dm.lblSub":"Subtotal","dm.lblDisc":"Promo and discount","dm.lblVat":"VAT (12% incl.)","dm.lblCb":"Cashback earned (+3%)","dm.lblTotal":"Total due",
+      "dm.checkoutBtn":"Print receipt · E-POS + 1C","dm.newSale":"Start new sale"
+    }
+  };
+  var meta = {
+    uz:{title:"MXSell — do'kon uchun kassa, ombor va 1C dasturi", desc:"MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi."},
+    ru:{title:"MXSell — программа для магазина: касса, склад и 1С", desc:"MXSell — программа для магазина и торговой сети: касса, работающая без интернета, складской учёт, интеграция с 1С, этикетки, весы и приложение для клиентов."},
+    en:{title:"MXSell — retail POS, inventory and 1C integration", desc:"MXSell is retail software for shops and chains in Uzbekistan: an offline-first POS, inventory, two-way 1C integration, labels, scales and a customer ordering app."}
+  };
+  var UZ = {};
+  /* Server sahifani manzildagi tilda tayyor beradi (/ru, /en): qaysi til ekani va o'zbekcha matnlar shu yerda */
+  var BOOT = window.__MX_LANDING || null;
+  function syncUrl(lang){
+    try{
+      if(!/^\/(ru|en)?$/.test(location.pathname) || !history.replaceState) return;
+      var want = lang === "uz" ? "/" : "/" + lang;
+      if(location.pathname !== want) history.replaceState(null, "", want + location.search + location.hash);
+    }catch(e){}
+  }
+  function $(s, r){ return (r||document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+
+  function captureUz(){
+    if(BOOT && BOOT.uz){ UZ = BOOT.uz; return; }
+    $$("[data-i18n]").forEach(function(el){ UZ[el.getAttribute("data-i18n")] = el.innerHTML; });
+    $$("[data-i18n-html]").forEach(function(el){ UZ[el.getAttribute("data-i18n-html")] = el.innerHTML; });
+    $$("[data-i18n-aria]").forEach(function(el){ UZ[el.getAttribute("data-i18n-aria")] = el.getAttribute("aria-label") || ""; });
+  }
+  function t(key, lang){
+    if(lang === "uz") return UZ[key];
+    return (I18N[lang] && I18N[lang][key]) || UZ[key] || key;
+  }
+  function applyLang(lang, fromUrl){
+    if(lang !== "uz" && lang !== "ru" && lang !== "en") lang = "uz";
+    document.documentElement.lang = lang;
+    $$("[data-i18n]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n"), lang); if(v != null) el.innerHTML = v;
+    });
+    $$("[data-i18n-html]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n-html"), lang); if(v != null) el.innerHTML = v;
+    });
+    $$("[data-i18n-aria]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n-aria"), lang); if(v != null) el.setAttribute("aria-label", v);
+    });
+    try{
+      var m = meta[lang] || meta.uz;
+      document.title = m.title;
+      var md = document.querySelector('meta[name="description"]');
+      if(md) md.setAttribute("content", m.desc);
+    }catch(e){}
+    $$("[data-lang]").forEach(function(b){
+      var on = b.getAttribute("data-lang") === lang;
+      b.classList.toggle("is-on", on);
+      if(b.classList.contains("seg-btn")) b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if(!fromUrl){ try{ localStorage.setItem("mx-lang", lang); }catch(e){} }
+    syncUrl(lang);
+    try{ window.dispatchEvent(new CustomEvent("mx-lang-change", {detail:{lang:lang}})); }catch(e){}
+  }
+
+  function applyTheme(theme){
+    var t = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    var mt = $("#metaTheme");
+    if(mt) mt.setAttribute("content", t === "dark" ? "#0a0f12" : "#f6f5f0");
+    try{ localStorage.setItem("mx-theme", t); }catch(e){}
+    try{ window.dispatchEvent(new CustomEvent("mx-theme-change", {detail:{theme:t}})); }catch(e){}
+  }
+  (function initTheme(){
+    var saved = null; try{ saved = localStorage.getItem("mx-theme"); }catch(e){}
+    var prefersDark = false;
+    try{ prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }catch(e){}
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+  })();
+
+  var nav = $("#nav"), menuBtn = $("#menuBtn"), menuPanel = $("#menuPanel");
+  var progress = $("#progress");
+  function onScroll(){
+    if(nav) nav.classList.toggle("is-scrolled", window.scrollY > 8);
+    if(progress){
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + "%";
+    }
+  }
+  window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  if(menuBtn && menuPanel){
+    menuBtn.addEventListener("click", function(){
+      var open = menuPanel.classList.toggle("is-open");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    $$("a", menuPanel).forEach(function(a){
+      a.addEventListener("click", function(){
+        menuPanel.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+  var themeBtn = $("#themeBtn");
+  if(themeBtn) themeBtn.addEventListener("click", function(){
+    var cur = document.documentElement.getAttribute("data-theme");
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+  $$("[data-lang]").forEach(function(btn){
+    btn.addEventListener("click", function(){ applyLang(btn.getAttribute("data-lang")); });
+  });
+
+  var reduced = false;
+  try{ reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+
+  /* hero entrance + scroll reveal */
+  var revealEls = $$("[data-reveal]");
+  if(!reduced && "IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:.12, rootMargin:"0px 0px -8% 0px"});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  function animateCount(el){
+    var target = Number(el.getAttribute("data-count") || 0);
+    if(!isFinite(target)) return;
+    if(reduced){ el.textContent = target.toLocaleString("ru-RU"); return; }
+    var dur = 1000, t0 = null;
+    function step(ts){
+      if(!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString("ru-RU");
+      if(p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var countEls = $$("[data-count]");
+  if("IntersectionObserver" in window){
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ animateCount(e.target); cio.unobserve(e.target); }
+      });
+    }, {threshold:.4});
+    countEls.forEach(function(el){ cio.observe(el); });
+  } else {
+    countEls.forEach(animateCount);
+  }
+
+  /* hero parallax */
+  var fine = false;
+  try{ fine = window.matchMedia && window.matchMedia("(pointer: fine)").matches; }catch(e){}
+  var visual = $("#heroVisual"), dash = $("#dash");
+  if(fine && !reduced && visual && dash){
+    var raf = null;
+    visual.addEventListener("pointermove", function(ev){
+      if(raf) return;
+      raf = requestAnimationFrame(function(){
+        raf = null;
+        var r = visual.getBoundingClientRect();
+        var dx = (ev.clientX - r.left) / r.width - .5;
+        var dy = (ev.clientY - r.top) / r.height - .5;
+        dash.style.transform = "rotateX(" + (2 - dy * 4) + "deg) rotateY(" + (-4 + dx * 5) + "deg) translateY(" + (dy * -4) + "px)";
+      });
+    });
+    visual.addEventListener("pointerleave", function(){ dash.style.transform = ""; });
+  }
+
+  captureUz();
+  var initial = "uz";
+  try{ initial = localStorage.getItem("mx-lang") || "uz"; }catch(e){}
+  if(BOOT && BOOT.lang) applyLang(BOOT.lang, true);   /* manzildagi til ustun, saqlangan tanlov o'zgarmaydi */
+  else applyLang(initial);
+
+  window.addEventListener("load", function(){
+    if(!location.hash) return;
+    try{
+      var el = document.querySelector(location.hash);
+      if(el) el.scrollIntoView({block:"start"});
+    }catch(e){}
+  });
+})();
+</script>
+<script defer src="/static/landing/demo-market.js"></script>
+<script>
+/* Fullscreen POS drawer (telefon) — yopish tugmasi mavjud ochish tugmasini bosadi */
+(function(){
+  var close = document.getElementById("dmFsPosClose");
+  if (!close) return;
+  close.addEventListener("click", function(){
+    var toggle = document.getElementById("dmFsPosToggle");
+    if (toggle) toggle.click();
+  });
+})();
+/* Fullscreen paytida `content-visibility:auto` section fixed bolani qisib qo'ymasin */
+(function(){
+  var arena = document.getElementById("dmArena");
+  if (!arena) return;
+  function sync(){
+    document.body.classList.toggle("dm-fs-active", arena.classList.contains("is-fullscreen"));
+  }
+  if (window.MutationObserver) new MutationObserver(sync).observe(arena, {attributes: true, attributeFilter: ["class"]});
+  sync();
+})();
+</script>
+</body>
+</html>

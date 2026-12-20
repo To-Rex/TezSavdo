@@ -1,0 +1,77 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Bronlar — MXSell Oshxona{% endblock %}
+{% block heading %}Bronlar{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Bronlar', rows|length, day) }}
+  {{ kpi('Tasdiqlangan', rows|selectattr('r.status', 'equalto', 'CONFIRMED')|list|length, 'kutilmoqda', 'info') }}
+  {{ kpi("O'tirgan", rows|selectattr('r.status', 'equalto', 'SEATED')|list|length, 'buyurtma ochilgan', 'ok') }}
+  {{ kpi('Muddati o‘tgan', rows|selectattr('overdue')|list|length, 'kelmagan', 'warn' if rows|selectattr('overdue')|list else '') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/reservations">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Kun</label><input type="date" name="date" value="{{ day }}" onchange="this.form.submit()"></div>
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()">
+        <option value="ACTIVE" {% if status == 'ACTIVE' %}selected{% endif %}>Faol (tasdiqlangan + o'tirgan)</option>
+        {% for k, v in res_labels.items() %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        <option value="ALL" {% if status == 'ALL' %}selected{% endif %}>Hammasi</option>
+      </select></div>
+    <div class="spacer"></div>
+    {% if writable and bid %}<button type="button" onclick="openDlg('dlg-new-res')">+ Bron</button>{% endif %}
+  </form>
+  {{ hint("Bron joyni [boshlanish, tugash) oralig'ida band qiladi — kesishgan bron rad etiladi. Vaqti kelgan bron xaritada «RESERVED» ko'rinadi; ofitsiant mijozni o'tirtirsa SEATED va buyurtma ochiladi. Bron faqat bekor qilinadi — o'chirilmaydi.") }}
+</div>
+
+<div class="card" style="margin-top:12px">
+  {% if rows %}
+  <div class="tablewrap"><table>
+    <tr><th>Vaqt</th><th>Joy</th><th>Mijoz</th><th>Telefon</th><th class="num">Mehmon</th><th>Holat</th><th>Izoh</th><th>Kim</th><th></th></tr>
+    {% for x in rows %}{% set r = x.r %}
+    <tr>
+      <td><b>{{ x.starts }}</b> <span class="muted">→ {{ x.ends[-5:] }}</span></td>
+      <td>{{ x.place }}</td><td><b>{{ r.customer_name }}</b></td><td class="muted">{{ r.phone or '—' }}</td><td class="num">{{ r.guests }}</td>
+      <td>{% if r.status == 'CONFIRMED' %}<span class="badge {{ 'b-warn' if x.overdue else 'b-info' }}">{{ 'kelmadi' if x.overdue else 'tasdiqlangan' }}</span>{% elif r.status == 'SEATED' %}<span class="badge b-ok">o'tirgan</span>{% else %}<span class="badge b-mute">bekor</span>{% endif %}</td>
+      <td class="muted">{{ r.note or '' }}{% if r.cancel_reason %} · {{ r.cancel_reason }}{% endif %}</td>
+      <td class="muted">{{ x.by }}</td>
+      <td class="act">{% if writable and r.status == 'CONFIRMED' %}{% call rmenu(r.customer_name) %}
+        <form method="post" action="/retail-admin/kitchen/reservations/{{ r.id }}/cancel" onsubmit="return confirm('Bron bekor qilinsinmi?')">
+          <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="date" value="{{ day }}"><input type="hidden" name="expected_version" value="{{ r.version }}"><input type="hidden" name="reason" value="Admin panel">
+          <button type="submit" class="rmenu-item danger">{{ ic('trash') }}Bekor qilish</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty('Bron yo‘q', 'Tanlangan kun va holatda bron topilmadi.', true) }}
+  {% endif %}
+</div>
+
+{% if writable and bid %}
+<dialog id="dlg-new-res">
+  <div class="dlg-head"><h3>Yangi bron</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/reservations/create">
+    <input type="hidden" name="branch" value="{{ bid }}">
+    <div><label>Joy *</label><select name="place_id" required>
+      {% for p in places %}<option value="{{ p.t.id }}">{{ p.t.name }} · {{ p.hall.name }} ({{ place_labels.get(p.t.place_type, p.t.place_type) }}, {{ p.t.seats }} o'rin)</option>{% endfor %}</select></div>
+    <div class="row">
+      <div><label>Mijoz *</label><input name="customer_name" required placeholder="Ali"></div>
+      <div><label>Telefon</label><input name="phone" placeholder="+998 90 …"></div>
+      <div><label>Mehmon</label><input name="guests" type="number" min="1" max="1000" value="2"></div>
+    </div>
+    <div class="row">
+      <div><label>Boshlanish *</label><input type="datetime-local" name="starts_at" required value="{{ day }}T19:00"></div>
+      <div><label>Davomiyligi (daqiqa)</label><input name="duration_min" type="number" min="15" max="1440" value="120"></div>
+    </div>
+    <div><label>Izoh</label><input name="note" placeholder="Tug'ilgan kun, deraza oldi …"></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Bron qilish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endblock %}

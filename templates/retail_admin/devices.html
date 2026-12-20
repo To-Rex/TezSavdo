@@ -1,4 +1,5 @@
 {% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
 {% block title %}Qurilmalar — MXSell Retail{% endblock %}
 {% block heading %}Qurilmalar{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -8,6 +9,13 @@
 {%- endmacro %}
 
 {% block content %}
+{% set active_ns = namespace(n=0) %}{% for d, _u in rows %}{% if d.is_active %}{% set active_ns.n = active_ns.n + 1 %}{% endif %}{% endfor %}
+<div class="ui-kpis">
+  {{ kpi('Jami qurilmalar', total, 'filtr bo‘yicha') }}
+  {{ kpi('Shu sahifada', rows|length, 'ko‘rsatilgan yozuv', 'info') }}
+  {{ kpi('Platformalar', platforms|length, 'aniqlangan tizimlar', 'violet') }}
+  {{ kpi('Faol (sahifa)', active_ns.n, 'hozir faol', 'ok') }}
+</div>
 <div class="card">
   <form class="toolbar" method="get" action="/retail-admin/devices">
     <div><label>Qidirish</label>
@@ -30,7 +38,7 @@
       <a class="btn ghost" href="/retail-admin/devices">Tozalash</a>{% endif %}
     <div class="spacer"></div>
     <span class="count-pill">{{ total }} ta qurilma</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
   </form>
   <div class="tablewrap" style="margin-top:10px"><table>
     <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th><th>UUID</th>
@@ -49,7 +57,7 @@
       <td>{{ d.app_version or '' }}</td>
       <td>{% if d.user_id %}<a href="/retail-admin/users/{{ d.user_id }}">{{ username }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if d.is_active %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
-      <td class="muted">{{ d.last_seen.strftime('%d.%m %H:%M') if d.last_seen else '—' }}</td>
+      <td class="muted">{% if d.last_seen and d.last_seen >= online_since %}<span class="badge b-ok" title="Kassa dasturi hozir ishlab turibdi (oxirgi signal {{ d.last_seen.strftime('%H:%M') }})">onlayn</span> {% endif %}{{ d.last_seen.strftime('%d.%m %H:%M') if d.last_seen else '—' }}</td>
     </tr>
     {% else %}<tr><td colspan="10" class="muted">Qurilma yo'q</td></tr>{% endfor %}
   </table></div>

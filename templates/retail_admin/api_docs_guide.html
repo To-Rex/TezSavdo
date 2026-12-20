@@ -1,0 +1,22 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% block title %}{{ guide.title }} — API hujjatlari{% endblock %}
+{% block heading %}Qo'llanma · {{ guide.title }}{% endblock %}
+{% block content %}
+{% include "retail_admin/_api_docs_assets.html" %}
+<div class="doc-layout">
+  <aside class="card doc-side">
+    <a href="/retail-admin/api-docs">← API hujjatlari</a>
+    <div class="sect">Qo'llanmalar</div>
+    {% for g in guides %}<a href="/retail-admin/api-docs/guide/{{ g.slug }}" {% if g.slug == guide.slug %}style="font-weight:700;color:var(--ink)"{% endif %}>{{ g.title }}</a>{% endfor %}
+    {% if guide.toc %}
+    <div class="sect">Mundarija</div>
+    {% for level, anchor, text in guide.toc %}<a href="#{{ anchor }}" style="padding-left:{{ 8 + (level - 1) * 12 }}px">{{ text }}</a>{% endfor %}
+    {% endif %}
+  </aside>
+  <div class="card md">
+    <div class="muted mono" style="font-size:11px">docs/{{ guide.file }}</div>
+    {{ guide.html|safe }}
+  </div>
+</div>
+{% endblock %}

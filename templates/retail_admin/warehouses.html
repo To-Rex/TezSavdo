@@ -1,115 +1,690 @@
 {% extends "retail_admin/base.html" %}
-{% block title %}Omborlar — MXSell Retail{% endblock %}
-{% block heading %}Omborlar{% endblock %}
+{% block title %}{{ biz.t.warehouses }} — MXSell {{ biz.brand }}{% endblock %}
+{% block heading %}{{ biz.t.warehouses }}{% endblock %}
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
    class="{{ 'on' if sort == key else '' }}">{{ label }}
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
-{% set view = request.query_params.get('view', 'table') %}
-{% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/warehouses">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:190px"></div>
-    <div><label>Filial</label>
-      <select name="branch" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="none" {% if branch_filter == 'none' %}selected{% endif %}>— filialsiz —</option>
-        {% for b in branches %}
-        <option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>
-        {% endfor %}
-      </select></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or branch_filter %}<a class="btn ghost" href="/retail-admin/warehouses">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ warehouses|length }} ta ombor</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-    <span class="view-toggle">
-      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
-      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
-    </span>
-    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi ombor</button>{% endif %}
-  </form>
-
-  {% if view == 'grid' %}
-  <div class="cards">
-    {% for w in warehouses %}
-    <div class="item-card">
-      <div class="t"><a href="/retail-admin/warehouses/{{ w.id }}">{{ w.name }}</a></div>
-      <div class="kv"><span>1C kodi</span><span class="mono">{{ w.external_id or '—' }}</span></div>
-      <div class="kv"><span>Filial</span><b>{{ branch_names.get(w.branch_id, '—') }}</b></div>
-    </div>
-    {% else %}<p class="muted">Ombor yo'q</p>{% endfor %}
+{% macro warehouse_actions(w) -%}
+<details class="wh-menu">
+  <summary aria-label="Amallar" title="Amallar">⋯</summary>
+  <div class="wh-menu-pop">
+    <button type="button" class="ghost" onclick="this.closest('.wh-menu').removeAttribute('open'); openEditDlg('dlg-edit', this)" data-action="/retail-admin/warehouses/{{ w.id }}/update" data-name="{{ w.name }}" data-branch_id="{{ w.branch_id or '' }}" data-external_id="{{ w.external_id or '' }}">Tahrirlash</button>
+    {% if not w.is_main %}<form method="post" action="/retail-admin/warehouses/{{ w.id }}/main"><button type="submit" class="ghost">Asosiy qilish</button></form>{% else %}<form method="post" action="/retail-admin/warehouses/{{ w.id }}/unmain" onsubmit="return confirm('«{{ w.name }}» asosiydan chiqarilsinmi? Filialda asosiy ombor qolmaydi.')"><button type="submit" class="ghost">Asosiydan chiqarish</button></form>{% endif %}
   </div>
-  {% else %}
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
-        <th>{{ th_sort('external_id','1C kodi') }}</th>
-        <th>{{ th_sort('branch','Filial') }}</th>{% if writable %}<th></th>{% endif %}</tr>
-    {% for w in warehouses %}
-    <tr>
-      <td>{{ w.id }}</td>
-      <td><a href="/retail-admin/warehouses/{{ w.id }}">{{ w.name }}</a></td>
-      <td class="mono">{{ w.external_id or '' }}</td>
-      <td>{{ w.branch_id or '—' }}</td>
-      {% if writable %}
-      <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-        data-action="/retail-admin/warehouses/{{ w.id }}/update"
-        data-name="{{ w.name }}" data-branch_id="{{ w.branch_id or '' }}"
-        data-external_id="{{ w.external_id or '' }}"
-      >Tahrirlash</button></td>
+</details>
+{%- endmacro %}
+{% macro warehouse_quick_attrs(w) -%}
+data-wh-quick="{{ w.id }}" data-wh-name="{{ w.name }}" data-wh-branch="{{ branch_names.get(w.branch_id, '—') }}" data-wh-branch-id="{{ w.branch_id or '' }}" data-wh-code="{{ w.external_id or '' }}" data-wh-main="{{ '1' if w.is_main else '0' }}" data-wh-created="{{ w.created_at.strftime('%d.%m.%Y') if w.created_at else '' }}"
+{%- endmacro %}
+{% set view = request.query_params.get('view', 'grid') %}
+{% block content %}
+<style>
+.wh-page{max-width:1500px}
+.wh-hero{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 22px;margin-bottom:14px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(125deg,var(--accent-soft),var(--card) 64%);overflow:hidden}
+.wh-hero-main{min-width:0;flex:1}
+.wh-kicker{color:var(--muted);font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.09em}
+.wh-hero h1{margin:4px 0 5px;font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.045em}
+.wh-hero p{margin:0;max-width:650px;color:var(--muted);font-size:11.5px;line-height:1.55}
+.wh-hero-meta{display:flex;gap:13px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:10.5px}
+.wh-hero-meta b{color:var(--ink2)}
+.wh-hero-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.wh-hero-actions .btn,.wh-hero-actions button{height:32px;font-size:11.5px}
+.wh-hero-actions button{display:inline-flex;align-items:center;gap:5px}
+.wh-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.wh-kpi{min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.wh-kpi-top{display:flex;align-items:center;gap:7px}
+.wh-kpi-ic{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:8px;background:var(--accent-soft);color:var(--accent-ink)}
+.wh-kpi-ic svg{width:15px;height:15px}
+.wh-kpi span{color:var(--muted);font-size:9px;font-weight:650;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wh-kpi b{display:block;margin-top:5px;font-size:21px;font-weight:780;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wh-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;line-height:1.4}
+.wh-kpi.is-green .wh-kpi-ic{background:var(--okbg);color:var(--ok)}
+.wh-kpi.is-violet .wh-kpi-ic{background:var(--violetbg);color:var(--violet)}
+.wh-kpi.is-warn .wh-kpi-ic{background:var(--warnbg);color:var(--warn)}
+.wh-filter{margin-bottom:12px;padding:13px 15px}
+.wh-filter form{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}
+.wh-field{min-width:145px}
+.wh-field.q{min-width:220px;flex:1;max-width:360px}
+.wh-field label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:600}
+.wh-field input,.wh-field select{width:100%;height:35px;min-height:35px;padding:7px 9px;border-radius:8px;font-size:12px}
+.wh-filter .btn,.wh-filter button{height:35px;font-size:11.5px}
+.wh-filter .spacer{flex:1}
+.wh-results{padding:14px 16px}
+.wh-results-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.wh-results-head h2{margin:0;font-size:14px;font-weight:750;letter-spacing:-.015em}
+.wh-results-head p{margin:3px 0 0;color:var(--muted);font-size:11px}
+.wh-results-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wh-results-actions .count-pill{height:32px;display:inline-flex;align-items:center}
+.wh-results-actions .view-toggle{height:32px}
+.wh-results-actions .view-toggle a{height:100%;display:inline-flex;align-items:center;gap:4px}
+.wh-results-actions .view-toggle svg{width:14px;height:14px}
+.wh-tool{display:inline-flex;align-items:center;height:32px;padding:0 9px;font-size:11px}
+.wh-table{width:100%;min-width:860px;border-collapse:separate;border-spacing:0}
+.wh-table th{padding:8px 6px;font-size:8.7px;white-space:nowrap}
+.wh-table td{padding:9px 6px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.wh-table tbody tr:hover td{background:var(--row-hover)}
+.wh-table tbody tr:last-child td{border-bottom:0}
+.wh-name{display:block;color:var(--ink2);font-size:11.5px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.wh-name:hover{color:var(--accent-ink);text-decoration:underline}
+.wh-name-sub{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px;color:var(--muted);font-size:9px}
+.wh-name-sub .badge{font-size:8px;padding:1px 5px}
+.wh-code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;color:var(--muted);overflow-wrap:anywhere}
+.wh-total{display:block;min-width:85px;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wh-breakdown{display:block;margin-top:2px;color:var(--muted);font-size:8.8px;white-space:nowrap}
+.wh-products{display:block;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.wh-products small{display:block;margin-top:2px;color:var(--muted);font-size:8.8px;font-weight:400}
+.wh-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.wh-menu{position:relative;display:inline-block}
+.wh-menu>summary{display:grid;place-items:center;width:28px;height:27px;border:1px solid var(--line);border-radius:7px;background:var(--card2);color:var(--muted);font-size:17px;line-height:1;list-style:none;cursor:pointer;user-select:none}
+.wh-menu>summary::-webkit-details-marker{display:none}
+.wh-menu>summary:hover,.wh-menu[open]>summary{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
+.wh-menu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:168px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow-menu)}
+.wh-menu-pop button,.wh-menu-pop .btn{display:flex;align-items:center;justify-content:flex-start;width:100%;height:29px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--ink2);font-size:10px;text-align:left;box-shadow:none}
+.wh-menu-pop button:hover,.wh-menu-pop .btn:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.wh-menu-pop form{display:block;width:100%}
+.wh-results .tablewrap{overflow:visible}
+.wh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:11px}
+.wh-card{display:flex;flex-direction:column;gap:9px;min-width:0;height:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.wh-card:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.wh-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:7px}
+.wh-card-head .wh-name{font-size:13px}
+.wh-card-head .badge{flex:none}
+.wh-card-total{padding:8px 9px;border:1px solid var(--line2);border-radius:8px;background:var(--card2)}
+.wh-card-total span{display:block;color:var(--muted);font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.wh-card-total b{display:block;margin-top:3px;font-size:20px;font-weight:780;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums}
+.wh-card-total small{display:block;margin-top:2px;color:var(--muted);font-size:9px}
+.wh-card-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px}
+.wh-card-meta span{display:block;color:var(--muted);font-size:8.5px}
+.wh-card-meta b{display:block;margin-top:2px;font-size:10.5px;font-weight:650;overflow-wrap:anywhere}
+.wh-card-foot{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--line2)}
+.wh-card-foot .btn,.wh-card-foot button{height:27px;font-size:9.5px}
+.wh-skel{display:inline-block;min-width:45px;height:12px;border-radius:5px;background:linear-gradient(90deg,var(--line2) 25%,var(--line) 50%,var(--line2) 75%);background-size:200% 100%;animation:wh-shimmer 1.25s infinite linear;color:transparent!important}
+@keyframes wh-shimmer{to{background-position:-200% 0}}
+.wh-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:38px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--card2);text-align:center}
+.wh-empty .ic{display:grid;place-items:center;width:43px;height:43px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink)}
+.wh-empty .ic svg{width:22px;height:22px}
+.wh-empty h3{margin:2px 0 0;font-size:13px}
+.wh-empty p{margin:0;color:var(--muted);font-size:10.5px}
+.wh-note{margin-top:9px;color:var(--muted);font-size:9.5px}
+.wh-card[data-wh-quick],.wh-table tbody tr[data-wh-quick]{cursor:pointer}
+.wh-card[data-wh-quick]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wh-table tbody tr[data-wh-quick]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wh-q-dialog{max-width:820px;width:calc(100% - 32px);overflow:hidden}
+.wh-q-dialog [hidden]{display:none!important}
+.wh-q-dialog[open]{display:flex;flex-direction:column}
+.wh-q-head{flex:none;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line2);background:var(--card)}
+.wh-q-kicker{color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.wh-q-head h3{margin:3px 0 0;font-size:16px;font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere}
+.wh-q-head .dlg-close{flex:none}
+.wh-q-body{display:grid;gap:11px;overflow:auto;padding:16px 20px 18px;background:var(--card)}
+.wh-q-hero{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(125deg,var(--accent-soft),var(--card) 72%)}
+.wh-q-hero-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.wh-q-hero-icon svg{width:19px;height:19px}
+.wh-q-hero-main{min-width:0;flex:1}
+.wh-q-hero-main h4{margin:0;font-size:16px;font-weight:780;letter-spacing:-.025em;overflow-wrap:anywhere}
+.wh-q-sub{margin-top:3px;color:var(--muted);font-size:9.5px;overflow-wrap:anywhere}
+.wh-q-badge{flex:none;margin-top:1px}
+.wh-q-loading,.wh-q-error{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:7px;font-size:10px;line-height:1.45}
+.wh-q-loading{background:var(--card2);color:var(--muted)}
+.wh-q-error{border:1px solid var(--badbg);background:var(--badbg);color:var(--bad)}
+.wh-q-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.wh-q-kpi{min-width:0;padding:9px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--card2)}
+.wh-q-kpi span{display:block;color:var(--muted);font-size:8.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wh-q-kpi b{display:block;margin-top:3px;font-size:17px;font-weight:780;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wh-q-kpi small{display:block;margin-top:2px;color:var(--muted);font-size:8.5px;line-height:1.4}
+.wh-q-kpi.is-green b{color:var(--ok)}
+.wh-q-kpi.is-bad b{color:var(--bad)}
+.wh-q-panels{display:grid;grid-template-columns:1.05fr .95fr;gap:9px}
+.wh-q-panel{min-width:0;padding:10px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--card)}
+.wh-q-panel h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:10.5px;font-weight:750;letter-spacing:.01em}
+.wh-q-panel h4 span{color:var(--muted);font-size:8.5px;font-weight:500}
+.wh-q-dl{display:grid;gap:6px;margin:0}
+.wh-q-dl div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.wh-q-dl dt{flex:none;color:var(--muted);font-size:9px}
+.wh-q-dl dd{min-width:0;margin:0;text-align:right;font-size:9.5px;font-weight:600;overflow-wrap:anywhere}
+.wh-q-split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.wh-q-split div{min-width:0;padding:7px 8px;border-radius:7px;background:var(--card2)}
+.wh-q-split span{display:block;color:var(--muted);font-size:8px}
+.wh-q-split b{display:block;margin-top:2px;font-size:11px;font-weight:720;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wh-q-chip-label{margin:7px 0 4px;color:var(--muted);font-size:8px;font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+.wh-q-chips{display:flex;flex-wrap:wrap;gap:4px}
+.wh-q-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 6px;border:1px solid var(--line2);border-radius:5px;background:var(--card2);color:var(--muted);font-size:8.5px}
+.wh-q-chip b{color:var(--ink2);font-size:9px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wh-q-list{display:grid;gap:2px}
+.wh-q-list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:5px 0;border-bottom:1px solid var(--line2)}
+.wh-q-list-row:last-child{border-bottom:0;padding-bottom:0}
+.wh-q-list-main{min-width:0}
+.wh-q-list-main b{display:block;font-size:9.5px;font-weight:650;overflow-wrap:anywhere}
+.wh-q-list-main small{display:block;margin-top:2px;color:var(--muted);font-size:8px;overflow-wrap:anywhere}
+.wh-q-list-value{flex:none;font-size:10px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wh-q-list-value.is-neg{color:var(--bad)}
+.wh-q-list-empty{padding:8px 0;color:var(--muted);font-size:9.5px}
+.wh-q-move-type{display:inline-flex;align-items:center;margin-right:3px;color:var(--accent-ink);font-size:8px;font-weight:650}
+.wh-q-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;flex-wrap:wrap;padding:11px 20px;border-top:1px solid var(--line2);background:var(--card)}
+.wh-q-foot .btn,.wh-q-foot button{height:34px;font-size:12px;display:inline-flex;align-items:center;border-radius:9px}
+.wh-q-foot-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wh-q-foot-actions form{display:block;margin:0}
+.wh-q-foot-actions button{height:34px}
+@media (max-width:1050px){
+  .wh-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wh-table{min-width:0}
+  .wh-table th,.wh-table td{padding-left:4px;padding-right:4px}
+}
+@media (max-width:700px){
+  .wh-hero{padding:14px}
+  .wh-hero-actions{width:100%;justify-content:flex-start}
+  .wh-filter{padding:11px}
+  .wh-field,.wh-field.q{min-width:0;width:100%;max-width:none}
+  .wh-filter form{gap:7px}
+  .wh-filter .spacer{display:none}
+  .wh-filter .btn,.wh-filter button{flex:1}
+  .wh-results{padding:11px}
+  .wh-results-actions{width:100%}
+  .wh-results-actions .count-pill{margin-right:auto}
+  .wh-results-actions .view-toggle a span{display:none}
+  .wh-grid{grid-template-columns:minmax(0,1fr)}
+  .wh-q-dialog{width:calc(100% - 16px)}
+  .wh-q-head{padding:12px 14px}
+  .wh-q-body{padding:12px 14px}
+  .wh-q-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wh-q-panels{grid-template-columns:minmax(0,1fr)}
+  .wh-q-foot{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+  .wh-q-foot-actions{width:100%;justify-content:flex-end}
+  .wh-q-foot > .btn,.wh-q-foot-actions > *,.wh-q-foot-actions form button{flex:1 1 auto;height:44px;justify-content:center}
+}
+@media (max-width:380px){
+  .wh-kpis{grid-template-columns:minmax(0,1fr)}
+  .wh-q-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+
+<div class="wh-page">
+  <div class="wh-hero">
+    <div class="wh-hero-main">
+      <div class="wh-kicker">Omborxona boshqaruvi</div>
+      <h1>Omborlar</h1>
+      <p>Filial omborlari, 1C kodlari va qoldiqlar umumiy hajmi. Har bir ombor kartasi yoki qatoridagi hajm ma’lumoti ro‘yxat yuklangandan keyin alohida, yengil so‘rovda to‘ldiriladi.</p>
+      <div class="wh-hero-meta"><span>Jami: <b>{{ warehouses|length }}</b></span><span>Filial: <b>{{ branch_count }}</b></span><span>Asosiy: <b>{{ main_count }}</b>{% if orphan_count %} · filialsiz: <b>{{ orphan_count }}</b>{% endif %}</span></div>
+    </div>
+    <div class="wh-hero-actions">
+      {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi ombor</button>{% endif %}
+    </div>
+  </div>
+
+  <div class="wh-kpis">
+    <div class="wh-kpi">
+      <div class="wh-kpi-top"><span class="wh-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></span><span>Omborlar</span></div>
+      <b>{{ warehouses|length }}</b><small>filtrga mos omborlar</small>
+    </div>
+    <div class="wh-kpi is-green">
+      <div class="wh-kpi-top"><span class="wh-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M5 9V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 14h6"/></svg></span><span>Filiallar</span></div>
+      <b>{{ branch_count }}</b><small>{{ orphan_count }} ta filialsiz ombor</small>
+    </div>
+    <div class="wh-kpi is-violet">
+      <div class="wh-kpi-top"><span class="wh-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.8l6.5-.9L12 3Z"/></svg></span><span>Asosiy ombor</span></div>
+      <b>{{ main_count }}</b><small>filiallar bo‘yicha asosiy</small>
+    </div>
+    <div class="wh-kpi is-warn">
+      <div class="wh-kpi-top"><span class="wh-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span><span>Umumiy hajm</span></div>
+      <b><span class="wh-skel" data-wh-total-all>yuklanmoqda</span></b><small><span data-wh-breakdown-all>kg + dona · hisoblanmoqda</span></small>
+    </div>
+  </div>
+
+  <div class="card wh-filter">
+    <form method="get" action="/retail-admin/warehouses">
+      <input type="hidden" name="view" value="{{ view }}">
+      <div class="wh-field q"><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Nomi yoki 1C kodi…"></div>
+      <div class="wh-field"><label>Filial</label>
+        <select name="branch" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          <option value="none" {% if branch_filter == 'none' %}selected{% endif %}>— filialsiz —</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="ghost">Qo‘llash</button>
+      {% if q or branch_filter %}<a class="btn ghost" href="/retail-admin/warehouses">Tozalash</a>{% endif %}
+    </form>
+  </div>
+
+  <div class="card wh-results">
+    <div class="wh-results-head">
+      <div><h2>Omborlar ro‘yxati</h2><p>{% if q or branch_filter %}Filtr bo‘yicha natijalar{% else %}Barcha omborlar{% endif %} · hajm fonda yuklanadi · batafsil uchun karta yoki qatorni bosing</p></div>
+      <div class="wh-results-actions">
+        <span class="count-pill">{{ warehouses|length }} ta</span>
+        <div class="view-toggle" role="group" aria-label="Ko‘rinish">
+          <a class="{{ 'on' if view != 'grid' else '' }}" href="?{{ qs(view='table') }}" title="Jadval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span></a>
+          <a class="{{ 'on' if view == 'grid' else '' }}" href="?{{ qs(view='grid') }}" title="Karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span></a>
+        </div>
+        <a class="btn ghost wh-tool" href="?{{ qs(format='xlsx') }}">Excel</a>
+      </div>
+    </div>
+
+    {% if view == 'grid' %}
+      {% if warehouses %}
+      <div class="wh-grid">
+        {% for w in warehouses %}
+        <article class="wh-card" data-warehouse-card="{{ w.id }}" {{ warehouse_quick_attrs(w) }} tabindex="0" aria-label="{{ w.name }} — batafsil ma’lumot">
+          <div class="wh-card-head"><div><a class="wh-name" href="/retail-admin/warehouses/{{ w.id }}">{{ w.name }}</a><div class="wh-name-sub">ID: <span class="wh-code">{{ w.id }}</span>{% if w.external_id %} · 1C: <span class="wh-code">{{ w.external_id }}</span>{% endif %}{% if w.is_main %}<span class="badge b-ok">asosiy</span>{% endif %}</div></div></div>
+          <div class="wh-card-total"><span>Umumiy hajm</span><b><span class="wh-skel" data-wh-total="{{ w.id }}">yuklanmoqda</span></b><small data-wh-breakdown="{{ w.id }}">kg + dona · hisoblanmoqda</small></div>
+          <div class="wh-card-meta"><div><span>Filial</span><b>{{ branch_names.get(w.branch_id, '—') }}</b></div><div><span>Tovarlar</span><b><span class="wh-skel" data-wh-products="{{ w.id }}">—</span></b></div></div>
+          {% if writable %}
+          <div class="wh-card-foot">{{ warehouse_actions(w) }}</div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="wh-empty"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></span><h3>Ombor topilmadi</h3><p>Qidiruv yoki filial filtrini o‘zgartirib ko‘ring.</p></div>
       {% endif %}
-    </tr>
-    {% else %}<tr><td colspan="5" class="muted">Ombor yo'q</td></tr>{% endfor %}
-  </table></div>
-  {% endif %}
+    {% else %}
+      {% if warehouses %}
+      <div class="tablewrap">
+        <table class="wh-table">
+          <thead><tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th><th>{{ th_sort('branch','Filial') }}</th><th>{{ th_sort('external_id','1C kodi') }}</th><th class="num">Tovarlar</th><th class="num">Umumiy hajm</th>{% if writable %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for w in warehouses %}
+          <tr data-warehouse-row="{{ w.id }}" {{ warehouse_quick_attrs(w) }} tabindex="0" aria-label="{{ w.name }} — batafsil ma’lumot">
+            <td data-label="ID"><span class="wh-code">{{ w.id }}</span></td>
+            <td data-label="Nomi"><a class="wh-name" href="/retail-admin/warehouses/{{ w.id }}">{{ w.name }}</a><div class="wh-name-sub">{% if w.is_main %}<span class="badge b-ok">asosiy</span>{% else %}<span>filial ombori</span>{% endif %}</div></td>
+            <td data-label="Filial">{{ branch_names.get(w.branch_id, '—') }}</td>
+            <td data-label="1C kodi"><span class="wh-code">{{ w.external_id or '—' }}</span></td>
+            <td data-label="Tovarlar" class="num"><span class="wh-products"><span class="wh-skel" data-wh-products="{{ w.id }}">—</span><small>nomenklatura</small></span></td>
+            <td data-label="Umumiy hajm" class="num"><span class="wh-total"><span class="wh-skel" data-wh-total="{{ w.id }}">yuklanmoqda</span><span class="wh-breakdown" data-wh-breakdown="{{ w.id }}">hisoblanmoqda</span></span></td>
+            {% if writable %}
+            <td data-label="Amallar"><div class="wh-actions">{{ warehouse_actions(w) }}</div></td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="wh-empty"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></span><h3>Ombor topilmadi</h3><p>Qidiruv yoki filial filtrini o‘zgartirib ko‘ring.</p></div>
+      {% endif %}
+    {% endif %}
+    <div class="wh-note">Umumiy hajm — barcha o‘lchov birliklaridagi qoldiqlar yig‘indisi (kg + dona va boshqalar). “Tovarlar” — omborda qoldiq yozuvi bor nomenklatura soni.</div>
+  </div>
 </div>
 
 {% if writable %}
 <dialog id="dlg-new">
-  <div class="dlg-head"><h3>Yangi ombor</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-head"><h3>Yangi ombor</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
   <div class="dlg-body">
     <form method="post" action="/retail-admin/warehouses/create">
       <div><label>Nomi *</label><input name="name" required></div>
       <div class="row">
-        <div><label>Filial</label>
-          <select name="branch_id"><option value="">—</option>
-            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
-          </select></div>
+        <div><label>Filial</label><select name="branch_id"><option value="">—</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
         <div><label>1C ombor kodi (ixtiyoriy)</label><input name="external_id"></div>
       </div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Qo'shish</button>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Qo‘shish</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Omborni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Filial</label><select name="branch_id"><option value="">—</option>{% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+        <div><label>1C ombor kodi</label><input name="external_id"></div>
       </div>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
     </form>
   </div>
 </dialog>
 {% endif %}
 
-{% if writable %}
-<dialog id="dlg-edit">
-  <div class="dlg-head"><h3>Omborni tahrirlash</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
-  <div class="dlg-body">
-    <form method="post" action="">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div class="row">
-        <div><label>Filial</label>
-          <select name="branch_id"><option value="">—</option>
-            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
-          </select></div>
-        <div><label>1C ombor kodi</label><input name="external_id"></div>
-      </div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Saqlash</button>
-      </div>
-    </form>
+<dialog id="dlg-wh-quick" class="wh-q-dialog" aria-labelledby="wh-q-hero-name">
+  <div class="dlg-head wh-q-head">
+    <div>
+      <div class="wh-q-kicker">Ombor ma’lumoti</div>
+      <h3>Batafsil ma’lumot</h3>
+    </div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="wh-q-body">
+    <div class="wh-q-hero">
+      <span class="wh-q-hero-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
+      <div class="wh-q-hero-main"><h4 id="wh-q-hero-name">—</h4><div class="wh-q-sub" id="wh-q-sub">—</div></div>
+      <span class="badge b-ok wh-q-badge" id="wh-q-badge" hidden>asosiy</span>
+    </div>
+
+    <div class="wh-q-loading" id="wh-q-loading">Ma’lumotlar yuklanmoqda…</div>
+    <div class="wh-q-error" id="wh-q-error" hidden></div>
+
+    <div class="wh-q-kpis">
+      <div class="wh-q-kpi"><span>Umumiy hajm</span><b id="wh-q-total">—</b><small id="wh-q-split">kg · dona</small></div>
+      <div class="wh-q-kpi"><span>Nomenklatura</span><b id="wh-q-products">—</b><small>qoldiq yozuvi bor</small></div>
+      <div class="wh-q-kpi is-green"><span>Qoldiq bor</span><b id="wh-q-instock">—</b><small>tovar</small></div>
+      <div class="wh-q-kpi is-bad"><span>Qoldiq yo‘q</span><b id="wh-q-outstock">—</b><small id="wh-q-outnote">tovar</small></div>
+    </div>
+
+    <div class="wh-q-panels">
+      <section class="wh-q-panel">
+        <h4>Ombor ma’lumotlari</h4>
+        <dl class="wh-q-dl">
+          <div><dt>Filial</dt><dd id="wh-q-branch">—</dd></div>
+          <div><dt>1C kodi</dt><dd id="wh-q-code">—</dd></div>
+          <div><dt>Ombor ID</dt><dd id="wh-q-id">—</dd></div>
+          <div><dt>Yaratilgan</dt><dd id="wh-q-created">—</dd></div>
+          <div><dt>Turi</dt><dd id="wh-q-type">—</dd></div>
+        </dl>
+      </section>
+      <section class="wh-q-panel">
+        <h4>Qoldiq tarkibi <span id="wh-q-generated"></span></h4>
+        <div class="wh-q-split">
+          <div><span>Tarozi (kg)</span><b id="wh-q-weighted">—</b></div>
+          <div><span>Dona</span><b id="wh-q-piece">—</b></div>
+          <div><span>Qoldiq qiymati</span><b id="wh-q-value">—</b><small id="wh-q-value-note"></small></div>
+        </div>
+        <div class="wh-q-chip-label">O‘lchov birliklari</div>
+        <div class="wh-q-chips" id="wh-q-units"><span class="wh-q-chip">—</span></div>
+        <div class="wh-q-chip-label">Kategoriyalar</div>
+        <div class="wh-q-chips" id="wh-q-categories"><span class="wh-q-chip">—</span></div>
+      </section>
+    </div>
+
+    <section class="wh-q-panel">
+      <h4>Eng ko‘p qoldiq <span>top 6</span></h4>
+      <div class="wh-q-list" id="wh-q-top"><div class="wh-q-list-empty">Yuklanmoqda…</div></div>
+    </section>
+
+    <section class="wh-q-panel">
+      <h4>So‘nggi harakatlar <span id="wh-q-mv-note"></span></h4>
+      <div class="wh-q-list" id="wh-q-moves"><div class="wh-q-list-empty">Yuklanmoqda…</div></div>
+    </section>
+  </div>
+  <div class="wh-q-foot">
+    <a class="btn ghost" id="wh-q-detail" href="/retail-admin/warehouses">Batafsil sahifa</a>
+    {% if writable %}
+    <div class="wh-q-foot-actions">
+      <button type="button" class="ghost" id="wh-q-edit" data-action="" data-name="" data-branch_id="" data-external_id="">Tahrirlash</button>
+      <form method="post" id="wh-q-main-form" action=""><button type="submit" class="ghost" id="wh-q-main-btn">Asosiy qilish</button></form>
+    </div>
+    {% endif %}
   </div>
 </dialog>
-{% endif %}
+
+<script>
+(function(){
+  function qty(v){
+    var s = (Number(v) || 0).toFixed(3).replace(/\.?0+$/, '');
+    var p = s.split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return p.join('.');
+  }
+  function set(id, value){ document.querySelectorAll('[data-wh-total="' + id + '"]').forEach(function(el){ el.textContent = qty(value); el.classList.remove('wh-skel'); }); }
+  function setBreakdown(id, item){ document.querySelectorAll('[data-wh-breakdown="' + id + '"]').forEach(function(el){ el.textContent = 'kg: ' + qty(item.qty_weighted) + ' · dona: ' + qty(item.qty_piece); }); }
+  function setProducts(id, value){ document.querySelectorAll('[data-wh-products="' + id + '"]').forEach(function(el){ el.textContent = value; el.classList.remove('wh-skel'); }); }
+  function integer(v){ return (Number(v) || 0).toLocaleString('ru-RU'); }
+  function money(v){ return integer(v) + ' so‘m'; }
+  function quickSet(id, value){ var el = document.getElementById(id); if (el) el.textContent = value; }
+  function quickEmpty(container, text){
+    if (!container) return;
+    container.replaceChildren();
+    var row = document.createElement('div');
+    row.className = 'wh-q-list-empty';
+    row.textContent = text;
+    container.append(row);
+  }
+  function quickChip(container, label, value){
+    if (!container) return;
+    var chip = document.createElement('span');
+    chip.className = 'wh-q-chip';
+    var name = document.createElement('span');
+    name.textContent = label;
+    chip.append(name);
+    if (value !== undefined && value !== null && value !== '') {
+      var val = document.createElement('b');
+      val.textContent = value;
+      chip.append(val);
+    }
+    container.append(chip);
+  }
+  var quickDlg = document.getElementById('dlg-wh-quick');
+  var quickEdit = document.getElementById('wh-q-edit');
+  var quickMainForm = document.getElementById('wh-q-main-form');
+  var quickMainBtn = document.getElementById('wh-q-main-btn');
+  var currentQuickId = null;
+
+  function openWarehouseQuick(trigger){
+    if (!quickDlg || !trigger) return;
+    var id = trigger.getAttribute('data-wh-quick');
+    var name = trigger.getAttribute('data-wh-name') || 'Ombor';
+    var code = trigger.getAttribute('data-wh-code') || '';
+    var branch = trigger.getAttribute('data-wh-branch') || '—';
+    var created = trigger.getAttribute('data-wh-created') || '—';
+    var isMain = trigger.getAttribute('data-wh-main') === '1';
+    currentQuickId = id;
+
+    quickSet('wh-q-hero-name', name);
+    quickSet('wh-q-sub', 'ID: ' + id + (code ? ' · 1C: ' + code : ''));
+    quickSet('wh-q-branch', branch);
+    quickSet('wh-q-code', code || '—');
+    quickSet('wh-q-id', id);
+    quickSet('wh-q-created', created);
+    quickSet('wh-q-type', isMain ? 'Asosiy ombor' : 'Filial ombori');
+    quickSet('wh-q-total', '—');
+    quickSet('wh-q-split', 'kg · dona');
+    quickSet('wh-q-products', '—');
+    quickSet('wh-q-instock', '—');
+    quickSet('wh-q-outstock', '—');
+    quickSet('wh-q-outnote', 'tovar');
+    quickSet('wh-q-weighted', '—');
+    quickSet('wh-q-piece', '—');
+    quickSet('wh-q-value', '—');
+    quickSet('wh-q-value-note', '');
+    quickSet('wh-q-generated', '');
+    quickSet('wh-q-mv-note', '');
+    var badge = document.getElementById('wh-q-badge');
+    if (badge) badge.hidden = !isMain;
+    var detail = document.getElementById('wh-q-detail');
+    if (detail) detail.href = '/retail-admin/warehouses/' + encodeURIComponent(id);
+    var units = document.getElementById('wh-q-units');
+    if (units) { units.replaceChildren(); quickChip(units, '—', ''); }
+    var categories = document.getElementById('wh-q-categories');
+    if (categories) { categories.replaceChildren(); quickChip(categories, '—', ''); }
+    quickEmpty(document.getElementById('wh-q-top'), 'Yuklanmoqda…');
+    quickEmpty(document.getElementById('wh-q-moves'), 'Yuklanmoqda…');
+    var loading = document.getElementById('wh-q-loading');
+    var error = document.getElementById('wh-q-error');
+    if (loading) loading.hidden = false;
+    if (error) { error.hidden = true; error.textContent = ''; }
+
+    if (quickEdit) {
+      quickEdit.dataset.action = '/retail-admin/warehouses/' + encodeURIComponent(id) + '/update';
+      quickEdit.dataset.name = name;
+      quickEdit.dataset.branch_id = trigger.getAttribute('data-wh-branch-id') || '';
+      quickEdit.dataset.external_id = code;
+    }
+    if (quickMainForm && quickMainBtn) {
+      quickMainForm.action = '/retail-admin/warehouses/' + encodeURIComponent(id) + (isMain ? '/unmain' : '/main');
+      quickMainForm.dataset.confirm = isMain ? '1' : '0';
+      quickMainForm.dataset.name = name;
+      quickMainBtn.textContent = isMain ? 'Asosiydan chiqarish' : 'Asosiy qilish';
+    }
+
+    if (!quickDlg.open) quickDlg.showModal();
+    fetch('/retail-admin/warehouses/' + encodeURIComponent(id) + '/quick.json', {credentials:'same-origin', cache:'no-store'})
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(data){ if (currentQuickId === id) renderWarehouseQuick(data); })
+      .catch(function(){
+        if (currentQuickId !== id) return;
+        if (loading) loading.hidden = true;
+        if (error) { error.hidden = false; error.textContent = 'Ma’lumotlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.'; }
+        quickEmpty(document.getElementById('wh-q-top'), 'Yuklanmadi.');
+        quickEmpty(document.getElementById('wh-q-moves'), 'Yuklanmadi.');
+      });
+  }
+
+  function renderWarehouseQuick(data){
+    var w = data.warehouse || {};
+    var s = data.summary || {};
+    if (w.name) quickSet('wh-q-hero-name', w.name);
+    quickSet('wh-q-sub', 'ID: ' + (w.id || '—') + (w.external_id ? ' · 1C: ' + w.external_id : ''));
+    quickSet('wh-q-branch', w.branch || '—');
+    quickSet('wh-q-code', w.external_id || '—');
+    quickSet('wh-q-id', w.id || '—');
+    quickSet('wh-q-created', w.created_at || '—');
+    quickSet('wh-q-type', w.is_main ? 'Asosiy ombor' : 'Filial ombori');
+    var badge = document.getElementById('wh-q-badge');
+    if (badge) badge.hidden = !w.is_main;
+    quickSet('wh-q-total', qty(s.qty_all));
+    quickSet('wh-q-split', 'kg: ' + qty(s.qty_weighted) + ' · dona: ' + qty(s.qty_piece));
+    quickSet('wh-q-products', integer(s.products));
+    quickSet('wh-q-instock', integer(s.in_stock));
+    quickSet('wh-q-outstock', integer(s.out_of_stock));
+    quickSet('wh-q-outnote', s.negative ? (integer(s.negative) + ' ta minus qoldiq') : 'qoldiq yozuvi yo‘q');
+    quickSet('wh-q-weighted', qty(s.qty_weighted));
+    quickSet('wh-q-piece', qty(s.qty_piece));
+    quickSet('wh-q-value', money(s.stock_value));
+    quickSet('wh-q-value-note', s.unpriced ? (integer(s.unpriced) + ' tovarda narx yo‘q') : 'musbat qoldiq × narx');
+    quickSet('wh-q-generated', data.generated_at ? 'holat: ' + data.generated_at : '');
+    quickSet('wh-q-mv-note', s.mv_count ? ('jami: ' + integer(s.mv_count) + ' · bugun: ' + integer(s.mv_today_count)) : 'harakat yo‘q');
+
+    var units = document.getElementById('wh-q-units');
+    if (units) {
+      units.replaceChildren();
+      if (s.units && s.units.length) {
+        s.units.slice(0, 8).forEach(function(item){ quickChip(units, item.unit || '—', qty(item.qty)); });
+      } else {
+        quickChip(units, '—', '');
+      }
+    }
+    var categories = document.getElementById('wh-q-categories');
+    if (categories) {
+      categories.replaceChildren();
+      var cats = (s.categories || []).slice(0, 6);
+      if (cats.length) {
+        cats.forEach(function(item){ quickChip(categories, item.name || '—', qty(item.qty)); });
+        if ((s.categories_total || 0) > cats.length) quickChip(categories, '+' + integer((s.categories_total || 0) - cats.length), '');
+      } else {
+        quickChip(categories, '—', '');
+      }
+    }
+
+    var top = document.getElementById('wh-q-top');
+    if (top) {
+      top.replaceChildren();
+      if (!data.top_products || !data.top_products.length) {
+        quickEmpty(top, 'Musbat qoldiqli tovar yo‘q.');
+      } else {
+        data.top_products.forEach(function(p){
+          var row = document.createElement('div');
+          row.className = 'wh-q-list-row';
+          var main = document.createElement('div');
+          main.className = 'wh-q-list-main';
+          var name = document.createElement('b');
+          name.textContent = p.name || '—';
+          var sub = document.createElement('small');
+          var bits = [];
+          if (p.sku) bits.push('SKU ' + p.sku);
+          if (p.external_id) bits.push('1C ' + p.external_id);
+          if (!bits.length) bits.push(p.is_weighted ? 'tarozi' : 'dona');
+          sub.textContent = bits.join(' · ');
+          main.append(name, sub);
+          var value = document.createElement('span');
+          value.className = 'wh-q-list-value';
+          value.textContent = qty(p.qty) + ' ' + (p.unit || 'dona');
+          row.append(main, value);
+          top.append(row);
+        });
+      }
+    }
+
+    var moves = document.getElementById('wh-q-moves');
+    if (moves) {
+      moves.replaceChildren();
+      if (!data.movements || !data.movements.length) {
+        quickEmpty(moves, 'Harakat topilmadi.');
+      } else {
+        data.movements.forEach(function(m){
+          var row = document.createElement('div');
+          row.className = 'wh-q-list-row';
+          var main = document.createElement('div');
+          main.className = 'wh-q-list-main';
+          var name = document.createElement('b');
+          name.textContent = m.product || '—';
+          var sub = document.createElement('small');
+          var type = document.createElement('span');
+          type.className = 'wh-q-move-type';
+          type.textContent = m.type_label || m.type || '—';
+          sub.append(type);
+          var meta = ' · ' + (m.created_at || '—');
+          var doc = [m.document_type, m.document_id].filter(Boolean).join(' ');
+          if (doc) meta += ' · ' + doc;
+          if (m.note) meta += ' · ' + m.note;
+          sub.append(document.createTextNode(meta));
+          main.append(name, sub);
+          var value = document.createElement('span');
+          value.className = 'wh-q-list-value' + (Number(m.qty) < 0 ? ' is-neg' : '');
+          value.textContent = (Number(m.qty) > 0 ? '+' : '') + qty(m.qty) + ' ' + (m.unit || 'dona');
+          row.append(main, value);
+          moves.append(row);
+        });
+      }
+    }
+    var loading = document.getElementById('wh-q-loading');
+    if (loading) loading.hidden = true;
+  }
+
+  if (quickEdit) {
+    quickEdit.addEventListener('click', function(){
+      quickDlg.close();
+      openEditDlg('dlg-edit', quickEdit);
+    });
+  }
+  if (quickMainForm) {
+    quickMainForm.addEventListener('submit', function(e){
+      if (quickMainForm.dataset.confirm !== '1') return;
+      var name = quickMainForm.dataset.name || 'Ombor';
+      if (!confirm('«' + name + '» asosiydan chiqarilsinmi? Filialda asosiy ombor qolmaydi.')) e.preventDefault();
+    });
+  }
+  if (quickDlg) {
+    quickDlg.addEventListener('click', function(e){ if (e.target === quickDlg) quickDlg.close(); });
+    quickDlg.addEventListener('close', function(){ currentQuickId = null; });
+  }
+
+  document.addEventListener('click', function(e){
+    if (e.target.closest('a,button,form,summary,input,select,textarea,label,.wh-menu')) return;
+    var trigger = e.target.closest('[data-wh-quick]');
+    if (trigger) openWarehouseQuick(trigger);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var trigger = e.target.closest('[data-wh-quick]');
+    if (!trigger || e.target !== trigger) return;
+    e.preventDefault();
+    openWarehouseQuick(trigger);
+  });
+  fetch('/retail-admin/warehouses/stock-summary.json', {credentials:'same-origin'})
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(data){
+      var items = data.items || {};
+      document.querySelectorAll('[data-wh-total]').forEach(function(el){
+        var id = el.getAttribute('data-wh-total');
+        var item = items[id] || {qty_all: 0, qty_weighted: 0, qty_piece: 0, products: 0};
+        set(id, item.qty_all); setBreakdown(id, item); setProducts(id, item.products || 0);
+      });
+      var all = data.totals || {};
+      document.querySelectorAll('[data-wh-total-all]').forEach(function(el){ el.textContent = qty(all.qty_all); el.classList.remove('wh-skel'); });
+      document.querySelectorAll('[data-wh-breakdown-all]').forEach(function(el){ el.textContent = 'kg: ' + qty(all.qty_weighted) + ' · dona: ' + qty(all.qty_piece); });
+    })
+    .catch(function(){
+      document.querySelectorAll('[data-wh-total], [data-wh-total-all]').forEach(function(el){ el.textContent = '—'; el.classList.remove('wh-skel'); });
+      document.querySelectorAll('[data-wh-breakdown], [data-wh-breakdown-all]').forEach(function(el){ el.textContent = 'ma’lumot olinmadi'; });
+      document.querySelectorAll('[data-wh-products]').forEach(function(el){ el.textContent = '—'; el.classList.remove('wh-skel'); });
+    });
+  document.addEventListener('click', function(e){
+    var current = e.target.closest('.wh-menu');
+    document.querySelectorAll('.wh-menu[open]').forEach(function(d){ if (d !== current) d.removeAttribute('open'); });
+  });
+})();
+</script>
 {% endblock %}

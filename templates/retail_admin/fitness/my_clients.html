@@ -1,0 +1,81 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Mening mijozlarim — Fitnes{% endblock %}
+{% block heading %}Mening mijozlarim{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+{% if not selected %}
+  {{ empty('Trener biriktirilmagan', "Bu hisob trener kartasiga bog'lanmagan — administrator trener yozuvida foydalanuvchini bog'laydi") }}
+{% else %}
+<div class="ft-page">
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+    <div class="ft-tile t-info"><span class="lbl">Mijozlar</span><span class="num">{{ rows|length }}</span><span class="cap">bu trenerda</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Faol abonement</span><span class="num">{{ rows|selectattr('status','equalto','active')|list|length }}</span><span class="cap">amalda</span></div>
+    <div class="ft-tile t-bad"><span class="lbl">Qarzdor</span><span class="num">{{ rows|selectattr('status','equalto','debtor')|list|length }}</span><span class="cap">qarz bor</span></div>
+  </div>
+
+  {% if my_trainer is none and trainers %}
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" action="/retail-admin/fitness/my-clients" style="margin:0">
+      <div><label>Trener</label>
+        <select name="trainer" style="min-width:200px" onchange="this.form.submit()">
+          {% for t in trainers %}<option value="{{ t.id }}" {% if t.id == selected %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+        </select></div>
+      <button type="submit" class="btn sm">Ko'rish</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" action="/retail-admin/fitness/my-clients" style="margin-bottom:13px">
+      {% if selected %}<input type="hidden" name="trainer" value="{{ selected }}">{% endif %}
+      <div class="grow"><label>Qidirish</label>
+        <input name="q" value="{{ q }}" placeholder="Ism · telefon" style="width:100%"></div>
+      <button type="submit" class="btn">{{ ico('search') }}&nbsp;Qidirish</button>
+      {% if trainer %}<div class="muted" style="margin-left:auto;align-self:center;font-size:12px">Trener: <b>{{ trainer.full_name }}</b></div>{% endif %}
+    </form>
+
+    {% if rows %}
+    <div class="ft-table-wrap">
+    <table class="ft-t stack">
+      <thead><tr>
+        <th>A'zo</th><th class="nowrap">Telefon</th><th>Abonement</th><th class="nowrap">Qolgan</th>
+        <th class="ft-num">Qarz</th><th class="nowrap">Oxirgi tashrif</th>
+        <th class="ft-num">Bu oy</th><th class="ft-num">Darslar</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td data-l="A'zo"><a href="/retail-admin/fitness/members/{{ r.member.id }}"><b>{{ r.member.name }}</b></a></td>
+          <td class="mono nowrap" style="font-size:11.5px" data-l="Telefon">{{ r.member.phone_number or '—' }}</td>
+          <td data-l="Abonement">{{ r.sub.tariff_name if r.sub else '—' }}</td>
+          <td class="nowrap" data-l="Qolgan">{% if r.days_left is not none %}{{ r.days_left }} kun
+            {% elif r.sub and r.sub.visits_left is not none %}{{ r.sub.visits_left }} tashrif
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="ft-num" data-l="Qarz">{% if r.debt > 0 %}<b style="color:var(--bad)">{{ "{:,.0f}".format(r.debt) }}</b>
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="muted nowrap" style="font-size:11.5px" data-l="Oxirgi tashrif">{{ r.last_visit.strftime('%d.%m %H:%M') if r.last_visit else '—' }}</td>
+          <td class="ft-num" data-l="Bu oy">{{ r.visits_month }}</td>
+          <td class="ft-num" data-l="Darslar">{{ r.sessions }}</td>
+          <td class="nowrap" data-l="—">
+            {% if r.status == 'active' %}{{ chip(status_labels.get(r.status, r.status), 'g') }}
+            {% elif r.status in ('expiring','debtor','pending') %}{{ chip(status_labels.get(r.status, r.status), 'y') }}
+            {% elif r.status in ('expired','frozen') %}{{ chip(status_labels.get(r.status, r.status), 'r') }}
+            {% else %}{{ chip(status_labels.get(r.status, r.status), 'n') }}{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      {{ empty('Mijoz yo‘q', 'Bu trenerga hali mijoz biriktirilmagan') }}
+    {% endif %}
+
+    <p class="ft-hint">Trener faqat o'z mijozlarini ko'radi — boshqa trenerning mijozlari serverda ham ko'rinmaydi (rol cheklovi).</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Agent — Xotiram{% endblock %}
+{% block heading %}MX Agent — Xotiram{% endblock %}
+{% block content %}
+<style>
+.am-lead{margin:0 0 14px;color:var(--muted);font-size:12.5px;line-height:1.6;max-width:880px}
+.am-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.am-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px;margin-bottom:14px;min-width:0}
+.am-card h3{margin:0 0 4px;font-size:14px;display:flex;align-items:center;gap:8px}
+.am-card h3 svg{width:17px;height:17px;color:var(--accent);flex:none}
+.am-card .sub{margin:0 0 12px;color:var(--muted);font-size:11.8px;line-height:1.55}
+.am-state{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.am-state .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.am-state .dot.on{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.am-state b{font-size:13.5px}
+.am-state .grow{flex:1;min-width:180px;color:var(--ink2);font-size:12px;line-height:1.5}
+.am-state form{display:inline}
+.am-row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.am-row-btns button,.am-row-btns .btn{height:32px;padding:0 12px;font-size:12px}
+.am-preview{margin:0;padding:12px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);color:var(--ink2);
+  font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+.am-empty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12px;line-height:1.55;text-align:center}
+.am-group{margin-top:12px}
+.am-group:first-child{margin-top:0}
+.am-group>h4{margin:0 0 6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.am-mem{border:1px solid var(--line2);border-radius:10px;padding:9px 11px;margin-bottom:6px;background:var(--card)}
+.am-mem.prop{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warnbg) 55%,var(--card))}
+.am-mem .top{display:flex;gap:10px;align-items:flex-start}
+.am-mem .txt{flex:1;min-width:0;font-size:12.8px;line-height:1.5;color:var(--ink);word-break:break-word}
+.am-mem .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;color:var(--muted);font-size:10.8px}
+.am-mem .acts{flex:none;display:flex;gap:4px;align-items:center}
+.am-mem .acts form{display:inline}
+.am-mem .acts button{height:28px;padding:0 9px;font-size:11.2px}
+.am-mem details{margin-top:6px}
+.am-mem summary{cursor:pointer;color:var(--accent);font-size:11.2px;list-style:none;display:inline}
+.am-mem summary::-webkit-details-marker{display:none}
+.am-form{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:start}
+.am-form select,.am-form textarea{width:100%;font-size:12.5px}
+.am-form select{height:36px;padding:0 8px}
+.am-form textarea{min-height:36px;height:36px;resize:vertical;padding:8px 10px;font-family:inherit;line-height:1.4}
+.am-form button{height:36px;padding:0 14px}
+.am-form .hint{grid-column:1/-1;margin:-2px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.am-graph{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.am-graph line{stroke:var(--line);stroke-width:1.2}
+.am-graph line.habit{stroke:color-mix(in srgb,var(--accent) 45%,var(--line));stroke-width:1.8}
+.am-graph circle{stroke:var(--card);stroke-width:2}
+.am-graph circle.weak{opacity:.5}
+.am-graph text{fill:var(--ink2);font-size:11px;text-anchor:middle;font-family:inherit}
+.am-graph .me{fill:var(--ink);}
+.am-graph .me-t{fill:var(--card);font-size:12px;font-weight:700}
+.am-graph .ring{fill:none;stroke:var(--line2);stroke-dasharray:3 5}
+.k-section{fill:var(--accent)} .k-branch{fill:var(--violet)} .k-warehouse{fill:var(--orange)} .k-product{fill:var(--ok)}
+.k-customer{fill:var(--info)} .k-format,.k-style,.k-guide,.k-topic{fill:var(--warn)}
+.am-legend{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;margin:8px 0 2px;color:var(--muted);font-size:11px}
+.am-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.am-legend .k-section{background:var(--accent)} .am-legend .k-branch{background:var(--violet)} .am-legend .k-warehouse{background:var(--orange)}
+.am-legend .k-product{background:var(--ok)} .am-legend .k-customer{background:var(--info)} .am-legend .k-format{background:var(--warn)}
+.am-nodes{margin-top:10px;font-size:12px}
+.am-node{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 110px auto;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line2)}
+.am-node.head{color:var(--muted);font-weight:600;font-size:10.8px;border-bottom-color:var(--line);text-transform:uppercase;letter-spacing:.03em}
+.am-node .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-node .tp{color:var(--muted)}
+.am-node .w{white-space:nowrap;font-variant-numeric:tabular-nums}
+.am-bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-right:6px;min-width:2px}
+.am-node form{display:inline;justify-self:end}
+.am-node button{height:26px;padding:0 8px;font-size:11px}
+.am-hours{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:90px;margin-top:6px}
+.am-hours div{background:color-mix(in srgb,var(--accent) 70%,transparent);border-radius:3px 3px 0 0;min-height:2px}
+.am-hours div.zero{background:var(--line2)}
+.am-hlabels{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin-top:4px;color:var(--muted);font-size:9.5px;text-align:center}
+.am-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.am-days div{text-align:center;font-size:10.5px;color:var(--muted)}
+.am-days span{display:block;height:28px;border-radius:6px;margin-bottom:4px;background:var(--accent)}
+.am-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.am-stat{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--card2)}
+.am-stat small{display:block;color:var(--muted);font-size:10.8px}
+.am-stat b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}
+.am-stat em{display:block;font-style:normal;color:var(--muted);font-size:10.8px;margin-top:2px}
+.am-stat em.good{color:var(--ok)} .am-stat em.bad{color:var(--bad)}
+@media (max-width:980px){.am-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.am-form{grid-template-columns:minmax(0,1fr)}.am-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .am-node{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.am-node.head{display:none}
+  .am-node .tp,.am-node .w{grid-column:1;font-size:11px}.am-node form{grid-column:2;grid-row:1/span 3}
+  .am-graph text{font-size:17px}.am-graph text.minor{display:none}.am-hlabels span:nth-child(odd){visibility:hidden}}
+</style>
+{% include "retail_admin/_ai_tabs.html" %}
+
+<p class="am-lead">MX Agent siz bilan ishlagan sari sizni o‘rganadi: qaysi so‘zingiz nimani bildirishi, odatda qaysi filial, tovar va bo‘lim bilan ishlashingiz, javobni qanday ko‘rinishda yoqtirishingiz. Shu bilan qisqa yoki noaniq savolingizni ham to‘g‘ri tushunadi va taxminini javob boshida bir qatorda aytadi. Xotira <b>faqat sizniki</b> — boshqa hech kim, jumladan administrator ham ko‘rmaydi. U ruxsat bermaydi: yordamchi baribir faqat sizning rolingiz doirasida ishlaydi. Parol, token va mijozlarning telefon raqami eslab qolinmaydi.</p>
+
+<div class="am-grid">
+<div>
+  <section class="am-card" id="holat">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5a3 3 0 0 0-5 2.5 3 3 0 0 0-1 5.5 3 3 0 0 0 2 4.5 3 3 0 0 0 4 3.5V5a2 2 0 0 0 0-1.5Z"/><path d="M14.5 3.5a3 3 0 0 1 5 2.5 3 3 0 0 1 1 5.5 3 3 0 0 1-2 4.5 3 3 0 0 1-4 3.5V5a2 2 0 0 1 0-1.5Z"/></svg>O‘rganish</h3>
+    <div class="am-state">
+      <span class="dot {{ 'on' if active else '' }}"></span>
+      <b>{{ 'Yoqilgan' if active else 'O‘chiq' }}</b>
+      <span class="grow">
+        {% if not company_on %}Administrator kompaniyada o‘rganishni o‘chirgan — xotira ishlatilmaydi va to‘ldirilmaydi.
+        {% elif not mine_on %}Siz o‘rganishni o‘chirgansiz: yordamchi xotiradan foydalanmaydi va yangi narsa yozmaydi (saqlanganlari turibdi).
+        {% else %}{{ total }} ta eslatma{% if proposed %}, {{ proposed|length }} tasi tasdiq kutmoqda{% endif %}. Odatlar ish tarixidan o‘zi yig‘iladi va {{ half_life }} kunda yarmiga so‘nadi.{% endif %}
+      </span>
+    </div>
+    <div class="am-row-btns">
+      {% if company_on %}
+      <form method="post" action="/retail-admin/ai/memory/toggle">
+        <input type="hidden" name="enabled" value="{{ '0' if mine_on else '1' }}">
+        <button type="submit" class="{{ 'ghost' if mine_on else '' }}">{{ 'O‘rganishni o‘chirish' if mine_on else 'O‘rganishni yoqish' }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/retail-admin/ai/memory/forget-all" onsubmit="return confirm('Hamma eslatmalar va odatlar unutilsinmi? Buni qaytarib bo‘lmaydi.')">
+        <button type="submit" class="ghost">Hammasini unutish</button>
+      </form>
+      <a class="btn ghost" href="/retail-admin/ai">Suhbatga qaytish</a>
+    </div>
+  </section>
+
+  <section class="am-card" id="profil">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Yordamchi sizni qanday ko‘radi</h3>
+    <p class="sub">Aynan shu matn savolingiz bilan yordamchiga boradi (suhbat boshida va o‘zgarganda). Mijozlar nomi bormaydi — faqat raqami.</p>
+    {% if preview and active %}<pre class="am-preview">{{ preview }}</pre>
+    {% elif not active %}<div class="am-empty">O‘rganish o‘chiq — yordamchiga hech narsa bormaydi.</div>
+    {% else %}<div class="am-empty">Hozircha bo‘sh. Yordamchi bilan ishlang yoki pastda eslatma qo‘shing: «“katta do‘kon” — Chilonzor filiali».</div>{% endif %}
+  </section>
+
+  {% if proposed %}
+  <section class="am-card" id="takliflar">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>Yordamchi sezgan odatlar — tasdiqlaysizmi?</h3>
+    <p class="sub">Tasdiqlaganingizdan keyingina ishlatiladi. Rad etilgani qayta taklif qilinmaydi.</p>
+    {% for m in proposed %}
+    <div class="am-mem prop">
+      <div class="top">
+        <div class="txt">{{ m.text }}<div class="meta"><span class="badge b-warn">{{ m.kind_title }}</span><span>{{ m.at }}</span></div></div>
+        <div class="acts">
+          <form method="post" action="/retail-admin/ai/memory/{{ m.id }}/confirm"><button type="submit">Ha</button></form>
+          <form method="post" action="/retail-admin/ai/memory/{{ m.id }}/reject"><button type="submit" class="ghost">Yo‘q</button></form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="am-card" id="eslatmalar">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16l-7-4-7 4V4Z"/></svg>Eslatmalar <span class="muted" style="font-weight:500;font-size:12px">{{ total }} / {{ max_active }}</span></h3>
+    <p class="sub">Yordamchiga suhbatda «eslab qol: …» deyishingiz yoki shu yerda qo‘shishingiz mumkin. Uning talqinini tuzatsangiz («yo‘q, men … ni nazarda tutdim») — o‘zi eslab qoladi.</p>
+    {% for g in groups %}
+    <div class="am-group">
+      <h4>{{ g.title }}</h4>
+      {% for m in g['items'] %}
+      <div class="am-mem">
+        <div class="top">
+          <div class="txt">{{ m.text }}<div class="meta"><span>{{ m.source_title }}</span><span>{{ m.at }}</span></div></div>
+          <div class="acts">
+            <form method="post" action="/retail-admin/ai/memory/{{ m.id }}/delete"><button type="submit" class="ghost" title="Unutish">Unutish</button></form>
+          </div>
+        </div>
+        <details>
+          <summary>Tahrirlash</summary>
+          <form method="post" action="/retail-admin/ai/memory/{{ m.id }}/edit" class="am-form" style="margin-top:6px">
+            <select name="kind" aria-label="Turi">{% for k in kinds %}<option value="{{ k.key }}" {{ 'selected' if k.key == m.kind else '' }}>{{ k.title }}</option>{% endfor %}</select>
+            <textarea name="text" maxlength="{{ max_text }}" required aria-label="Eslatma">{{ m.text }}</textarea>
+            <button type="submit">Saqlash</button>
+          </form>
+        </details>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="am-empty">Hali eslatma yo‘q.</div>
+    {% endfor %}
+    <form method="post" action="/retail-admin/ai/memory/add" class="am-form" style="margin-top:14px">
+      <select name="kind" aria-label="Turi" id="am-kind">{% for k in kinds %}<option value="{{ k.key }}" data-hint="{{ k.hint }}">{{ k.title }}</option>{% endfor %}</select>
+      <textarea name="text" maxlength="{{ max_text }}" required placeholder="Masalan: «katta do‘kon» — Chilonzor filiali" aria-label="Yangi eslatma"></textarea>
+      <button type="submit">Qo‘shish</button>
+      <p class="hint" id="am-hint">{{ kinds[0].hint }}</p>
+    </form>
+  </section>
+
+  {% if can_manage %}
+  <section class="am-card" id="kompaniya">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M9 17h6"/></svg>Kompaniya bo‘yicha</h3>
+    <p class="sub">Butun kompaniyada foydalanuvchilarni o‘rganishni yoqish yoki o‘chirish. Siz ham boshqalarning xotirasini ko‘rmaysiz — u shaxsiy.</p>
+    <div class="am-state">
+      <span class="dot {{ 'on' if company_on else '' }}"></span><b>{{ 'Kompaniyada yoqilgan' if company_on else 'Kompaniyada o‘chiq' }}</b>
+      <form method="post" action="/retail-admin/ai/memory/company" style="margin-left:auto">
+        <input type="hidden" name="enabled" value="{{ '0' if company_on else '1' }}">
+        <button type="submit" class="{{ 'ghost' if company_on else '' }}">{{ 'O‘chirish' if company_on else 'Yoqish' }}</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<div>
+  <section class="am-card" id="graf">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/><circle cx="19.5" cy="19" r="2"/><path d="m6.2 6.4 3.6 3.6M17.8 6.4l-3.6 3.6M6.2 17.6l3.6-3.6M17.8 17.6l-3.6-3.6"/></svg>Sizning grafingiz</h3>
+    <p class="sub">Markazda — siz, atrofida siz bilan ishlaydigan narsalar. Doira qanchalik katta bo‘lsa, shuncha ko‘p va yaqinda ishlatilgan. Yorqin chiziq — odat (yordamchi unga tayanadi).</p>
+    {% if graph %}
+    <svg class="am-graph" viewBox="-70 -10 700 590" role="img" aria-label="Foydalanuvchi grafi">
+      <circle class="ring" cx="280" cy="280" r="105"/><circle class="ring" cx="280" cy="280" r="180"/><circle class="ring" cx="280" cy="280" r="245"/>
+      {% for n in graph %}<line x1="280" y1="280" x2="{{ n.x }}" y2="{{ n.y }}" class="{{ 'habit' if n.habit else '' }}"/>{% endfor %}
+      <circle class="me" cx="280" cy="280" r="26"/><text class="me-t" x="280" y="284">Siz</text>
+      {% for n in graph %}
+      <g><title>{{ n.title }}: {{ n.full }} — og‘irligi {{ '%.1f'|format(n.weight) }}{{ ' (odat)' if n.habit else '' }}</title>
+        <circle cx="{{ n.x }}" cy="{{ n.y }}" r="{{ n.r }}" class="k-{{ n.kind }} {{ '' if n.habit else 'weak' }}"/>
+        <text x="{{ n.lx }}" y="{{ n.ly }}" class="{{ '' if n.habit else 'minor' }}">{{ n.label }}</text></g>
+      {% endfor %}
+    </svg>
+    <div class="am-legend">
+      <span><i class="k-section"></i>Bo‘lim</span><span><i class="k-branch"></i>Filial</span><span><i class="k-warehouse"></i>Ombor</span>
+      <span><i class="k-product"></i>Tovar</span><span><i class="k-customer"></i>Mijoz</span><span><i class="k-format"></i>Javob shakli, mavzu</span>
+    </div>
+    <div class="am-nodes" role="list">
+      <div class="am-node head"><span>Narsa</span><span>Turi</span><span>Og‘irligi</span><span></span></div>
+      {% set top = (node_rows[0].weight if node_rows else 1) or 1 %}
+      {% for n in node_rows %}
+      <div class="am-node" role="listitem">
+        <span class="nm" title="{{ n.name }}">{{ n.name }}{% if n.habit %} <span class="badge b-ok">odat</span>{% endif %}</span>
+        <span class="tp">{{ n.title }}</span>
+        <span class="w"><span class="am-bar" style="width:{{ (60 * n.weight / top)|round(0)|int }}px"></span>{{ '%.1f'|format(n.weight) }}</span>
+        <form method="post" action="/retail-admin/ai/memory/node/delete"><input type="hidden" name="kind" value="{{ n.kind }}"><input type="hidden" name="key" value="{{ n.key }}"><button type="submit" class="ghost" title="Unutish">Unutish</button></form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="am-empty">Graf hali bo‘sh — yordamchi bilan ishlaganingiz sari to‘ladi.</div>
+    {% endif %}
+  </section>
+
+  <section class="am-card" id="faollik">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Qachon so‘raysiz</h3>
+    <p class="sub">Soatlar va hafta kunlari bo‘yicha (so‘nggi faollik og‘irroq).</p>
+    <div class="am-hours" aria-hidden="true">{% for h in hours %}<div class="{{ 'zero' if not h.pct else '' }}" style="height:{{ [h.pct, 3]|max }}%" title="{{ '%02d'|format(h.hour) }}:00"></div>{% endfor %}</div>
+    <div class="am-hlabels">{% for h in hours %}<span>{{ h.hour }}</span>{% endfor %}</div>
+    <div class="am-days">{% for d in weekdays %}<div title="{{ d.title }}"><span style="opacity:{{ '%.2f'|format(0.12 + 0.88 * d.pct / 100) }}"></span>{{ d.day }}</div>{% endfor %}</div>
+  </section>
+
+  <section class="am-card" id="natija">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Natija — oxirgi {{ stats.days }} kun</h3>
+    <p class="sub">Yordamchi sizni qanchalik to‘g‘ri tushunyapti: qayta so‘ralgan javoblar kamayishi, 👍 ko‘payishi kerak. Qavsda — undan oldingi {{ stats.days }} kun.</p>
+    {% set n, b = stats.now, stats.before %}
+    <div class="am-stats">
+      <div class="am-stat"><small>Javoblar</small><b>{{ n.answers }}</b><em>({{ b.answers }})</em></div>
+      <div class="am-stat"><small>👍 ulushi</small><b>{{ (n.liked_rate|string ~ '%') if n.liked_rate is not none else '—' }}</b>
+        <em class="{{ 'good' if n.liked_rate is not none and b.liked_rate is not none and n.liked_rate > b.liked_rate else '' }}">({{ (b.liked_rate|string ~ '%') if b.liked_rate is not none else '—' }}) · 👍 {{ n.up }} · 👎 {{ n.down }}</em></div>
+      <div class="am-stat"><small>Qayta so‘ralgan</small><b>{{ (n.rephrase_rate|string ~ '%') if n.rephrase_rate is not none else '—' }}</b>
+        <em class="{{ 'good' if n.rephrase_rate is not none and b.rephrase_rate is not none and n.rephrase_rate < b.rephrase_rate else ('bad' if n.rephrase_rate is not none and b.rephrase_rate is not none and n.rephrase_rate > b.rephrase_rate else '') }}">({{ (b.rephrase_rate|string ~ '%') if b.rephrase_rate is not none else '—' }}) · {{ n.rephrased }} ta</em></div>
+      <div class="am-stat"><small>Odatlar</small><b>{{ node_rows|selectattr('habit')|list|length }}</b><em>{{ total }} ta eslatma</em></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+  var sel = document.getElementById('am-kind'), hint = document.getElementById('am-hint');
+  if (sel && hint) sel.addEventListener('change', function(){ var o = sel.options[sel.selectedIndex]; hint.textContent = o.getAttribute('data-hint') || ''; });
+})();
+</script>
+{% endblock %}

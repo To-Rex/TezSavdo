@@ -1,0 +1,84 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Mijozlar{% endblock %}
+{% block page_title %}Mijozlar{% endblock %}
+{% block page_sub %}1C guruhlari va akt sverka{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Mijozlar</h2><span class="sub">1C guruhlari va lokal baza</span>
+    <div class="right tr-seg" id="cuTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal</button>
+    </div>
+  </div>
+</section>
+<div id="cuOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_clients_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+<div id="cuLocalPane"{% if onec_ready %} hidden{% endif %}>
+<form class="tr-search" method="get" action="/trade/customers" style="align-self:flex-start">
+  {{ ic('search', 15) }}
+  <input name="q" value="{{ q }}" placeholder="Nom, telefon, karta yoki manzil">
+</form>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Mijozlar bazasi</h2><span class="sub">{{ data.page }} / {{ data.pages }}</span></div>
+  <div class="tr-table-wrap">
+    {% if data.rows %}
+    <table class="tr-table">
+      <thead><tr><th>Mijoz</th><th>Telefon</th><th>Manzil</th><th class="num">Balans</th><th></th></tr></thead>
+      <tbody>
+      {% for c in data.rows %}
+        <tr>
+          <td>
+            <a class="nm" href="/trade/customers/{{ c.id }}">{{ c.name }}</a>
+            {% if c.is_supplier %}<span class="tr-badge info" style="margin-left:5px">Ta’minotchi</span>{% endif %}
+            {% if c.external_id %}<small class="mut" style="display:block">Kod: {{ c.external_id }}</small>{% endif %}
+          </td>
+          <td>{{ c.phone_number or '—' }}</td>
+          <td class="mut" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.address or '—' }}</td>
+          <td class="num">
+            {% if c.balance and c.balance > 0 %}<span class="tr-badge bad">{{ c.balance|money }}</span>
+            {% elif c.balance and c.balance < 0 %}<span class="tr-badge ok">{{ c.balance|money }}</span>
+            {% else %}<span class="mut">0</span>{% endif %}
+          </td>
+          <td class="num"><a class="tr-btn sm" href="/trade/customers/{{ c.id }}">Ko‘rish</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="tr-empty"><b>Mijoz topilmadi</b>Qidiruvni o‘zgartirib ko‘ring.</div>{% endif %}
+  </div>
+  <div class="tr-pager">
+    <span class="mut">{{ data.page }} / {{ data.pages }}</span><span class="sp"></span>
+    {% if data.page > 1 %}<a href="/trade/customers?q={{ q|urlencode }}&page={{ data.page - 1 }}">‹</a>{% endif %}
+    {% if data.page < data.pages %}<a href="/trade/customers?q={{ q|urlencode }}&page={{ data.page + 1 }}">›</a>{% endif %}
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if onec_ready %}<script>window.CU_ONEC_READY = true;</script>
+<script src="/static/trade/clients_1c.js?v=1"></script>{% endif %}
+
+<script>
+(function () {
+  var tabs = document.getElementById('cuTabs');
+  if (!tabs) return;
+  var panes = { onec: 'cuOnecPane', local: 'cuLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -13,6 +13,7 @@ from apps.location.models import Location
 from apps.location.schemas import LocationRead, LocationCreate, LocationUpdate, LocationBatchRequest
 from apps.user.models import User, UserType
 from config.database import get_async_session, async_session_maker
+from config.limits import clamp_limit
 from managers.c2_manager import c2_manager
 from apps.user.di import get_current_user, get_current_user_by_token
 
@@ -78,13 +79,15 @@ async def list_all_locations(
     current_user: User = Depends(get_current_user_by_token),
     is_active: Optional[bool] = None,
     user_id: Optional[int] = None,
+    skip: int = 0,
+    limit: int = 5000,
 ):
     query = select(Location)
     if is_active is not None:
         query = query.where(Location.is_active == is_active)
     if user_id is not None:
         query = query.where(Location.user_id == user_id)
-    query = query.order_by(Location.created_at.desc())
+    query = query.order_by(Location.created_at.desc()).offset(max(0, skip)).limit(clamp_limit(limit, 50000))
     result = await session.execute(query)
     return result.scalars().all()
 
@@ -140,6 +143,7 @@ async def delete_location(
 @router.get("/user-history/{user_id}", response_model=List[LocationRead])
 async def get_user_location_history(
     user_id: int,
+    limit: int = 20000,
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
@@ -159,6 +163,7 @@ async def get_user_location_history(
                 Location.created_at >= today_start
             )
             .order_by(Location.created_at.asc())
+            .limit(clamp_limit(limit, 50000))
         )
         result = await session.execute(query)
         return result.scalars().all()
@@ -216,7 +221,19 @@ async def authenticate_websocket(
         await websocket.close(code=401, reason="Missing token")
         return False, None
 
-    async with async_session_maker() as session:
+    # Tokendan qaysi kompaniya bazasi ekanini aniqlaymiz (JWT `tid` / legacy indeks)
+    from apps.base.tenant_middleware import tenant_from_token
+    from config import tenancy
+
+    try:
+        tid, _sa = await tenant_from_token(token)
+    except Exception:
+        tid = None
+    tid = tid or tenancy.effective_tenant_id()
+    if tid is None:
+        await websocket.close(code=401, reason="Invalid token")
+        return False, None
+    async with tenancy.tenant_session(tid) as session:
         try:
             user = await get_current_user(token, session)
         except Exception:

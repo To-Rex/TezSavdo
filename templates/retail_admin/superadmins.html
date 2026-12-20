@@ -1,0 +1,303 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Superadminlar — MXSell Retail{% endblock %}
+{% block heading %}Superadminlar{% endblock %}
+
+{% block content %}
+{# SUPERADMINLAR — egasining talabi (2026-12-04): asosiy superadmin boshqalarning AI, MCP va panel imkoniyatlarini
+   boshqaradi. Ko'rish — har markaziy superadmin; tugmalar faqat asosiy superadminga chiziladi (server ham tekshiradi —
+   `routes._owner_only`, `apps/superadmin/policy.py`). #}
+<style>
+.sa{max-width:1180px;display:flex;flex-direction:column;gap:16px}
+.sa-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:22px 24px;border:1px solid var(--line);
+  border-radius:20px;background:
+  radial-gradient(110% 160% at 100% 0%,color-mix(in srgb,var(--violet) 14%,transparent) 0%,transparent 58%),var(--card)}
+.sa-hero h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.035em}
+.sa-hero p{margin:6px 0 0;max-width:640px;color:var(--muted);font-size:12.5px;line-height:1.6}
+.sa-me{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);font-size:12px;font-weight:650}
+.sa-me i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--violetbg);color:var(--violet);font-style:normal}
+.sa-me.owner i{background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff}
+.sa-new{height:44px;padding:0 18px;border-radius:12px;font-size:13px;font-weight:750;display:inline-flex;align-items:center;gap:8px}
+.sa-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sa-kpi{padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.sa-kpi span{display:block;font-size:10px;font-weight:760;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sa-kpi b{display:block;margin-top:6px;font-size:24px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.sa-kpi small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.sa-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sa-bar input{flex:1;min-width:220px;height:42px;border-radius:12px;padding:0 14px}
+.sa-seg{display:inline-flex;padding:3px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.sa-seg a{height:34px;padding:0 13px;border-radius:9px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:700;color:var(--muted);text-decoration:none}
+.sa-seg a.on{background:var(--violetbg);color:var(--violet)}
+.sa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px}
+.sa-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);
+  transition:border-color .15s,box-shadow .2s}
+.sa-card:hover{border-color:var(--line-hover)}
+.sa-card.owner{border-color:color-mix(in srgb,#f59e0b 45%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,#f59e0b 6%,var(--card)),var(--card) 60%)}
+.sa-card.blocked{opacity:.66}
+.sa-top{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center}
+.sa-ava{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:var(--violetbg);color:var(--violet);font-size:18px;font-weight:800;flex:none}
+.sa-ava.has-photo{padding:0;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
+.sa-ava.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sa-card.owner .sa-ava{background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff}
+.sa-card.owner .sa-ava.has-photo{background:var(--card2)}
+.sa-who b{display:block;font-size:14.5px;font-weight:760;letter-spacing:-.015em;overflow-wrap:anywhere}
+.sa-who small{display:block;margin-top:2px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.sa-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sa-tag{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:720;white-space:nowrap}
+.sa-tag.own{background:color-mix(in srgb,#f59e0b 16%,transparent);color:#b45309}
+.sa-tag.me{background:var(--accent-soft);color:var(--accent-ink)}
+.sa-tag.bad{background:var(--badbg);color:var(--bad)}
+.sa-perm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sa-pill{padding:9px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--card2)}
+.sa-pill span{display:block;font-size:10px;font-weight:720;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sa-pill b{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;font-weight:720}
+.sa-pill b i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.sa-pill.off b i{background:var(--bad)}
+.sa-pill.part b i{background:var(--warn)}
+.sa-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.sa-acts button{height:36px;padding:0 12px;border-radius:10px;font-size:12px;font-weight:700}
+.sa-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--card2);
+  color:var(--muted);font-size:12px;line-height:1.55}
+.sa-note b{color:var(--ink2)}
+/* ruxsatlar oynasi */
+.pm-sec{display:grid;gap:8px}
+.pm-sec h4{margin:4px 0 0;font-size:11px;font-weight:780;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.pm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--card)}
+.pm-row b{display:block;font-size:13px;font-weight:700}
+.pm-row small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.45}
+.pm-row.dim{opacity:.5}
+.pm-sw{position:relative;width:44px;height:26px;border-radius:999px;border:0;background:var(--line);cursor:pointer;padding:0;transition:background .15s}
+.pm-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.pm-sw[aria-checked="true"]{background:var(--ok)}
+.pm-sw[aria-checked="true"]::after{transform:translateX(18px)}
+.pm-sw:disabled{cursor:not-allowed}
+.pm-presets{display:flex;gap:6px;flex-wrap:wrap}
+.pm-presets button{height:32px;padding:0 12px;border-radius:9px;font-size:12px;font-weight:700}
+.pm-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px}
+.pm-sel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:11px;font-size:12.5px;font-weight:650}
+.pm-sel select{height:32px;min-height:32px;padding:0 8px;border-radius:8px;font-size:12px}
+.pm-sel.ro{border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.pm-sel.off{border-color:color-mix(in srgb,var(--bad) 40%,var(--line));background:var(--badbg)}
+@media (max-width:900px){.sa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sa-hero{grid-template-columns:1fr}}
+@media (max-width:520px){.sa-perm{grid-template-columns:1fr}.sa-top{grid-template-columns:44px minmax(0,1fr)}.sa-tags{grid-column:1/-1;justify-content:flex-start}}
+</style>
+
+<div class="sa">
+  <section class="sa-hero">
+    <div>
+      <h1>Superadminlar</h1>
+      <p>Barcha kompaniyalarga kira oladigan hisoblar. Asosiy superadmin boshqalarni boshqaradi: kim AI (MX Agent) dan foydalanadi, AI orqali tahrir qila oladimi, MCP ulanishi, panelning qaysi bo‘limlari ochiq.</p>
+      {% if am_owner %}<span class="sa-me owner"><i>★</i>Siz — asosiy superadmin: hamma narsani boshqarasiz</span>
+      {% else %}<span class="sa-me"><i>i</i>Boshqaruv asosiy superadminda{% if owner %} — {{ owner.username }}{% endif %}. Siz o‘z ma’lumotingizni o‘zgartira olasiz</span>{% endif %}
+    </div>
+    {% if am_owner %}<button type="button" class="sa-new" onclick="openDlg('dlg-superadmin-new')">+ Yangi superadmin</button>{% endif %}
+  </section>
+
+  <div class="sa-kpis">
+    <div class="sa-kpi"><span>Jami</span><b>{{ total }}</b><small>markaziy hisob</small></div>
+    <div class="sa-kpi"><span>Faol</span><b style="color:var(--ok)">{{ active_count }}</b><small>kira oladi</small></div>
+    <div class="sa-kpi"><span>Bloklangan</span><b style="color:var(--bad)">{{ blocked_count }}</b><small>kirish yopiq</small></div>
+    <div class="sa-kpi"><span>Cheklangan</span><b style="color:var(--warn)">{{ restricted_count }}</b><small>AI yoki bo‘limlari cheklangan</small></div>
+  </div>
+
+  <form class="sa-bar" method="get" action="/retail-admin/superadmins">
+    <input name="q" value="{{ q }}" placeholder="Qidirish — login, ism yoki email" aria-label="Qidirish">
+    <div class="sa-seg">
+      <a href="?q={{ q }}" class="{{ 'on' if not status_filter else '' }}">Hammasi</a>
+      <a href="?q={{ q }}&status=ACTIVE" class="{{ 'on' if status_filter == 'ACTIVE' else '' }}">Faol</a>
+      <a href="?q={{ q }}&status=BLOCKED" class="{{ 'on' if status_filter == 'BLOCKED' else '' }}">Bloklangan</a>
+    </div>
+  </form>
+
+  {% if superadmins %}
+  <div class="sa-grid">
+    {% for cu in superadmins %}
+    {% set s = summaries.get(cu.id) %}
+    {% set full = ((cu.first_name or '') ~ ' ' ~ (cu.last_name or '')).strip() %}
+    {% set blocked = cu.user_status == 'BLOCKED' %}
+    {% set av = (avatars or {}).get(cu.id) %}
+    <article class="sa-card{% if cu.is_owner %} owner{% endif %}{% if blocked %} blocked{% endif %}">
+      <div class="sa-top">
+        <span class="sa-ava{% if av %} has-photo{% endif %}">{% if av %}<img src="{{ av }}" alt="">{% else %}{{ (cu.username or '?')[0]|upper }}{% endif %}</span>
+        <div class="sa-who"><b>{{ full or cu.username }}</b><small>@{{ cu.username }}{% if cu.email %} · {{ cu.email }}{% endif %}</small></div>
+        <div class="sa-tags">
+          {% if cu.is_owner %}<span class="sa-tag own">★ Asosiy</span>{% endif %}
+          {% if cu.id == user.id %}<span class="sa-tag me">Siz</span>{% endif %}
+          {% if blocked %}<span class="sa-tag bad">Bloklangan</span>{% endif %}
+        </div>
+      </div>
+      {% if cu.is_owner %}
+      <div class="sa-note"><span>★</span><span><b>Hamma imkoniyat ochiq.</b> Asosiy superadminni hech kim cheklay yoki bloklay olmaydi.</span></div>
+      {% else %}
+      <div class="sa-perm">
+        <div class="sa-pill{% if not s.ai_on %} off{% endif %}"><span>MX Agent</span><b><i></i>{{ 'Yoqilgan' if s.ai_on else 'O‘chiq' }}</b></div>
+        <div class="sa-pill{% if not s.write_on %} off{% endif %}"><span>AI tahriri</span><b><i></i>{{ 'Ruxsat' if s.write_on else 'Yo‘q' }}</b></div>
+        <div class="sa-pill{% if s.sections_off or s.sections_ro %} part{% endif %}"><span>Bo‘limlar</span><b><i></i>{% if s.sections_off or s.sections_ro %}{{ s.sections_off }} yopiq · {{ s.sections_ro }} ko‘rish{% else %}Hammasi{% endif %}</b></div>
+      </div>
+      {% if s.off %}<div style="font-size:11.5px;color:var(--muted)">O‘chirilgan: {{ s.off|join(', ') }}</div>{% endif %}
+      {% endif %}
+      <div class="sa-acts">
+        {% if am_owner and not cu.is_owner %}
+        <button type="button" onclick="openPerms({{ cu.id }})">Ruxsatlar</button>
+        {% endif %}
+        {% if am_owner or cu.id == user.id %}
+        <button type="button" class="ghost" onclick="openSuperadminEdit(this)" data-action="/retail-admin/superadmins/{{ cu.id }}/update" data-username="{{ cu.username }}" data-email="{{ cu.email or '' }}" data-first_name="{{ cu.first_name or '' }}" data-last_name="{{ cu.last_name or '' }}" data-user_status="{{ cu.user_status or 'ACTIVE' }}" data-self="{{ '1' if cu.id == user.id else '0' }}" data-owner="{{ '1' if cu.is_owner else '0' }}">Tahrirlash</button>
+        {% endif %}
+        {% if am_owner and not cu.is_owner and cu.id != user.id %}
+        <form method="post" action="/retail-admin/superadmins/{{ cu.id }}/toggle-status" onsubmit="return confirm('{{ cu.username }}: {{ 'faollashtirilsinmi' if blocked else 'bloklansinmi' }}?')" style="margin:0"><button type="submit" class="ghost">{{ 'Faollashtirish' if blocked else 'Bloklash' }}</button></form>
+        {% if not blocked %}<button type="button" class="ghost" onclick="openOwner({{ cu.id }}, '{{ cu.username }}')">Asosiy qilish</button>{% endif %}
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sa-note" style="justify-content:center;padding:34px">Superadmin topilmadi — qidiruv yoki filtrni o‘zgartiring.</div>
+  {% endif %}
+
+  <div class="sa-note"><span>🔒</span><span>Superadmin hisoblari markaziy bazada saqlanadi. Cheklov darhol amal qiladi (sahifa yangilanganda): o‘chirilgan bo‘lim menyuda ko‘rinmaydi va manzil bo‘yicha ham ochilmaydi; MX Agent o‘chirilsa — AI chat, MCP tahriri o‘chirilsa — ulangan AI faqat o‘qiydi.</span></div>
+</div>
+
+{% if am_owner %}
+<dialog id="dlg-superadmin-new">
+  <div class="dlg-head"><h3>Yangi superadmin</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/superadmins/create">
+      <div><label>Login *</label><input name="username" required maxlength="255" autocomplete="off"></div>
+      <div class="row"><div><label>Ism</label><input name="first_name" maxlength="255"></div><div><label>Familiya</label><input name="last_name" maxlength="255"></div></div>
+      <div><label>Email</label><input type="email" name="email" maxlength="255" autocomplete="off"></div>
+      <div class="row"><div><label>Parol *</label><input type="password" name="password" required minlength="6" autocomplete="new-password"></div><div><label>Holat</label><select name="user_status"><option value="ACTIVE">Faol</option><option value="BLOCKED">Bloklangan</option></select></div></div>
+      <p class="muted" style="margin:0;font-size:12px">Parol kamida 6 belgi. Yangi superadminda hamma imkoniyat ochiq — keyin «Ruxsatlar» bilan cheklaysiz.</p>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Qo‘shish</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-perms" style="max-width:760px">
+  <div class="dlg-head"><h3 id="pm-title">Ruxsatlar</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body" style="display:grid;gap:14px">
+    <div class="pm-presets"><span class="muted" style="font-size:12px;align-self:center">Tayyor:</span>
+      <button type="button" class="ghost" data-preset="full">Hammasi ochiq</button>
+      <button type="button" class="ghost" data-preset="noai">AI siz</button>
+      <button type="button" class="ghost" data-preset="readai">AI faqat o‘qiydi</button>
+      <button type="button" class="ghost" data-preset="viewer">Faqat ko‘rish</button>
+    </div>
+    <div class="pm-sec"><h4>AI va MCP</h4>
+      {% for key, name, desc in perm_keys %}
+      <div class="pm-row" data-key="{{ key }}"><div><b>{{ name }}</b><small>{{ desc }}</small></div>
+        <button type="button" class="pm-sw" role="switch" aria-checked="true" aria-label="{{ name }}" data-sw="{{ key }}"></button></div>
+      {% endfor %}
+    </div>
+    <div class="pm-sec"><h4>Panel bo‘limlari</h4>
+      <div class="pm-secs">
+        {% for key, name in perm_sections %}
+        <label class="pm-sel" data-sec="{{ key }}"><span>{{ name }}</span>
+          <select data-section="{{ key }}"><option value="">Ruxsat</option><option value="ro">Faqat ko‘rish</option><option value="off">Yopiq</option></select></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="dlg-actions"><span class="muted" id="pm-status" style="margin-right:auto;font-size:12px"></span>
+      <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="button" id="pm-save">Saqlash</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlg-owner">
+  <div class="dlg-head"><h3>Asosiy superadminni almashtirish</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" id="owner-form" action="">
+      <p style="margin:0;font-size:13px;line-height:1.55"><b id="owner-name"></b> asosiy superadmin bo‘ladi va boshqaruv unga o‘tadi. Siz oddiy superadmin bo‘lib qolasiz — buni faqat yangi asosiy superadmin qaytara oladi.</p>
+      <div><label>Tasdiqlash uchun o‘z parolingiz</label><input type="password" name="password" required autocomplete="current-password"></div>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit" class="danger">Topshirish</button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog id="dlg-superadmin-edit">
+  <div class="dlg-head"><h3>Superadminni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Login *</label><input name="username" required maxlength="255" autocomplete="off"></div>
+      <div class="row"><div><label>Ism</label><input name="first_name" maxlength="255"></div><div><label>Familiya</label><input name="last_name" maxlength="255"></div></div>
+      <div><label>Email</label><input type="email" name="email" maxlength="255" autocomplete="off"></div>
+      <div class="row"><div><label>Yangi parol (ixtiyoriy)</label><input type="password" name="password" minlength="6" autocomplete="new-password" placeholder="O‘zgartirmaslik uchun bo‘sh"></div>
+        <div id="sa-status-wrap"><label>Holat</label><select name="user_status"><option value="ACTIVE">Faol</option><option value="BLOCKED">Bloklangan</option></select></div></div>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+var SA_PERMS = {{ perms_json|tojson }};
+var AM_OWNER = {{ 'true' if am_owner else 'false' }};
+function openSuperadminEdit(btn){
+  var dlg = document.getElementById('dlg-superadmin-edit');
+  var form = dlg.querySelector('form');
+  form.action = btn.dataset.action;
+  ['username','email','first_name','last_name','user_status'].forEach(function(k){
+    var field = form.querySelector('[name="' + k + '"]');
+    if (field) field.value = btn.dataset[k] || (k === 'user_status' ? 'ACTIVE' : '');
+  });
+  form.querySelector('[name="password"]').value = '';
+  // holatni faqat asosiy superadmin o'zgartiradi, o'zini va asosiyni emas
+  document.getElementById('sa-status-wrap').hidden = !AM_OWNER || btn.dataset.self === '1' || btn.dataset.owner === '1';
+  dlg.showModal();
+}
+function openOwner(id, name){
+  document.getElementById('owner-form').action = '/retail-admin/superadmins/' + id + '/make-owner';
+  document.getElementById('owner-name').textContent = name;
+  document.getElementById('dlg-owner').showModal();
+}
+(function(){
+  var dlg = document.getElementById('dlg-perms'); if (!dlg) return;
+  var current = null;
+  function sw(key){ return dlg.querySelector('[data-sw="' + key + '"]'); }
+  function deps(){
+    var ai = sw('ai').getAttribute('aria-checked') === 'true', mcp = sw('mcp').getAttribute('aria-checked') === 'true';
+    [['ai_write', ai], ['ai_sql_write', ai], ['ai_providers', ai], ['mcp_write', mcp]].forEach(function(p){
+      var b = sw(p[0]); b.disabled = !p[1]; b.closest('.pm-row').classList.toggle('dim', !p[1]);
+    });
+    dlg.querySelectorAll('.pm-sel').forEach(function(l){ var v = l.querySelector('select').value; l.classList.toggle('ro', v === 'ro'); l.classList.toggle('off', v === 'off'); });
+  }
+  function fill(p){
+    dlg.querySelectorAll('[data-sw]').forEach(function(b){ b.setAttribute('aria-checked', p[b.dataset.sw] === false ? 'false' : 'true'); });
+    var secs = p.sections || {};
+    dlg.querySelectorAll('[data-section]').forEach(function(s){ s.value = secs[s.dataset.section] || ''; });
+    deps();
+  }
+  window.openPerms = function(id){
+    current = id;
+    var card = document.querySelector('[onclick="openPerms(' + id + ')"]').closest('.sa-card');
+    document.getElementById('pm-title').textContent = 'Ruxsatlar — ' + card.querySelector('.sa-who b').textContent;
+    document.getElementById('pm-status').textContent = '';
+    fill(SA_PERMS[id] || {});
+    dlg.showModal();
+  };
+  dlg.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-sw]');
+    if (b && !b.disabled){ b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); deps(); return; }
+    var p = ev.target.closest('[data-preset]'); if (!p) return;
+    var preset = p.dataset.preset, all = {};
+    dlg.querySelectorAll('[data-sw]').forEach(function(x){ all[x.dataset.sw] = true; });
+    if (preset === 'noai') { all.ai = false; all.mcp = false; }
+    if (preset === 'readai') { all.ai_write = false; all.ai_sql_write = false; all.mcp_write = false; }
+    if (preset === 'viewer') { all.ai_write = false; all.ai_sql_write = false; all.ai_providers = false; all.mcp_write = false; all.sections = {};
+      dlg.querySelectorAll('[data-section]').forEach(function(s){ all.sections[s.dataset.section] = 'ro'; }); }
+    fill(all);
+  });
+  dlg.addEventListener('change', deps);
+  document.getElementById('pm-save').addEventListener('click', function(){
+    var body = {sections: {}};
+    dlg.querySelectorAll('[data-sw]').forEach(function(b){ body[b.dataset.sw] = b.getAttribute('aria-checked') === 'true'; });
+    dlg.querySelectorAll('[data-section]').forEach(function(s){ if (s.value) body.sections[s.dataset.section] = s.value; });
+    var st = document.getElementById('pm-status'); st.textContent = 'Saqlanmoqda…';
+    fetch('/retail-admin/superadmins/' + current + '/permissions', {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (j.error){ st.textContent = j.error; st.style.color = 'var(--bad)'; return; }
+        location.reload();
+      }).catch(function(){ st.textContent = 'Saqlanmadi — aloqa yo‘q'; });
+  });
+})();
+</script>
+{% endblock %}

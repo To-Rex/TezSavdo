@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f0">
+<title>{% block title %}MXSell — mijoz kabineti{% endblock %}</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d7490'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='25' fill='white' text-anchor='middle'%3EMX%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-cyrillic-ext-roman.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-cyrillic-roman.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-latin-ext-roman.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-latin-roman.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+2026,U+FEFF,U+FFFD}
+@font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/onest-cyrillic-ext-roman.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/onest-cyrillic-roman.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/onest-latin-ext-roman.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/onest-latin-roman.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+2026,U+FEFF,U+FFFD}
+:root{
+  --bg:#f6f5f0; --card:#ffffff; --card2:#faf9f5;
+  --ink:#14181b; --ink2:#333a3e; --muted:#5c6469;
+  --line:#e6e3da; --line2:#efece4;
+  --accent:#0d7490; --accent2:#095a70; --accent-soft:#e2f0f3;
+  --brass:#b7791f; --brass-soft:#f6ecd8;
+  --ok:#177245; --okbg:#eaf6ef;
+  --bad:#b3261e; --badbg:#fdeeec;
+  --violet:#6b4fbb; --violetbg:#efeafc;
+  --shadow:0 16px 44px -24px rgba(20,24,27,.28);
+  --shadow-hover:0 20px 50px -22px rgba(20,24,27,.32);
+  --radius:18px;
+  --sans:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --display:'Unbounded','Onest',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--accent2)}
+button{font-family:var(--sans)}
+input,select,textarea{font-family:var(--sans)}
+
+.topbar{position:sticky;top:0;z-index:40}
+/* Nav bar fon qatlami — iOS Liquid Glass: yumshoq, pastki qirrasi to'liq shaffof, yuqoriga chiqqan sari xira */
+.topbar-glass{position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(to bottom, rgba(255,255,255,.5), rgba(246,245,240,.12) 55%, rgba(246,245,240,0));
+  backdrop-filter:blur(40px) saturate(2.2) brightness(1.06);-webkit-backdrop-filter:blur(40px) saturate(2.2) brightness(1.06);
+  -webkit-mask-image:linear-gradient(to bottom, #000 45%, transparent 100%);mask-image:linear-gradient(to bottom, #000 45%, transparent 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar{background:rgba(246,245,240,.97)}
+  .topbar-glass{display:none}
+}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:-.01em;flex:none}
+.brand:hover{color:var(--ink)}
+.brand-text{font-family:var(--display);font-weight:650;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.brand-accent{color:var(--accent)}
+.brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--accent);color:#fff;font-size:12.5px;flex:none}
+.nav{display:flex;align-items:center;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav a{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;color:var(--ink2);font-weight:550;font-size:13.5px;white-space:nowrap}
+.nav a svg{width:15px;height:15px;flex:none}
+.nav a:hover{background:var(--line2);color:var(--ink)}
+.nav a.on{background:var(--ink);color:#fff}
+.nav a.on svg{color:inherit}
+.user-chip{display:flex;align-items:center;gap:9px;margin-left:auto;padding:5px 14px 5px 6px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);white-space:nowrap;color:var(--ink);transition:border-color .2s}
+.user-chip:hover{color:var(--ink);border-color:var(--accent)}
+.avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent2);font-weight:750;font-size:13px;flex:none;overflow:hidden}
+.avatar.has-photo{padding:0;background:var(--card2)}
+.avatar.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.user-chip .meta{display:flex;flex-direction:column;line-height:1.15}
+.user-chip .meta b{font-size:13px}
+.user-chip .meta span{font-size:11.5px;color:var(--muted)}
+.logout{border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:8px 10px;border-radius:10px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.logout svg{width:15px;height:15px}
+.logout:hover{background:var(--badbg);color:var(--bad)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:26px 20px 90px;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wrap{animation:none}}
+
+.flash{display:flex;align-items:flex-start;gap:10px;padding:13px 17px;border-radius:14px;font-size:14px;margin-bottom:18px;border:1px solid;animation:rise .3s ease both}
+.flash.ok{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 24%,transparent);color:var(--ok)}
+.flash.bad{background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 24%,transparent);color:var(--bad)}
+.flash b{font-weight:700}
+
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.page-head h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;line-height:1.15}
+.page-head p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:56ch}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card+.card{margin-top:16px}
+.card h2{margin:0 0 4px;font-size:16.5px;font-weight:700;letter-spacing:-.01em}
+.card h2 small{font-weight:500;color:var(--muted);font-size:13px;margin-left:8px}
+.card h2 small a{font-weight:600}
+.card .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-new{background:var(--brass-soft);color:var(--brass)}
+.st-acc,.st-ready{background:var(--accent-soft);color:var(--accent2)}
+.st-courier{background:var(--violetbg);color:var(--violet)}
+.st-done{background:var(--okbg);color:var(--ok)}
+.st-cancel{background:var(--badbg);color:var(--bad)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:650;font-size:14px;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:var(--accent2);color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:15px;height:15px}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{background:var(--line2);border-color:var(--line);color:var(--ink)}
+.btn.danger{background:transparent;border-color:color-mix(in srgb,var(--bad) 40%,var(--line));color:var(--bad)}
+.btn.danger:hover{background:var(--badbg)}
+.btn.sm{padding:8px 15px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12.5px;font-weight:650;color:var(--ink2)}
+.field input,.field select,.field textarea{padding:11px 14px;border:1px solid var(--line);border-radius:13px;background:var(--card);font-size:14.5px;color:var(--ink);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:14px}
+.empty .e-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:var(--accent);margin:0 auto 14px}
+.empty .e-ic svg{width:24px;height:24px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.empty a{font-weight:650}
+
+/* Mobil pastki navigatsiya — iOS Liquid Glass uslubidagi suzuvchi bar */
+.bottomnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:40;display:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.64), rgba(255,255,255,.38) 45%, rgba(255,255,255,.52));
+  backdrop-filter:blur(40px) saturate(2.4) brightness(1.08);-webkit-backdrop-filter:blur(40px) saturate(2.4) brightness(1.08);
+  border:1px solid rgba(255,255,255,.8);border-radius:32px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(255,255,255,.35),
+    inset 0 0 24px rgba(255,255,255,.25), 0 18px 46px -14px rgba(20,24,27,.32);
+  padding:7px}
+.bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px 6px;border-radius:24px;
+  color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.01em;transition:color .2s;-webkit-tap-highlight-color:transparent}
+.bottomnav .bn-ic{display:grid;place-items:center;width:40px;height:27px;border-radius:13.5px;
+  background:linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+  transition:background .28s cubic-bezier(.4,0,.2,1),transform .28s cubic-bezier(.4,0,.2,1)}
+.bottomnav a svg{width:21px;height:21px}
+.bottomnav a.on{color:var(--accent)}
+.bottomnav a.on .bn-ic{background:linear-gradient(180deg, rgba(13,116,144,.24), rgba(13,116,144,.1));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(255,255,255,.3), 0 2px 8px -2px rgba(13,116,144,.35)}
+.bottomnav a.on .bn-ic svg{transform:scale(1.06)}
+.bottomnav a:active{opacity:.7}
+/* Bottom bar atrofidagi shisha qatlam: bar'ning pastki va yon tomonlari —
+   yuqoridan (bar yuqori qirrasidan) pastga tomon xiralashadi */
+.bottom-glass{position:fixed;left:0;right:0;bottom:0;z-index:39;display:none;pointer-events:none;
+  height:calc(92px + env(safe-area-inset-bottom, 0px));
+  background:linear-gradient(to bottom, rgba(246,245,240,0), rgba(246,245,240,.5) 62%, rgba(246,245,240,.62));
+  backdrop-filter:blur(24px) saturate(2);-webkit-backdrop-filter:blur(24px) saturate(2);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 5%, #000 72%);mask-image:linear-gradient(to bottom, transparent 5%, #000 72%)}
+@media (prefers-reduced-motion:reduce){.bottomnav .bn-ic{transition:none}.bottomnav a.on .bn-ic svg{transform:none}}
+
+footer{padding:26px 20px 90px;text-align:center;color:var(--muted);font-size:12.5px}
+@media (max-width:640px){
+  .topbar-inner{padding:calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;gap:8px}
+  .brand{font-size:14px}
+  .brand-mark{width:30px;height:30px;border-radius:9px;font-size:11.5px}
+  .user-chip{padding:4px 5px 4px 5px;border-radius:999px}
+  .user-chip .avatar{width:30px;height:30px}
+  .top-logout{display:none}
+  .logout{padding:8px 9px}
+  .wrap{padding:16px 14px 100px}
+  .nav{display:none}
+  .bottomnav{display:flex}
+  .bottom-glass{display:block}
+  .user-chip .meta{display:none}
+  .card{padding:15px}
+  footer{padding-bottom:96px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="topbar-glass" aria-hidden="true"></span>
+  <div class="topbar-inner">
+    <a class="brand" href="/mijoz"><span class="brand-mark" aria-hidden="true">MX</span><span class="brand-text">MX<span class="brand-accent">Sell</span></span></a>
+    {% if account %}
+    <nav class="nav" aria-label="Kabinet">
+      <a href="/mijoz" class="{{ 'on' if request.url.path == '/mijoz' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        Bosh sahifa</a>
+      <a href="/mijoz/buyurtmalar" class="{{ 'on' if request.url.path.startswith('/mijoz/buyurtmalar') or request.url.path.startswith('/mijoz/buyurtma') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Buyurtmalarim</a>
+      <a href="/mijoz/manzillar" class="{{ 'on' if request.url.path.startswith('/mijoz/manzillar') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        Manzillar</a>
+      {% if account.role == 'COURIER' %}<a href="/mijoz/kuryer" class="{{ 'on' if request.url.path.startswith('/mijoz/kuryer') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
+        Yetkazib berish</a>{% endif %}
+      <a href="/mijoz/profil" class="{{ 'on' if request.url.path.startswith('/mijoz/profil') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        Profil</a>
+    </nav>
+    <a class="user-chip" href="/mijoz/profil" title="Profil"><span class="avatar{% if account_avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if account_avatar_url %}<img src="{{ account_avatar_url }}" alt="">{% else %}{{ (account.name or 'M')[0]|upper }}{% endif %}</span><span class="meta"><b>{{ account.name or 'Mijoz' }}</b><span>{{ account.phone }}</span></span></a>
+    <form method="post" action="/mijoz/chiqish" class="top-logout" style="margin:0"><button class="logout" type="submit" title="Chiqish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></form>
+    {% endif %}
+  </div>
+</header>
+
+<main class="wrap">
+  {% if msg %}<div class="flash ok" role="status"><b>Bajarildi.</b> {{ msg }}</div>{% endif %}
+  {% if err %}<div class="flash bad" role="alert"><b>Xato.</b> {{ err }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+{% if account %}
+<span class="bottom-glass" aria-hidden="true"></span>
+<nav class="bottomnav" aria-label="Kabinet">
+  <a href="/mijoz" class="{{ 'on' if request.url.path == '/mijoz' }}">
+    <span class="bn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>Bosh</a>
+  <a href="/mijoz/buyurtmalar" class="{{ 'on' if request.url.path.startswith('/mijoz/buyurtmalar') or request.url.path.startswith('/mijoz/buyurtma') }}">
+    <span class="bn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Buyurtmalar</a>
+  <a href="/mijoz/manzillar" class="{{ 'on' if request.url.path.startswith('/mijoz/manzillar') }}">
+    <span class="bn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>Manzillar</a>
+  <a href="/mijoz/profil" class="{{ 'on' if request.url.path.startswith('/mijoz/profil') }}">
+    <span class="bn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Profil</a>
+</nav>
+{% endif %}
+
+<footer>MXSell mijoz kabineti · MX-Soft</footer>
+</body>
+</html>

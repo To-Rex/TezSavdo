@@ -1,0 +1,426 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}A'zo — {{ member.name }}{% endblock %}
+{% block heading %}{{ member.name }}{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{% set active = subs|selectattr('status.value','equalto','ACTIVE')|list %}
+{% set act = active[0] if active else none %}
+
+<div class="ft-page">
+
+  {# ---- asosiy ko'rsatkichlar ---- #}
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))">
+    <div class="ft-tile {% if act %}t-ok{% else %}t-warn{% endif %}">
+      <span class="lbl">Abonement</span>
+      <span class="num" style="font-size:16px">{{ act.tariff_name if act else 'Yo‘q' }}</span>
+      <span class="cap">{% if act and act.end_date %}{{ act.end_date.strftime('%d.%m.%Y') }} gacha{% elif act %}amalda{% else %}abonement sotilmagan{% endif %}</span>
+    </div>
+    <div class="ft-tile {% if debt > 0 %}t-bad{% else %}t-ok{% endif %}">
+      <span class="lbl">Qarz</span>
+      <span class="num">{{ "{:,.0f}".format(debt) }}</span>
+      <span class="cap">so'm</span>
+    </div>
+    <div class="ft-tile t-info"><span class="lbl">Tashriflar</span><span class="num">{{ visits|length }}</span><span class="cap">jami</span></div>
+    <div class="ft-tile t-info"><span class="lbl">Muzlatish</span><span class="num">{{ freezes|length }}</span><span class="cap">marta</span></div>
+  </div>
+
+  {# Asosiy ustun — ma'lumot va tarix. Yon panel — amallar (ekranda yopishadi). #}
+  <div class="ft-detail">
+    <div class="ft-detail-main">
+      <div class="ft-card">
+        {{ card_head('user', "A'zo ma'lumoti") }}
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/members/{{ member.id }}/update" class="ft-form">
+          <div class="full"><label>F.I.O</label><input name="name" value="{{ member.name }}" required></div>
+          <div><label>Telefon</label><input name="phone" value="{{ member.phone_number or '' }}" inputmode="tel"></div>
+          <div><label>Jinsi</label>
+            <select name="gender"><option value="">—</option>
+              <option value="MALE" {% if member.gender == 'MALE' %}selected{% endif %}>Erkak</option>
+              <option value="FEMALE" {% if member.gender == 'FEMALE' %}selected{% endif %}>Ayol</option></select></div>
+          <div><label>Karta UID</label><input name="card_uid" value="{{ (card.card_uid or '') if card else '' }}" autocomplete="off"></div>
+          <div><label>Trener</label>
+            <select name="trainer_id"><option value="">—</option>
+              {% for t in trainers %}<option value="{{ t.id }}" {% if card and card.trainer_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+            </select></div>
+          <div class="full"><label>Izoh</label><input name="notes" value="{{ (card.notes or '') if card else '' }}" placeholder="ixtiyoriy"></div>
+          <div class="full ft-check">
+            <input type="checkbox" name="is_blocked" value="1" id="ck-blocked" {% if card and card.is_blocked %}checked{% endif %}>
+            <label for="ck-blocked">Bloklangan — check-in taqiqlanadi</label>
+          </div>
+          <div class="full"><button type="submit">{{ ico('save') }}&nbsp;Saqlash</button></div>
+        </form>
+        {% else %}
+          <div class="ft-list">
+            <div class="ft-row"><span class="k">Telefon</span><span class="v mono">{{ member.phone_number or '—' }}</span></div>
+            <div class="ft-row"><span class="k">Karta</span><span class="v mono">{{ card.card_uid if card and card.card_uid else '—' }}</span></div>
+            <div class="ft-row"><span class="k">Jinsi</span><span class="v">{{ 'Erkak' if member.gender == 'MALE' else ('Ayol' if member.gender == 'FEMALE' else '—') }}</span></div>
+            <div class="ft-row"><span class="k">Trener</span><span class="v">{% for t in trainers %}{% if card and card.trainer_id == t.id %}{{ t.full_name }}{% endif %}{% endfor %}{% if not (card and card.trainer_id) %}—{% endif %}</span></div>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if face_on %}
+      {# ---- Yuz terminali (docs/FITNESS_FACE_TERMINAL.md, B8–B11, B38) ---- #}
+      <div class="ft-card" id="ft-face" data-id="{{ member.id }}">
+        {{ card_head('shield', 'Yuz terminali') }}
+        <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+          <div style="width:120px;height:150px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+                      background:var(--card2);display:flex;align-items:center;justify-content:center;flex:none">
+            {% if card and card.photo_key %}
+              <img src="/retail-admin/fitness/terminals/photo/{{ member.id }}?v={{ card.photo_updated_at.timestamp()|int if card.photo_updated_at else 0 }}"
+                   alt="Yuz rasmi" style="width:100%;height:100%;object-fit:cover">
+            {% else %}<span class="ft-st">rasm yo‘q</span>{% endif %}
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div class="ft-list">
+              <div class="ft-row"><span class="k">Rozilik</span>
+                <span class="v">{% if card and card.face_consent_at %}{{ chip('Olingan · ' ~ card.face_consent_at.strftime('%d.%m.%Y'), 'g') }}{% else %}{{ chip('Olinmagan', 'y') }}{% endif %}</span></div>
+              <div class="ft-row"><span class="k">Terminallarda</span><span class="v" id="ft-face-terms">…</span></div>
+            </div>
+            {# nega terminalda yo'q — sayt sababini va nima qilish kerakligini aytadi (2026-12-03) #}
+            <div class="ft-note" id="ft-face-why" hidden style="margin-top:8px"></div>
+            <button type="button" class="ft-btn ft-btn-sm" id="ft-face-sync" hidden style="margin-top:6px">Qayta tekshirish va yuborish</button>
+            {% if face_edit %}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+              {% if not (card and card.face_consent_at) %}
+                <button type="button" class="ft-btn ft-btn-sm ft-btn-primary" data-consent="1">Rozilik olindi</button>
+              {% endif %}
+              <label class="ft-btn ft-btn-sm" style="margin:0">Rasm yuklash / suratga olish
+                <input type="file" accept="image/*" capture="user" hidden id="ft-face-file"></label>
+              {% for t in face_terminals %}
+                <button type="button" class="ft-btn ft-btn-sm" data-capture="{{ t.serial }}">Terminalda suratga olish{% if face_terminals|length > 1 %} — {{ t.name or t.serial }}{% endif %}</button>
+              {% endfor %}
+              {% if card and card.photo_key %}
+                <button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-delete="1">Rasmni o‘chirish</button>
+              {% endif %}
+              {% if card and card.face_consent_at %}
+                <button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-consent="0">Rozilikni bekor qilish</button>
+              {% endif %}
+            </div>
+            <div class="ft-st" id="ft-face-st" style="margin-top:6px"></div>
+            <div class="ft-st" style="margin-top:6px">Rozilik — rasm saqlashning majburiy sharti. Bekor qilinsa rasm serverdan
+              o‘chadi va odam terminallardan olib tashlanadi.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <script>
+      (function(){
+        var root = document.getElementById('ft-face');
+        if (!root) return;
+        var id = root.dataset.id, BASE = '/retail-admin/fitness';
+        function st(text, bad){ var el = document.getElementById('ft-face-st'); if (el){ el.textContent = text || ''; el.className = 'ft-st' + (bad ? ' bad' : (text ? ' ok' : '')); } }
+        function post(url, data){
+          return fetch(url, {method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data || {})})
+            .then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); });
+        }
+        var LABEL = {OPEN:'ochiq', CLOSED:'yopiq', ABSENT:'yo‘q'};
+        function showWhy(j){
+          var why = (j && j.why) || null, box = document.getElementById('ft-face-why'), btn = document.getElementById('ft-face-sync');
+          if (!box) return;
+          var onTerminal = j && j.terminals && j.terminals.some(function(t){ return t.state === 'OPEN' && t.sync === 'SYNCED'; });
+          if (!why || onTerminal){ box.hidden = true; if (btn) btn.hidden = !(j && j.can_sync && why && why.will_send && !onTerminal); return; }
+          box.hidden = false;
+          box.innerHTML = why.will_send
+            ? '<b>Terminalga tushishi kerak.</b> Hali yetib bormagan bo‘lsa «Qayta tekshirish va yuborish» ni bosing.'
+            : '<b>Terminalga yuborilmaydi:</b> ' + esc(why.title || why.reason) + (why.hint ? '<br>' + esc(why.hint) : '');
+          box.style.color = why.will_send ? '' : 'var(--warn)';
+          if (btn) btn.hidden = !(j.can_sync);
+        }
+        function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+        function loadState(){
+          return fetch(BASE + '/terminals/members/' + id, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+            .then(function(r){ return r.json(); }).then(function(j){
+              var el = document.getElementById('ft-face-terms');
+              if (!el) return;
+              showWhy(j);
+              if (!j || !j.terminals || !j.terminals.length){ el.textContent = 'hali yozilmagan'; return; }
+              el.textContent = j.terminals.map(function(t){
+                var s = (t.name || t.serial) + ': ' + (LABEL[t.state] || t.state);
+                if (t.sync === 'PENDING') s += ' (yuborilmoqda)';
+                if (t.sync === 'ERROR') s += ' (xato: ' + (t.error || '?') + ')';
+                return s;
+              }).join(' · ');
+            }).catch(function(){});
+        }
+        loadState();
+        var syncBtn = document.getElementById('ft-face-sync');
+        if (syncBtn) syncBtn.addEventListener('click', function(){
+          syncBtn.disabled = true; st('Tekshirilmoqda…');
+          post(BASE + '/terminals/members/' + id + '/sync', {}).then(function(j){
+            syncBtn.disabled = false;
+            st(j.error || j.message || 'Bajarildi', !!j.error || (j.why && !j.why.will_send));
+            setTimeout(loadState, 1500); setTimeout(loadState, 5000);
+          });
+        });
+        root.addEventListener('click', function(ev){
+          var b = ev.target.closest('[data-consent],[data-delete],[data-capture]');
+          if (!b) return;
+          if (b.dataset.consent){
+            var given = b.dataset.consent === '1';
+            if (!given && !confirm('Rozilik bekor qilinsinmi? Rasm o‘chadi va odam terminallardan olib tashlanadi.')) return;
+            st('Saqlanmoqda…');
+            post(BASE + '/members/' + id + '/face/consent', {given: given}).then(function(j){
+              if (j.error){ st(j.error, true); return; } location.reload(); });
+            return;
+          }
+          if (b.dataset.delete){
+            if (!confirm('Rasm o‘chirilsinmi? Odam terminallardan olib tashlanadi.')) return;
+            post(BASE + '/members/' + id + '/face/delete', {}).then(function(j){
+              if (j.error){ st(j.error, true); return; } location.reload(); });
+            return;
+          }
+          if (b.dataset.capture){
+            st('A’zo terminal kamerasiga qarab tursin — 15 soniya ichida suratga olinadi…');
+            post(BASE + '/terminals/' + encodeURIComponent(b.dataset.capture) + '/capture', {customer_id: Number(id)})
+              .then(function(j){
+                if (j.error){ st(j.error, true); return; }
+                var tries = 0, timer = setInterval(function(){
+                  tries += 1;
+                  fetch(BASE + '/terminals/commands/' + j.request_id, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+                    .then(function(r){ return r.json(); }).then(function(c){
+                      if (!c || c.status === 'PENDING' || c.status === 'SENT'){ if (tries > 140){ clearInterval(timer); st('Javob kelmadi — ko‘prik aloqada emas', true); } return; }
+                      clearInterval(timer);
+                      if (c.status === 'DONE') location.reload(); else st(c.error || 'Xato', true);
+                    }).catch(function(){});
+                }, 1000);
+              });
+          }
+        });
+        var file = document.getElementById('ft-face-file');
+        if (file) file.addEventListener('change', function(){
+          var f = file.files && file.files[0];
+          if (!f) return;
+          if (f.size > 8 * 1024 * 1024){ st('Rasm juda katta (8 MB dan oshmasin)', true); return; }
+          var hasConsent = {{ 'true' if (card and card.face_consent_at) else 'false' }};
+          if (!hasConsent && !confirm('A’zodan yuz rasmidan foydalanishga rozilik olindimi?')) { file.value = ''; return; }
+          var reader = new FileReader();
+          reader.onload = function(){
+            st('Yuklanmoqda…');
+            post(BASE + '/members/' + id + '/face', {image: reader.result, consent: true}).then(function(j){
+              if (j.error){ st(j.error, true); return; } location.reload(); });
+          };
+          reader.readAsDataURL(f);
+        });
+      })();
+      </script>
+      {% endif %}
+
+      <div class="ft-card">
+        {{ card_head('ticket', 'Abonementlar', subs|length ~ ' ta') }}
+        {% if subs %}
+        <div class="ft-table-wrap">
+        <table class="ft-t stack">
+          <thead><tr><th>Tarif</th><th class="nowrap">Davr</th><th class="ft-num">Summa</th><th class="ft-num">To'langan</th><th>Holat</th></tr></thead>
+          <tbody>
+          {% for s in subs %}
+          
+            <tr>
+            <td data-l="Tarif">{{ s.tariff_name }}</td>
+            <td data-l="Davr" class="muted nowrap" style="font-size:11.5px">{{ s.start_date.strftime('%d.%m.%y') if s.start_date else '—' }} → {{ s.end_date.strftime('%d.%m.%y') if s.end_date else '—' }}</td>
+            <td data-l="Summa" class="ft-num">{{ "{:,.0f}".format(s.total_price or 0) }}</td>
+            <td data-l="To'langan" class="ft-num">{{ "{:,.0f}".format(s.paid_amount or 0) }}</td>
+            <td data-l="Holat" class="nowrap">
+              {% if s.status.value == 'ACTIVE' %}{{ chip(status_labels.get(s.status, s.status.value), 'g') }}
+              {% elif s.status.value in ('PENDING','FROZEN') %}{{ chip(status_labels.get(s.status, s.status.value), 'y') }}
+              {% else %}{{ chip(status_labels.get(s.status, s.status.value), 'n') }}{% endif %}
+            </td>
+            </tr>
+          
+          
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% else %}{{ empty('Abonement yo‘q', 'Yuqoridagi formadan soting', true) }}{% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('checkin', 'Tashriflar', visits|length ~ ' ta') }}
+        {% if visits %}
+          <div class="ft-list">
+          {% for v in visits[:15] %}
+            <div class="ft-row">
+              <span class="k" style="color:var(--ink2)">{{ v.checked_in_at.strftime('%d.%m · %H:%M') }}</span>
+              {% if v.result.value == 'GREEN' %}{{ chip(result_labels.get(v.result, v.result.value), 'g') }}
+              {% elif v.result.value == 'YELLOW' %}{{ chip(result_labels.get(v.result, v.result.value), 'y') }}
+              {% else %}{{ chip(result_labels.get(v.result, v.result.value), 'r') }}{% endif %}
+            </div>
+          {% endfor %}
+          </div>
+        {% else %}{{ empty('Tashrif yo‘q', 'Hali check-in qilinmagan', true) }}{% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('freeze', 'Muzlatishlar', freezes|length ~ ' ta') }}
+        {% if freezes %}
+          <div class="ft-list">
+          {% for f in freezes %}
+            <div class="ft-row">
+              <span class="k" style="color:var(--ink2)">{{ f.start_date.strftime('%d.%m.%y') }} · {{ f.days }} kun</span>
+              <span class="v" style="font-weight:600;font-size:12px;color:var(--muted)">{{ f.reason }}</span>
+            </div>
+          {% endfor %}
+          </div>
+        {% else %}{{ empty('Muzlatish yo‘q', '', true) }}{% endif %}
+      </div>
+    </div>
+
+    {# ---- yon panel: qarz / sotish / muzlatish ---- #}
+    <aside class="ft-detail-side">
+      {# ---- qarzni to'lash (egasining talabi 2026-12-03) ---- #}
+      {% if debt > 0 or debt_payments %}
+      <div class="ft-card" id="qarz">
+        {{ card_head('wallet', "Qarzni to'lash", ("qarz: " ~ "{:,.0f}".format(debt) ~ " so'm") if debt > 0 else "qarz yo'q") }}
+        {% if debt > 0 and writable %}
+          {% if not has_shift %}
+          <p class="ft-note" style="color:var(--warn)">Qarz to'lovi faqat <b>ochiq smenada</b> —
+            <a href="/retail-admin/fitness/cashbox">«Kassa · smena»</a> da smena oching.</p>
+          {% elif not cashboxes %}
+          <p class="ft-note" style="color:var(--warn)">Faol kassa yo'q — «Kassalar» bo'limida kassa qo'shing.</p>
+          {% else %}
+          <form method="post" action="/retail-admin/fitness/members/{{ member.id }}/pay-debt" class="ft-form" id="ft-debt-form">
+            <div><label>Summa</label>
+              <input name="amount" id="dp-amount" type="number" min="1" max="{{ debt|int }}" step="1" value="{{ debt|int }}" required></div>
+            <div><label>Kassa</label>
+              <select name="cashbox_id" required>
+                {% for c in cashboxes %}<option value="{{ c.id }}">{{ c.name }}{% if c.type %} · {{ {'CASH': 'naqd', 'CARD': 'karta', 'TRANSFER': "o'tkazma"}.get(c.type|upper, c.type) }}{% endif %}</option>{% endfor %}
+              </select></div>
+            <div class="full"><label>Izoh</label><input name="note" placeholder="ixtiyoriy"></div>
+            <div class="full ft-inline">
+              <button type="submit">{{ ico('wallet') }}&nbsp;To'lovni qabul qilish</button>
+              <button type="button" class="btn ghost" data-debt-full="{{ debt|int }}">To'liq: {{ "{:,.0f}".format(debt) }}</button>
+            </div>
+          </form>
+          <script>
+          (function(){
+            var form = document.getElementById('ft-debt-form');
+            if (!form) return;
+            form.addEventListener('click', function(ev){
+              var b = ev.target.closest('[data-debt-full]');
+              if (b) document.getElementById('dp-amount').value = b.dataset.debtFull;
+            });
+            form.addEventListener('submit', function(ev){
+              var v = Number(document.getElementById('dp-amount').value || 0);
+              if (!(v > 0) || !confirm(v.toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + " so'm qarz to'lovi qabul qilinsinmi?")) ev.preventDefault();
+            });
+          })();
+          </script>
+          <p class="ft-hint">To'lov qolgan qarzdan oshmaydi, ochiq smenaga yoziladi (naqd bo'lsa smenaning kutilgan
+            naqdiga qo'shiladi) va 1C ga mijoz to'lovi bo'lib boradi.</p>
+          {% endif %}
+        {% endif %}
+        {% if debt_payments %}
+        <div class="ft-list" style="margin-top:8px">
+          {% for t in debt_payments %}
+          <div class="ft-row"><span class="k">{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}{% if t.payment_type %} · {{ {'CASH': 'naqd', 'CARD': 'karta', 'TRANSFER': "o'tkazma"}.get(t.payment_type|upper, t.payment_type) }}{% endif %}</span>
+            <span class="v">{{ "{:,.0f}".format(t.amount) }} so'm</span></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if writable and tariffs %}
+      <div class="ft-card" id="sotish">
+        {{ card_head('ticket', 'Abonement sotish') }}
+        {% for r in tariff_requests %}
+        <div class="ft-note" style="margin:0 0 10px;padding:9px 11px;border-radius:10px;background:var(--warnbg);color:var(--ink)">
+          <b>A'zo ilovadan so'radi:</b> {{ r.tariff_name }} · {{ 'birinchi tashrifdan' if r.start_mode == 'first_visit' else 'bugundan' }}
+          <span class="muted">({{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '' }})</span>
+          <button type="button" class="ft-btn ft-btn-sm" style="margin-left:6px" data-pick-tariff="{{ r.tariff_id }}" data-pick-start="{{ r.start_mode }}">Shu tarifni tanlash</button>
+        </div>
+        {% endfor %}
+        <form method="post" action="/retail-admin/fitness/subscribe" class="ft-form" id="ft-sub-form">
+          <input type="hidden" name="member_id" value="{{ member.id }}">
+          <div class="full"><label>Tarif</label>
+            <select name="tariff_id" id="sb-tariff" required>
+              {% for t in tariffs %}<option value="{{ t.id }}" {% if sell_tariff == t.id %}selected{% endif %} data-price="{{ t.price|int }}"
+                data-days="{{ t.duration_days or '' }}" data-visits="{{ t.visits_limit or '' }}">{{ t.name }} — {{ "{:,.0f}".format(t.price) }} so'm{% if t.duration_days %} · {{ t.duration_days }} kun{% endif %}{% if t.visits_limit %} · {{ t.visits_limit }} tashrif{% endif %}</option>{% endfor %}
+            </select></div>
+          <div><label>Boshlanish</label><select name="start_mode" id="sb-start"><option value="today">Bugundan</option><option value="first_visit" {% if sell_start == 'first_visit' %}selected{% endif %}>Birinchi tashrifdan</option></select></div>
+          {# Chegirma % kiritilsa — summa AVTOMATIK hisoblanadi (egasining talabi 2026-12-03).
+             Summa maydoni FAQAT ko'rsatish uchun — `name` YO'Q (yuborilmaydi): server chegirmani `foiz + summa` deb
+             hisoblaydi, avtomatik summa ham yuborilsa chegirma IKKI MARTA olinardi (40% → 80%, 2026-12-04 da topildi). #}
+          <div><label>Chegirma %</label><input name="discount_percent" id="sb-dp" value="0" type="number" min="0" max="100" step="1"></div>
+          <div><label>Chegirma summa <span class="muted" style="font-weight:600">(avtomatik)</span></label>
+            <input id="sb-da" value="0" type="number" min="0" readonly tabindex="-1" aria-readonly="true"
+                   style="background:var(--card2)"></div>
+          <div><label>Chegirma sababi <span class="muted" style="font-weight:600">(ixtiyoriy)</span></label><input name="discount_reason" placeholder="Talaba, aksiya…"></div>
+          <div><label>To'lanayotgan summa</label><input name="paid_now" id="sb-paid" value="0" type="number" min="0"></div>
+          <div class="full"><label>Izoh</label><input name="note"></div>
+          <div class="full" id="sb-calc" style="font-size:12px;color:var(--ink2)"></div>
+          <div class="full"><button type="submit">{{ ico('ticket') }}&nbsp;Sotish</button></div>
+        </form>
+        <script>
+        (function(){
+          'use strict';
+          var form = document.getElementById('ft-sub-form');
+          if (!form) return;
+          var sel = document.getElementById('sb-tariff'), dp = document.getElementById('sb-dp');
+          var da = document.getElementById('sb-da'), paid = document.getElementById('sb-paid');
+          var out = document.getElementById('sb-calc');
+          function num(el){ var v = parseFloat((el.value||'0').replace(/\s/g,'').replace(',','.')); return isNaN(v)?0:v; }
+          function money(v){ return Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g,' '); }
+          function calc(){
+            var opt = sel.options[sel.selectedIndex];
+            var price = opt ? Number(opt.dataset.price || 0) : 0;
+            var pct = Math.max(0, Math.min(100, num(dp)));
+            var discount = Math.min(price, Math.round(price * pct / 100));
+            da.value = String(discount);            // summa — avtomatik, qo'lda kiritilmaydi
+            var total = Math.max(0, price - discount);
+            var pay = Math.max(0, Math.min(num(paid), total));
+            var debt = total - pay;
+            var parts = ['Narx: <b>' + money(price) + '</b>',
+                         'chegirma: <b>' + money(discount) + '</b> (' + pct + '%)',
+                         'to\'lov: <b>' + money(total) + '</b>'];
+            if (debt > 0) parts.push('<span style="color:var(--warn)">qarz: ' + money(debt) + '</span>');
+            if (opt && opt.dataset.days) parts.push(opt.dataset.days + ' kun');
+            out.innerHTML = parts.join(' · ');
+          }
+          [sel, dp, paid].forEach(function(el){ if (el) el.addEventListener('input', calc); if (el) el.addEventListener('change', calc); });
+          // ilovadan so'ralgan tarifni bir bosishda tanlash
+          document.addEventListener('click', function(ev){
+            var b = ev.target.closest('[data-pick-tariff]');
+            if (!b) return;
+            sel.value = b.dataset.pickTariff;
+            var st = document.getElementById('sb-start');
+            if (st) st.value = b.dataset.pickStart === 'first_visit' ? 'first_visit' : 'today';
+            calc();
+            sel.focus();
+          });
+          calc();
+        })();
+        </script>
+        <p class="ft-hint">
+          To'lov faqat <b>ochiq smenada</b>. Chegirma tasdiqsiz — abonement darhol sotiladi.
+          To'lanmagan qism <b>DEBT</b> qatori bo'lib mijoz balansiga tushadi — qarz yo'qolmaydi.
+        </p>
+      </div>
+      {% endif %}
+      {% if act %}
+      <div class="ft-card">
+        {{ card_head('freeze', 'Muzlatish') }}
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/members/{{ member.id }}/freeze" class="ft-form">
+          <input type="hidden" name="subscription_id" value="{{ act.id }}">
+          <div><label>Boshlanish</label><input type="date" name="start_date" value="{{ today.isoformat() }}"></div>
+          <div><label>Kun</label><input name="days" type="number" min="{{ rules.freeze_min_days }}" max="{{ rules.freeze_max_days }}" value="{{ rules.freeze_min_days }}"></div>
+          <div class="full"><label>Sabab *</label><input name="reason" required placeholder="Kasallik, safar…"></div>
+          <div class="full"><button type="submit">{{ ico('freeze') }}&nbsp;Muzlatish</button></div>
+        </form>
+        <p class="ft-hint">
+          Chegara: <b>{{ rules.freeze_min_days }}–{{ rules.freeze_max_days }} kun</b>, jami {{ rules.freeze_total_days }} kungacha.
+          Muddat faqat amal davriga tushgan kunlarga uzaytiriladi; kelajak sanaga muzlatish bugun bloklamaydi.
+        </p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

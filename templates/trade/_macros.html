@@ -1,0 +1,21 @@
+{% macro pager(page, pages, base, q='') -%}
+{% if pages and pages > 1 %}
+<div class="tr-pager">
+  <span class="mut">{{ page }} / {{ pages }}</span>
+  <span class="sp"></span>
+  {% set qs = ('&q=' ~ q|urlencode) if q else '' %}
+  {% if page > 1 %}<a href="{{ base }}?page={{ page - 1 }}{{ qs }}">‹</a>{% endif %}
+  {% for p in range(1, pages + 1) if p == 1 or p == pages or (p >= page - 2 and p <= page + 2) %}
+    {% if p == page %}<span class="cur">{{ p }}</span>{% else %}<a href="{{ base }}?page={{ p }}{{ qs }}">{{ p }}</a>{% endif %}
+  {% endfor %}
+  {% if page < pages %}<a href="{{ base }}?page={{ page + 1 }}{{ qs }}">›</a>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro sale_badge(status) -%}
+{% set s = (status or '')|string %}
+{% if 'CANCEL' in s %}<span class="tr-badge bad">Bekor</span>
+{% elif 'RETURN' in s %}<span class="tr-badge warn">Qaytarilgan</span>
+{% else %}<span class="tr-badge ok">Yakunlangan</span>{% endif %}
+{%- endmacro %}

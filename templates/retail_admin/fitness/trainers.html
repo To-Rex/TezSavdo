@@ -1,0 +1,153 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Trenerlar — Fitnes{% endblock %}
+{% block heading %}Trenerlar va maosh{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+    <div class="ft-tile t-info"><span class="lbl">Trenerlar</span><span class="num">{{ trainers|length }}</span><span class="cap">ko‘rsatilgan</span></div>
+    <div class="ft-tile t-warn"><span class="lbl">To‘lanmagan maosh</span>
+      <span class="num">{{ salaries|selectattr('status.value','equalto','PENDING')|list|length }}</span><span class="cap">hisob</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">To‘langan</span>
+      <span class="num">{{ salaries|selectattr('status.value','equalto','PAID')|list|length }}</span><span class="cap">hisob</span></div>
+  </div>
+
+  <div class="ft-split" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+    <div class="ft-card">
+      {{ card_head('trainers', 'Trenerlar', trainers|length ~ ' ta') }}
+      {% if writable %}
+      <div class="ft-actions" style="margin:0 0 12px;padding-top:0">
+        <button class="btn sm" onclick="document.getElementById('dlg-new-tr').showModal()">{{ ico('plus') }}&nbsp;Trener</button>
+        <a class="btn sm ghost" href="?include_inactive={{ 0 if include_inactive else 1 }}">
+          {{ 'Faqat faollar' if include_inactive else 'Ishdan bo‘shatilganlar ham' }}</a>
+      </div>
+      {% endif %}
+      {% if trainers %}
+      {# Jadval o'rniga kartochkalar: tor ustunda ustunlar kesilmaydi, har trener bir ko'rinishda #}
+      <div class="ft-tr-grid">
+        {% for t in trainers %}
+        <article class="ft-tr-card{% if not t.is_active %} is-off{% endif %}">
+          <header>
+            <span class="ft-tr-ava">{{ t.full_name[0]|upper }}</span>
+            <div style="min-width:0">
+              <b>{{ t.full_name }}</b>
+              <small>{{ t.specialty or 'mutaxassislik ko‘rsatilmagan' }}</small>
+            </div>
+            {% if not t.is_active %}{{ chip('nofaol', 'r', false) }}{% endif %}
+          </header>
+          <dl>
+            <div><dt>Telefon</dt><dd class="mono">{{ t.phone or '—' }}</dd></div>
+            <div><dt>Model</dt><dd>{{ pay_models.get(t.pay_model.value, t.pay_model.value) }}</dd></div>
+            <div><dt>Stavka</dt><dd class="ft-num">{{ "{:,.0f}".format(t.pay_rate or 0) }}</dd></div>
+            <div><dt>Mijoz</dt><dd class="ft-num">{{ counts.get(t.id, 0) }}</dd></div>
+          </dl>
+          {% if writable %}
+          <footer>
+            <button type="button" class="ft-btn ft-btn-sm" data-edit="{{ t.id }}"
+                    data-name="{{ t.full_name|e }}" data-phone="{{ (t.phone or '')|e }}"
+                    data-specialty="{{ (t.specialty or '')|e }}"
+                    data-model="{{ t.pay_model.value }}" data-rate="{{ t.pay_rate or 0 }}">{{ ico('edit') }}&nbsp;Tahrirlash</button>
+            <form method="post" action="/retail-admin/fitness/trainers/{{ t.id }}/toggle" style="margin:0"
+                  onsubmit="return confirm('{{ t.full_name|e }} {{ 'ishga qaytarilsinmi?' if not t.is_active else 'ishdan bo‘shatilsinmi?\n\nTarix (darslar, maosh) saqlanadi.' }}')">
+              <button class="ft-btn ft-btn-sm{% if t.is_active %} ft-btn-danger{% endif %}">{{ 'Qaytarish' if not t.is_active else 'Bo‘shatish' }}</button>
+            </form>
+          </footer>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}{{ empty('Trener yo‘q', 'Birinchi trenerni qo‘shing') }}{% endif %}
+    </div>
+
+    <div class="ft-page">
+      <div class="ft-card">
+        {{ card_head('wallet', 'Maosh hisoblash') }}
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/trainers/salary/calculate" class="ft-form">
+          <div class="full"><label>Trener</label><select name="trainer_id" required>
+            {% for t in trainers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+          <div><label>Davr: dan</label><input type="date" name="period_from" value="{{ today.replace(day=1).isoformat() }}"></div>
+          <div><label>gacha</label><input type="date" name="period_to" value="{{ today.isoformat() }}"></div>
+          <div class="full"><button class="btn" type="submit">{{ ico('wallet') }}&nbsp;Hisoblash</button></div>
+        </form>
+        <p class="ft-hint">Oylik / dars bo‘yicha / foiz modeli. Bir davr uchun takroriy hisoblash bloklanadi. To‘langanda xarajatga bitta yozuv (davr oxiri sanasi bilan).</p>
+        {% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('receipt', 'Maosh hisoblari', salaries|length ~ ' ta') }}
+        {% if salaries %}
+        {# Ro'yxat ko'rinishi: tor ustunda jadval ustunlari kesilmaydi #}
+        <div class="ft-list">
+        {% for s in salaries %}
+          <div class="ft-salary">
+            <div class="who">
+              <b>{{ names.get(s.trainer_id, '—') }}</b>
+              <small>{{ s.period_from.strftime('%d.%m') }}–{{ s.period_to.strftime('%d.%m') }}
+                · {{ s.sessions_count }} dars</small>
+            </div>
+            <div class="right">
+              <b class="ft-num">{{ "{:,.0f}".format(s.amount or 0) }}</b>
+              {% if s.status.value == 'PAID' %}{{ chip('to‘langan', 'g', false) }}{% else %}{{ chip('kutilmoqda', 'y', false) }}{% endif %}
+            </div>
+            {% if s.status.value == 'PENDING' and writable %}
+            <form method="post" action="/retail-admin/fitness/trainers/salary/{{ s.id }}/pay" style="margin:0">
+              <button class="ft-btn ft-btn-sm ft-btn-primary">To‘lash</button></form>
+            {% endif %}
+          </div>
+        {% endfor %}
+        </div>
+        {% else %}{{ empty('Hisob yo‘q', 'Davr tanlab «Hisoblash»ni bosing', true) }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-new-tr"><div class="dlg-head"><h3>Yangi trener</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/fitness/trainers/create">
+    <div><label>F.I.O *</label><input name="full_name" required autocomplete="off"></div>
+    <div class="row"><div><label>Telefon</label><input name="phone" inputmode="tel"></div>
+      <div><label>Mutaxassislik</label><input name="specialty" placeholder="CrossFit"></div></div>
+    <div class="row"><div><label>To‘lov modeli</label><select name="pay_model">{% for k, v in pay_models.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Stavka / %</label><input name="pay_rate" type="number" min="0" value="0"></div></div>
+    <p class="muted" style="font-size:10.5px;margin:4px 0 0">«Oylik» — belgilangan summa; «Dars bo‘yicha» — stavka × o‘tkazilgan darslar; «Foiz» — o‘z mijozlari to‘lovidan foiz.</p>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor</button><button type="submit">Qo'shish</button></div>
+  </form></div>
+</dialog>
+
+<dialog id="dlg-edit-tr"><div class="dlg-head"><h3>Trenerni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" id="tr-edit-form">
+    <div><label>F.I.O *</label><input name="full_name" id="tr-name" required autocomplete="off"></div>
+    <div class="row"><div><label>Telefon</label><input name="phone" id="tr-phone" inputmode="tel"></div>
+      <div><label>Mutaxassislik</label><input name="specialty" id="tr-spec"></div></div>
+    <div class="row"><div><label>To‘lov modeli</label><select name="pay_model" id="tr-model">{% for k, v in pay_models.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Stavka / %</label><input name="pay_rate" id="tr-rate" type="number" min="0" value="0"></div></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var dlg = document.getElementById('dlg-edit-tr');
+  if (!dlg) return;
+  var form = document.getElementById('tr-edit-form');
+  document.addEventListener('click', function(ev){
+    var btn = ev.target.closest('[data-edit]');
+    if (!btn) return;
+    form.action = '/retail-admin/fitness/trainers/' + btn.dataset.edit + '/update';
+    document.getElementById('tr-name').value = btn.dataset.name || '';
+    document.getElementById('tr-phone').value = btn.dataset.phone || '';
+    document.getElementById('tr-spec').value = btn.dataset.specialty || '';
+    document.getElementById('tr-model').value = btn.dataset.model || 'FIXED';
+    document.getElementById('tr-rate').value = btn.dataset.rate || '0';
+    dlg.showModal();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

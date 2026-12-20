@@ -1,4 +1,6 @@
 {% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
 {% block title %}Filiallar — MXSell Retail{% endblock %}
 {% block heading %}Filiallar{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -7,10 +9,107 @@
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
+{# Fiskal modul sozlangan filial — belgi #}
+{% macro fiscal_tag(b) -%}
+{% if b.fiscal_base_url %}<span class="badge b-info" title="Fiskal modul: {{ b.fiscal_base_url }}{% if b.fiscal_port %}:{{ b.fiscal_port }}{% endif %}">fiskal</span>{% endif %}
+{%- endmacro %}
+
+{# Yangi mijoz do'konda (kassada QR orqali) tasdiqlanadigan filial — belgi #}
+{% macro confirm_tag(b) -%}
+{% if confirm_rules and (confirm_rules.everyone or b.id in confirm_rules.branches) %}<span class="badge b-warn" title="Bot / alohida ilovada yangi mijoz darhol ochilmaydi — kassa QR kodini skanerlagach ochiladi{% if confirm_rules.everyone %} (butun kompaniya uchun yoqilgan){% endif %}">mijoz tasdig‘i</span>{% endif %}
+{%- endmacro %}
+
+{# Valyutada savdo yoqilgan filial — belgi (kurs yuklanmagan bo'lsa «kurs yo'q») #}
+{% macro currency_tag(b) -%}
+{% if b.currency_sale_enabled %}<span class="badge {{ 'b-ok' if currency_ready.get(b.id) else 'b-warn' }}" title="{{ 'Kassa savatni boshqa valyutada hisoblay oladi, to‘lovni har xil valyutada qabul qiladi' if currency_ready.get(b.id) else 'Yoqilgan, lekin kurs yuklanmagan — kassa faqat so‘mda ishlaydi' }}">{{ 'valyuta' if currency_ready.get(b.id) else 'valyuta: kurs yo‘q' }}</span>{% endif %}
+{%- endmacro %}
+
+{# Joylashuv belgilangan filial — belgi (bosilsa xarita dialogi) #}
+{% macro location_tag(b) -%}
+{% if b.latitude is not none and b.longitude is not none %}<button type="button" class="badge b-ok loc-pill" title="Joylashuv: {{ b.latitude }}, {{ b.longitude }} — xaritada ko‘rish" onclick="openLocationDlg(this)" data-id="{{ b.id }}" data-name="{{ b.name }}" data-lat="{{ b.latitude }}" data-lng="{{ b.longitude }}">📍 xaritada</button>{% endif %}
+{%- endmacro %}
+
+{# Satr amallari: tahrirlash, joylashuv; SUPERADMIN uchun qoldiqni qaytarish va tozalash #}
+{% macro actions(b) -%}
+{% call rmenu(b.name) %}
+  <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+    data-action="/retail-admin/branches/{{ b.id }}/update" data-name="{{ b.name }}"
+    data-external_id="{{ b.external_id or '' }}"
+    data-company_id="{{ b.company_id or '' }}"
+    data-fiscal_base_url="{{ b.fiscal_base_url or '' }}"
+    data-fiscal_token="{{ b.fiscal_token or '' }}"
+    data-fiscal_port="{{ b.fiscal_port or '' }}"
+    data-fiscal_company_name="{{ b.fiscal_company_name or '' }}"
+    data-fiscal_inn="{{ b.fiscal_inn or '' }}"
+    data-fiscal_address="{{ b.fiscal_address or '' }}">{{ ic('edit') }}Tahrirlash</button>
+  <button type="button" class="rmenu-item" role="menuitem" onclick="openLocationDlg(this)"
+    data-id="{{ b.id }}" data-name="{{ b.name }}"
+    data-lat="{{ b.latitude if b.latitude is not none else '' }}" data-lng="{{ b.longitude if b.longitude is not none else '' }}">{{ ic('branch') }}Joylashuv (xarita)<small>{{ 'belgilangan' if b.latitude is not none else 'yo‘q' }}</small></button>
+  {% if currency_ready is defined %}
+  <form method="post" action="/retail-admin/branches/{{ b.id }}/currency-sale"{% if b.currency_sale_enabled %} onsubmit="return confirm('«{{ b.name }}» filialida valyutada savdo o‘chirilsinmi? Kassa faqat so‘mda ishlaydi.')"{% endif %}>
+    {% if not b.currency_sale_enabled %}<input type="hidden" name="on" value="1">{% endif %}
+    <button type="submit" class="rmenu-item" role="menuitem" title="Kassa savatni dollar, yevro va boshqa valyutada hisoblaydi; kurslar «Valyuta kurslari» bo‘limida">{{ ic('key') }}Valyutada savdo<small>{{ 'yoqilgan — o‘chirish' if b.currency_sale_enabled else ('o‘chiq — yoqish' if currency_ready.get(b.id) else 'o‘chiq — avval kurs yuklang') }}</small></button>
+  </form>
+  {% endif %}
+  {% if confirm_ready and confirm_rules is defined %}
+  {% set confirm_on = b.id in confirm_rules.branches %}
+  <form method="post" action="/retail-admin/branches/{{ b.id }}/customer-confirm"{% if not confirm_on %} onsubmit="return confirm('«{{ b.name }}» filiali orqali (va filialsiz havola bilan) ulanayotgan mijoz do‘konda tasdiqlansinmi? Botda / ilovada darhol ulanmaydi — kassa QR kodini skanerlagach ulanadi (ro‘yxatdagi mijoz ham).')"{% endif %}>
+    {% if not confirm_on %}<input type="hidden" name="on" value="1">{% endif %}
+    <button type="submit" class="rmenu-item" role="menuitem" title="Telegram bot / alohida ilovada shu filial orqali kelgan yangi mijoz kassada QR bilan tasdiqlanadi">{{ ic('users') }}Mijozni do‘konda tasdiqlash<small>{{ 'yoqilgan — o‘chirish' if confirm_on else ('hamma uchun yoqilgan' if confirm_rules.everyone else 'o‘chiq — yoqish') }}</small></button>
+  </form>
+  {% endif %}
+  {% if is_sa %}
+  <a class="rmenu-item" role="menuitem" href="/retail-admin/branches/{{ b.id }}/restock"
+     title="Avval tozalangan sotuvlar qoldig'ini zaxira nusxadan qaytarish">{{ ic('restore') }}Qoldiqni qaytarish…</a>
+  <div class="rmenu-sep"></div>
+  {% if b.is_blocked %}
+  <form method="post" action="/retail-admin/branches/{{ b.id }}/unblock"><button type="submit" class="rmenu-item">{{ ic('restore') }}Blokdan chiqarish</button></form>
+  {% elif is_sa or b.id != user.branch_id %}
+  <form method="post" action="/retail-admin/branches/{{ b.id }}/block" onsubmit="return confirm('«{{ b.name }}» filiali bloklansinmi? Bu filial foydalanuvchilari, kassa va MXManager kirishi yopiladi.')"><button type="submit" class="rmenu-item danger">{{ ic('lock') }}Bloklash…</button></form>
+  {% endif %}
+  <div class="rmenu-sep"></div>
+  <a class="rmenu-item danger" role="menuitem" href="/retail-admin/branches/{{ b.id }}/reset"
+     title="Sotuvlari, qarzlari, qoldig'i, narxlari… — tanlab tozalash">{{ ic('broom') }}Tozalash…</a>
+  {% endif %}
+{% endcall %}
+{%- endmacro %}
+
 {% set view = request.query_params.get('view', 'table') %}
 {% block content %}
+{# Xarita — Leaflet (OpenStreetMap plitkalari), faqat shu sahifada #}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+.loc-pill{cursor:pointer;border:0;font:inherit}
+#dlg-location{width:min(760px,96vw)}
+#loc-map{height:380px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line2)}
+#loc-map .leaflet-container{font:inherit}
+.loc-tools{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
+.loc-tools > div{flex:1;min-width:140px}
+.loc-hint{font-size:11px;color:var(--muted);margin:6px 0 0}
+/* Valyutada savdo — kompaniya darajasi (hamma filial bir bosishda) */
+.cur-all{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--card2)}
+.cur-all-on{border-color:var(--accent);background:var(--accent-soft)}
+.cur-all-ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--line2);color:var(--muted)}
+.cur-all-on .cur-all-ic,.cur-all-part .cur-all-ic{background:var(--accent);color:var(--on-ink)}
+.cur-all-ic svg{width:20px;height:20px}
+.cur-all-txt{flex:1;min-width:220px}
+.cur-all-txt b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.cur-all-txt small{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.5}
+.cur-all-act{display:flex;gap:8px;flex-wrap:wrap}
+.cur-all-act form{margin:0}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Filiallar', branches|length, 'filtr bo‘yicha') }}
+  {{ kpi('Kompaniyalar', companies|length, 'tanlash mumkin', 'info') }}
+  {{ kpi('Joylashuv', branches|selectattr('latitude')|list|length, 'xaritada belgilangan', 'info') }}
+  {{ kpi('Fiskal modul', branches|selectattr('fiscal_base_url')|list|length, 'sozlangan filiallar', 'ok') }}
+  {{ kpi('1C kodlari', branches|selectattr('external_id')|list|length, 'bog‘langan filiallar', 'violet') }}
+  {{ kpi('Bloklangan', branches|selectattr('is_blocked')|list|length, 'kirish yopilgan', 'bad') }}
+</div>
 <div class="card">
   <form class="toolbar" method="get" action="/retail-admin/branches">
+    <input type="hidden" name="view" value="{{ view }}">
     <div><label>Qidirish</label>
       <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:190px"></div>
     {% if is_sa %}
@@ -25,51 +124,90 @@
     {% endif %}
     <button type="submit" class="ghost">Qo'llash</button>
     {% if q or company_filter %}<a class="btn ghost" href="/retail-admin/branches">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ branches|length }} ta filial</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Filiallar ro‘yxati</h2><p>Kompaniya filiallari va fiskal sozlamalari.</p></div>
+    <div class="ui-section-actions">
+      <span class="count-pill">{{ branches|length }} ta filial</span>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
     <span class="view-toggle">
-      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
-      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
+      <a href="?{{ qs(view='table') }}" class="{{ 'on' if view == 'table' else '' }}" title="Jadval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span></a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span></a>
     </span>
     {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi filial</button>{% endif %}
-  </form>
+    </div>
+  </div>
+
+  {# Valyutada savdo — KOMPANIYA darajasi: bir bosishda hamma filial. Alohida belgi saqlanmaydi — holat filiallardan. #}
+  {% if currency_all is defined and currency_all.total %}
+  {% set ca = currency_all %}
+  {% set ca_state = 'on' if ca.on == ca.total else ('part' if ca.on else 'off') %}
+  <div class="cur-all cur-all-{{ ca_state }}" id="valyuta">
+    <span class="cur-all-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.7-3-1.7-1.8 0-3 1-3 2.3 0 3 6 1.4 6 4.4 0 1.3-1.2 2.3-3 2.3-1.4 0-2.5-.7-3-1.7M12 5.8v1.7M12 16.5v1.7"/></svg></span>
+    <div class="cur-all-txt">
+      <b>Valyutada savdo — butun kompaniya
+        <span class="badge {{ 'b-ok' if ca_state == 'on' else ('b-warn' if ca_state == 'part' else 'b-mute') }}">{% if ca_state == 'on' %}yoqilgan{% elif ca_state == 'part' %}{{ ca.on }} / {{ ca.total }} filialda{% else %}o‘chiq{% endif %}</span></b>
+      <small>
+        {% if ca_state == 'on' %}Hamma filialda yoqilgan ({{ ca.total }} ta): kassa savatni dollar, yevro va boshqa valyutada hisoblaydi.
+        {% elif ca_state == 'part' %}{{ ca.on }} ta filialda yoqilgan, {{ ca.total - ca.on }} tasida o‘chiq — bir bosishda hammasida yoqing yoki o‘chiring.
+        {% else %}Hamma filialda o‘chiq — kassalar faqat so‘mda ishlaydi.{% endif %}
+        {% if not ca.ready %}Kurs yuklanmagan: avval <a href="/retail-admin/currency#kurs">«Valyuta kurslari»da kurs kiriting</a>.{% endif %}
+        Alohida filial — ro‘yxatdagi «⋯» menyusidan.
+      </small>
+    </div>
+    {% if writable %}
+    <div class="cur-all-act">
+      {% if ca_state != 'on' %}
+      <form method="post" action="/retail-admin/branches/currency-sale"><input type="hidden" name="on" value="1">
+        <button type="submit"{% if not ca.ready %} disabled title="Avval valyuta kursini yuklang"{% endif %}>Hamma filialda yoqish</button></form>
+      {% endif %}
+      {% if ca_state != 'off' %}
+      <form method="post" action="/retail-admin/branches/currency-sale" onsubmit="return confirm('Valyutada savdo HAMMA filialda o‘chirilsinmi? Kassalar faqat so‘mda ishlaydi.')">
+        <button type="submit" class="ghost">Hamma filialda o‘chirish</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
 
   {% if view == 'grid' %}
   <div class="cards">
     {% for b in branches %}
     <div class="item-card">
-      <div class="t">{{ b.name }}</div>
+      <div class="hd">
+        <span class="ui-avatar" aria-hidden="true">{{ (b.name or '?')[0]|upper }}</span>
+        <div><div class="t">{{ b.name }}</div><div class="sub">Filial #{{ b.id }}{% if b.external_id %} · 1C {{ b.external_id }}{% endif %}</div></div>
+      </div>
       <div class="kv"><span>Kompaniya</span><b>{{ company_names.get(b.company_id, '—') }}</b></div>
-      <div class="kv"><span>1C kodi</span><span>{{ b.external_id or '—' }}</span></div>
+      <div class="kv"><span>1C kodi</span><span class="mono">{{ b.external_id or '—' }}</span></div>
+      <div class="kv"><span>Joylashuv</span><span>{% if b.latitude is not none %}{{ location_tag(b) }}{% else %}<span class="muted">belgilanmagan</span>{% endif %}</span></div>
       <div class="kv"><span>ID</span><span>{{ b.id }}</span></div>
+      <div class="foot">
+        {% if b.is_blocked %}<span class="badge b-bad" title="{% if b.blocked_by %}Bloklagan: {{ b.blocked_by }}{% endif %}">bloklangan</span>{% elif b.fiscal_base_url %}{{ fiscal_tag(b) }}{% else %}<span class="badge b-mute">fiskalsiz</span>{% endif %} {{ confirm_tag(b) }} {{ currency_tag(b) }}
+        {% if writable %}<div class="foot-actions">{{ actions(b) }}</div>{% endif %}
+      </div>
     </div>
-    {% else %}<p class="muted">Filial yo'q</p>{% endfor %}
+    {% else %}<div class="ui-empty"><h3>Filial topilmadi</h3><p>Qidiruvni o‘zgartiring yoki yangi filial qo‘shing.</p></div>{% endfor %}
   </div>
   {% else %}
   <div class="tablewrap" style="margin-top:10px"><table>
     <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
         <th>{{ th_sort('external_id','1C kodi') }}</th>
-        <th>{{ th_sort('company','Kompaniya') }}</th>{% if writable %}<th></th>{% endif %}</tr>
+        <th>{{ th_sort('company','Kompaniya') }}</th><th>Joylashuv</th>{% if writable %}<th></th>{% endif %}</tr>
     {% for b in branches %}
     <tr>
-      <td>{{ b.id }}</td>
-      <td><b>{{ b.name }}</b></td>
-      <td>{{ b.external_id or '—' }}</td>
+      <td class="muted">{{ b.id }}</td>
+      <td><div class="ui-namecell"><span class="ui-mini-avatar">{{ (b.name or '?')[0]|upper }}</span><div><b>{{ b.name }}</b>{% if b.is_blocked %} <span class="badge b-bad">bloklangan</span>{% endif %}<small>{{ b.external_id or 'Filial' }}</small></div></div>{% if b.fiscal_base_url %} {{ fiscal_tag(b) }}{% endif %} {{ confirm_tag(b) }} {{ currency_tag(b) }}</td>
+      <td class="mono">{{ b.external_id or '—' }}</td>
       <td>{{ company_names.get(b.company_id, '—') }}</td>
-      {% if writable %}
-      <td>
-        <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-          data-action="/retail-admin/branches/{{ b.id }}/update" data-name="{{ b.name }}"
-          data-external_id="{{ b.external_id or '' }}"
-          data-company_id="{{ b.company_id or '' }}"
-        >Tahrirlash</button>
-        {% if is_sa %}<a class="btn ghost" href="/retail-admin/branches/{{ b.id }}/reset"
-           title="Sotuvlari, narxlari va qoldig'ini tozalash" style="color:#b3261e">Tozalash…</a>{% endif %}
-      </td>
-      {% endif %}
+      <td data-label="Joylashuv">{% if b.latitude is not none %}{{ location_tag(b) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      {% if writable %}<td class="act" data-label="Amallar">{{ actions(b) }}</td>{% endif %}
     </tr>
-    {% else %}<tr><td colspan="5" class="muted">Filial yo'q</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="6" class="muted">Filial yo'q</td></tr>{% endfor %}
   </table></div>
   {% endif %}
 </div>
@@ -86,8 +224,9 @@
       {% if is_sa %}
       <div><label>Kompaniya</label>
         <select name="company_id"><option value="">—</option>
-          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-        </select></div>
+          {% for c in tenant_companies %}<option value="{{ c.id }}" {% if c.id == tenant_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <small class="muted">Boshqa kompaniya tanlansa filial o'sha kompaniya bazasiga yoziladi va siz unga o'tasiz.</small></div>
       {% else %}
       <p class="muted" style="margin:0">Filial avtomatik sizning kompaniyangizga bog'lanadi.</p>
       {% endif %}
@@ -115,6 +254,23 @@
           {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
         </select></div>
       {% endif %}
+      <fieldset id="branch-fiscal" style="border:1px solid var(--line,#e5e7eb);border-radius:8px;padding:10px 12px;margin-top:10px">
+        <legend class="muted" style="padding:0 6px">Fiskal modul (E-POS Communicator)</legend>
+        <p class="muted" style="margin:0 0 8px">Kassa dasturi bu sozlamalarni o'z profili bilan oladi. Bo'sh qoldirilsa fiskal modul ishlatilmaydi — hammasi hozirgidek ishlayveradi.</p>
+        <div class="row">
+          <div><label>Communicator manzili</label>
+            <input name="fiscal_base_url" placeholder="http://localhost:8347/uzpos"></div>
+          <div><label>Port</label><input name="fiscal_port" placeholder="3448"></div>
+        </div>
+        <div><label>Token</label>
+          <input name="fiscal_token" placeholder="Communicator tokeni" autocomplete="off">
+          <small class="muted">Har so'rovda yuboriladi. Faqat shu filial kassalari oladi.</small></div>
+        <div class="row">
+          <div><label>Chekdagi kompaniya nomi</label><input name="fiscal_company_name"></div>
+          <div><label>STIR (INN)</label><input name="fiscal_inn" placeholder="308807586"></div>
+        </div>
+        <div><label>Chekdagi manzil</label><input name="fiscal_address"></div>
+      </fieldset>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Saqlash</button>
@@ -123,4 +279,90 @@
   </div>
 </dialog>
 {% endif %}
+
+{# Joylashuv dialogi — xaritadan nuqta tanlanadi (bitta dialog, JS to'ldiradi) #}
+<dialog id="dlg-location">
+  <div class="dlg-head"><h3 id="loc-title">Filial joylashuvi</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <p class="muted" style="margin:0 0 8px">Xaritada filial joyiga <b>bosing</b> (yoki markerni suring) — koordinata o'zi to'ladi. Mijoz ilovasi shu nuqta bo'yicha eng yaqin do'konni va yo'lni ko'rsatadi.</p>
+    <div id="loc-map" role="application" aria-label="Xarita"></div>
+    <form id="loc-form" method="post" action="">
+      <div class="loc-tools">
+        <div><label>Kenglik (lat)</label><input name="latitude" id="loc-lat" inputmode="decimal" placeholder="41.311121" oninput="locFromInputs()"></div>
+        <div><label>Uzunlik (lng)</label><input name="longitude" id="loc-lng" inputmode="decimal" placeholder="69.279724" oninput="locFromInputs()"></div>
+        <button type="button" class="ghost" onclick="locUseMyPosition()" title="Brauzer joylashuvi (ruxsat so'raladi)">Mening joylashuvim</button>
+        <a id="loc-osm" class="btn ghost" target="_blank" rel="noopener" href="#" hidden>Xaritada ochish</a>
+      </div>
+      <p class="loc-hint" id="loc-hint"></p>
+      <div class="dlg-actions">
+        {% if writable %}<button type="button" class="ghost" style="color:#b91c1c;margin-right:auto" id="loc-clear" onclick="locClear()">Joylashuvni olib tashlash</button>{% endif %}
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        {% if writable %}<button type="submit" id="loc-save">Saqlash</button>{% endif %}
+      </div>
+    </form>
+  </div>
+</dialog>
+<script>
+(function(){
+  var map = null, marker = null, DEFAULT = [41.311121, 69.279724];   // Toshkent
+  function fmt(n){ return (Math.round(n * 1e7) / 1e7).toString(); }
+  function setPoint(lat, lng, pan){
+    document.getElementById('loc-lat').value = fmt(lat);
+    document.getElementById('loc-lng').value = fmt(lng);
+    if (!map) return;
+    if (!marker){
+      marker = L.marker([lat, lng], {draggable: !!document.getElementById('loc-save')}).addTo(map);
+      marker.on('dragend', function(){ var p = marker.getLatLng(); setPoint(p.lat, p.lng, false); });
+    } else marker.setLatLng([lat, lng]);
+    if (pan) map.setView([lat, lng], Math.max(map.getZoom(), 16));
+    var a = document.getElementById('loc-osm');
+    a.href = 'https://www.openstreetmap.org/?mlat=' + fmt(lat) + '&mlon=' + fmt(lng) + '#map=17/' + fmt(lat) + '/' + fmt(lng);
+    a.hidden = false;
+    document.getElementById('loc-hint').textContent = 'Tanlangan nuqta: ' + fmt(lat) + ', ' + fmt(lng);
+  }
+  function ensureMap(){
+    if (map || typeof L === 'undefined') return;
+    map = L.map('loc-map', {zoomControl: true}).setView(DEFAULT, 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+    map.on('click', function(e){ if (document.getElementById('loc-save')) setPoint(e.latlng.lat, e.latlng.lng, false); });
+  }
+  window.openLocationDlg = function(btn){
+    var d = btn.dataset, dlg = document.getElementById('dlg-location');
+    document.getElementById('loc-title').textContent = 'Joylashuv — ' + d.name;
+    document.getElementById('loc-form').action = '/retail-admin/branches/' + d.id + '/location';
+    document.getElementById('loc-lat').value = d.lat || '';
+    document.getElementById('loc-lng').value = d.lng || '';
+    document.getElementById('loc-hint').textContent = d.lat ? '' : 'Joylashuv hali belgilanmagan — xaritada nuqtani tanlang.';
+    document.getElementById('loc-osm').hidden = true;
+    var clr = document.getElementById('loc-clear'); if (clr) clr.hidden = !d.lat;
+    dlg.showModal();
+    if (typeof L === 'undefined'){ document.getElementById('loc-map').textContent = 'Xarita yuklanmadi (internet kerak). Koordinatani qo‘lda kiriting.'; return; }
+    ensureMap();
+    setTimeout(function(){
+      map.invalidateSize();
+      if (marker){ map.removeLayer(marker); marker = null; }
+      if (d.lat && d.lng){ setPoint(parseFloat(d.lat), parseFloat(d.lng), true); }
+      else map.setView(DEFAULT, 12);
+    }, 60);
+  };
+  window.locFromInputs = function(){
+    var lat = parseFloat(document.getElementById('loc-lat').value.replace(',', '.'));
+    var lng = parseFloat(document.getElementById('loc-lng').value.replace(',', '.'));
+    if (isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) setPoint(lat, lng, true);
+  };
+  window.locUseMyPosition = function(){
+    if (!navigator.geolocation){ alert('Brauzer joylashuvni bermaydi'); return; }
+    navigator.geolocation.getCurrentPosition(function(p){ setPoint(p.coords.latitude, p.coords.longitude, true); },
+      function(){ alert('Joylashuv olinmadi — ruxsat bering yoki xaritadan tanlang'); }, {enableHighAccuracy: true, timeout: 10000});
+  };
+  window.locClear = function(){
+    if (!confirm('Filial joylashuvi olib tashlansinmi?')) return;
+    document.getElementById('loc-lat').value = ''; document.getElementById('loc-lng').value = '';
+    document.getElementById('loc-form').submit();
+  };
+})();
+</script>
 {% endblock %}

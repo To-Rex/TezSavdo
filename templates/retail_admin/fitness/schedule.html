@@ -1,0 +1,128 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Jadval — Fitnes{% endblock %}
+{% block heading %}Dars jadvali{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" style="margin:0">
+      <div><label>Hafta boshlanishi</label>
+        <input type="date" name="date_from" value="{{ start.isoformat() }}"></div>
+      <button type="submit" class="btn">{{ ico('calendar') }}&nbsp;Ko‘rsatish</button>
+      <div class="muted" style="margin-left:4px;font-size:12px;align-self:center">
+        {{ start.strftime('%d.%m.%Y') }} — {{ end.strftime('%d.%m.%Y') }}
+      </div>
+      {% if writable %}<div style="margin-left:auto">
+        <button type="button" class="btn" onclick="document.getElementById('dlg-new-sch').showModal()">{{ ico('plus') }}&nbsp;Shablon</button>
+      </div>{% endif %}
+    </form>
+  </div>
+
+  <div class="ft-split" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+    <div class="ft-card">
+      {{ card_head('dumbbell', 'Darslar', sessions|length ~ ' ta') }}
+      {% if sessions %}
+        <div class="ft-list">
+        {% for s in sessions %}
+          <div class="ft-row" style="gap:12px;align-items:flex-start">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:12.8px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                <span class="mono" style="color:var(--accent-ink)">{{ s.session_date.strftime('%d.%m') }}</span>
+                <span>{{ s.start_time.strftime('%H:%M') }} · {{ s.title }}</span>
+                {% if s.status.value == 'COMPLETED' %}{{ chip('o‘tdi', 'g', false) }}
+                {% elif s.status.value == 'CANCELLED' %}{{ chip('bekor', 'r', false) }}
+                {% else %}{{ chip('reja', 'i', false) }}{% endif %}
+              </div>
+              <div class="muted" style="font-size:11px;margin-top:3px">
+                {{ trainers.get(s.trainer_id).full_name if trainers.get(s.trainer_id) else '—' }}
+                · {{ counts.get(s.id, 0) }}/{{ s.capacity }} kishi
+              </div>
+            </div>
+            <a class="btn sm ghost nowrap" style="flex:none" href="/retail-admin/fitness/session/{{ s.id }}">Davomat</a>
+          </div>
+        {% endfor %}
+        </div>
+      {% else %}{{ empty('Dars yo‘q', 'Shablon qo‘shsangiz avtomatik generatsiya qilinadi') }}{% endif %}
+    </div>
+
+    <div class="ft-card">
+      {{ card_head('calendar', 'Shablonlar', schedules|length ~ ' ta') }}
+      {% if schedules %}
+      <div class="ft-table-wrap">
+      <table class="ft-t stack">
+        <thead><tr><th class="nowrap">Kun</th><th class="nowrap">Vaqt</th><th>Dars</th><th>Trener</th><th class="ft-num">Sig‘im</th><th></th></tr></thead>
+        <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td class="nowrap" data-l="Kun"><b>{{ ['','Du','Se','Cho','Pa','Ju','Sha','Ya'][s.day_of_week] }}</b></td>
+          <td class="mono nowrap" data-l="Vaqt">{{ s.start_time.strftime('%H:%M') }}</td>
+          <td data-l="Dars">{{ s.title }}</td>
+          <td data-l="Trener">{{ trainers.get(s.trainer_id).full_name if trainers.get(s.trainer_id) else '—' }}</td>
+          <td class="ft-num" data-l="Sig‘im">{{ s.capacity }}</td>
+          <td class="nowrap" data-l="—">{% if writable %}<form method="post" action="/retail-admin/fitness/schedule/{{ s.id }}/toggle" style="margin:0"><button class="btn sm ghost">O‘chirish</button></form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}{{ empty('Shablon yo‘q', 'Haftalik dars vaqtlarini kiriting', true) }}{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-new-sch">
+  <div class="dlg-head"><h3>Yangi dars shabloni</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/fitness/schedule/create">
+    <div><label>Trener *</label><select name="trainer_id" required>
+      {% for tid, t in trainers.items() %}<option value="{{ tid }}">{{ t.full_name }}</option>{% endfor %}
+    </select></div>
+    <div><label>Dars nomi *</label><input name="title" required placeholder="CrossFit" autocomplete="off"></div>
+    <div class="row">
+      <div><label>Hafta kuni</label><select name="day_of_week">{% for d in range(1,8) %}<option value="{{ d }}">{{ ['','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'][d] }}</option>{% endfor %}</select></div>
+      <div><label>Vaqt</label><input name="start_time" type="time" required value="18:00" id="sch-time">
+        <div class="ft-time" data-for="sch-time">
+          {% for h in ['07:00','08:00','09:00','10:00','12:00','14:00','16:00','17:00','18:00','19:00','20:00','21:00'] %}
+          <button type="button" data-time="{{ h }}">{{ h }}</button>
+          {% endfor %}
+        </div></div>
+    </div>
+    <div class="row"><div><label>Davomiylik (daqiqa)</label><input name="duration_min" type="number" value="60" min="15"></div>
+      <div><label>Sig‘im</label><input name="capacity" type="number" value="15" min="1"></div></div>
+    <p class="muted" style="font-size:10.5px;margin:4px 0 0">Shablondan darslar avtomatik generatsiya qilinadi — takroriy yaratilmaydi.</p>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor</button><button type="submit">Qo'shish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+
+<script>
+(function(){
+  'use strict';
+  // Vaqt chip'lari: `<input type=time>` ni to'ldiradi (qo'lda yozish ham ishlaydi).
+  document.addEventListener('click', function(ev){
+    var btn = ev.target.closest('.ft-time button[data-time]');
+    if (!btn) return;
+    var box = btn.closest('.ft-time');
+    var input = document.getElementById(box.getAttribute('data-for'));
+    if (!input) return;
+    input.value = btn.getAttribute('data-time');
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    box.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+  });
+  // maydon qo'lda o'zgarsa — chip belgisi mos keladiganiga o'tadi
+  document.querySelectorAll('.ft-time').forEach(function(box){
+    var input = document.getElementById(box.getAttribute('data-for'));
+    if (!input) return;
+    function sync(){
+      box.querySelectorAll('button').forEach(function(b){
+        b.classList.toggle('on', b.getAttribute('data-time') === input.value);
+      });
+    }
+    input.addEventListener('input', sync); input.addEventListener('change', sync); sync();
+  });
+})();
+</script>
+{% endblock %}

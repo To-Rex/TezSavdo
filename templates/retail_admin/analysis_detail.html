@@ -1,0 +1,93 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qoldiq analizi #{{ a.id }} — MXSell Retail{% endblock %}
+{% block heading %}Qoldiq analizi #{{ a.id }}{% endblock %}
+
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    <b>{{ a.file_name }}</b>{% if a.source %} <span class="badge b-ok">1C API</span>{% if a.external_id %} · hujjat: <b>{{ a.external_id }}</b>{% endif %}{% endif %} · {{ a.created_at.strftime('%d.%m.%Y %H:%M') }} · ombor: <b>{{ a.warehouse_name or 'hamma omborlar (yig\'indi)' }}</b>
+    · yukladi: <b>{{ a.uploaded_by_name or '—' }}</b>{% if a.counted_at %} · sanoq vaqti: <b>{{ a.counted_at.strftime('%d.%m.%Y %H:%M') }}</b>{% endif %}{% if a.note %} · {{ a.note }}{% endif %}
+    · <a href="/retail-admin/analysis">← analizlar</a>
+  </p>
+  {% if s.get('warnings') %}<p class="muted" style="color:#b3261e">{{ s.warnings|join('; ') }}</p>{% endif %}
+  {% if s.get('columns_missing') %}<p class="muted" style="font-size:12px">Faylda yo'q ustunlar (solishtirilmadi): {{ s.columns_missing|join(', ') }}</p>{% endif %}
+
+  <div class="grid cols4">
+    <div class="stat" id="an-rows"><div class="n">{{ s.get('rows', 0) }}</div><div class="l">Fayl qatorlari</div>
+      <div class="l">topildi {{ s.get('matched', 0) }} (kod {{ s.get('match_by', {}).get('code', 0) }} · shtrix-kod {{ s.get('match_by', {}).get('barcode', 0) }} · nom {{ s.get('match_by', {}).get('name', 0) }}) · topilmadi {{ s.get('not_found', 0) }}</div></div>
+    <div class="stat" id="an-shortage"><div class="n" style="color:#b3261e">{{ s.get('shortage', 0) }}</div><div class="l">Kamomat (faylda kam)</div>
+      <div class="l">{{ s.get('shortage_units', 0)|qty }} birlik · {{ s.get('shortage_value', 0)|money }} so'm</div></div>
+    <div class="stat" id="an-surplus"><div class="n">{{ s.get('surplus', 0) }}</div><div class="l">Ortiqcha (faylda ko'p)</div>
+      <div class="l">{{ s.get('surplus_units', 0)|qty }} birlik · {{ s.get('surplus_value', 0)|money }} so'm</div></div>
+    <div class="stat" id="an-exact"><div class="n">{{ s.get('exact', 0) }}</div><div class="l">Qoldig'i mos</div>
+      <div class="l">miqdorli qatorlar {{ s.get('with_qty', 0) }} · miqdorsiz {{ s.get('kinds', {}).get('no_qty', 0) }}</div></div>
+    <div class="stat" id="an-qty"><div class="n">{{ s.get('file_qty', 0)|qty }} / {{ s.get('db_qty', 0)|qty }}</div><div class="l">Jami qoldiq: fayl / baza</div>
+      <div class="l">qiymati {{ s.get('file_value', 0)|money }} / {{ s.get('db_value', 0)|money }} so'm</div></div>
+    <div class="stat" id="an-cost"><div class="n">{{ s.get('file_cost_value', 0)|money }} / {{ s.get('db_cost_value', 0)|money }}</div><div class="l">Tannarxda: fayl / baza (so'm)</div>
+      <div class="l">tannarxi ma'lum qatorlar bo'yicha</div></div>
+    <div class="stat" id="an-dbonly"><div class="n">{{ s.get('db_only', 0) }}</div><div class="l">Faylda yo'q, bazada qoldig'i bor</div>
+      <div class="l">{{ s.get('db_only_value', 0)|money }} so'm · faylda yo'q faol tovarlar {{ s.get('db_active_not_in_file', 0) }} / {{ s.get('db_products', 0) }}</div></div>
+    <div class="stat" id="an-issues"><div class="n">{{ s.get('issues', {}).values()|sum }}</div><div class="l">Boshqa farqlar</div>
+      <div class="l">narx {{ s.get('issues', {}).get('price', 0) }} · tannarx {{ s.get('issues', {}).get('cost', 0) }} · MXIK {{ s.get('issues', {}).get('mxik', 0) + s.get('issues', {}).get('mxik_missing', 0) }} · shtrix-kod {{ s.get('issues', {}).get('barcode_new', 0) + s.get('issues', {}).get('barcode_extra', 0) }}</div></div>
+  </div>
+
+  <div class="toolbar" style="margin-top:14px">
+    <a class="badge {{ 'b-info' if not kind else 'b-mute' }}" href="?{{ qs(kind=none, page=none) }}">Hammasi {{ (s.get('kinds', {}).values()|sum) }}</a>
+    {% for k, label in kind_labels.items() %}{% set n = s.get('kinds', {}).get(k, 0) %}{% if n %}
+    <a class="badge {{ 'b-info' if kind == k else ('b-bad' if k == 'shortage' else ('b-warn' if k in ['surplus', 'not_found', 'db_only'] else 'b-mute')) }}" href="?{{ qs(kind=k, page=none) }}">{{ label }} {{ n }}</a>
+    {% endif %}{% endfor %}
+  </div>
+  <div class="toolbar">
+    {% for k, label in issue_labels.items() %}{% set n = s.get('issues', {}).get(k, 0) %}{% if n %}
+    <a class="badge {{ 'b-info' if issue == k else 'b-mute' }}" href="?{{ qs(issue=k, page=none) }}">{{ label }} {{ n }}</a>
+    {% endif %}{% endfor %}
+    {% if issue %}<a class="badge b-mute" href="?{{ qs(issue=none, page=none) }}">✕ muammo filtri</a>{% endif %}
+  </div>
+  <form class="toolbar" method="get">
+    <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="issue" value="{{ issue }}">
+    <div><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="kod, nom, shtrix-kod" style="width:220px"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    <span class="muted" style="font-size:12px">Topildi: <b>{{ total }}</b> qator</span>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
+  </form>
+
+  <div class="tablewrap"><table id="an-rows-table">
+    <tr>
+      <th>{{ th_sort('row', '№') }}</th><th>{{ th_sort('code', 'Kod') }}</th><th>{{ th_sort('name', 'Tovar') }}</th><th>Holat</th>
+      <th class="num">{{ th_sort('file_qty', 'Fayl qoldiq') }}</th><th class="num">{{ th_sort('db_qty', 'Baza qoldiq') }}</th>
+      <th class="num">{{ th_sort('diff', 'Farq') }}</th><th class="num">{{ th_sort('value', 'Farq qiymati') }}</th>
+      <th class="num">Narx fayl / baza</th><th class="num">Tannarx fayl / baza</th><th>Farqlar</th><th></th>
+    </tr>
+    {% for v in rows %}{% set r = v.r %}
+    <tr class="an-row an-{{ r.kind }}">
+      <td class="muted">{{ r.row_no or '—' }}</td>
+      <td class="mono">{{ r.code or '' }}</td>
+      <td>{% if r.product_id %}<a href="/retail-admin/products/{{ r.product_id }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}
+        {% if r.match_by and r.match_by != 'code' %}<span class="muted" style="font-size:11px"> · {{ 'shtrix-kod' if r.match_by == 'barcode' else 'nom' }} bo'yicha</span>{% endif %}
+        {% if v.data.get('db') and v.data.db.get('name') and v.data.db.name != r.name %}<div class="muted" style="font-size:11px">bazada: {{ v.data.db.name }}</div>{% endif %}</td>
+      <td><span class="badge {{ 'b-bad' if r.kind == 'shortage' else ('b-ok' if r.kind == 'match' else ('b-warn' if r.kind in ['surplus', 'not_found', 'db_only'] else 'b-mute')) }}">{{ kind_labels.get(r.kind, r.kind) }}</span></td>
+      <td class="num">{% if r.file_qty is not none %}{{ r.file_qty|qty }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{% if r.db_qty is not none %}{{ r.db_qty|qty }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num" {% if r.diff is not none and r.diff < 0 %}style="color:#b3261e;font-weight:600"{% elif r.diff is not none and r.diff > 0 %}style="color:#8a6d00;font-weight:600"{% endif %}>{% if r.diff is not none %}{{ '+' if r.diff > 0 else '' }}{{ r.diff|qty }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{% if r.diff_value is not none %}{{ '+' if r.diff_value > 0 else '' }}{{ r.diff_value|money }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num {{ 'price-diff' if 'price' in v.issues else '' }}">{{ r.file_price|money if r.file_price is not none else '—' }} / {{ r.db_price|money if r.db_price is not none else '—' }}</td>
+      <td class="num">{{ r.file_cost|money if r.file_cost is not none else '—' }} / {{ r.db_cost|money if r.db_cost is not none else '—' }}</td>
+      <td>{% for label in v.issue_labels %}<span class="badge b-warn" style="margin:1px">{{ label }}</span>{% endfor %}</td>
+      <td>{% if r.product_id %}<a class="btn ghost trace-link" href="/retail-admin/analysis/{{ a.id }}/rows/{{ r.id }}" title="Harakatlar jurnali bo'yicha farqning sababi">Izlash</a>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="12" class="muted">Qator topilmadi</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

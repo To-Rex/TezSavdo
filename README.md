@@ -45,8 +45,7 @@ Server sukut bo'yicha `http://0.0.0.0:8001` manzilida ishga tushadi. PORT qiymat
 
 | O'zgaruvchi | Tavsifi | Sukut qiymati |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL ulanish manzili (`postgresql://` va `postgres://` ham qabul qilinadi) | `postgresql+asyncpg://localhost:5432/postgres` |
-| `DEFAULT_ADMIN_USERNAME`, `DEFAULT_ADMIN_PASSWORD`, `DEFAULT_ADMIN_EMAIL` | Baza bo'sh bo'lsa birinchi ishga tushishda yaratiladigan SUPERADMIN. Parol berilmasa tasodifiy yaratilib, startup logiga bir marta chiqadi | `admin`, tasodifiy, `admin@localhost` |
+| `DATABASE_URL` | PostgreSQL ulanish manzili | `postgresql+asyncpg://localhost:5432/postgres` |
 | `PORT` | Server porti | `8002` |
 | `JWT_SECRET_KEY` | JWT token imzo kaliti | `mxsoft-distr-jwt-secret-key-2026` |
 | `GROQ_API_KEY` | AI so'rovlar uchun Groq API kaliti | — |
@@ -119,8 +118,15 @@ Barcha endpoint'lar `/api/v1` prefiksi ostida ishlaydi.
 | GET | `/` | Shart | Barcha foydalanuvchilar |
 | GET | `/{user_id}` | Shart | ID bo'yicha olish |
 | POST | `/create` | Shart | Yangi foydalanuvchi yaratish |
-| PATCH | `/{user_id}` | Shart | Foydalanuvchini yangilash |
+| PATCH | `/{user_id}` | Shart | Foydalanuvchini yangilash (faqat yuborilgan maydonlar) |
 | DELETE | `/{user_id}` | Shart | Foydalanuvchini o'chirish |
+
+`PATCH /{user_id}` o'z hisobi uchun (kassa dasturidagi Profil → «Tahrirlash»): oddiy rol (kassir, sotuvchi,
+omborchi …) faqat `email`, `phone_number`, `first_name`, `last_name`, `password` ni o'zgartira oladi — rol,
+holat, filial, kompaniya, asosiy kassir / chegirma belgisi, 1C maydonlari 403. Parolni o'zgartirish uchun
+`current_password` majburiy (noto'g'ri — 400); `current_password` yuborilgan har qanday o'z-tahrirda tekshiriladi.
+Email o'zgarsa markaziy login indeksi ham yangilanadi. ADMIN / MANAGER / SUPERADMIN / CEO uchun avvalgidek
+(boshqalarning parolini joriy parolsiz almashtiradi).
 
 ### Kompaniyalar (`/api/v1/companies`)
 
@@ -270,6 +276,8 @@ SQLAdmin asosida `/admin` manzilida ishlaydi. Kirish ma'lumotlari: `mxsoft90 / m
 
 Admin panel orqali quyidagilarni boshqarish mumkin:
 - Foydalanuvchilar, kompaniyalar, filiallar
+- Sotuvlar: ro'yxat, filtrlar, statistika, CSV va **Excel eksport** (`/retail-admin/sales?format=xlsx` — har chek hamma ma'lumoti bilan: kim/qayer/qachon, holat, summa, to'lov turlari bo'yicha, satrlar, to'lovlar, qaytarishlar va satrlari, fiskal chek, markirovka kodlari, 1C, bekor qilish, tahrir; yetti varaq; filtrlar hisobga olinadi)
+- Tovarlar: ro'yxat, filtrlar, CSV va **Excel eksport** (`/retail-admin/products?format=xlsx` — hamma tovar, hamma ma'lumoti bilan: kodlar, kategoriya, brend, narxlar filiallar bo'yicha, shtrix-kodlar, IKPU va holati, o'ram kodi, belgilar, tarozi PLU, qoldiqlar omborlar bo'yicha; besh varaq; filtrlar hisobga olinadi)
 - Qurilmalar, lokatsiyalar
 - Ilovalar va versiyalar
 - Ish sessiyalari, xabarnomalar

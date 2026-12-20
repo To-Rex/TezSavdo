@@ -1,0 +1,411 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/fitness/_icons.html" import ico, card_head, chip %}
+{% block title %}Terminaldagi odamlar{% endblock %}
+{% block heading %}Terminaldagi odamlar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# Egasining talabi (2026-12-03): terminaldagi odamlarni rasmi bilan ko'rish. Ro'yxat — saytning o'zi bilgani
+   (`fitness_terminal_people`); terminaldagi haqiqiy ro'yxat — «Solishtirish» bosilganda, ko'prik orqali. #}
+{% set base = request.url.path.rsplit('/people', 1)[0] %}
+<style>
+/* Qayta qurildi (egasining shikoyati 2026-12-04: «elementlar bir-birini ustiga chiqib ketadi»). Avval ro'yxat qat'iy
+   kenglikdagi 6 ustunli to'r edi — o'rta kenglikda nishonlar o'z katagidan chiqib qo'shnisiga tushardi. Endi oddiy
+   jadval (`ft-t stack`): ustunlar mazmunga qarab kengayadi, tor kartada qatorlar kartochkaga aylanadi. */
+.tp-who{min-width:0}
+.tp-who a,.tp-who b{font-weight:700;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.tp-who a:hover{text-decoration:underline}
+.tp-who small{display:block;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.tp-sub{display:block;color:var(--muted);font-size:11px;margin-top:3px;overflow-wrap:anywhere;max-width:260px}
+.tp-ph{width:44px;height:44px;border-radius:12px;overflow:hidden;padding:0;border:1px solid var(--line);background:var(--card2);
+  display:grid;place-items:center;color:var(--muted);flex:none}
+.tp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+button.tp-ph{cursor:zoom-in;transition:transform .15s ease,box-shadow .15s ease}
+button.tp-ph:hover{transform:scale(1.06);box-shadow:var(--shadow-sm)}
+button.tp-ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tp-person{display:flex;align-items:center;gap:12px;min-width:0}
+table.ft-t td .ft-chip{white-space:nowrap}
+/* tor kartada (kartochka) katak mazmuni bitta blok — nishon va izoh o'ng tomonda birga turadi */
+@container ftcard (max-width: 520px){table.ft-t.stack td .tp-v{text-align:right;min-width:0}table.ft-t.stack td .tp-v .tp-sub{max-width:none}}
+.tp-pager{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
+.tp-cmp-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tp-sum{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));margin:12px 0}
+.tp-sum div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2)}
+.tp-sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.tp-sum span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.tp-sec{margin-top:16px}
+.tp-sec h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:13px}
+.tp-sec p{margin:0 0 8px;font-size:12px;color:var(--muted)}
+/* solishtirish natijasi (JS chizadi): rasm + ism chapda, izoh va nishon o'ngda — tor joyda pastga o'tadi */
+.tp-item{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line2);font-size:12.5px}
+.tp-item:last-child{border-bottom:0}
+.tp-item .tp-who{flex:1 1 180px}
+.tp-item .tp-info{flex:1 1 200px;min-width:0;font-size:11.5px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.tp-item .tp-tag{flex:none;margin-left:auto}
+.tp-ok{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;background:var(--okbg);color:var(--ok);font-weight:700;font-size:13px}
+dialog.tp-lb{max-width:min(600px,calc(100vw - 32px))}
+dialog.tp-lb img{width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#000;display:block}
+</style>
+
+<div class="ft-page">
+
+  <div class="ft-tiles">
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('members', 16) }}</span>
+      <div><span class="ft-tile-label">Terminalda</span><b class="ft-tile-value">{{ stats.total }}</b>
+        <small>a’zo va xodim yozuvi</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('checkin', 16) }}</span>
+      <div><span class="ft-tile-label">Ochiq</span><b class="ft-tile-value">{{ stats.open }}</b>
+        <small>kira oladi</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('lock', 16) }}</span>
+      <div><span class="ft-tile-label">Yopiq</span><b class="ft-tile-value">{{ stats.closed }}</b>
+        <small>yozuv bor, kira olmaydi</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('clock', 16) }}</span>
+      <div><span class="ft-tile-label">Kutilmoqda</span><b class="ft-tile-value">{{ stats.pending }}</b>
+        <small>ko‘prikka yuborilmoqda</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('warning', 16) }}</span>
+      <div><span class="ft-tile-label">Xato</span><b class="ft-tile-value">{{ stats.error }}</b>
+        <small>terminal qabul qilmadi</small></div></div>
+  </div>
+
+  {% if not enabled %}
+  <div class="ft-card">
+    {{ card_head('warning', 'Yuz terminali o‘chirilgan') }}
+    <p class="ft-note">A’zolar terminalga yuborilmayapti. Yoqish — <a href="{{ base }}">«Terminallar»</a> sahifasida.</p>
+  </div>
+  {% endif %}
+
+  {% if missing %}
+  <div class="ft-card" id="tp-missing">
+    {{ card_head('warning', 'Rasmi bor, lekin terminalda yo‘q', missing|length ~ ' ta') }}
+    <p class="ft-note" style="margin-top:-4px">Sayt bu a’zolarni terminalga yubormayapti — har birining sababi va
+      nima qilish kerakligi yonida. «Tushishi kerak» deb turganlarni «Yuborish» bilan darhol yuborish mumkin.</p>
+    <div class="ft-table-wrap"><table class="ft-t stack">
+      <thead><tr><th>A’zo</th><th>Sabab</th><th class="nowrap">Holat</th></tr></thead>
+      <tbody>
+      {% for m in missing %}
+      <tr data-mrow="{{ m.customer_id }}">
+        <td data-l="A’zo"><div class="tp-person">
+          <button type="button" class="tp-ph" data-src="{{ base }}/photo/{{ m.customer_id }}" data-title="{{ m.name }}"
+                  data-sub="mx{{ m.customer_id }} · ro‘yxatdagi rasmi" aria-label="Rasmni kattalashtirish">
+            <img loading="lazy" alt="" src="{{ base }}/photo/{{ m.customer_id }}"></button>
+          <div class="tp-who"><a href="/retail-admin/fitness/members/{{ m.customer_id }}">{{ m.name }}</a><small>mx{{ m.customer_id }}</small></div>
+        </div></td>
+        <td data-l="Sabab"><div class="tp-v">
+          {% if m.will_send %}<b style="color:var(--ok)">Terminalga tushishi kerak</b><span class="tp-sub">yetib bormagan — «Yuborish» ni bosing</span>
+          {% else %}<b>{{ m.title }}</b><span class="tp-sub">{{ m.hint }}</span>{% endif %}
+        </div></td>
+        <td data-l="Holat" class="nowrap"><div class="tp-v">
+          {% if m.will_send and can_sync %}<button type="button" class="ft-btn ft-btn-sm ft-btn-primary" data-sync="{{ m.customer_id }}">Yuborish</button>
+          {% elif m.will_send %}{{ chip('Tushishi kerak', 'g') }}
+          {% elif m.reason == 'error' %}{{ chip('Xato', 'r') }}
+          {% else %}{{ chip('Yuborilmaydi', 'y') }}{% endif %}
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% endif %}
+
+  {% if can_manage and terminals %}
+  <div class="ft-card" id="tp-compare">
+    {{ card_head('shield', 'Terminal bilan solishtirish', 'haqiqiy ro‘yxat ko‘prik orqali') }}
+    <p class="ft-note">Ko‘prik terminaldagi hamma odamni o‘qiydi va sayt ro‘yxati bilan solishtiriladi: terminalga
+      qo‘lda qo‘shilganlar, terminalda bo‘lishi kerak-u yo‘qlar va muddati farq qilganlar ko‘rinadi.
+      Ko‘p odamli terminalda bir necha soniya — bir daqiqa oladi.</p>
+    <div class="tp-cmp-actions">
+      {% for t in terminals %}
+      <button type="button" class="ft-btn ft-btn-primary" data-compare="{{ t.serial }}">
+        {{ ico('search', 13) }} Solishtirish — {{ t.name or t.serial }}</button>
+      {% endfor %}
+    </div>
+    <div class="ft-st" id="tp-st" style="margin-top:10px" role="status" aria-live="polite"></div>
+    <div id="tp-result"></div>
+  </div>
+  {% endif %}
+
+  <div class="ft-card">
+    {{ card_head('members', 'Saytdan yuborilgan odamlar', (people|length) ~ ' ta' ~ (' (sahifa ' ~ page_no ~ ')' if page_no > 1 or has_next else '')) }}
+    <form method="get" action="{{ request.url.path }}" class="ft-form" style="margin-bottom:12px">
+      <div><label for="f-serial">Terminal</label>
+        <select id="f-serial" name="serial">
+          <option value="">Barchasi</option>
+          {% for t in terminals %}
+          <option value="{{ t.serial }}" {% if serial == t.serial %}selected{% endif %}>{{ t.name or t.serial }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="f-state">Holat</label>
+        <select id="f-state" name="state">
+          <option value="">Terminaldagilar</option>
+          <option value="open" {% if state == 'open' %}selected{% endif %}>Ochiq</option>
+          <option value="closed" {% if state == 'closed' %}selected{% endif %}>Yopiq</option>
+          <option value="absent" {% if state == 'absent' %}selected{% endif %}>Olib tashlanganlar</option>
+        </select></div>
+      <div><label for="f-sync">Yetkazish</label>
+        <select id="f-sync" name="sync">
+          <option value="">Barchasi</option>
+          <option value="pending" {% if sync == 'pending' %}selected{% endif %}>Kutilmoqda</option>
+          <option value="error" {% if sync == 'error' %}selected{% endif %}>Xato</option>
+          <option value="staff" {% if sync == 'staff' %}selected{% endif %}>Faqat xodimlar</option>
+        </select></div>
+      <div><label for="f-q">Qidirish</label>
+        <input id="f-q" name="q" value="{{ q }}" placeholder="Ism yoki mx raqam" autocomplete="off"></div>
+      <div style="align-self:end"><button type="submit" class="ft-btn ft-btn-primary">Ko‘rish</button></div>
+    </form>
+
+    {% if people %}
+    <div class="ft-table-wrap"><table class="ft-t stack">
+      <thead><tr><th>Odam</th><th>Terminal</th><th>Holat</th><th class="nowrap">Qachongacha</th><th>Yetkazish</th></tr></thead>
+      <tbody>
+      {% for p in people %}{% set r = p.row %}
+      {% set photo_src = ('/retail-admin/fitness/staff/' ~ r.user_id ~ '/photo') if p.staff else (base ~ '/photo/' ~ r.customer_id) %}
+      <tr>
+        <td data-l="Odam"><div class="tp-person">
+          {% if p.has_photo %}
+          <button type="button" class="tp-ph" data-src="{{ photo_src }}" data-title="{{ p.name }}"
+                  data-sub="{{ r.employee_no }} · ro‘yxatdagi rasmi" aria-label="Rasmni kattalashtirish">
+            <img loading="lazy" alt="" src="{{ photo_src }}"></button>
+          {% else %}<span class="tp-ph" title="Rasm yo‘q">{{ ico('user', 16) }}</span>{% endif %}
+          <div class="tp-who">
+            {% if p.staff %}<a href="/retail-admin/users/{{ r.user_id }}">{{ p.name }}</a> {{ chip('xodim', 'i', false) }}
+            {% else %}<a href="/retail-admin/fitness/members/{{ r.customer_id }}">{{ p.name }}</a>{% endif %}
+            <small>{{ r.employee_no }}</small>
+          </div>
+        </div></td>
+        <td data-l="Terminal" class="muted">{{ (p.terminal.name or p.terminal.serial) if p.terminal else '—' }}</td>
+        <td data-l="Holat"><div class="tp-v">
+          {% if r.state == 'OPEN' %}{{ chip(p.state_title, 'g') }}{% elif r.state == 'CLOSED' %}{{ chip(p.state_title, 'y') }}{% else %}{{ chip(p.state_title, 'n') }}{% endif %}
+          {% if p.reason_title %}<span class="tp-sub">{{ p.reason_title }}</span>{% endif %}
+        </div></td>
+        <td data-l="Qachongacha" class="nowrap" style="font-variant-numeric:tabular-nums"><div class="tp-v">
+          {% if r.state == 'OPEN' and r.valid_to %}{{ r.valid_to.strftime('%d.%m.%Y') }}<span class="tp-sub">{{ r.valid_to.strftime('%H:%M') }}</span>{% else %}—{% endif %}
+        </div></td>
+        <td data-l="Yetkazish"><div class="tp-v">
+          {% if p.sync == 'error' %}{{ chip('Xato', 'r') }}<span class="tp-sub" title="{{ r.error_text or '' }}">{{ (r.error_text or r.error_code or '')[:80] }}</span>
+          {% elif p.sync == 'pending' %}{{ chip('Kutilmoqda', 'n') }}
+          {% else %}{{ chip('Yetkazilgan', 'g') }}{% if r.applied_at %}<span class="tp-sub">{{ r.applied_at.strftime('%d.%m %H:%M') }}</span>{% endif %}{% endif %}
+        </div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if page_no > 1 or has_next %}
+    {% set qs = 'serial=' ~ (serial|urlencode) ~ '&state=' ~ (state|urlencode) ~ '&sync=' ~ (sync|urlencode) ~ '&q=' ~ (q|urlencode) %}
+    <div class="tp-pager">
+      {% if page_no > 1 %}<a class="ft-btn ft-btn-sm" href="?{{ qs }}&page={{ page_no - 1 }}">← Oldingi</a>{% else %}<span></span>{% endif %}
+      <span>{{ page_no }}-sahifa</span>
+      {% if has_next %}<a class="ft-btn ft-btn-sm" href="?{{ qs }}&page={{ page_no + 1 }}">Keyingi →</a>{% else %}<span></span>{% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="ft-empty">
+      {% if q or state or sync %}Bu filtr bo‘yicha hech kim topilmadi.
+      {% else %}Terminalga hali hech kim yuborilmagan — a’zoning rasmi, roziligi va faol abonementi bo‘lsa, o‘zi yuboriladi.{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<dialog class="dlg-center tp-lb" id="tp-lb" aria-labelledby="tp-lb-title">
+  <div class="dlg-head"><div><h3 id="tp-lb-title"></h3><p id="tp-lb-sub"></p></div>
+    <button type="button" class="dlg-close" id="tp-lb-x" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><img id="tp-lb-img" alt=""></div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var BASE = {{ base|tojson }};
+  var ICON_USER = {{ ico('user', 15)|string|tojson }}, ICON_OK = {{ ico('save', 15)|string|tojson }},
+      ICON_CAM = {{ ico('camera', 16)|string|tojson }};
+  var lb = document.getElementById('tp-lb'), opener = null;
+
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function st(text, bad){
+    var el = document.getElementById('tp-st');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'ft-st' + (bad ? ' bad' : (text ? ' ok' : ''));
+  }
+  function post(url, data){
+    return fetch(url, {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data || {})})
+      .then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); })
+      .catch(function(){ return {error:'Server bilan aloqa yo‘q'}; });
+  }
+  function getJson(url){
+    return fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+      .then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); })
+      .catch(function(){ return {error:'Server bilan aloqa yo‘q'}; });
+  }
+  /* buyruq natijasini kutish (ko'prik bajarguncha) */
+  function waitCommand(id, onTick){
+    var tries = 0;
+    return new Promise(function(resolve){
+      (function poll(){
+        tries += 1;
+        getJson(BASE + '/commands/' + id).then(function(j){
+          if (j && (j.status === 'DONE' || j.status === 'ERROR')) return resolve(j);
+          if (tries > 160) return resolve({status:'ERROR', error:'Javob kelmadi — ko‘prik aloqada emas'});
+          if (onTick) onTick(j && j.status, tries);
+          setTimeout(poll, 900);
+        });
+      })();
+    });
+  }
+
+  /* rasmni kattalashtirish */
+  function openPhoto(src, title, sub){
+    document.getElementById('tp-lb-title').textContent = title || '';
+    document.getElementById('tp-lb-sub').textContent = sub || '';
+    document.getElementById('tp-lb-img').src = src;
+    opener = document.activeElement;
+    lb.showModal();
+  }
+  function closePhoto(){ if (lb.open) lb.close(); }
+  lb.addEventListener('close', function(){
+    document.getElementById('tp-lb-img').removeAttribute('src');
+    if (opener && opener.focus) opener.focus();
+  });
+
+  /* solishtirish */
+  var LAST = null;
+  function personLine(p, action){
+    var bits = ['<small>' + esc(p.employee_no) + '</small>'];
+    return '<div class="tp-item">' +
+      (p.has_face
+        ? '<button type="button" class="tp-ph" data-face="' + esc(p.employee_no) + '" data-name="' + esc(p.name) +
+          '" title="Terminaldagi rasmini ko‘rish" aria-label="Terminaldagi rasmini ko‘rish">' + ICON_CAM + '</button>'
+        : '<span class="tp-ph" title="Terminalda rasmi yo‘q">' + ICON_USER + '</span>') +
+      '<div class="tp-who">' + (p.customer_id ? '<a href="/retail-admin/fitness/members/' + p.customer_id + '">' + esc(p.name || '—') + '</a>' : (p.user_id ? '<a href="/retail-admin/users/' + p.user_id + '">' + esc(p.name || '—') + '</a> <span class="ft-chip ft-i no-dot">xodim</span>' : '<b>' + esc(p.name || '—') + '</b>')) + bits.join('') + '</div>' +
+      '<div class="tp-info">' + action.info + '</div>' +
+      '<div class="tp-tag">' + action.right + '</div></div>';
+  }
+  function day(iso){
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d)) return esc(String(iso).slice(0, 16).replace('T', ' '));
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function chipHtml(text, tone){ return '<span class="ft-chip ft-' + tone + '">' + esc(text) + '</span>'; }
+  function render(res){
+    LAST = res;
+    var diff = res.extra.length + res.missing.length + res.mismatch.length;
+    var html = '<div class="tp-sum">' +
+      '<div><span>Terminalda</span><b>' + res.on_terminal + '</b></div>' +
+      '<div><span>Mos</span><b>' + res.matched + '</b></div>' +
+      '<div><span>Farq</span><b>' + diff + '</b></div>' +
+      '<div><span>Yetkazilmoqda</span><b>' + res.pending.length + '</b></div></div>';
+    if (!diff) html += '<div class="tp-ok">' + ICON_OK + ' Hammasi mos — terminal sayt ro‘yxati bilan bir xil.</div>';
+    if (res.mismatch.length){
+      html += '<div class="tp-sec"><h3>' + chipHtml('Muhim', 'r') + ' Muddat yoki holat farq qiladi</h3>' +
+        '<p>Terminaldagi muddat saytdagidan boshqa. «Yopiq bo‘lishi kerak» — bu odam hozir terminaldan o‘tib keta oladi.</p>' +
+        res.mismatch.map(function(p){
+          return personLine(p, {info: esc(p.title) + '<br>sayt: ' + day(p.site_end) + ' · terminal: ' + day(p.terminal_end),
+                                right: chipHtml(p.kind === 'not_closed' ? 'Ochiq qolgan' : 'Farq', p.kind === 'not_closed' ? 'r' : 'y')});
+        }).join('') +
+        '<div class="tp-cmp-actions" style="margin-top:8px"><button type="button" class="ft-btn ft-btn-sm" data-requeue="mismatch">Hammasini qayta yuborish</button></div></div>';
+    }
+    if (res.missing.length){
+      html += '<div class="tp-sec"><h3>' + chipHtml('Yo‘q', 'y') + ' Terminalda bo‘lishi kerak, lekin yo‘q</h3>' +
+        '<p>Sayt bularni yetkazilgan deb hisoblaydi — terminaldan o‘chib ketgan yoki qo‘lda o‘chirilgan.</p>' +
+        res.missing.map(function(p){ return personLine(p, {info: esc(p.state_title), right: chipHtml('Terminalda yo‘q', 'y')}); }).join('') +
+        '<div class="tp-cmp-actions" style="margin-top:8px"><button type="button" class="ft-btn ft-btn-sm" data-requeue="missing">Hammasini qayta yuborish</button></div></div>';
+    }
+    if (res.extra.length){
+      html += '<div class="tp-sec"><h3>' + chipHtml('Ortiqcha', 'i') + ' Terminalda bor, sayt kutmaydi</h3>' +
+        '<p>Qo‘lda qo‘shilganlarga dastur tegmaydi (o‘chirmaydi). «Sayt olib tashlagan» bo‘lsa — qayta yuborish uni o‘chiradi.</p>' +
+        res.extra.map(function(p){
+          var tools = [p.faces ? 'yuz ' + p.faces : '', p.fingerprints ? 'barmoq izi ' + p.fingerprints : '', p.cards ? 'karta ' + p.cards : ''].filter(Boolean).join(' · ');
+          return personLine(p, {info: esc(p.title) + (tools ? '<br>' + tools : '') + (p.end ? '<br>gacha: ' + day(p.end) : ''),
+                                right: chipHtml(p.kind === 'manual' ? 'Qo‘lda' : (p.kind === 'should_be_removed' ? 'O‘chirilishi kerak' : 'Noma’lum'),
+                                                p.kind === 'should_be_removed' ? 'r' : 'n')});
+        }).join('') +
+        (res.extra.some(function(p){ return p.kind === 'should_be_removed'; })
+          ? '<div class="tp-cmp-actions" style="margin-top:8px"><button type="button" class="ft-btn ft-btn-sm" data-requeue="extra">O‘chirilishi kerak bo‘lganlarni qayta yuborish</button></div>' : '') +
+        '</div>';
+    }
+    document.getElementById('tp-result').innerHTML = html;
+  }
+  function compare(serial, btn){
+    btn.disabled = true;
+    st('Ko‘prikka yuborildi…');
+    document.getElementById('tp-result').innerHTML = '';
+    post(BASE + '/' + encodeURIComponent(serial) + '/control/TERMINAL_ROSTER', {}).then(function(j){
+      if (j.error){ btn.disabled = false; st(j.error, true); return; }
+      waitCommand(j.request_id, function(status, tries){
+        st((status === 'SENT' ? 'Terminal ro‘yxati o‘qilmoqda' : 'Ko‘prik kutilmoqda') + '… ' + Math.round(tries * 0.9) + ' s');
+      }).then(function(cmd){
+        if (cmd.status !== 'DONE' || (cmd.result && cmd.result.ok === false)){
+          btn.disabled = false;
+          st((cmd.result && (cmd.result.error || cmd.result.message)) || cmd.error || 'Ro‘yxat o‘qilmadi', true);
+          return;
+        }
+        getJson(BASE + '/people/compare/' + j.request_id).then(function(res){
+          btn.disabled = false;
+          if (res.error){ st(res.error, true); return; }
+          res.serial = serial;
+          st('Tekshirildi: ' + (res.name || serial));
+          render(res);
+        });
+      });
+    });
+  }
+  function requeue(group, btn){
+    if (!LAST) return;
+    var list = group === 'extra' ? LAST.extra.filter(function(p){ return p.kind === 'should_be_removed'; }) : LAST[group];
+    var numbers = list.map(function(p){ return p.employee_no; });
+    if (!numbers.length) return;
+    btn.disabled = true;
+    post(BASE + '/people/requeue', {serial: LAST.serial, employee_nos: numbers}).then(function(j){
+      btn.disabled = false;
+      st(j.error || j.message || 'Yuborildi', !!j.error);
+    });
+  }
+  function face(employee, name, btn){
+    if (!LAST) return;
+    btn.disabled = true;
+    st('Rasm terminaldan so‘ralmoqda…');
+    post(BASE + '/' + encodeURIComponent(LAST.serial) + '/control/TERMINAL_FACE', {employee_no: employee}).then(function(j){
+      if (j.error){ btn.disabled = false; st(j.error, true); return; }
+      waitCommand(j.request_id).then(function(cmd){
+        btn.disabled = false;
+        if (cmd.status !== 'DONE' || !cmd.result || cmd.result.ok === false){
+          st((cmd.result && cmd.result.error) || cmd.error || 'Rasm olinmadi', true); return;
+        }
+        st('');
+        openPhoto(BASE + '/commands/' + j.request_id + '/face', name || employee,
+                  employee + ' · terminaldagi rasm (saytda saqlanmaydi)');
+      });
+    });
+  }
+
+  document.addEventListener('click', function(ev){
+    var el;
+    if ((el = ev.target.closest('[data-src]'))) return openPhoto(el.dataset.src, el.dataset.title, el.dataset.sub);
+    if ((el = ev.target.closest('[data-compare]'))) return compare(el.dataset.compare, el);
+    if ((el = ev.target.closest('[data-requeue]'))) return requeue(el.dataset.requeue, el);
+    if ((el = ev.target.closest('[data-face]'))) return face(el.dataset.face, el.dataset.name, el);
+    if ((el = ev.target.closest('[data-sync]'))){
+      var btn = el;
+      btn.disabled = true;
+      post(BASE + '/members/' + encodeURIComponent(btn.dataset.sync) + '/sync', {}).then(function(j){
+        var row = btn.closest('[data-mrow]');
+        var note = document.createElement('span');
+        note.className = 'tp-sub';
+        note.style.color = (j.error || (j.why && !j.why.will_send)) ? 'var(--bad)' : 'var(--ok)';
+        note.textContent = j.error || j.message || 'Bajarildi';
+        btn.replaceWith(note);
+        if (row && !j.error && j.why && j.why.will_send) row.style.opacity = '.7';
+      });
+      return;
+    }
+    if (ev.target === lb || ev.target.closest('#tp-lb-x')) closePhoto();
+  });
+})();
+</script>
+{% endblock %}

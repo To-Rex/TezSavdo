@@ -1,0 +1,54 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% block title %}Restoran hisoboti — MXSell Oshxona{% endblock %}
+{% block heading %}Restoran hisoboti{% endblock %}
+{% block content %}
+{% if rep %}
+<div class="ui-kpis">
+  {{ kpi('Sotuv', rep.sales_total|money, rep.settled_orders ~ ' ta hisob yopildi', 'ok') }}
+  {{ kpi('Taomlar (chegirmadan keyin)', rep.items_net|money, 'chegirma ' ~ (rep.discount_total|money), 'info') }}
+  {{ kpi('Xizmat haqi', rep.service_total|money, 'qaytgani ' ~ (rep.service_refunded|money)) }}
+  {{ kpi('Qaytarish', rep.returns_total|money, 'pul bilan ' ~ (rep.refund_total|money), 'warn' if rep.returns_total|float > 0 else '') }}
+</div>
+<div class="ui-kpis" style="margin-top:10px">
+  {{ kpi('Qarzga berildi', rep.debt_issued|money, 'davrda') }}
+  {{ kpi('Qarz undirildi', rep.debt_collected|money, 'shu filial oshxona qarzi, davrda', 'ok') }}
+  {{ kpi('Qarz qoldig\'i', rep.outstanding_debt|money, 'davr oxirida, shu filial oshxona buyurtmalari', 'warn' if rep.outstanding_debt|float > 0 else '') }}
+  {{ kpi('Ofitsiant komissiyasi', rep.waiter_commission|money, 'qaytarishlar ayirilgan', 'info') }}
+</div>
+{% endif %}
+<div class="card" style="margin-top:12px">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/report">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Dan</label><input type="date" name="from" value="{{ d_from }}" onchange="this.form.submit()"></div>
+    <div><label>Gacha</label><input type="date" name="to" value="{{ d_to }}" onchange="this.form.submit()"></div>
+  </form>
+  {% if err %}<p class="muted" style="color:var(--bad);margin:8px 0 0">{{ err }}</p>{% endif %}
+  {{ hint("Davr — hisob yopilgan (to'lov) vaqti bo'yicha, qaytarishlar — qaytarilgan vaqti bo'yicha. Sotuv = taomlar (chegirmadan keyin) + xizmat haqi. Hisoblar (kassalar) alohida ko'rsatiladi. Retail sotuv tahlili («Tahlil») bu hisobotga aralashmaydi.") }}
+</div>
+{% if rep %}
+<div class="grid cols2" style="margin-top:12px;gap:12px">
+  <div class="card">
+    <h2 style="margin:0 0 6px">Hisoblar (kassalar)</h2>
+    {% if rep.accounts %}
+    <div class="tablewrap"><table>
+      <tr><th>Hisob</th><th>Turi</th><th class="num">Tushum</th><th class="num" title="Tushum ichida: shu filial oshxona qarzidan shu hisobga undirilgani">shu jumladan qarz undirish</th><th class="num">Qaytarildi</th></tr>
+      {% for a in rep.accounts %}<tr><td><b>{{ a.name }}</b></td><td class="muted">{{ a.payment_type }}</td><td class="num">{{ a.received|money }}</td><td class="num muted">{{ (a.debt_collected or 0)|money }}</td><td class="num">{{ a.refunded|money }}</td></tr>{% endfor %}
+    </table></div>
+    {% else %}{{ empty("Davrda to'lov yo'q") }}{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin:0 0 6px">Ofitsiantlar</h2>
+    {% if rep.waiters %}
+    <div class="tablewrap"><table>
+      <tr><th>Ofitsiant</th><th class="num">Hisoblar</th><th class="num">Taomlar</th><th class="num">Komissiya</th></tr>
+      {% for w in rep.waiters %}<tr><td><b>{{ w.name or ('ofitsiantsiz' if w.waiter_id is none else '#' ~ w.waiter_id) }}</b></td><td class="num">{{ w.orders }}</td><td class="num">{{ w.items_net|money }}</td><td class="num">{{ w.commission|money }}</td></tr>{% endfor %}
+    </table></div>
+    {% else %}{{ empty("Davrda hisob yo'q") }}{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

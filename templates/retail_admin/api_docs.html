@@ -1,0 +1,226 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}API hujjatlari — MXSell Retail{% endblock %}
+{% block heading %}API hujjatlari{% endblock %}
+{% block content %}
+{% include "retail_admin/_api_docs_assets.html" %}
+{% include "retail_admin/_marketing.html" %}
+<style>
+/* Mijoz ilovasi (mobil): bo'linmalar ichidagi guruhlash */
+.mob-subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}
+@media (max-width:720px){.mob-subs{grid-template-columns:1fr}}
+.mob-sub{padding:4px 0;min-width:0}
+.mob-sub-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mob-sub-head a{color:var(--ink)}
+.mob-sub-head a:hover{color:var(--accent)}
+.mob-sub-head b{font-size:13.5px}
+.mob-sub-list{display:flex;flex-direction:column;gap:1px;margin-top:4px}
+.mob-sub-list .hit{padding:4px 6px;font-size:12px}
+.mob-sub-list .op-path{font-size:12px}
+/* Yig'iladigan bo'lim list-tile'lari */
+.doc-tile{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 10px;overflow:hidden;box-shadow:var(--shadow-sm)}
+.doc-tile>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer;font-size:14px;font-weight:700;color:var(--ink);user-select:none}
+.doc-tile>summary::-webkit-details-marker{display:none}
+.doc-tile>summary:hover{background:var(--line2)}
+.doc-tile>summary .chev{margin-left:auto;transition:transform .2s;color:var(--muted);flex:none}
+.doc-tile[open]>summary .chev{transform:rotate(180deg)}
+.doc-tile[open]>summary{border-bottom:1px solid var(--line)}
+.doc-tile .tile-body{padding:14px 16px}
+.doc-tile .tile-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.doc-tile .tile-cards{grid-template-columns:1fr}}
+/* Qidiruv — sahifaning asosiy amali; AI tab olib tashlangan (2026-12-05: savollar uchun MX Agent) */
+.doc-find{padding:18px 20px 16px}
+.doc-find-label{display:block;margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink)}
+.doc-find-row{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}
+.doc-search{position:relative;flex:1 1 320px;min-width:0;margin:0}
+.doc-search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
+.doc-search input{width:100%;height:46px;padding:0 14px 0 42px;border-radius:12px;font-size:14px;box-sizing:border-box}
+#doc-hits{margin-top:10px;padding-top:8px;border-top:1px solid var(--line2);max-height:420px;overflow:auto}
+.doc-links{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.doc-links .lbl{font-size:12px;color:var(--muted);margin-right:2px}
+.doc-links .btn{height:34px;padding:0 12px;font-size:12.5px;display:inline-flex;align-items:center}
+.doc-jump{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.doc-jump .lbl{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.doc-jump a{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink2);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.doc-jump a:hover{border-color:var(--accent);color:var(--accent)}
+.doc-jump a small{color:var(--muted);font-weight:600;font-size:11px}
+.doc-tile{scroll-margin-top:12px}
+@media (max-width:640px){.doc-find{padding:14px}.doc-links .btn{flex:1 1 auto;justify-content:center}}
+</style>
+
+
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Integratsiya hujjatlari</span>
+    <h2>API hujjatlari</h2>
+    <p>API endpointlari, 1C import turlari va amaliy qo‘llanmalar bir joyda: kerakli endpointni qidiring yoki bo‘limni oching — har birida tavsif, misol va «Sinab ko‘rish» bor.{% if 'ai' in (allowed or []) %} Savol bo‘lsa — MX Agent dan so‘rang.{% endif %}</p>
+  </div>
+  {% if 'ai' in (allowed or []) %}<div class="mk-actions">
+    <a class="mk-btn ghost" href="/retail-admin/ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>MX Agent dan so‘rash</a>
+  </div>{% endif %}
+</header>
+
+<div class="card doc-find">
+  <label class="doc-find-label" for="doc-q">Kerakli API ni toping</label>
+  <div class="doc-find-row">
+    <span class="doc-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="doc-q" type="search" placeholder="Manzil, usul, tavsif yoki kalit: sales, from-1c, qoldiq, mijoz, mxik_code…" oninput="docSearch()" autocomplete="off"></span>
+    <span class="count-pill">{{ cat.op_count }} ta endpoint · API v{{ cat.version }}</span>
+  </div>
+  <div id="doc-hits" hidden></div>
+  <div class="doc-links">
+    <span class="lbl">Tez havolalar:</span>
+    <a class="btn ghost" href="/retail-admin/api-docs/guide/quickstart" title="Yangi dasturchi uchun: tartib, birinchi so‘rovlar, sinov rejimi, 1C kodi">Tezkor boshlash</a>
+    <a class="btn ghost" href="/retail-admin/integration" title="Shu kompaniyaga 1C dan kelgan so‘nggi so‘rovlar va ularning xatolari">Integratsiya jurnali</a>
+    <a class="btn ghost" href="/retail-admin/api-docs/postman" title="Postman Collection v2.1 (JSON) — barcha bo'limlar alohida papkalarda, mobil ilova alohida papkada">Postman import</a>
+    <a class="btn ghost" href="/docs" target="_blank" rel="noopener" title="FastAPI Swagger UI (xom sxema)">Swagger UI</a>
+    <a class="btn ghost" href="/openapi.json" target="_blank" rel="noopener">openapi.json</a>
+  </div>
+</div>
+
+<nav class="doc-jump" aria-label="Bo‘limlarga o‘tish">
+  <span class="lbl">Bo‘limlar:</span>
+  <a href="#sec-start">Boshlash</a>
+  {% if cat.from_1c %}<a href="#sec-1c">1C → MXSell <small>{{ cat.from_1c.entities|length }}</small></a>{% endif %}
+  {% for sec in cat.sections %}<a href="#sec-{{ sec.key }}">{{ sec.title }} <small>{{ sec.categories|map(attribute='ops')|map('length')|sum }}</small></a>{% endfor %}
+  <a href="#sec-guides">Qo‘llanmalar <small>{{ guides|length }}</small></a>
+</nav>
+
+<div class="ui-kpis">
+  {{ kpi('Endpointlar', cat.op_count, 'API v' ~ cat.version) }}
+  {{ kpi('Bo‘limlar', cat.sections|length, 'kategoriyalar guruhi', 'info') }}
+  {{ kpi('Qo‘llanmalar', guides|length, 'docs/ hujjatlari', 'violet') }}
+  {{ kpi('1C turlari', cat.from_1c.entities|length if cat.from_1c else 0, 'import obyektlari', 'ok') }}
+</div>
+
+{% include "retail_admin/_api_docs_auth.html" %}
+
+<details class="doc-tile" id="sec-start" open>
+<summary><span>Boshlash — 3 qadam va tezkor havolalar</span><span class="chev">▾</span></summary>
+<div class="tile-body">
+  <div class="tile-cards">
+    <div class="card" style="box-shadow:none;border-color:var(--line2)">
+      <h2>Boshlash — 3 qadam</h2>
+      <ol class="steps">
+        <li><b>Token oling.</b> <code>POST /api/v1/authentication/login</code> ga login va parol yuboring — javobdagi <code>access_token</code> sizning kalitingiz. Shu sahifada sinash uchun yuqoridagi «Mening sessiyam bilan» tugmasi yetarli.</li>
+        <li><b>Har so'rovga sarlavha qo'shing:</b> <code>Authorization: Bearer &lt;token&gt;</code>. Token kompaniyani o'zi biladi — so'rov o'sha kompaniya bazasiga tushadi (SUPERADMIN kompaniyani <code>X-Tenant-Id</code> bilan tanlaydi).</li>
+        <li><b>Kategoriya → endpoint → «Sinab ko'rish».</b> Misol JSON tayyor turadi: qiymatlarni o'zgartirib yuborasiz, javob shu yerda chiqadi. O'zgartiruvchi so'rovlar (POST/PUT/DELETE) oldin tasdiq so'raydi.</li>
+      </ol>
+      <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:12px">curl misoli</summary>
+<pre class="json curl">curl -X POST '{{ '{{ORIGIN}}' }}/api/v1/authentication/login' \
+  -H 'Content-Type: application/json' \
+  -d '{{ cat.login_example }}'
+
+curl '{{ '{{ORIGIN}}' }}/api/v1/sales/?limit=20' \
+  -H 'Authorization: Bearer &lt;token&gt;'</pre></details>
+      <div class="legend" style="margin-top:10px">Belgilar: <span class="req">*</span> — majburiy maydon · 🔒 — token kerak · <code>external_id</code> — 1C'dagi kod · summalar <code>"12.50"</code> (string), sanalar ISO 8601 · ro'yxatlar <code>skip</code>/<code>limit</code> bilan sahifalanadi.</div>
+    </div>
+    <div class="card" style="box-shadow:none;border-color:var(--line2)">
+      <h2>Eng kerakli endpointlar</h2>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        {% for q in cat.quick %}
+        <a class="hit" href="/retail-admin/api-docs/{{ q.slug }}#op-{{ q.id }}">
+          <span class="method {{ q.method }}">{{ q.method }}</span><span class="op-path">{{ q.path }}</span>
+          <span class="muted" style="font-size:12px">{{ q.title }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+</details>
+
+{% if cat.from_1c %}
+<details class="doc-tile" id="sec-1c" open>
+<summary><span>1C → MXSell (<span class="mono">POST /api/v1/sync/from-1c</span>) — turlar bo'yicha</span><span class="chev">▾</span></summary>
+<div class="tile-body">
+  <div class="muted" style="font-size:12.5px;margin:0 0 8px">Bitta endpoint, <code>entity_type</code> tanlaydi. Har tur uchun kalitlar, misol tana, POST/PATCH/DELETE ma'nosi va qoidalar — turni bosing. Tavsiya etilgan tartib: <code>{{ cat.from_1c.order }}</code>.</div>
+  <div class="tile-cards">
+    {% for e in cat.from_1c.entities %}
+    <a class="card cat-card" href="/retail-admin/api-docs/{{ cat.from_1c.slug }}#ent-{{ cat.from_1c.id }}-{{ e.code }}" style="padding:10px 12px;box-shadow:none;border-color:var(--line2)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><code style="font-weight:800">{{ e.code }}</code><b>{{ e.title }}</b>
+        <span style="flex:1"></span>{% for m in e.method_list %}<span class="m {{ m }}" style="font-size:10.5px;font-weight:800">{{ m }}</span>{% endfor %}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">{{ e.purpose }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+</details>
+{% endif %}
+
+{% if cat.intro_html %}
+<details class="card md" style="margin-top:14px">
+  <summary style="cursor:pointer;font-weight:650;font-size:13px">Umumiy qoidalar (batafsil)</summary>
+  <div style="margin-top:8px">{{ cat.intro_html|safe }}</div>
+</details>
+{% endif %}
+
+{% for sec in cat.sections %}
+<details class="doc-tile" id="sec-{{ sec.key }}" open>
+<summary>
+  <span>{{ sec.title }}</span>
+  <span class="count-pill">{{ sec.categories|map(attribute='ops')|map('length')|sum }} ta endpoint</span>
+  <span class="chev">▾</span>
+</summary>
+<div class="tile-body">
+{% if sec.key == 'mobile' %}
+  {# Mijoz ilovasi (mobil): bo'linmalari ichida — guruhlar va har birining endpointlari ro'yxati #}
+  <div class="mob-subs">
+    {% for c in sec.categories %}
+    <div class="mob-sub">
+      <div class="mob-sub-head">
+        <a href="/retail-admin/api-docs/{{ c.slug }}"><b>{{ c.title }}</b></a>
+        <span class="count-pill">{{ c.ops|length }} ta</span>
+      </div>
+      {% if c.blurb %}<div class="muted" style="font-size:12px;margin:2px 0 6px">{{ c.blurb }}</div>{% endif %}
+      <div class="mob-sub-list">
+        {% for o in c.ops %}
+        <a class="hit" href="/retail-admin/api-docs/{{ c.slug }}#op-{{ o.id }}">
+          <span class="method {{ o.method }}">{{ o.method }}</span><span class="op-path">{{ o.path }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="tile-cards">
+    {% for c in sec.categories %}
+    <a class="card cat-card" href="/retail-admin/api-docs/{{ c.slug }}" style="box-shadow:none;border-color:var(--line2)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b>{{ c.title }}</b><span class="count-pill">{{ c.ops|length }} ta</span>
+      </div>
+      {% if c.blurb %}<div class="muted" style="font-size:12px;margin-top:4px">{{ c.blurb }}</div>{% endif %}
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:3px">
+        {% for o in c.ops[:5] %}<span style="font-size:11.5px"><span class="m {{ o.method }}" style="display:inline-block;min-width:44px;font-weight:800">{{ o.method }}</span> <span class="mono">{{ o.path }}</span></span>{% endfor %}
+        {% if c.ops|length > 5 %}<span class="muted" style="font-size:11.5px">… yana {{ c.ops|length - 5 }} ta</span>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+{% endif %}
+</div>
+</details>
+{% endfor %}
+
+<details class="doc-tile" id="sec-guides" open>
+<summary><span>Qo'llanmalar (docs/ — batafsil tushuntirishlar)</span><span class="chev">▾</span></summary>
+<div class="tile-body">
+  <div class="tile-cards">
+    {% for g in guides %}
+    <a class="card cat-card" href="/retail-admin/api-docs/guide/{{ g.slug }}" style="padding:12px 14px;box-shadow:none;border-color:var(--line2)">
+      <b>{{ g.title }}</b><div class="muted mono" style="font-size:11px;margin-top:3px">docs/{{ g.file }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+</details>
+<script>
+/* Yopiq bo'limga havola bilan o'tilsa — o'zi ochiladi */
+function docJump(){ var t=location.hash&&document.getElementById(location.hash.slice(1)); if(t&&t.tagName==='DETAILS') t.open=true; }
+window.addEventListener('hashchange', docJump); docJump();
+</script>
+<script>window.DOC_INDEX = {{ cat.index_json|safe }};</script>
+{% endblock %}

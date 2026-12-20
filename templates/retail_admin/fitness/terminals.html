@@ -1,0 +1,392 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/fitness/_icons.html" import ico, card_head, chip %}
+{% block title %}Terminallar — Fitnes{% endblock %}
+{% block heading %}Yuz terminali{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# Qayta qurildi (egasining talabi 2026-12-04): har ko'prik — bitta karta, terminallari ichida kartochka (tor ekranda
+   tugmalar ustma-ust chiqmaydi), sozlash — dialogda; «Ko'chirish» — filial yoki (SUPERADMIN) boshqa kompaniya
+   (`apps/fitness/bridge_move.py`). Hamma yo'llar va JS kontraktlari avvalgidek. #}
+<style>
+.tm-br{display:flex;flex-direction:column;gap:16px}
+.tm-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.tm-head .tm-av{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.tm-head .tm-name{flex:1;min-width:min(220px,100%)}
+.tm-head .tm-name b{display:block;font-size:16px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tm-head .tm-name small{display:block;margin-top:3px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.tm-head .tm-acts{display:flex;gap:8px;flex-wrap:wrap}
+.tm-facts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.tm-facts div{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);min-width:0}
+.tm-facts span{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tm-facts b{display:block;margin-top:3px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-facts b.bad{color:var(--bad);white-space:normal}
+.tm-move{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--warn,#d98e04) 40%,var(--line));background:color-mix(in srgb,var(--warn,#d98e04) 9%,transparent)}
+.tm-move .txt{flex:1;min-width:min(240px,100%);font-size:13px;line-height:1.5}
+.tm-move .bar{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:6px}
+.tm-move .bar i{display:block;height:100%;background:var(--accent);width:var(--p,8%)}
+.tm-list{display:grid;gap:10px}
+.tm-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 14px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.tm-t .who{min-width:0}
+.tm-t .who > b{display:block;font-size:14px;overflow-wrap:anywhere;white-space:normal;overflow:visible;text-overflow:clip}
+.tm-t .who > b .ft-chip,.tm-head .tm-name b .ft-chip{margin-left:6px;vertical-align:1px}
+.tm-t .who small{display:block;margin-top:3px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.tm-t .meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.tm-t .meta span b{display:inline;color:var(--ink);font-weight:700}
+.tm-t .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tm-t .st{grid-column:1/-1}
+.tm-t .st:empty{display:none}
+.tm-t pre{grid-column:1/-1;margin:0;max-height:240px;overflow:auto;font-size:11px;padding:10px;border-radius:10px;background:var(--card2)}
+@media (max-width:720px){.tm-t{grid-template-columns:1fr}.tm-t .acts{justify-content:flex-start}}
+.tm-dlg .tm-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.tm-dlg .tm-grid .full{grid-column:1/-1}
+.tm-dlg input,.tm-dlg select{width:100%}
+.tm-dlg .tm-hint{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+.tm-dlg .tm-warn{margin-top:12px;padding:10px 12px;border-radius:12px;font-size:12.5px;line-height:1.5;
+  background:color-mix(in srgb,var(--bad) 8%,transparent);border:1px solid color-mix(in srgb,var(--bad) 30%,var(--line))}
+.tm-dlg .tm-chk{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0}
+.tm-dlg .tm-chk input{width:auto;margin-top:2px}
+.tm-dlg .tm-err{margin-top:10px;font-size:12.5px;color:var(--bad);font-weight:600}
+</style>
+
+<div class="ft-page" id="ft-term" data-enabled="{{ '1' if enabled else '0' }}" data-manage="{{ '1' if can_manage else '0' }}">
+
+  <div class="ft-tiles">
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('bolt', 16) }}</span>
+      <div><span class="ft-tile-label">Holat</span><b class="ft-tile-value">{{ 'Yoqilgan' if enabled else 'O‘chirilgan' }}</b>
+        <small>{{ 'terminallar ishlayapti' if enabled else 'standart — o‘chiq' }}</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('user', 16) }}</span>
+      <div><span class="ft-tile-label">Terminalda</span><b class="ft-tile-value">{{ people }}</b><small>a’zo va xodim yozuvi</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('arrow', 16) }}</span>
+      <div><span class="ft-tile-label">Kutayotgan ish</span><b class="ft-tile-value">{{ pending_jobs }}</b><small>ko‘prikka yuboriladi</small></div></div>
+    <div class="ft-tile"><span class="ft-tile-ico">{{ ico('warning', 16) }}</span>
+      <div><span class="ft-tile-label">Xato</span><b class="ft-tile-value">{{ errors }}</b><small>yuborilmagan o‘zgarish</small></div></div>
+  </div>
+
+  <div class="ft-card">
+    <div class="ft-banner">
+      <span class="ft-banner-ic">{{ ico('bolt', 16) }}</span>
+      <div class="ft-banner-txt"><b>Yuz bilan kirish {{ 'yoqilgan' if enabled else 'o‘chirilgan' }}.</b>
+        Yoqilganda a’zoning rasmi terminalga yuboriladi va u yuz bilan kiradi; o‘chirilsa hamma terminaldan olib tashlanadi.
+        {% if no_photo %}Rasmi yo‘q a’zolar: <strong>{{ no_photo }}</strong> ta — ular terminalga tushmaydi.{% endif %}
+        <a href="{{ request.url.path.rstrip('/') }}/people">Terminaldagi odamlar →</a></div>
+      {% if can_manage %}<button type="button" class="ft-btn {{ '' if enabled else 'ft-btn-primary' }}" id="ft-face-toggle">{{ 'O‘chirish' if enabled else 'Yoqish' }}</button>{% endif %}
+      <span class="ft-st" id="ft-face-st"></span>
+    </div>
+  </div>
+
+  {% if not bridges %}
+  <div class="ft-card">
+    {{ card_head('warning', 'Ko‘prik ulanmagan') }}
+    <p class="ft-note">Zaldagi kompyuterga <b>MXBridge</b> dasturini o‘rnating — u o‘zi serverga ulanadi va
+      <a href="/retail-admin/fitness/terminals/pending">«Bog‘lanmagan ko‘priklar»</a> ro‘yxatida paydo bo‘ladi. SUPERADMIN
+      uni kompaniya va filialga bog‘laydi, shundan keyin terminal shu sahifada sozlanadi.
+      Terminalni ko‘prikda qo‘shish: <code>mxbridge --ui</code> → «Terminal qo‘shish» (IP va parol) — seriya raqamini dastur o‘zi topadi.</p>
+  </div>
+  {% endif %}
+
+  {% for b in bridges %}{% set list = by_bridge.get(b.id, []) %}
+  <section class="ft-card tm-br" data-bridge="{{ b.id }}">
+    <div class="tm-head">
+      <span class="tm-av">{{ ico('bolt', 20) }}</span>
+      <div class="tm-name">
+        <b>{{ b.name or b.hostname or ('Ko‘prik #' ~ b.id) }}
+          {% if b.online %}{{ chip('ulangan', 'g') }}{% else %}{{ chip('aloqada emas', 'y') }}{% endif %}
+          {% if b.place_changed %}{{ chip('joy o‘zgargan', 'y') }}{% endif %}</b>
+        <small>{{ b.company_name or '' }}{% if b.branch_name %} · {{ b.branch_name }} filiali{% endif %} · MXBridge {{ b.version or '—' }}</small>
+      </div>
+      {% if can_manage %}
+      <div class="tm-acts">
+        {% if not b.move_tenant_id %}<button type="button" class="ft-btn" data-move="{{ b.id }}" data-name="{{ b.name or b.hostname or ('#' ~ b.id) }}" data-branch="{{ b.branch_id or '' }}">{{ ico('arrow', 13) }} Ko‘chirish</button>{% endif %}
+        <button type="button" class="ft-btn" data-restart="{{ b.id }}">Qayta ishga tushirish</button>
+        <button type="button" class="ft-btn ft-btn-danger" data-unlink="{{ b.id }}">Uzish</button>
+      </div>
+      {% endif %}
+    </div>
+    <span class="ft-st" id="ft-br-st-{{ b.id }}"></span>
+
+    {% if b.move_tenant_id %}
+    <div class="tm-move">
+      <span class="ft-banner-ic">{{ ico('arrow', 16) }}</span>
+      <div class="txt"><b>«{{ b.move_company }}» ga o‘tkazilmoqda.</b>
+        {% if b.move_left %}Qurilmadan bu kompaniyaning <strong>{{ b.move_left }}</strong> ta yozuvi o‘chirilmoqda — tugagach ko‘prik o‘zi o‘tadi.
+        {% else %}Qurilma tozalandi — ko‘prik keyingi aloqada o‘tadi.{% endif %}
+        <small class="muted">{{ b.move_by }} · {{ b.move_requested_at[:16].replace('T', ' ') }}</small>
+        <div class="bar"><i style="--p:{{ 12 if b.move_left else 100 }}%"></i></div></div>
+      {% if superadmin %}
+      <button type="button" class="ft-btn ft-btn-sm" data-move-force="{{ b.id }}" data-company="{{ b.move_tenant_id }}" data-branch="{{ b.move_branch_id or '' }}">Kutmasdan o‘tkazish</button>
+      <button type="button" class="ft-btn ft-btn-sm" data-move-cancel="{{ b.id }}">Bekor qilish</button>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="tm-facts">
+      <div><span>Kompyuter</span><b>{{ b.hostname or '—' }}</b></div>
+      <div><span>Oxirgi aloqa</span><b>{{ b.last_seen_at[:16].replace('T', ' ') if b.last_seen_at else '—' }}</b></div>
+      <div><span>Manzil</span><b>{{ b.place or b.ip or '—' }}</b></div>
+      <div><span>Yetkazilmagan hodisa</span><b>{{ b.undeclared_events }}</b></div>
+      {% if b.last_error %}<div style="grid-column:1/-1"><span>Oxirgi xato</span><b class="bad">{{ b.last_error }}</b></div>{% endif %}
+    </div>
+
+    {% if list %}
+    <div class="tm-list">
+      {% for t in list %}
+      <div class="tm-t" data-serial="{{ t.serial }}">
+        <div class="who">
+          <b>{{ t.name or 'Terminal' }}
+            {% if not t.is_active %}{{ chip('o‘chirilgan', 'y') }}{% elif t.leaving_at %}{{ chip('o‘tkazilmoqda', 'y') }}{% elif t.online %}{{ chip('aloqada', 'g') }}{% else %}{{ chip('aloqa yo‘q', 'n') }}{% endif %}</b>
+          <small>{{ t.serial }}{% if t.model %} · {{ t.model }}{% endif %}</small>
+          <div class="meta">
+            <span>Yo‘nalish: <b>{{ {'OUT': 'Chiqish', 'BOTH': 'Kirish va chiqish'}.get(t.direction, 'Kirish') }}</b></span>
+            <span>Odam: <b>{{ t.people_count }}</b></span>
+            {% if t.host %}<span>IP: <b>{{ t.host }}</b></span>{% endif %}
+            {% if t.branch_id and branch_names.get(t.branch_id) %}<span>Filial: <b>{{ branch_names.get(t.branch_id) }}</b></span>{% endif %}
+          </div>
+        </div>
+        {% if can_manage %}
+        <div class="acts">
+          <button type="button" class="ft-btn ft-btn-sm ft-btn-primary" data-config="{{ t.serial }}"
+                  data-host="{{ t.host or '' }}" data-name="{{ t.name or '' }}" data-dir="{{ t.direction or 'IN' }}">{{ ico('settings', 12) }} Sozlash</button>
+          <button type="button" class="ft-btn ft-btn-sm" data-test="{{ t.serial }}">Sinash</button>
+          <button type="button" class="ft-btn ft-btn-sm" data-resync="{{ t.serial }}">Qayta sinxron</button>
+          <button type="button" class="ft-btn ft-btn-sm" data-logs="{{ t.serial }}">Jurnal</button>
+        </div>
+        {% endif %}
+        <span class="ft-st st" id="ft-t-st-{{ t.serial }}"></span>
+        <pre class="ft-log" id="ft-log-{{ t.serial }}" hidden></pre>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="ft-note">Bu ko‘prik hali terminal bildirmagan. Zaldagi kompyuterda MXBridge panelida «Terminal qo‘shish» ni bosing.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {% if superadmin %}
+  <div class="ft-card">
+    <div class="ft-banner">
+      <span class="ft-banner-ic">{{ ico('shield', 16) }}</span>
+      <div class="ft-banner-txt"><b>Bog‘lanmagan ko‘priklar.</b> Yangi o‘rnatilgan ko‘prik shu ro‘yxatda paydo bo‘ladi — uni faqat SUPERADMIN bog‘laydi.</div>
+      <a class="ft-btn" href="/retail-admin/fitness/terminals/pending">Ro‘yxatni ochish</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if can_manage %}
+<dialog class="dlg-sm tm-dlg" id="tm-cfg" aria-labelledby="tm-cfg-h">
+  <div class="dlg-head"><div><h3 id="tm-cfg-h">Terminalni sozlash</h3><p id="tm-cfg-sub"></p></div>
+    <button type="button" class="dlg-close" data-close aria-label="Yopish">×</button></div>
+  <div class="dlg-body">
+    <div class="tm-grid">
+      <div class="full"><label for="tm-name">Nom</label><input id="tm-name" placeholder="Masalan: Asosiy eshik"></div>
+      <div><label for="tm-host">Manzil (IP)</label><input id="tm-host" placeholder="192.168.1.64" inputmode="decimal"></div>
+      <div><label for="tm-user">Login</label><input id="tm-user" placeholder="admin" autocomplete="off"></div>
+      <div class="full"><label for="tm-pass">Parol</label><input id="tm-pass" type="password" placeholder="o‘zgartirmaslik uchun bo‘sh" autocomplete="new-password"></div>
+      <div class="full"><label for="tm-dir">Yo‘nalish</label>
+        <select id="tm-dir"><option value="IN">Kirish</option><option value="OUT">Chiqish</option>
+          <option value="BOTH">Kirish va chiqish (bitta terminal)</option></select></div>
+    </div>
+    <p class="tm-hint"><b>Kirish va chiqish</b> — zalda bitta terminal bo‘lsa: zalda bo‘lsa chiqish, bo‘lmasa kirish deb
+      hisoblanadi; {{ gap_minutes }} daqiqa ichidagi takroriy skaner hisobga olinmaydi; chiqishda skaner qilinmasa tashrif
+      {{ auto_checkout_hours }} soatdan keyin o‘zi yopiladi. Parol bazaga saqlanmaydi — faqat ko‘prikka uzatiladi.</p>
+    <div class="tm-err" id="tm-cfg-err" hidden></div>
+    <div class="dlg-actions"><button type="button" class="ghost" data-close>Bekor qilish</button>
+      <button type="button" id="tm-cfg-save">Saqlash va sinash</button></div>
+  </div>
+</dialog>
+
+<dialog class="dlg-sm tm-dlg" id="tm-move" aria-labelledby="tm-move-h">
+  <div class="dlg-head"><div><h3 id="tm-move-h">Ko‘prikni ko‘chirish</h3><p id="tm-move-sub"></p></div>
+    <button type="button" class="dlg-close" data-close aria-label="Yopish">×</button></div>
+  <div class="dlg-body">
+    <div class="tm-grid">
+      <div class="full"><label for="tm-mt">Kompaniya</label><select id="tm-mt"><option>Yuklanmoqda…</option></select></div>
+      <div class="full"><label for="tm-mb">Filial</label><select id="tm-mb"></select></div>
+    </div>
+    <p class="tm-hint" id="tm-move-hint">Ko‘prik ishlashda davom etadi — kaliti ham, terminal parollari ham o‘zgarmaydi.</p>
+    <div class="tm-warn" id="tm-move-warn" hidden>Boshqa kompaniyaga o‘tkazishda avval shu kompaniya a’zolari va xodimlari
+      qurilmadan <b>o‘chiriladi</b> (aks holda ular yangi kompaniyada boshqa odam bo‘lib o‘tib ketardi). Tugagach ko‘prik
+      o‘zi o‘tadi; terminallar yangi kompaniyada «Terminallar» sahifasida ko‘rinadi.
+      <label class="tm-chk"><input type="checkbox" id="tm-force"> Kutmasdan o‘tkazish (qurilma aloqada bo‘lmasa) — eski
+        yozuvlar qurilmada qolishi mumkin, ularni terminalning o‘zida o‘chiring</label></div>
+    <div class="tm-err" id="tm-move-err" hidden></div>
+    <div class="dlg-actions"><button type="button" class="ghost" data-close>Bekor qilish</button>
+      <button type="button" id="tm-move-go">Ko‘chirish</button></div>
+  </div>
+</dialog>
+{% endif %}
+
+<script>
+(function(){
+  'use strict';
+  var root = document.getElementById('ft-term');
+  if (!root) return;
+  var BASE = '/retail-admin/fitness/terminals';
+
+  function post(url, data){
+    return fetch(url, {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify(data || {})})
+      .then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); })
+      .catch(function(){ return {error:'Server bilan aloqa yo‘q'}; });
+  }
+  function st(id, text, bad){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'ft-st' + (el.classList.contains('st') ? ' st' : '') + (bad ? ' bad' : (text ? ' ok' : ''));
+  }
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  /* buyruq natijasini kutish — ko'prik javob berguncha (B62) */
+  function waitResult(requestId, elId){
+    var tries = 0;
+    var timer = setInterval(function(){
+      tries += 1;
+      fetch(BASE + '/commands/' + requestId, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (!j || !j.status) return;
+          if (j.status === 'PENDING' || j.status === 'SENT'){
+            if (j.status === 'SENT') st(elId, 'Ko‘prik oldi — bajarilmoqda…');
+            if (tries < 140) return;
+          }
+          clearInterval(timer);
+          if (j.status === 'DONE'){
+            var extra = (j.result && (j.result.count != null ? ' · ' + j.result.count + ' odam' : '')) || '';
+            st(elId, 'Bajarildi' + extra);
+            if (j.kind === 'SEND_LOGS' && j.result && j.result.lines){
+              var pre = document.getElementById(elId.replace('ft-t-st-','ft-log-'));
+              if (pre){ pre.hidden = false; pre.textContent = j.result.lines.join('\n'); }
+            }
+          } else if (j.status === 'ERROR'){
+            st(elId, j.error || 'Xato', true);
+          }
+        }).catch(function(){});
+      if (tries > 140){ clearInterval(timer); st(elId, 'Javob kelmadi — ko‘prik aloqada emas', true); }
+    }, 900);
+  }
+
+  var toggle = document.getElementById('ft-face-toggle');
+  if (toggle) toggle.addEventListener('click', function(){
+    toggle.disabled = true;
+    post(BASE + '/settings', {enabled: root.dataset.enabled !== '1'}).then(function(j){
+      toggle.disabled = false;
+      if (j.error){ st('ft-face-st', j.error, true); return; }
+      location.reload();
+    });
+  });
+
+  /* sozlash dialogi */
+  var cfg = document.getElementById('tm-cfg'), cfgSerial = null;
+  function openCfg(btn){
+    cfgSerial = btn.dataset.config;
+    document.getElementById('tm-cfg-sub').textContent = cfgSerial;
+    document.getElementById('tm-name').value = btn.dataset.name || '';
+    document.getElementById('tm-host').value = btn.dataset.host || '';
+    document.getElementById('tm-user').value = '';
+    document.getElementById('tm-pass').value = '';
+    document.getElementById('tm-dir').value = btn.dataset.dir || 'IN';
+    document.getElementById('tm-cfg-err').hidden = true;
+    cfg.showModal();
+  }
+  if (cfg) document.getElementById('tm-cfg-save').addEventListener('click', function(){
+    var s = cfgSerial, btn = this;
+    btn.disabled = true;
+    post(BASE + '/' + encodeURIComponent(s) + '/configure', {
+      host: document.getElementById('tm-host').value, username: document.getElementById('tm-user').value,
+      password: document.getElementById('tm-pass').value, name: document.getElementById('tm-name').value,
+      direction: document.getElementById('tm-dir').value
+    }).then(function(j){
+      btn.disabled = false;
+      if (j.error){ var e = document.getElementById('tm-cfg-err'); e.hidden = false; e.textContent = j.error; return; }
+      cfg.close();
+      st('ft-t-st-' + s, 'Ko‘prikka yuborildi');
+      waitResult(j.request_id, 'ft-t-st-' + s);
+    });
+  });
+
+  /* ko'chirish dialogi */
+  var mv = document.getElementById('tm-move'), mvBridge = null, targets = null;
+  function fillBranches(){
+    var tid = +document.getElementById('tm-mt').value, t = (targets || []).find(function(x){ return x.id === tid; }) || {branches: []};
+    var keep = document.getElementById('tm-mb').dataset.keep || '';
+    document.getElementById('tm-mb').innerHTML = '<option value="">Filialsiz (butun kompaniya)</option>' +
+      t.branches.map(function(b){ return '<option value="' + b.id + '"' + (String(b.id) === keep && t.current ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('');
+    var other = !t.current;
+    document.getElementById('tm-move-warn').hidden = !other;
+    document.getElementById('tm-move-hint').textContent = other
+      ? 'Ko‘prik ishlashda davom etadi — kaliti ham, terminal parollari ham o‘zgarmaydi.'
+      : 'Shu kompaniyaning boshqa filiali — darhol o‘tadi, qurilmadagi odamlar o‘zgarmaydi.';
+  }
+  function openMove(btn){
+    mvBridge = +btn.dataset.move;
+    document.getElementById('tm-move-sub').textContent = btn.dataset.name || '';
+    document.getElementById('tm-mb').dataset.keep = btn.dataset.branch || '';
+    document.getElementById('tm-move-err').hidden = true;
+    document.getElementById('tm-force').checked = false;
+    mv.showModal();
+    var sel = document.getElementById('tm-mt');
+    fetch(BASE + '/move-targets', {credentials:'same-origin', headers:{'Accept':'application/json'}}).then(function(r){ return r.json(); }).then(function(j){
+      targets = j.tenants || [];
+      sel.innerHTML = targets.map(function(t){ return '<option value="' + t.id + '">' + esc(t.name) + (t.current ? ' (shu kompaniya)' : '') + '</option>'; }).join('');
+      sel.disabled = targets.length < 2;
+      fillBranches();
+    });
+  }
+  if (mv){
+    document.getElementById('tm-mt').addEventListener('change', fillBranches);
+    document.getElementById('tm-move-go').addEventListener('click', function(){
+      var btn = this, tid = +document.getElementById('tm-mt').value, t = (targets || []).find(function(x){ return x.id === tid; });
+      if (t && !t.current && !confirm('Ko‘prik «' + t.name + '» kompaniyasiga o‘tkazilsinmi? Shu kompaniya a’zolari qurilmadan o‘chiriladi.')) return;
+      btn.disabled = true;
+      post(BASE + '/bridges/' + mvBridge + '/move', {tenant_id: tid, branch_id: document.getElementById('tm-mb').value,
+        force: document.getElementById('tm-force').checked}).then(function(j){
+        btn.disabled = false;
+        if (j.error){ var e = document.getElementById('tm-move-err'); e.hidden = false; e.textContent = j.error; return; }
+        mv.close();
+        st('ft-br-st-' + mvBridge, j.message || 'Bajarildi');
+        setTimeout(function(){ location.reload(); }, 1400);
+      });
+    });
+  }
+  [cfg, mv].forEach(function(d){ if (d) d.addEventListener('click', function(ev){ if (ev.target.closest('[data-close]')) d.close(); }); });
+
+  root.addEventListener('click', function(ev){
+    var t = ev.target.closest('[data-config],[data-test],[data-resync],[data-logs],[data-restart],[data-unlink],[data-move],[data-move-force],[data-move-cancel]');
+    if (!t) return;
+    if (t.dataset.config) return openCfg(t);
+    if (t.dataset.move) return openMove(t);
+    var serial = t.dataset.test || t.dataset.resync || t.dataset.logs;
+    if (t.dataset.test || t.dataset.resync || t.dataset.logs){
+      var kind = t.dataset.test ? 'test' : t.dataset.resync ? 'resync' : 'logs';
+      st('ft-t-st-' + serial, kind === 'logs' ? 'Jurnal so‘ralmoqda…' : 'Kutilmoqda…');
+      post(BASE + '/' + encodeURIComponent(serial) + '/' + kind, {}).then(function(j){
+        if (j.error){ st('ft-t-st-' + serial, j.error, true); return; }
+        if (kind === 'resync') st('ft-t-st-' + serial, 'Hamma a’zo qaytadan yuborilmoqda…');
+        if (j.request_id) waitResult(j.request_id, 'ft-t-st-' + serial);
+      });
+      return;
+    }
+    if (t.dataset.moveCancel || t.dataset.moveForce){
+      var bid = t.dataset.moveCancel || t.dataset.moveForce;
+      if (t.dataset.moveForce && !confirm('Qurilma tozalanishini kutmasdan o‘tkazilsinmi? Eski yozuvlar qurilmada qolishi mumkin — ularni terminalning o‘zida o‘chiring.')) return;
+      var req = t.dataset.moveCancel ? post(BASE + '/bridges/' + bid + '/move/cancel', {})
+        : post(BASE + '/bridges/' + bid + '/move', {tenant_id: +t.dataset.company, branch_id: t.dataset.branch, force: true});
+      req.then(function(j){ st('ft-br-st-' + bid, j.error || j.message || 'Bajarildi', !!j.error); if (!j.error) setTimeout(function(){ location.reload(); }, 1200); });
+      return;
+    }
+    var id = t.dataset.restart || t.dataset.unlink;
+    var action = t.dataset.restart ? 'restart' : 'unlink';
+    if (action === 'unlink' && !confirm('Ko‘prik uzilsinmi? Kaliti va terminal parollari o‘chadi, qayta bog‘lash kerak bo‘ladi. Boshqa joyga o‘tkazish uchun «Ko‘chirish» ni ishlating.')) return;
+    st('ft-br-st-' + id, 'Kutilmoqda…');
+    post(BASE + '/bridges/' + id + '/' + action, {}).then(function(j){
+      st('ft-br-st-' + id, j.error || 'Bajarildi', !!j.error);
+      if (!j.error && action === 'unlink') setTimeout(function(){ location.reload(); }, 1200);
+    });
+  });
+})();
+</script>
+{% endblock %}

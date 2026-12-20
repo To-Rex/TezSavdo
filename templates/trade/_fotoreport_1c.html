@@ -1,0 +1,48 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C fotohisobotlari (Eski Distr) — `fotoreport_1c.js`. #}
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C hisoboti</h2>
+    <span class="sub" id="frMeta">—</span>
+    <div class="right tr-seg tr-fr-tabs" id="frTabs">
+      <button type="button" data-tab="photos" class="on">Rasmlar</button>
+      <button type="button" data-tab="orders">Buyurtmalar</button>
+      <button type="button" data-tab="rejected">Rad etilganlar</button>
+      <button type="button" data-tab="payments">To‘lovlar</button>
+    </div>
+  </div>
+  <div class="tr-card-b tr-fr-filters" id="frFilters">
+    <label class="tr-field"><span>Boshlanish</span><input type="date" id="frFrom"></label>
+    <label class="tr-field"><span>Tugash</span><input type="date" id="frTo"></label>
+    <label class="tr-search">{{ ic('search', 15) }}<input id="frQ" placeholder="Mijoz, agent, izoh…" autocomplete="off" aria-label="Qidirish"></label>
+    <select id="frAgent" class="tr-select" aria-label="Agent"><option value="">Barcha agentlar</option></select>
+    <select id="frStatus" class="tr-select" aria-label="Holat" hidden><option value="">Barcha holatlar</option></select>
+    <span class="sp"></span>
+    <a class="tr-btn" id="frExport" href="/trade/report/photos.xlsx">{{ ic('arrow', 15) }}Excel</a>
+    <button type="button" class="tr-btn" id="frRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+  </div>
+  <div class="tr-card-b" id="frBody">
+    <div class="tr-empty" id="frLoading"><b>Yuklanmoqda…</b>1C’dan foto hisobot olinmoqda</div>
+    <div class="tr-empty" id="frError" hidden></div>
+    <div class="tr-fr-grid" id="frPhotos" hidden></div>
+    <div class="tr-table-wrap" id="frOrdersWrap" hidden><table class="tr-table tr-fr-table"><thead><tr>
+      <th>Hujjat</th><th>Sana</th><th>Mijoz</th><th>Agent</th><th class="num">Summa</th><th>Holat</th><th></th>
+    </tr></thead><tbody id="frOrders"></tbody></table></div>
+    <div class="tr-list" id="frRejects" hidden></div>
+    <div class="tr-table-wrap" id="frPaymentsWrap" hidden><table class="tr-table tr-fr-table"><thead><tr>
+      <th>Hujjat</th><th>Sana</th><th>Mijoz</th><th>Xodim</th><th class="num">Naqd</th>
+      <th class="num">Karta</th><th class="num">Click</th><th>Izoh</th>
+    </tr></thead><tbody id="frPayments"></tbody></table></div>
+    <div class="tr-empty" id="frEmpty" hidden><b>Ma’lumot yo‘q</b>Bu davrda 1C bo‘yicha ma’lumot yo‘q.</div>
+  </div>
+</section>
+
+<dialog id="frPhoto" class="tr-dlg tr-ph-viewer">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b id="frPhotoTitle">Foto hisobot</b><small id="frPhotoSub"></small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-phv-stage"><img id="frPhotoImg" alt="Foto hisobot"></div>
+    <div class="tr-phv-foot"><span id="frPhotoInfo" class="mut"></span><span class="sp"></span>
+      <a id="frPhotoMap" class="tr-btn sm" target="_blank" rel="noopener" hidden>Xaritada</a></div>
+  </div>
+</dialog>

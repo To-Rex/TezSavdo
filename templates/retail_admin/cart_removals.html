@@ -1,0 +1,145 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Savatdan o'chirilganlar — MXSell Retail{% endblock %}
+{% block heading %}Savatdan o'chirilganlar{% endblock %}
+
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% set kind_badge = {'REMOVE': 'b-bad', 'DECREASE': 'b-warn', 'CLEAR': 'b-info', 'TAB_CLOSE': 'b-mute', 'RESET': 'b-mute'} %}
+
+{% block content %}
+<style>
+.cr-bar{height:6px;border-radius:4px;background:var(--line2);overflow:hidden;margin-top:4px}
+.cr-bar i{display:block;height:100%;background:var(--bad);border-radius:4px}
+.cr-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.cr-kinds a{text-decoration:none}
+</style>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/cart-removals">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Tovar, shtrix-kod yoki chek…" style="width:190px"></div>
+    <div><label>Filial</label>
+      <select name="branch_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Kassir</label>
+      <select name="cashier_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for cid, name in cashiers %}<option value="{{ cid }}" {% if cashier_id == cid|string %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Sotuv nuqtasi</label>
+      <select name="station_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for sid, name in station_options %}<option value="{{ sid }}" {% if station_id == sid|string %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Turi</label>
+      <select name="kind" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for k, label in kinds.items() %}<option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label>Chek</label>
+      <select name="linked" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="sold" {% if linked == 'sold' %}selected{% endif %}>Savat sotilgan</option>
+        <option value="unsold" {% if linked == 'unsold' %}selected{% endif %}>Sotilmagan</option>
+      </select></div>
+    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:16px">
+      <input type="checkbox" name="undone" value="1" {% if show_undone %}checked{% endif %} onchange="this.form.submit()"> Bekor qilinganlar ham</label>
+    <button type="submit" class="ghost">Qo'llash</button>
+    <div class="spacer"></div>
+    <a class="btn ghost" id="cr-xlsx" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): hamma yozuv, kassirlar va tovarlar bo'yicha; filtrlar hisobga olinadi">Excel</a>
+  </form>
+  <div class="toolbar sales-periods" style="gap:6px;margin-top:8px">
+    <span class="muted" style="font-size:12.5px">Davr:</span>
+    {% for key, label, f, t in periods %}
+      {% if key == 'all' %}
+      <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" style="text-decoration:none;padding:5px 12px;font-size:12.5px"
+         href="?{{ qs(date_from=none, date_to=none, all=1) }}">{{ label }}</a>
+      {% else %}
+      <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" style="text-decoration:none;padding:5px 12px;font-size:12.5px"
+         href="?{{ qs(date_from=f, date_to=t, all=none) }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="ui-kpis" style="margin-top:12px">
+    <div class="stat" id="cr-count"><div class="n">{{ agg_count }}</div><div class="l">O'chirilgan qatorlar</div>
+      <div class="l">{{ agg_products }} xil tovar</div></div>
+    <div class="stat" id="cr-sum"><div class="n">{{ agg_sum|money }}</div><div class="l">Summa (so'm)</div>
+      <div class="l">sotilmasdan savatdan chiqib ketgan</div></div>
+    <div class="stat" id="cr-linked"><div class="n">{{ agg_linked }}</div><div class="l">Sotilgan cheklardan</div>
+      <div class="l">{{ agg_receipts }} ta chek · qolgani savat tozalangan yoki yopilgan</div></div>
+    <div class="stat" id="cr-cashiers"><div class="n">{{ agg_cashiers }}</div><div class="l">Kassirlar</div>
+      <div class="l">o'chirish qilganlar</div></div>
+  </div>
+  {% if by_kind %}
+  <div class="cr-kinds">
+    {% for k, label in kinds.items() %}{% if k in by_kind %}
+      <a href="?{{ qs(kind=k) }}" class="badge {{ kind_badge.get(k, 'b-mute') }}">{{ label }}: {{ by_kind[k][0] }} · {{ by_kind[k][1]|money }}</a>
+    {% endif %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="grid cols2" style="margin-top:6px">
+    <div>
+      <h3 style="margin:6px 0;font-size:13.5px">Kassirlar bo'yicha</h3>
+      <div class="tablewrap"><table id="cr-by-cashier">
+        <tr><th>Kassir</th><th class="num">Qatorlar</th><th class="num">Summa</th></tr>
+        {% for c in by_cashier %}
+        <tr>
+          <td>{% if c.id %}<a href="?{{ qs(cashier_id=c.id) }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}
+            <div class="cr-bar"><i style="width:{{ '%.1f'|format(c.share) }}%"></i></div></td>
+          <td class="num">{{ c.count }}</td>
+          <td class="num">{{ c.amount|money }}</td>
+        </tr>
+        {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+    </div>
+    <div>
+      <h3 style="margin:6px 0;font-size:13.5px">Ko'p o'chirilgan tovarlar</h3>
+      <div class="tablewrap"><table id="cr-by-product">
+        <tr><th>Tovar</th><th class="num">Necha marta</th><th class="num">Miqdor</th><th class="num">Summa</th></tr>
+        {% for pid, name, barcode, n, qty, amount in by_product %}
+        <tr>
+          <td>{{ name }}{% if barcode %} <span class="muted mono" style="font-size:11px">{{ barcode }}</span>{% endif %}</td>
+          <td class="num">{{ n }}</td><td class="num">{{ qty|qty }}</td><td class="num">{{ amount|money }}</td>
+        </tr>
+        {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+
+  <h3 style="margin:16px 0 6px;font-size:13.5px">Hamma yozuvlar</h3>
+  <div class="tablewrap"><table id="cr-rows">
+    <tr><th>{{ th_sort('time','Vaqt') }}</th><th>Turi</th><th>Tovar</th>
+        <th class="num">{{ th_sort('qty','Miqdor') }}</th><th class="num">Narx</th><th class="num">{{ th_sort('amount','Summa') }}</th>
+        <th>Kassir</th><th>Sotuv nuqtasi</th><th>Chek</th></tr>
+    {% for r in rows %}
+    <tr{% if r.undone %} style="opacity:.55"{% endif %}>
+      <td class="muted" style="white-space:nowrap">{{ r.happened_at.strftime('%d.%m %H:%M:%S') }}</td>
+      <td><span class="badge {{ kind_badge.get(r.kind, 'b-mute') }}">{{ kinds.get(r.kind, r.kind) }}</span>
+        {% if r.undone %}<span class="badge b-mute" title="Kassada o'chirish bekor qilingan">bekor</span>{% endif %}</td>
+      <td>{{ r.product_name }}{% if r.barcode %}<div class="muted mono" style="font-size:11px">{{ r.barcode }}</div>{% endif %}</td>
+      <td class="num">{{ r.quantity|qty }}</td>
+      <td class="num">{{ r.price|money }}</td>
+      <td class="num"><b>{{ r.amount|money }}</b></td>
+      <td>{{ cashier_name(users.get(r.cashier_id), r.cashier_name, r.cashier_id) }}</td>
+      <td>{{ stations.get(r.station_id, '') or '—' }}</td>
+      <td>{% if r.sale_external_id and sales.get(r.sale_external_id) %}<a href="/retail-admin/sales/{{ sales[r.sale_external_id] }}">#{{ sales[r.sale_external_id] }}</a>
+          {% elif r.sale_external_id %}<span class="muted mono" style="font-size:11px" title="Sotuv serverga hali kelmagan">{{ r.sale_external_id }}</span>
+          {% else %}<span class="muted">sotilmagan</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Bu davrda savatdan o'chirilgan tovar yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

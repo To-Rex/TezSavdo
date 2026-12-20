@@ -1,0 +1,298 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Bir martalik mijozlar — Fitnes{% endblock %}
+{% block heading %}Bir martalik mijozlar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# BIR MARTALIK (KUNLIK) MIJOZ — egasining talabi 2026-12-04 (`apps/fitness/guests.py`).
+   Ro'yxatdan o'tkazilmaydi, abonement yo'q: narx tanlanadi → to'lov turi → «Qabul qilish». Pul smena kassasiga,
+   terminal mehmonni notanish deb suratga oladi va surat shu to'lovga bog'lanadi. Sahifa qayta yuklanmaydi. #}
+<style>
+.gs-top{display:grid;gap:var(--ft-gap);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
+@media (max-width:1080px){.gs-top{grid-template-columns:1fr}}
+.gs-prices{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr))}
+.gs-price{position:relative;display:flex;flex-direction:column;gap:4px;min-height:86px;padding:14px 16px;text-align:left;
+  border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;
+  transition:border-color .15s,background .15s,transform .12s,box-shadow .15s}
+.gs-price:hover{border-color:var(--line-hover);transform:translateY(-1px);box-shadow:var(--ft-lift)}
+.gs-price b{font-size:13px;font-weight:720;line-height:1.25}
+.gs-price strong{margin-top:auto;font-size:22px;font-weight:820;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gs-price strong small{font-size:11px;font-weight:650;color:var(--muted);margin-left:3px}
+.gs-price.on{border-color:var(--accent);background:var(--ft-tint);box-shadow:var(--ft-ring)}
+.gs-price.on::after{content:"";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat}
+.gs-pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.gs-pay button{height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink2);
+  font-weight:720;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.gs-pay button.on{border-color:var(--accent);background:var(--accent);color:var(--on-ink)}
+.gs-more{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));margin-top:12px}
+.gs-more input{width:100%;min-height:var(--ft-ctl)}
+.gs-go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.gs-go .gs-submit{flex:1;min-width:220px;height:56px;border:0;border-radius:14px;background:var(--accent);color:var(--on-ink);
+  font-size:16px;font-weight:800;letter-spacing:-.01em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.gs-go .gs-submit:disabled{opacity:.45;cursor:not-allowed}
+.gs-go .gs-submit small{font-weight:650;opacity:.85}
+.gs-door{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:650;color:var(--ink2);cursor:pointer}
+.gs-door input{width:18px;height:18px;accent-color:var(--accent)}
+.gs-stats{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.gs-stat{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.gs-stat span{display:block;font-size:10px;font-weight:760;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.gs-stat b{display:block;margin-top:6px;font-size:24px;font-weight:820;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gs-stat small{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.gs-stat.hl{background:var(--ft-tint);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.gs-stat.hl b{color:var(--accent-ink)}
+.gs-split{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.gs-day{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gs-day a,.gs-day input{height:var(--ft-ctl-sm)}
+.gs-list{display:flex;flex-direction:column}
+.gs-item{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 2px;
+  border-bottom:1px solid var(--line2)}
+.gs-item:last-child{border-bottom:0}
+.gs-item.cancelled{opacity:.55}
+.gs-item.cancelled .gs-amt{text-decoration:line-through}
+.gs-ph{width:54px;height:54px;border-radius:14px;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line);
+  background:var(--card2);color:var(--muted);cursor:pointer;padding:0}
+.gs-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.gs-ph.wait{border-style:dashed}
+.gs-main{min-width:0}
+.gs-line1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gs-line1 b{font-size:13.5px;font-weight:740}
+.gs-amt{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.gs-line2{margin-top:4px;display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.gs-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.gs-empty{padding:34px 10px;text-align:center;color:var(--muted);font-size:13px}
+.gs-empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.gs-pe{display:grid;gap:8px}
+.gs-pe-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 38px;gap:8px}
+.gs-pe-row input{min-height:var(--ft-ctl)}
+dialog.gs-dlg{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+dialog.gs-dlg::backdrop{background:rgba(10,14,12,.45);backdrop-filter:blur(3px)}
+.gs-dlg-h{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2);font-weight:760}
+.gs-dlg-h button{margin-left:auto}
+.gs-dlg-b{padding:16px 18px;display:grid;gap:12px}
+.gs-dlg-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line2)}
+.gs-pick{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.gs-pick button{position:relative;padding:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card2);
+  cursor:pointer;aspect-ratio:4/3}
+.gs-pick button img{width:100%;height:100%;object-fit:cover;display:block}
+.gs-pick button span{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.65);
+  color:#fff;font-size:10.5px;font-weight:700}
+.gs-pick button.mine{border-color:var(--accent)}
+.gs-pick button.taken{opacity:.45}
+.gs-toast{position:fixed;right:22px;top:18px;z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.gs-toast div{pointer-events:auto;min-width:260px;max-width:420px;padding:12px 16px;border-radius:14px;background:var(--card);
+  border:1px solid var(--line);box-shadow:0 14px 34px -14px rgba(0,0,0,.35);font-size:13px;font-weight:650;
+  animation:gsIn .25s ease}
+.gs-toast div.ok{border-left:4px solid var(--ok)}
+.gs-toast div.bad{border-left:4px solid var(--bad)}
+@keyframes gsIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+</style>
+
+<div class="ft-page" id="gs-app">
+
+  {% if not shift %}
+  <div class="ft-card ft-accent" style="--c:var(--warn)">
+    <div class="ft-banner">
+      <span class="ft-banner-ic" style="background:var(--warnbg);color:var(--warn)">{{ ico('warning') }}</span>
+      <div class="ft-banner-txt"><b>Smena ochilmagan</b><span>Bir martalik tashrif pulini qabul qilish uchun avval kassada smena oching — pul shu smenaga tushadi.</span></div>
+      <a class="ft-btn ft-btn-primary" href="/retail-admin/fitness/cashbox">{{ ico('cashbox') }} Smena ochish</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="gs-top">
+    {# ---------- SOTISH ---------- #}
+    <div class="ft-card">
+      {{ card_head('ticket', 'Bir martalik tashrif', 'ro‘yxatdan o‘tmaydi · abonementsiz') }}
+      {% if prices %}
+      <div class="gs-prices" role="radiogroup" aria-label="Narx">
+        {% for p in prices %}
+        <button type="button" class="gs-price{% if loop.first %} on{% endif %}" data-price="{{ loop.index0 }}" data-amount="{{ p.price }}" role="radio" aria-checked="{{ 'true' if loop.first else 'false' }}">
+          <b>{{ p.name }}</b><strong>{{ fmt(p.price) }}<small>so‘m</small></strong>
+        </button>
+        {% endfor %}
+      </div>
+      <div class="gs-pay" role="radiogroup" aria-label="To'lov turi">
+        <button type="button" class="on" data-pay="cash">{{ ico('money') }} Naqd</button>
+        <button type="button" data-pay="card">{{ ico('card') }} Karta</button>
+        <button type="button" data-pay="transfer">{{ ico('wallet') }} O‘tkazma</button>
+      </div>
+      <details style="margin-top:12px">
+        <summary class="ft-btn-link" style="cursor:pointer">Ism, telefon yoki izoh qo‘shish (ixtiyoriy)</summary>
+        <div class="gs-more">
+          <input id="gs-name" maxlength="120" placeholder="Ism (ixtiyoriy)" autocomplete="off">
+          <input id="gs-phone" maxlength="30" placeholder="Telefon (ixtiyoriy)" inputmode="tel" autocomplete="off">
+          <input id="gs-note" maxlength="300" placeholder="Izoh (ixtiyoriy)" autocomplete="off">
+        </div>
+      </details>
+      <div class="gs-go">
+        <button type="button" class="gs-submit" id="gs-sell" {% if not shift or not writable %}disabled{% endif %}>
+          {{ ico('save', 18) }} <span>Qabul qilish</span> <small id="gs-sum">{{ fmt(prices[0].price) }} so‘m</small>
+        </button>
+        {% if door_terminals %}
+        <label class="gs-door" title="To'lovdan keyin eshik masofadan ochiladi — mehmon terminalda yo'q">
+          <input type="checkbox" id="gs-door" checked> Eshikni ochish
+          {% if door_terminals|length > 1 %}
+          <select id="gs-door-terminal" style="min-height:var(--ft-ctl-sm);max-width:170px">
+            {% for t in door_terminals %}<option value="{{ t.serial }}">{{ t.name or t.serial }}</option>{% endfor %}
+          </select>
+          {% endif %}
+        </label>
+        {% endif %}
+      </div>
+      <p class="ft-hint">Narxni kassir o‘zgartirmaydi — faqat ro‘yxatdan tanlaydi (hisobot aniq bo‘lsin). Yuz terminali mehmonni <b>notanish</b> deb suratga oladi — surat shu to‘lovga o‘zi bog‘lanadi.</p>
+      {% else %}
+      <div class="gs-empty"><b>Narx kiritilmagan</b>Bir martalik tashrif narxini qo‘shing (masalan «Bir kunlik» — 50 000 so‘m).</div>
+      {% endif %}
+      {% if writable %}
+      <details style="margin-top:6px" {% if not prices %}open{% endif %}>
+        <summary class="ft-btn-link" style="cursor:pointer">{{ ico('edit', 13) }} Narxlarni sozlash</summary>
+        <div class="gs-pe" id="gs-pe" style="margin-top:10px">
+          {% for p in prices %}
+          <div class="gs-pe-row"><input placeholder="Nomi" maxlength="80" value="{{ p.name }}"><input placeholder="Narx" inputmode="numeric" value="{{ p.price }}"><button type="button" class="ft-btn ft-btn-danger" data-del aria-label="O'chirish">✕</button></div>
+          {% endfor %}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button type="button" class="ft-btn" id="gs-pe-add">{{ ico('plus', 13) }} Narx qo‘shish</button>
+          <button type="button" class="ft-btn ft-btn-primary" id="gs-pe-save">{{ ico('save', 13) }} Saqlash</button>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+
+    {# ---------- KO'RSATKICHLAR ---------- #}
+    <div class="ft-card">
+      <h2 class="ft-title"><span class="ft-ico">{{ ico('chart') }}</span>{{ 'Bugun' if is_today else day.strftime('%d.%m.%Y') }}
+        <span class="ft-sub gs-day">
+          <a class="ft-btn ft-btn-sm" href="?day={{ prev_day.isoformat() }}" aria-label="Oldingi kun">‹</a>
+          <input type="date" value="{{ day.isoformat() }}" onchange="location.href='?day='+this.value" aria-label="Sana">
+          {% if not is_today %}<a class="ft-btn ft-btn-sm" href="?day={{ next_day.isoformat() }}" aria-label="Keyingi kun">›</a>{% endif %}
+        </span></h2>
+      <div class="gs-stats">
+        <div class="gs-stat hl"><span>Mehmonlar</span><b id="gs-st-count">{{ stats.count }}</b><small>bekor qilinganlarsiz</small></div>
+        <div class="gs-stat hl"><span>Tushum</span><b id="gs-st-total">{{ fmt(stats.total) }}</b><small>so‘m</small></div>
+        <div class="gs-stat"><span>Hozir zalda</span><b id="gs-st-inside">{{ stats.inside }}</b><small>chiqmagan mehmon</small></div>
+        <div class="gs-stat"><span>O‘rtacha</span><b>{{ fmt((stats.total / stats.count) if stats.count else 0) }}</b><small>so‘m / mehmon</small></div>
+      </div>
+      <div class="gs-split">
+        {% for code, label in payment_labels.items() %}
+        {{ chip(label ~ ': ' ~ fmt(stats.by_type.get(code, 0)) ~ ' so‘m', 'g' if stats.by_type.get(code) else 'n') }}
+        {% endfor %}
+      </div>
+      <div class="ft-actions">
+        <a class="ft-btn" href="?day={{ day.isoformat() }}&format=xlsx">{{ ico('reports', 13) }} Excel</a>
+        <a class="ft-btn" href="/retail-admin/fitness/terminals/access?result=stranger&days=1">{{ ico('camera', 13) }} Notanishlar</a>
+      </div>
+    </div>
+  </div>
+
+  {# ---------- RO'YXAT ---------- #}
+  <div class="ft-card">
+    {{ card_head('clients', 'Mehmonlar ro‘yxati', items|length ~ ' ta') }}
+    <div class="gs-list" id="gs-list">
+      {% for g in items %}{% include "retail_admin/fitness/_guest_row.html" %}{% endfor %}
+      {% if not items %}<div class="gs-empty" id="gs-empty"><b>Hali mehmon yo‘q</b>Bir martalik tashrif sotilganda shu yerda ko‘rinadi.</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<dialog class="gs-dlg" id="gs-pick-dlg">
+  <div class="gs-dlg-h">{{ ico('camera') }} Terminal surati <button type="button" class="ft-btn ft-btn-sm" data-close>✕</button></div>
+  <div class="gs-dlg-b"><p class="ft-note muted" style="margin:0">To‘lov vaqti atrofidagi <b>notanish</b> suratlar — mehmonni tanlang. Bitta surat bitta mehmonga bog‘lanadi.</p>
+    <div class="gs-pick" id="gs-pick"></div></div>
+  <div class="gs-dlg-f"><button type="button" class="ft-btn ft-btn-danger" id="gs-unlink">Bog‘lanishni olib tashlash</button><button type="button" class="ft-btn" data-close>Yopish</button></div>
+</dialog>
+<dialog class="gs-dlg" id="gs-cancel-dlg">
+  <div class="gs-dlg-h">{{ ico('warning') }} Tashrifni bekor qilish <button type="button" class="ft-btn ft-btn-sm" data-close>✕</button></div>
+  <div class="gs-dlg-b"><p class="ft-note" style="margin:0">Pul sotuvni bekor qilish (storno) bilan qaytariladi. Sabab majburiy.</p>
+    <input id="gs-cancel-reason" maxlength="300" placeholder="Sabab — masalan, xato to‘lov turi"></div>
+  <div class="gs-dlg-f"><button type="button" class="ft-btn" data-close>Yopish</button><button type="button" class="ft-btn ft-btn-danger" id="gs-cancel-go">Bekor qilish</button></div>
+</dialog>
+<div class="gs-toast" id="gs-toast" aria-live="polite"></div>
+
+<script>
+(function(){
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const BASE='/retail-admin/fitness/guests';
+  const fmt=n=>Math.round(+n||0).toLocaleString('ru-RU').replace(/ |,/g,' ');
+  function toast(msg, ok=true){const d=document.createElement('div');d.className=ok?'ok':'bad';d.textContent=msg;$('#gs-toast').prepend(d);setTimeout(()=>d.remove(),ok?3200:5200);}
+  async function api(url, body){
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    let j={};try{j=await r.json();}catch(e){}
+    if(!r.ok||j.ok===false){throw new Error(j.error||j.message||('Xato: '+r.status));}
+    return j;
+  }
+  let price=0, pay='cash';
+  $$('.gs-price').forEach(b=>b.addEventListener('click',()=>{
+    $$('.gs-price').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false');});
+    b.classList.add('on');b.setAttribute('aria-checked','true');price=+b.dataset.price;
+    const s=$('#gs-sum'); if(s) s.textContent=fmt(b.dataset.amount)+' so‘m';
+  }));
+  $$('.gs-pay button').forEach(b=>b.addEventListener('click',()=>{$$('.gs-pay button').forEach(x=>x.classList.remove('on'));b.classList.add('on');pay=b.dataset.pay;}));
+  const sell=$('#gs-sell');
+  if(sell) sell.addEventListener('click', async()=>{
+    sell.disabled=true;
+    try{
+      const j=await api(BASE+'/sell',{price_index:price,payment:pay,name:$('#gs-name')?.value||'',phone:$('#gs-phone')?.value||'',note:$('#gs-note')?.value||''});
+      toast(j.message);
+      ['#gs-name','#gs-phone','#gs-note'].forEach(s=>{const e=$(s); if(e) e.value='';});
+      const door=$('#gs-door');
+      if(door && door.checked){
+        try{const d=await api(BASE+'/'+j.guest.id+'/door',{serial:$('#gs-door-terminal')?.value||''});toast(d.message||'Eshik ochilmoqda');}
+        catch(e){toast('Eshik ochilmadi: '+e.message,false);}
+      }
+      setTimeout(()=>location.reload(),900);
+    }catch(e){toast(e.message,false);sell.disabled=false;}
+  });
+  // ro'yxatdagi amallar
+  let current=null;
+  document.addEventListener('click', async ev=>{
+    const btn=ev.target.closest('[data-act]'); if(!btn) return;
+    const id=btn.closest('[data-guest]')?.dataset.guest; if(!id) return;
+    const act=btn.dataset.act;
+    try{
+      if(act==='out'){const j=await api(BASE+'/'+id+'/checkout');toast(j.message);setTimeout(()=>location.reload(),600);}
+      else if(act==='door'){const j=await api(BASE+'/'+id+'/door',{});toast(j.message);}
+      else if(act==='cancel'){current=id;$('#gs-cancel-reason').value='';$('#gs-cancel-dlg').showModal();}
+      else if(act==='photo'){current=id;await openPick(id);}
+    }catch(e){toast(e.message,false);}
+  });
+  async function openPick(id){
+    const r=await fetch(BASE+'/'+id+'/photos'); const j=await r.json();
+    if(!r.ok||j.ok===false){toast(j.error||'Suratlar olinmadi',false);return;}
+    const box=$('#gs-pick'); box.innerHTML='';
+    if(!j.items.length){box.innerHTML='<p class="ft-note muted">Bu vaqt atrofida notanish surat yo‘q. Yuz terminali suratlarni «faqat notanish va rad etilgan» rejimida saqlaydi.</p>';}
+    j.items.forEach(it=>{
+      const b=document.createElement('button');b.type='button';
+      b.className=(it.mine?'mine ':'')+(it.guest_id&&!it.mine?'taken':'');
+      b.title=it.guest_id&&!it.mine?'Boshqa mehmonga bog‘langan — tanlansa undan olinadi':'Tanlash';
+      b.innerHTML='<img loading="lazy" alt="" src="/retail-admin/fitness/terminals/events/'+it.event_id+'/photo?size=thumb"><span>'+it.time+(it.delta_min?(' · '+(it.delta_min>0?'+':'')+it.delta_min+' daq'):'')+'</span>';
+      b.addEventListener('click',async()=>{try{await api(BASE+'/'+id+'/photo',{event_id:it.event_id});toast('Surat bog‘landi');location.reload();}catch(e){toast(e.message,false);}});
+      box.appendChild(b);
+    });
+    $('#gs-pick-dlg').showModal();
+  }
+  $('#gs-unlink')?.addEventListener('click',async()=>{try{await api(BASE+'/'+current+'/photo',{event_id:null});location.reload();}catch(e){toast(e.message,false);}});
+  $('#gs-cancel-go')?.addEventListener('click',async()=>{
+    try{const j=await api(BASE+'/'+current+'/cancel',{reason:$('#gs-cancel-reason').value});toast(j.message);setTimeout(()=>location.reload(),700);}
+    catch(e){toast(e.message,false);}
+  });
+  $$('dialog [data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+  // narxlarni sozlash
+  const pe=$('#gs-pe');
+  function peRow(n='',p=''){const d=document.createElement('div');d.className='gs-pe-row';
+    d.innerHTML='<input placeholder="Nomi" maxlength="80"><input placeholder="Narx" inputmode="numeric"><button type="button" class="ft-btn ft-btn-danger" data-del aria-label="O‘chirish">✕</button>';
+    d.children[0].value=n;d.children[1].value=p;pe.appendChild(d);}
+  if(pe){
+    if(!pe.children.length) peRow('Bir kunlik','');
+    pe.addEventListener('click',e=>{if(e.target.closest('[data-del]')) e.target.closest('.gs-pe-row').remove();});
+    $('#gs-pe-add').addEventListener('click',()=>peRow());
+    $('#gs-pe-save').addEventListener('click',async()=>{
+      const prices=[...pe.querySelectorAll('.gs-pe-row')].map(r=>({name:r.children[0].value.trim(),price:r.children[1].value.replace(/\s/g,'')})).filter(x=>x.name||x.price);
+      try{const j=await api(BASE+'/prices',{prices});toast(j.message);setTimeout(()=>location.reload(),600);}catch(e){toast(e.message,false);}
+    });
+  }
+})();
+</script>
+{% endblock %}

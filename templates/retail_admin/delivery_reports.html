@@ -1,0 +1,239 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Fotohisobotlar — MXSell Retail{% endblock %}
+{% block heading %}Fotohisobotlar{% endblock %}
+
+{% block content %}
+<style>
+.dr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.dr-kpi{display:flex;align-items:center;gap:11px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.dr-kpi .ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.dr-kpi .ic svg{width:17px;height:17px}
+.dr-kpi.ok .ic{background:var(--okbg);color:var(--ok)}
+.dr-kpi.warn .ic{background:var(--warnbg);color:var(--warn)}
+.dr-kpi.info .ic{background:var(--infobg);color:var(--info)}
+.dr-kpi>div{min-width:0}
+.dr-kpi b{display:block;font-size:clamp(18px,1.9vw,23px);font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.dr-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-filter{padding:16px 18px}
+.dr-grid-f{display:grid;grid-template-columns:minmax(190px,1.3fr) repeat(3,minmax(0,1fr)) minmax(250px,1.35fr);gap:10px}
+.dr-field{min-width:0}
+.dr-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:10.5px;font-weight:600}
+.dr-field input,.dr-field select{width:100%;height:37px;min-height:37px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.dr-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line2)}
+.dr-chips .lbl{color:var(--muted);font-size:11px;margin-right:2px}
+.dr-chips .btn{height:30px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:0 10px}
+.dr-chips .btn .n{font-size:10px;opacity:.75;font-variant-numeric:tabular-nums}
+.dr-chips .sep{width:1px;height:18px;background:var(--line2);margin:0 4px}
+.dr-scope{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:11px}
+.dr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 2px 10px}
+.dr-head h2{margin:0;font-size:14px;font-weight:700}
+.dr-head p{margin:3px 0 0;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px}
+.dr-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.dr-card.is-pending{border-color:color-mix(in srgb,var(--warn) 35%,var(--line))}
+.dr-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.dr-top a.num{font-weight:750;font-size:14px;color:var(--ink);text-decoration:none}
+.dr-top a.num:hover{color:var(--accent-ink);text-decoration:underline}
+.dr-top small{display:block;margin-top:2px;color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.dr-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:11.5px}
+.dr-meta dt{color:var(--muted)}
+.dr-meta dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-meta dd.wrap{white-space:normal}
+.dr-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:auto}
+.dr-shot{position:relative;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card2);cursor:zoom-in}
+.dr-shot img{width:100%;height:100%;object-fit:cover;display:block}
+.dr-shot:hover{border-color:var(--accent)}
+.dr-shot .more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,18,.58);color:#fff;font-weight:700;font-size:14px}
+.dr-none{display:flex;align-items:center;gap:8px;margin-top:auto;padding:10px 11px;border:1px dashed var(--line);border-radius:9px;background:var(--card2);color:var(--muted);font-size:11.5px}
+.dr-none svg{width:16px;height:16px;flex:none}
+.dr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:46px 16px;border:1px dashed var(--line);border-radius:11px;background:var(--card2);text-align:center}
+.dr-empty .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--accent-soft);color:var(--accent-ink)}
+.dr-empty .ic svg{width:23px;height:23px}
+.dr-empty h3{margin:3px 0 0;font-size:14px}
+.dr-empty p{margin:0;color:var(--muted);font-size:12px;max-width:400px}
+.dr-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.dr-pager .info{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.dr-pager .btns{display:flex;align-items:center;gap:6px}
+.dr-pager .btn{height:32px;display:inline-flex;align-items:center;font-size:11.5px}
+.dr-cur{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:700}
+.dr-how{margin-top:12px;padding:0;overflow:hidden}
+.dr-how>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:600}
+.dr-how>summary::-webkit-details-marker{display:none}
+.dr-how>summary span.hint{margin-left:auto;color:var(--accent);font-size:11px}
+.dr-how .body{padding:0 16px 14px;color:var(--muted);font-size:12px;line-height:1.6;display:grid;gap:6px}
+.dr-how .body b{color:var(--ink2)}
+.dr-lb{max-width:min(1100px,calc(100% - 24px));width:auto;padding:0;border:0;border-radius:14px;overflow:hidden;background:#0b0f13;color:#fff}
+.dr-lb::backdrop{background:rgba(8,11,14,.82);backdrop-filter:blur(4px)}
+.dr-lb-shell{display:flex;flex-direction:column;max-height:inherit}
+.dr-lb-img{display:grid;place-items:center;min-height:200px;background:#000}
+.dr-lb-img img{display:block;max-width:100%;max-height:calc(100dvh - 130px);object-fit:contain}
+.dr-lb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;font-size:12px}
+.dr-lb-bar .cap{flex:1;min-width:0;color:#d9e0e6}
+.dr-lb-bar .cap small{display:block;color:#93a0ab;font-size:10.5px;margin-top:2px}
+.dr-lb-bar button,.dr-lb-bar a{height:32px;padding:0 11px;border:1px solid #2a343d;border-radius:8px;background:#141b21;color:#fff;font-size:12px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.dr-lb-bar button:hover,.dr-lb-bar a:hover{border-color:#51606d}
+@media (max-width:1100px){.dr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-grid-f{grid-template-columns:repeat(3,minmax(0,1fr))}.dr-grid-f .dr-field:first-child{grid-column:1/-1}}
+@media (max-width:700px){.dr-kpis{gap:8px}.dr-kpi{padding:11px 12px}.dr-grid-f{grid-template-columns:1fr 1fr}.dr-grid-f .dr-field:last-child{grid-column:1/-1}.dr-filter{padding:12px}.dr-scope{margin-left:0}}
+</style>
+
+<div class="dr-kpis">
+  <div class="dr-kpi"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span>
+    <div><b>{{ delivered }}</b><small>Kuryer yetkazgan buyurtma</small></div></div>
+  <div class="dr-kpi ok"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    <div><b>{{ with_report }}</b><small>Fotohisobot bor{% if coverage is not none %} · {{ coverage }}%{% endif %}</small></div></div>
+  <div class="dr-kpi {{ 'warn' if pending else '' }}"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <div><b>{{ pending }}</b><small>Fotohisobot kutilmoqda</small></div></div>
+  <div class="dr-kpi info"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg></span>
+    <div><b>{{ n_photos }}</b><small>Rasm · joriy filtr bo‘yicha</small></div></div>
+</div>
+
+<div class="card dr-filter">
+  <form method="get" action="/retail-admin/delivery-reports">
+    {% if status_f %}<input type="hidden" name="status" value="{{ status_f }}">{% endif %}
+    <div class="dr-grid-f">
+      <div class="dr-field"><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Buyurtma #, manzil, mijoz telefoni, kuryer…"></div>
+      <div class="dr-field"><label>Kuryer</label>
+        <select name="courier" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for cid, cname in couriers %}<option value="{{ cid }}" {% if courier_f == cid %}selected{% endif %}>{{ cname }}</option>{% endfor %}
+        </select></div>
+      <div class="dr-field"><label>Filial</label>
+        {% if own_branch is none %}
+        <select name="branch_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for bid, bname in branches %}<option value="{{ bid }}" {% if branch_f == bid %}selected{% endif %}>{{ bname }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <input value="{{ own_branch_name or ('#' ~ own_branch) }}" disabled title="Siz shu filialga biriktirilgansiz — faqat uning (va filialsiz) buyurtmalari ko‘rinadi">
+        {% endif %}</div>
+      <div class="dr-field"><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+      <div class="dr-field" style="display:flex;gap:6px;align-items:flex-end">
+        <div style="flex:1;min-width:0"><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+        <button type="submit" class="ghost" style="height:37px">Qo‘llash</button>
+      </div>
+    </div>
+  </form>
+  <div class="dr-chips">
+    <span class="lbl">Holat:</span>
+    <a class="btn {{ '' if not status_f else 'ghost' }}" href="?{{ qs(status=none) }}">Barchasi <span class="n">{{ delivered }}</span></a>
+    {% for key, label in status_labels.items() %}
+    <a class="btn {{ '' if status_f == key else 'ghost' }}" href="?{{ qs(status=key) }}">{{ label }} <span class="n">{{ counts[key] }}</span></a>
+    {% endfor %}
+    <span class="sep"></span>
+    <span class="lbl">Davr:</span>
+    {% for key, label, f, t in periods %}
+      {% if key == 'all' %}<a class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=none, date_to=none, all=1) }}">{{ label }}</a>
+      {% else %}<a class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=f, date_to=t, all=none) }}">{{ label }}</a>{% endif %}
+    {% endfor %}
+    <span class="dr-scope" title="Ko‘rinish doirasi">{% if own_branch is none %}Kompaniyaning barcha filiallari{% else %}Filial: <b>{{ own_branch_name or ('#' ~ own_branch) }}</b>{% endif %}</span>
+  </div>
+</div>
+
+<div class="dr-head">
+  <div><h2>{{ status_labels[status_f] if status_f else 'Yetkazilgan buyurtmalar' }}</h2>
+    <p>{{ total }} ta buyurtma{% if date_from or date_to %} · {{ date_from or '…' }} — {{ date_to or '…' }}{% endif %} · {{ page }}-sahifa</p></div>
+</div>
+
+{% if orders %}
+<div class="dr-cards">
+  {% for o in orders %}{% set a = accounts.get(o.account_id) %}{% set ph = shots.get(o.id, []) %}
+  <div class="dr-card {{ 'is-pending' if o.photo_report == 'PENDING' else '' }}">
+    <div class="dr-top">
+      <div>
+        {% if 'customer-orders' in allowed %}<a class="num" href="/retail-admin/customer-orders/{{ o.id }}">Buyurtma #{{ o.id }}</a>{% else %}<span class="num" style="font-weight:750;font-size:14px">Buyurtma #{{ o.id }}</span>{% endif %}
+        <small>yetkazildi {{ o.delivered_at.strftime('%d.%m.%Y %H:%M') if o.delivered_at else '—' }}{% if o.customer_confirmed_at %} · mijoz tasdiqladi {{ o.customer_confirmed_at.strftime('%H:%M') }}{% endif %}</small>
+      </div>
+      {% if o.photo_report == 'DONE' %}<span class="badge b-ok">{{ o.photo_count }} ta rasm</span>
+      {% elif o.photo_report == 'PENDING' %}<span class="badge b-warn">kutilmoqda</span>
+      {% else %}<span class="badge b-mute">so‘ralmagan</span>{% endif %}
+    </div>
+    <dl class="dr-meta">
+      <dt>Kuryer</dt><dd><b>{{ o.courier_name or '—' }}</b></dd>
+      <dt>Filial</dt><dd>{{ branch_names.get(o.branch_id) or ('#' ~ o.branch_id if o.branch_id else 'filialsiz') }}</dd>
+      <dt>Mijoz</dt><dd>{{ a.phone if a else '—' }}{% if a and a.name %} · {{ a.name }}{% endif %}</dd>
+      <dt>Manzil</dt><dd class="wrap">{{ o.address or '—' }}</dd>
+      <dt>Summa</dt><dd><b>{{ o.total_amount|money }}</b> so‘m</dd>
+    </dl>
+    {% if ph %}
+    <div class="dr-shots">
+      {% for p in ph %}
+      <button type="button" class="dr-shot" {% if loop.index > 4 %}hidden{% endif %} data-group="o{{ o.id }}" data-large="{{ photo_url(p.id, 'large') }}"
+              data-caption="{{ p.caption or '' }}" data-meta="Buyurtma #{{ o.id }} · {{ p.courier_name or o.courier_name or '' }} · {{ p.created_at.strftime('%d.%m.%Y %H:%M') }} · {{ loop.index }}/{{ ph|length }}"
+              aria-label="Buyurtma #{{ o.id }} — {{ loop.index }}-rasm">
+        <img loading="lazy" src="{{ photo_url(p.id, 'thumb') }}" alt="Buyurtma #{{ o.id }} fotohisoboti, {{ loop.index }}-rasm">
+        {% if loop.index == 4 and ph|length > 4 %}<span class="more">+{{ ph|length - 4 }}</span>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    {% elif o.photo_report == 'PENDING' %}
+    <div class="dr-none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Kuryer hali rasm yubormagan — bot unga eslatib turadi.</div>
+    {% else %}
+    <div class="dr-none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="m4 4 16 16"/></svg>Fotohisobot so‘ralmagan (rejim o‘chiq edi yoki bu imkoniyatdan oldin yetkazilgan).</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="dr-pager">
+  <span class="info">{{ (page - 1) * per_page + 1 }}–{{ (page - 1) * per_page + orders|length }} / {{ total }}</span>
+  <div class="btns">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% else %}<span class="btn ghost disabled" aria-disabled="true">← Oldingi</span>{% endif %}
+    <span class="dr-cur">{{ page }}</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% else %}<span class="btn ghost disabled" aria-disabled="true">Keyingi →</span>{% endif %}
+  </div>
+</div>
+{% else %}
+<div class="dr-empty">
+  <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+  <h3>Yetkazilgan buyurtma topilmadi</h3>
+  <p>{% if default_period %}Oxirgi 7 kunda kuryer yetkazgan buyurtma yo‘q. «Hammasi» davrini tanlang.{% else %}Tanlangan filtr bo‘yicha yetkazish yo‘q — davrni kengaytiring yoki filtrni o‘zgartiring.{% endif %}</p>
+  <a class="btn ghost" href="/retail-admin/delivery-reports?all=1">Hammasini ko‘rsatish</a>
+</div>
+{% endif %}
+
+<details class="card dr-how">
+  <summary><span>Fotohisobot qanday ishlaydi</span><span class="hint">batafsil</span></summary>
+  <div class="body">
+    <div><b>Kuryer.</b> Telegram botda «📦 Yetkazildi» ni tasdiqlagach bot undan topshirilgan buyurtma rasmini so‘raydi. Kuryer rasm(lar)ni shu chatga yuboradi ({{ max_photos }} tagacha, izoh bilan) — ular shu yerda paydo bo‘ladi.</div>
+    <div><b>Eslatma.</b> Rasm yuborilmagan buyurtma «kutilmoqda» bo‘lib turadi; bot kuryerga «Mening buyurtmalarim» va «Hisobim» bo‘limlarida eslatadi. «Majburiy» rejimda kuryer fotohisobotsiz yangi buyurtma ololmaydi (sozlash — «Telegram bot» sahifasida).</div>
+    <div><b>Kim ko‘radi.</b> Rahbariyat, menejer, supervisor, omborchi, moliyachi va kassir — faqat o‘z kompaniyasi; filialga biriktirilgan xodim — o‘z filiali (va filialsiz) buyurtmalari.</div>
+  </div>
+</details>
+
+<dialog class="dr-lb dlg-center" id="dr-lb" aria-label="Fotohisobot rasmi">
+  <div class="dr-lb-shell">
+    <div class="dr-lb-img"><img id="dr-lb-img" alt=""></div>
+    <div class="dr-lb-bar">
+      <div class="cap"><span id="dr-lb-cap"></span><small id="dr-lb-meta"></small></div>
+      <button type="button" id="dr-lb-prev" aria-label="Oldingi rasm">←</button>
+      <button type="button" id="dr-lb-next" aria-label="Keyingi rasm">→</button>
+      <a id="dr-lb-open" target="_blank" rel="noopener">Asl o‘lcham</a>
+      <button type="button" id="dr-lb-close">Yopish</button>
+    </div>
+  </div>
+</dialog>
+<script>
+(function(){
+  var lb = document.getElementById('dr-lb'); if (!lb) return;
+  var img = document.getElementById('dr-lb-img'), cap = document.getElementById('dr-lb-cap'), meta = document.getElementById('dr-lb-meta'),
+      open = document.getElementById('dr-lb-open'), group = [], idx = 0;
+  function show(i){
+    idx = (i + group.length) % group.length;
+    var b = group[idx];
+    img.src = b.dataset.large; img.alt = b.getAttribute('aria-label') || '';
+    cap.textContent = b.dataset.caption || 'Izohsiz'; meta.textContent = b.dataset.meta || ''; open.href = b.dataset.large;
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('.dr-shot'); if (!b) return;
+    group = Array.prototype.slice.call(document.querySelectorAll('.dr-shot[data-group="' + b.dataset.group + '"]'));
+    show(group.indexOf(b));
+    if (!lb.open) lb.showModal();
+  });
+  document.getElementById('dr-lb-prev').addEventListener('click', function(){ show(idx - 1); });
+  document.getElementById('dr-lb-next').addEventListener('click', function(){ show(idx + 1); });
+  document.getElementById('dr-lb-close').addEventListener('click', function(){ lb.close(); });
+  lb.addEventListener('click', function(e){ if (e.target === lb) lb.close(); });
+  lb.addEventListener('keydown', function(e){ if (e.key === 'ArrowLeft') show(idx - 1); else if (e.key === 'ArrowRight') show(idx + 1); });
+  lb.addEventListener('close', function(){ img.removeAttribute('src'); });
+})();
+</script>
+{% endblock %}

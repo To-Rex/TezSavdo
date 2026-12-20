@@ -1,128 +1,533 @@
 {% extends "retail_admin/base.html" %}
 {% block title %}Sotuv {{ s.external_id }} — MXSell Retail{% endblock %}
-{% block heading %}Sotuv {{ s.external_id }}{% endblock %}
+{% block heading %}Sotuv tafsiloti{% endblock %}
+
 {% block content %}
-<div class="grid cols2">
-  <div class="card">
-    <h2>Umumiy</h2>
-    <p>Summa: <b>{{ s.total_amount|money }} so'm</b> · Chegirma: {{ s.discount_amount|money }}</p>
-    <p>Holat: <span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ s.status.value }}</span>
-       · Fiskal: <span class="badge b-mute">{{ s.fiscal_status.value }}</span>
-       · 1C: {% if s.synced_to_1c %}<span class="badge b-ok">yuborilgan{% if s.onec_document_id %} ({{ s.onec_document_id }}){% endif %}</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}</p>
-    <p class="muted">Sotilgan vaqt: {{ s.sold_at.strftime('%d.%m.%Y %H:%M') if s.sold_at else '—' }} ·
-       Serverga kelgan: {{ s.created_at.strftime('%d.%m.%Y %H:%M') }}
-       {% if s.revision %} · <span class="badge b-warn">tahrirlangan · v{{ s.revision }}</span>
-       {{ s.edited_at.strftime('%d.%m.%Y %H:%M') if s.edited_at else '' }}{% if s.edited_by %} · {{ s.edited_by }}{% endif %}{% endif %}</p>
-    {% if s.status.value == 'CANCELLED' %}
-    <p><span class="badge b-bad">Bekor qilingan</span>
-       {{ s.cancelled_at.strftime('%d.%m.%Y %H:%M') if s.cancelled_at else '' }}
-       {% if s.cancelled_by %}· kim: <b>{{ s.cancelled_by }}</b>{% endif %}
-       {% if s.cancel_reason %}· sabab: {{ s.cancel_reason }}{% endif %}</p>
-    <p class="muted">Tovar omborga qaytgan, mijoz qarzi yopilgan, hisobotlarga kirmaydi.</p>
-    {% endif %}
-    {% if customer %}<p>Mijoz: <a href="/retail-admin/customers/{{ customer.id }}">{{ customer.name }}</a></p>{% endif %}
+{# «Kirim izi» qatori: bitta partiyadan olingan miqdor — kirim sanasi, hujjati, asl narx × kirim kunidagi kurs, sotuv kunidagi kurs #}
+{% macro trail_line(r, unit='') %}
+<div class="sd-trail-line">
+  <span class="sd-trail-qty">{{ r.quantity|qty }}{% if unit and not r.name %} {{ unit }}{% endif %}</span>
+  {% if r.name %}<span><b>{{ r.name }}</b></span>{% endif %}
+  {% if r.lot %}
+  <span>kirim <b>{{ r.lot.received_at.strftime('%d.%m.%Y') }}</b>{% if r.source %} · {{ r.source }}{% endif %}{% if r.supplier %} · ta’minotchi <b>{{ r.supplier }}</b>{% endif %}</span>
+  {% if r.cur %}
+  <span title="Asl narx × kirim kunidagi kurs"><b>{{ r.cur.amount|rate }} {{ r.cur.code }}</b> × {{ r.cur.rate|money }} = <b>{{ r.cost|money }}</b> so‘m</span>
+  {% if r.cur.sale_rate %}<span class="sd-trail-day" title="Sotuv kunida amalda bo‘lgan kurs va shu kursdagi tannarx">sotuv kuni: 1 {{ r.cur.code }} = {{ r.cur.sale_rate|money }} so‘m → {{ r.cur.sale_cost|money }} so‘m</span>{% endif %}
+  {% else %}
+  <span>tannarx <b>{{ r.cost|money }}</b> so‘m</span>
+  {% if r.fixed %}<span class="sd-trail-note" title="Partiya tannarxi sotuvdan keyin tuzatilgan — bu sotuv avvalgi tannarx bilan chiqqan">partiya tannarxi keyin tuzatilgan</span>{% endif %}
+  {% endif %}
+  {% if r.lot.expiry_date %}<span>yaroqlilik {{ r.lot.expiry_date.strftime('%d.%m.%Y') }}</span>{% endif %}
+  {% if r.breach %}<span class="badge b-bad" title="Bu kirimni tannarxidan past sotish taqiqlangan (1C: allow_below_cost = false), sotuv esa pastroq narxda o‘tgan — kassa oflayn yoki eski versiyada bo‘lgan">tannarxidan past sotilgan</span>
+  {% elif r.locked %}<span class="sd-trail-note" title="1C bu kirimni tannarxidan past sotishni taqiqlagan">tannarxidan past sotish taqiqlangan</span>{% endif %}
+  {% else %}
+  <span>partiyasiz — qoldiq yetmagan (minusga sotilgan)</span><span>tannarx <b>{{ r.cost|money }}</b> so‘m</span>
+  {% endif %}
+</div>
+{% endmacro %}
+<style>
+.sd-page{max-width:1500px}
+.sd-hero{position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(125deg,var(--accent-soft),var(--card) 62%);overflow:hidden}
+.sd-hero-main{min-width:0;flex:1}
+.sd-kicker{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}
+.sd-kicker a{color:var(--accent-ink);text-decoration:none}
+.sd-kicker a:hover{text-decoration:underline}
+.sd-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0 8px}
+.sd-title-row h1{margin:0;font-size:clamp(20px,2.7vw,31px);font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere}
+.sd-badges{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.sd-hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.sd-hero-meta span{display:inline-flex;align-items:center;gap:4px}
+.sd-hero-meta svg{width:13px;height:13px}
+.sd-hero-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:12px;min-width:210px}
+.sd-total{text-align:right}
+.sd-total small{display:block;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.sd-total b{display:block;margin-top:4px;font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.sd-total span{color:var(--muted);font-size:10px}
+.sd-hero-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.sd-hero-actions .btn{height:30px;font-size:11px}
+.sd-alert{display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--bad) 25%,transparent);border-radius:10px;background:var(--badbg);color:var(--bad);font-size:11px;line-height:1.5}
+.sd-alert svg{width:17px;height:17px;flex:none;margin-top:1px}
+.sd-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0}
+.sd-kpi{min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.sd-kpi span{display:block;color:var(--muted);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-kpi b{display:block;margin-top:4px;font-size:20px;font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-kpi.is-green b{color:var(--ok)}
+.sd-kpi.is-bad b{color:var(--bad)}
+.sd-kpi.is-warn b{color:var(--warn)}
+.sd-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(305px,.8fr);gap:13px;align-items:start}
+.sd-main,.sd-side{display:grid;gap:13px;min-width:0}
+.sd-card{min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.sd-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.sd-card-head h2{margin:0;font-size:13px;font-weight:750;letter-spacing:-.01em}
+.sd-card-head p{margin:3px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
+.sd-card-head .badge{flex:none}
+.sd-card h2{font-size:13px;margin:0 0 9px}
+.sd-sub{color:var(--muted);font-size:10px;line-height:1.5}
+.sd-items{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+.sd-items th{padding:7px 5px;font-size:8.8px;white-space:nowrap}
+.sd-items td{padding:8px 5px;border-bottom:1px solid var(--line2);vertical-align:top}
+.sd-items tr:last-child td{border-bottom:0}
+.sd-item-name{display:block;color:var(--ink2);font-weight:650;text-decoration:none}
+.sd-item-name:hover{color:var(--accent-ink);text-decoration:underline}
+.sd-item-sub{display:block;margin-top:2px;color:var(--muted);font-size:9px;line-height:1.35}
+.sd-item-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+.sd-item-tags .badge{font-size:8.5px}
+/* «Kirim izi»: tovar qaysi partiyadan chiqqani, asl narx × kurs, sotuv kunidagi kurs, foyda */
+.sd-items tr.has-trail td{border-bottom:0;padding-bottom:5px}
+.sd-items tr.sd-trail td{padding:0 5px 9px}
+.sd-trail-box{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:9px;background:color-mix(in srgb,var(--accent-soft) 40%,transparent);font-size:10.5px;line-height:1.5}
+.sd-trail-top{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;color:var(--muted)}
+.sd-trail-title{color:var(--ink2);font-size:9px;font-weight:750;text-transform:uppercase;letter-spacing:.07em}
+.sd-trail-top b,.sd-trail-line b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sd-trail-gain b{color:var(--ok,var(--ink))}
+.sd-trail-loss b{color:var(--bad)}
+.sd-trail-line{display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed var(--line2);color:var(--muted)}
+.sd-trail-qty{min-width:62px;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.sd-trail-day{color:var(--accent-ink)}
+.sd-trail-note{color:var(--muted);font-size:9.5px}
+.sd-totals{display:grid;gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
+.sd-total-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10.5px}
+.sd-total-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sd-total-row.is-main{padding-top:4px;color:var(--ink);font-size:13px;font-weight:750}
+.sd-total-row.is-main b{font-size:15px}
+.sd-pay-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:11px}
+.sd-pay-row:last-child{border-bottom:0}
+.sd-pay-left{display:flex;align-items:center;gap:6px;min-width:0}
+.sd-pay-left b{font-weight:650}
+.sd-pay-left small{color:var(--muted);font-size:9px}
+.sd-pay-right{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-cash-note{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:9.5px}
+.sd-return{border:1px solid var(--line2);border-radius:9px;padding:10px;margin-top:8px;background:var(--card2)}
+.sd-return:first-of-type{margin-top:0}
+.sd-return-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sd-return-head b{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px}
+.sd-return-head small{color:var(--muted);font-size:9.5px}
+.sd-return-amount{font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-return-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;color:var(--muted);font-size:9.5px}
+.sd-return-table{margin-top:7px}
+.sd-return-table th,.sd-return-table td{padding:5px 4px;font-size:9.5px}
+.sd-side-card{padding:14px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.sd-side-card h2{margin:0 0 9px;font-size:12px;font-weight:750}
+.sd-person{display:flex;align-items:center;gap:9px;min-width:0}
+.sd-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:var(--accent-soft);color:var(--accent-ink);font-size:14px;font-weight:800}
+.sd-person b{display:block;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.sd-person small{display:block;margin-top:2px;color:var(--muted);font-size:9.5px}
+.sd-person-line{margin-top:8px;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.sd-person-line b{color:var(--ink2);font-weight:650}
+.sd-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 11px}
+.sd-meta-item{min-width:0}
+.sd-meta-item>span{display:block;color:var(--muted);font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.sd-meta-item>b,.sd-meta-item>a{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ink2);text-decoration:none;overflow-wrap:anywhere}
+.sd-meta-item>a:hover{color:var(--accent-ink);text-decoration:underline}
+.sd-meta-item small{display:block;margin-top:2px;color:var(--muted);font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+.sd-device{margin-top:8px;padding-top:8px;border-top:1px solid var(--line2);color:var(--muted);font-size:9.5px;line-height:1.55}
+.sd-device b{color:var(--ink2)}
+.sd-timeline{position:relative;display:grid;gap:9px;margin-top:2px}
+.sd-time-item{position:relative;padding-left:15px}
+.sd-time-item::before{content:"";position:absolute;left:0;top:4px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sd-time-item span{display:block;color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.05em}
+.sd-time-item b{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ink2)}
+.sd-time-item small{display:block;margin-top:1px;color:var(--muted);font-size:9px}
+.sd-fiscal{width:100%;border-collapse:separate;border-spacing:0;font-size:10px}
+.sd-fiscal th,.sd-fiscal td{padding:6px 4px;border-bottom:1px solid var(--line2)}
+.sd-fiscal tr:last-child td{border-bottom:0}
+.sd-code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;overflow-wrap:anywhere}
+.sd-marking{display:grid;gap:5px}
+.sd-marking-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:10px}
+.sd-marking-row:last-child{border-bottom:0}
+.sd-marking-row code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5px;overflow-wrap:anywhere}
+.sd-rev{border:1px solid var(--line2);border-radius:9px;padding:9px 10px;margin-top:7px;background:var(--card2)}
+.sd-rev:first-of-type{margin-top:0}
+.sd-rev summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;list-style:none;cursor:pointer}
+.sd-rev summary::-webkit-details-marker{display:none}
+.sd-rev summary b{font-size:10.5px}
+.sd-rev summary small{color:var(--muted);font-size:9px}
+.sd-rev summary .badge{margin-left:auto}
+.sd-rev-body{margin-top:7px;padding-top:7px;border-top:1px solid var(--line2);color:var(--muted);font-size:9.5px;line-height:1.5}
+.sd-rev-body b{color:var(--ink2)}
+.sd-rev-body div{margin-top:3px}
+.sd-removal-table th,.sd-removal-table td{padding:6px 4px;font-size:10px}
+.sd-cancel-card{border-color:color-mix(in srgb,var(--bad) 22%,var(--line));background:linear-gradient(160deg,var(--badbg),var(--card) 80%)}
+.sd-cancel-card h2{color:var(--bad)}
+.sd-cancel-card p{font-size:10px;line-height:1.55;color:var(--muted)}
+.sd-cancel-card input{width:100%;height:34px;margin-top:5px;font-size:11px}
+.sd-cancel-card button{width:100%;margin-top:7px;font-size:11px}
+.sd-back{display:inline-flex;align-items:center;gap:5px;color:var(--accent-ink);font-size:11px;font-weight:600;text-decoration:none;padding:3px 0}
+.sd-back:hover{text-decoration:underline}
+.sd-empty{padding:17px 10px;text-align:center;color:var(--muted);font-size:10.5px;border:1px dashed var(--line);border-radius:8px;background:var(--card2)}
+@media (max-width:1120px){
+  .sd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sd-layout{grid-template-columns:minmax(0,1fr)}
+  .sd-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .sd-side .sd-time-card,.sd-side .sd-cancel-card{grid-column:1/-1}
+}
+@media (max-width:700px){
+  .sd-page{padding-bottom:5px}
+  .sd-hero{padding:14px;gap:11px}
+  .sd-hero-side{width:100%;min-width:0;flex-direction:row;align-items:flex-end}
+  .sd-total{text-align:left}
+  .sd-hero-actions{justify-content:flex-end}
+  .sd-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .sd-kpi{padding:9px 10px}
+  .sd-kpi b{font-size:17px}
+  .sd-card,.sd-side-card{padding:12px}
+  .sd-side{grid-template-columns:minmax(0,1fr)}
+  .sd-side .sd-cancel-card{grid-column:auto}
+  .sd-meta{grid-template-columns:minmax(0,1fr)}
+  .sd-hero-meta{font-size:10px;gap:7px}
+  .sd-title-row h1{font-size:20px}
+}
+</style>
 
-    <h2>Tovarlar</h2>
-    <div class="tablewrap"><table>
-      <tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th></tr>
-      {% for i in s.items %}
-      <tr>
-        <td>{{ product_names.get(i.product_id, '#' ~ i.product_id) }}</td>
-        <td class="num">{{ i.quantity }}</td>
-        <td class="num">{{ i.price|money }}</td>
-        <td class="num">{{ i.discount|money }}</td>
-        <td class="num">{{ i.amount|money }}</td>
-      </tr>
-      {% endfor %}
-    </table></div>
-
-    <h2 style="margin-top:12px">To'lovlar</h2>
-    {% for p in s.payments %}<span class="badge b-info">{{ p.payment_type.value }}: {{ p.amount|money }}</span> {% else %}<span class="muted">To'lov yo'q</span>{% endfor %}
+<div class="sd-page">
+  <div class="sd-hero">
+    <div class="sd-hero-main">
+      <div class="sd-kicker"><a href="/retail-admin/sales">Sotuvlar</a><span>/</span><span>#{{ s.id }}</span></div>
+      <div class="sd-title-row">
+        <h1>{{ s.external_id }}</h1>
+        <div class="sd-badges">
+          <span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ 'O‘CHIRILGAN' if s.removed_at else s.status.value }}</span>
+          <span class="badge {{ 'b-info' if s.origin == '1C' else 'b-mute' }}">{{ '1C import' if s.origin == '1C' else 'Kassa' }}</span>
+          {% if s.revision %}<span class="badge b-warn">v{{ s.revision }} tahrirlangan</span>{% endif %}
+        </div>
+      </div>
+      <div class="sd-hero-meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ s.sold_at.strftime('%d.%m.%Y %H:%M') if s.sold_at else 'Vaqt kiritilmagan' }}</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>{{ s.cashier_name or (cashier.username if cashier else 'Kassir ko‘rsatilmagan') }}</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>{{ branch.name if branch else 'Filial ko‘rsatilmagan' }}</span>
+      </div>
+    </div>
+    <div class="sd-hero-side">
+      <div class="sd-total"><small>Jami summa</small><b>{{ s.total_amount|money }}</b><span>so‘m{% if s.discount_amount %} · chegirma {{ s.discount_amount|money }}{% endif %}</span></div>
+      <div class="sd-hero-actions">
+        <a class="btn ghost" href="/retail-admin/sales">← Ro‘yxat</a>
+        {% if s.status.value == 'COMPLETED' and writable %}<a class="btn ghost" href="#sale-cancel">Bekor qilish</a>{% endif %}
+      </div>
+    </div>
   </div>
 
-  <div>
-    {% if s.returns %}
-    <div class="card">
-      <h2>Qaytarishlar</h2>
-      <div class="tablewrap"><table>
-        <tr><th>Raqam</th><th class="num">Summa</th><th>Sabab</th><th>Vaqt</th></tr>
-        {% for r in s.returns %}
-        <tr><td class="mono">{{ r.external_id }}</td><td class="num">{{ r.total_amount|money }}</td>
-            <td>{{ r.reason or '' }}</td><td class="muted">{{ r.created_at.strftime('%d.%m %H:%M') }}</td></tr>
-        {% endfor %}
-      </table></div>
-    </div>
-    {% endif %}
-    {% if revisions %}
-    <div class="card">
-      <h2>O'zgarishlar tarixi</h2>
-      <p class="muted">Har tahrirda oldingi holat to'liq saqlanadi; hech narsa o'chirilmaydi.</p>
-      <div class="tablewrap"><table>
-        <tr><th>v</th><th>Vaqt</th><th>Kim</th><th>Sabab</th><th>Nima o'zgardi</th></tr>
+  {% if s.removed_at %}
+  <div class="sd-alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
+    <div><b>Bu sotuv o‘chirilgan.</b> {{ s.removed_at.strftime('%d.%m.%Y %H:%M') }}{% if s.removed_by %} · kim: <b>{{ s.removed_by }}</b>{% endif %}{% if s.remove_reason %} · sabab: {{ s.remove_reason }}{% endif %}.{% if s.cancelled_at and s.cancelled_at != s.removed_at %} Avval bekor qilingan: {{ s.cancelled_at.strftime('%d.%m.%Y %H:%M') }}{% if s.cancelled_by %} ({{ s.cancelled_by }}){% endif %}{% if s.cancel_reason %} — {{ s.cancel_reason }}{% endif %}.{% endif %} Yozuv bazada to‘liq saqlangan: tovar omborga qaytgan, mijoz qarzi yopilgan, hisobotlarga kirmaydi.</div>
+  </div>
+  {% elif s.status.value == 'CANCELLED' %}
+  <div class="sd-alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
+    <div><b>Bu sotuv bekor qilingan.</b> {{ s.cancelled_at.strftime('%d.%m.%Y %H:%M') if s.cancelled_at else '' }}{% if s.cancelled_by %} · kim: <b>{{ s.cancelled_by }}</b>{% endif %}{% if s.cancel_reason %} · sabab: {{ s.cancel_reason }}{% endif %}. Tovar omborga qaytgan, mijoz qarzi yopilgan, hisobotlarga kirmaydi.</div>
+  </div>
+  {% endif %}
+
+  <div class="sd-kpis">
+    <div class="sd-kpi"><span>Jami summa</span><b>{{ s.total_amount|money }}</b><small>so‘m{% if sale_foreign %} · <b>{{ s.total_amount_cur|money }} {{ s.currency }}</b> (kurs {{ s.currency_rate|rate }}){% endif %}</small></div>
+    <div class="sd-kpi is-green"><span>To‘langan</span><b>{{ paid_amount|money }}</b><small>so‘m · qarzsiz</small></div>
+    <div class="sd-kpi is-warn"><span>Qarzga</span><b>{{ debt_amount|money }}</b><small>so‘m</small></div>
+    <div class="sd-kpi is-bad"><span>Qaytarilgan</span><b>{{ returns_total|money }}</b><small>so‘m · {{ s.returns|rejectattr('is_cancelled')|list|length }} ta{% set nc = s.returns|selectattr('is_cancelled')|list|length %}{% if nc %} · {{ nc }} bekor{% endif %}</small></div>
+    <div class="sd-kpi"><span>Mahsulotlar</span><b>{{ s.items|length }}</b><small>{{ items_qty|qty }} birlik</small></div>
+  </div>
+
+  <div class="sd-layout">
+    <div class="sd-main">
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>Tovarlar</h2><p>Narx, chegirma, qaytarilgan miqdor va qator summasi</p></div><span class="badge b-mute">{{ s.items|length }} qator</span></div>
+        {% if s.items %}
+        <div class="tablewrap">
+          <table class="sd-items">
+            <thead><tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th><th class="num">Qaytarilgan</th></tr></thead>
+            <tbody>
+            {% for i in s.items %}
+              {% set p = product_info.get(i.product_id) %}
+              {% set rq = returned_by_product.get(i.product_id, 0) %}
+              {% set t = trail['items'].get(i.id) if trail else none %}
+              {% set t = t if t and (t.rows or t.above or t.cost is not none) else none %}
+              <tr{% if t %} class="has-trail"{% endif %}>
+                <td><a class="sd-item-name" href="/retail-admin/products/{{ i.product_id }}">{{ p.name if p else 'Tovar #' ~ i.product_id }}</a>
+                  <span class="sd-item-sub">{% if p %}{{ p.unit or 'dona' }}{% if p.sku %} · SKU {{ p.sku }}{% endif %}{% if p.external_id %} · 1C {{ p.external_id }}{% endif %}{% endif %}</span>
+                  {% if i.promotion_name or i.promo_discount %}<div class="sd-item-tags"><span class="badge b-info">{{ i.promotion_name or 'Aksiya' }}{% if i.promo_discount %} · {{ i.promo_discount|money }}{% endif %}</span></div>{% endif %}
+                  {# «To'plam sotuvi» tamg'asi: ichidagi tovarlar (sotuv paytidagi surat) — fiskal chekda shular alohida qator #}
+                  {% if i.bundle %}
+                  <div class="sd-item-tags"><span class="badge b-info" title="To'plam (sovg'a to'plami): mijoz chekida bitta qator, fiskal chekda ichidagi tovarlar alohida">to'plam</span></div>
+                  <div class="sd-item-sub" style="margin-top:4px;line-height:1.55">
+                    {% for b in (i.bundle.get('items') or []) %}<div>· {{ b.get('name') or ('Tovar #' ~ b.get('product_id')) }} × {{ (b.get('quantity')|float * i.quantity|float)|qty }}{% if b.get('mode') == 'ADD' %} <span class="muted">(qo'sh)</span>{% endif %}{% if b.get('price') %} — {{ b.get('price')|float|money }}{% if b.get('discount') and b.get('discount')|float %} − {{ b.get('discount')|float|money }}{% endif %}{% endif %}</div>{% endfor %}
+                  </div>
+                  {% endif %}
+                </td>
+                <td class="num">{{ i.quantity|qty }} {{ p.unit if p else '' }}</td>
+                <td class="num">{{ i.price|money }}</td>
+                <td class="num">{{ i.discount|money }}{% if i.promo_discount %}<div class="sd-item-sub">aksiya {{ i.promo_discount|money }}</div>{% endif %}</td>
+                <td class="num"><b>{{ (i.amount - i.discount)|money }}</b></td>
+                <td class="num">{% if rq %}<span class="badge b-warn">{{ rq|qty }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              </tr>
+              {% if t %}
+              <tr class="sd-trail"><td colspan="6"><div class="sd-trail-box">
+                <div class="sd-trail-top">
+                  <span class="sd-trail-title">Kirim izi</span>
+                  {% if t.cost is not none %}
+                  <span>tannarx <b>{{ t.cost|money }}</b> so‘m / {{ (p.unit if p else '') or 'dona' }}</span>
+                  <span class="{{ 'sd-trail-loss' if t.profit < 0 else 'sd-trail-gain' }}">{{ 'zarar' if t.profit < 0 else 'foyda' }} <b>{{ t.profit|abs|money }}</b> so‘m{% if t.margin is not none %} ({{ t.margin|rate }} %){% endif %}</span>
+                  {% endif %}
+                  {% if t.above %}<span class="sd-trail-note">kirim izi shu tovarning yuqoridagi qatorida</span>{% endif %}
+                  {% if t.rows|selectattr('shared')|list %}<span class="sd-trail-note">tovar chekda bir necha joyda — iz hammasi uchun birga</span>{% endif %}
+                </div>
+                {% for r in t.rows %}{{ trail_line(r, (p.unit if p else '') or 'dona') }}{% endfor %}
+              </div></td></tr>
+              {% endif %}
+            {% endfor %}
+            {% if trail and trail.rest %}
+              <tr class="sd-trail"><td colspan="6"><div class="sd-trail-box">
+                <div class="sd-trail-top"><span class="sd-trail-title">Kirim izi</span><span class="sd-trail-note">chekda qatori qolmagan tovarlar</span></div>
+                {% for r in trail.rest %}{{ trail_line(r) }}{% endfor %}
+              </div></td></tr>
+            {% endif %}
+            </tbody>
+          </table>
+        </div>
+        <div class="sd-totals">
+          <div class="sd-total-row"><span>Qatorlar summasi</span><b>{{ items_gross|money }}</b></div>
+          <div class="sd-total-row"><span>Chegirma</span><b>−{{ items_discount|money }}</b></div>
+          <div class="sd-total-row"><span>Qaytarilgan summa</span><b>−{{ returns_total|money }}</b></div>
+          <div class="sd-total-row is-main"><span>Jami summa</span><b>{{ s.total_amount|money }} so‘m</b></div>
+        </div>
+        {% else %}<div class="sd-empty">Tovar qatorlari yo‘q.</div>{% endif %}
+      </section>
+
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>To‘lovlar</h2><p>To‘lov usullari, kassalar va holat</p></div><span class="badge b-mute">{{ s.payments|length }} usul</span></div>
+        {% set pay_names = {'CASH':'Naqd','CARD':'Karta','TRANSFER':'O‘tkazma','BONUS':'Bonus','DEBT':'Qarz','OTHER':'Boshqa'} %}
+        {% if s.payments %}
+          {% for p in s.payments %}
+          <div class="sd-pay-row">
+            <div class="sd-pay-left"><b>{{ pay_names.get(p.payment_type.value, p.payment_type.value) }}</b><small>{% if p.cashbox_id %}{{ (payment_cashboxes.get(p.cashbox_id).name if payment_cashboxes.get(p.cashbox_id) else 'Kassa #' ~ p.cashbox_id) }}{% endif %}{% if p.status.value != 'COMPLETED' %} · {{ p.status.value }}{% endif %}</small></div>
+            <span class="sd-pay-right">{{ p.amount|money }} so‘m{% if p.is_change %} <span class="badge b-warn" title="Boshqa valyutada berilgan qaytim — kassadan chiqqan pul">qaytim</span>{% endif %}{% if p.currency != 'UZS' and p.amount_cur is not none %}<small style="display:block;font-weight:500;color:var(--muted)">{{ p.amount_cur|money }} {{ p.currency }} · kurs {{ p.currency_rate|rate }}</small>{% endif %}</span>
+          </div>
+          {% endfor %}
+        {% else %}<div class="sd-empty">To‘lov yozuvi yo‘q.</div>{% endif %}
+        <div class="sd-cash-note">
+          <span>To‘lovlar jami: <b>{{ payments_total|money }}</b></span>
+          {% if s.cash_received and s.cash_received > 0 %}<span>Naqd olindi: <b>{{ s.cash_received|money }}</b></span><span>Qaytim: <b>{{ s.change_amount|money }}</b></span>{% endif %}
+        </div>
+      </section>
+
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>Qaytarishlar</h2><p>Qaytarilgan tovarlar, to‘lovlar va tasdiqlovchilar</p></div><span class="badge {{ 'b-warn' if s.returns else 'b-mute' }}">{{ s.returns|length }} ta</span></div>
+        {% if s.returns %}
+          {% for r in s.returns %}
+          <article class="sd-return"{% if r.is_cancelled %} style="opacity:.65"{% endif %}>
+            <div class="sd-return-head">
+              <div><b>{{ r.external_id }}</b><small> · {{ (r.returned_at or r.created_at).strftime('%d.%m.%Y %H:%M') if (r.returned_at or r.created_at) else '' }}</small>
+                <div class="sd-return-meta">
+                  {% if r.is_cancelled %}<span class="badge b-bad">Bekor qilingan{% if r.cancelled_at %} · {{ r.cancelled_at.strftime('%d.%m %H:%M') }}{% endif %}{% if r.cancelled_by %} · {{ r.cancelled_by }}{% endif %}</span>{% endif %}
+                  <span class="badge {{ 'b-ok' if r.synced_to_1c else 'b-mute' }}">1C: {{ 'yuborilgan' if r.synced_to_1c else 'navbatda' }}</span>
+                  <span class="badge b-mute">Fiskal: {{ r.fiscal_status or '—' }}</span>
+                  {% if r.approved_by_name %}<span>Tasdiqladi: <b>{{ r.approved_by_name }}</b></span>{% endif %}
+                  {% if r.cashier_name %}<span>Kassir: <b>{{ r.cashier_name }}</b></span>{% endif %}
+                </div>
+              </div>
+              <div class="sd-return-amount"{% if r.is_cancelled %} style="text-decoration:line-through"{% endif %}>{{ r.total_amount|money }} so‘m</div>
+            </div>
+            {% if r.reason %}<div class="sd-sub" style="margin-top:5px">Sabab: {{ r.reason }}</div>{% endif %}
+            {% if r.is_cancelled %}<div class="sd-sub" style="margin-top:5px">Bekor qilindi: tovar ombordan qayta chiqdi, qarz tiklandi, hisobotlarga kirmaydi.{% if r.cancel_reason %} Sabab: {{ r.cancel_reason }}{% endif %}</div>
+            {% elif writable and r.fiscal_status != 'DONE' %}
+            <form method="post" action="/retail-admin/returns/{{ r.id }}/cancel" style="display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap"
+                  data-confirm="{{ r.external_id }} qaytarishi bekor qilinsinmi? Tovar ombordan qayta chiqadi, mijoz qarzi tiklanadi, kassir pulni mijozdan qaytarib oladi."
+                  onsubmit="return confirm(this.dataset.confirm)">
+              <input type="hidden" name="next" value="/sales/{{ s.id }}">
+              <input name="reason" maxlength="500" placeholder="Bekor qilish sababi" style="height:30px;font-size:12px;flex:1;min-width:160px">
+              <button type="submit" class="ghost danger" style="height:30px;font-size:12px">Qaytarishni bekor qilish</button>
+            </form>
+            {% endif %}
+            {% if r.items %}
+            <div class="tablewrap sd-return-table"><table>
+              <thead><tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th></tr></thead>
+              <tbody>{% for ri in r.items %}{% set rp = product_info.get(ri.product_id) %}<tr><td><a href="/retail-admin/products/{{ ri.product_id }}">{{ rp.name if rp else 'Tovar #' ~ ri.product_id }}</a></td><td class="num">{{ ri.quantity|qty }}</td><td class="num">{{ ri.price|money }}</td><td class="num">{{ ri.discount|money }}</td><td class="num">{{ (ri.amount - ri.discount)|money }}</td></tr>{% endfor %}</tbody>
+            </table></div>
+            {% endif %}
+            {% if r.debt_amount and r.debt_amount > 0 %}
+            <div class="sd-cash-note"><span>Qarzdan ayirildi: <b>{{ r.debt_amount|money }}</b></span><span>Pul bilan qaytarildi: <b>{{ r.paid_amount|money }}</b></span></div>
+            {% endif %}
+            {% if r.payments %}
+            <div class="sd-cash-note">{% for rp in r.payments %}<span>{{ pay_names.get(rp.payment_type.value, rp.payment_type.value) }}: <b>{{ rp.amount|money }}</b></span>{% endfor %}</div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        {% else %}<div class="sd-empty">Bu sotuv bo‘yicha qaytarish yo‘q.</div>{% endif %}
+      </section>
+
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>Fiskal cheklar</h2><p>Fiskal modul javoblari va chek raqamlari</p></div><span class="badge b-mute">{{ fiscal_receipts|length }} ta</span></div>
+        {% if fiscal_receipts %}
+        <div class="tablewrap"><table class="sd-fiscal">
+          <thead><tr><th>#</th><th>Fiskal raqam</th><th>Holat</th><th>Urinish</th><th>Terminal</th><th>Fiskal belgi</th><th>Vaqt</th></tr></thead>
+          <tbody>{% for f in fiscal_receipts %}<tr><td>{{ f.id }}</td><td class="sd-code">{{ f.fiscal_number or '—' }}</td><td><span class="badge {{ 'b-ok' if f.status.value == 'SUCCESS' else ('b-bad' if f.status.value == 'FAILED' else 'b-mute') }}">{{ f.status.value }}</span></td><td>{{ f.attempts }}</td><td>{{ f.terminal_id or '—' }}</td><td class="sd-code">{{ f.fiscal_sign or '—' }}</td><td class="muted">{{ f.fiscal_time or '—' }}</td></tr>
+          {% if f.qr_code %}<tr><td colspan="7" class="sd-code" style="padding-top:0">QR: {{ f.qr_code }}</td></tr>{% endif %}
+          {% if f.response %}<tr><td colspan="7" style="padding-top:0"><details><summary class="sd-sub">Fiskal javob</summary><div class="sd-code" style="margin-top:5px;white-space:pre-wrap">{{ f.response }}</div></details></td></tr>{% endif %}
+          {% endfor %}</tbody>
+        </table></div>
+        {% else %}<div class="sd-empty">Fiskal chek yozuvi yo‘q.</div>{% endif %}
+      </section>
+
+      {% if removals %}
+      <section class="sd-card" id="sale-removals">
+        <div class="sd-card-head"><div><h2>Savatdan o‘chirilganlar</h2><p>Shu chek bo‘lgan savatga kiritilib, sotilmasdan o‘chirilgan tovarlar</p></div><span class="badge b-warn">{{ removals|length }} ta</span></div>
+        <div class="tablewrap"><table class="sd-removal-table">
+          <thead><tr><th>Vaqt</th><th>Turi</th><th>Tovar</th><th class="num">Miqdor</th><th class="num">Summa</th><th>Kassir</th></tr></thead>
+          <tbody>{% for r in removals %}<tr><td class="muted" style="white-space:nowrap">{{ r.happened_at.strftime('%H:%M:%S') if r.happened_at else '' }}</td><td><span class="badge {{ 'b-bad' if r.kind == 'REMOVE' else 'b-warn' }}">{{ removal_kinds.get(r.kind, r.kind) }}</span></td><td>{{ r.product_name }}</td><td class="num">{{ r.quantity|qty }}</td><td class="num">{{ r.amount|money }}</td><td>{{ cashier_name(removal_users.get(r.cashier_id), r.cashier_name, r.cashier_id) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </section>
+      {% endif %}
+
+      {% if marking_codes %}
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>Markirovka kodlari</h2><p>Sotuvga bog‘langan kodlar</p></div><span class="badge b-mute">{{ marking_codes|length }} ta</span></div>
+        <div class="sd-marking">{% for m in marking_codes %}<div class="sd-marking-row"><code>{{ m.code }}</code><span class="badge b-mute">{{ m.status.value }}</span></div>{% endfor %}</div>
+      </section>
+      {% endif %}
+
+      {% if revisions %}
+      <section class="sd-card">
+        <div class="sd-card-head"><div><h2>Tahrirlar tarixi</h2><p>Har tahrirda oldingi holat to‘liq saqlanadi; hech narsa o‘chirilmaydi</p></div><span class="badge b-warn">{{ revisions|length }} ta</span></div>
         {% for r in revisions %}
-        <tr>
-          <td class="mono">{{ r.revision }}</td>
-          <td class="muted" style="white-space:nowrap">{{ r.changed_at.strftime('%d.%m %H:%M') }}</td>
-          <td>{{ r.changed_by or '—' }} <span class="badge b-mute">{{ r.source }}</span></td>
-          <td>{{ r.reason or '' }}</td>
-          <td>
-            {% for name, ch in (r.diff.get('fields') or {}).items() %}
-              <div><b>{{ name }}</b>: {{ ch.get('from') if ch.get('from') is not none else '—' }} → {{ ch.get('to') if ch.get('to') is not none else '—' }}</div>
-            {% endfor %}
-            {% for it in (r.diff.get('items') or []) %}
-              <div><b>{{ it.product_external_id or it.product_id }}</b>:
-                {% if it['from'] %}{{ it['from'].quantity }} × {{ it['from'].price }}{% else %}—{% endif %}
-                → {% if it.to %}{{ it.to.quantity }} × {{ it.to.price }}{% else %}olib tashlandi{% endif %}</div>
-            {% endfor %}
-            {% if r.diff.get('payments') %}
-              <div><b>to'lovlar</b>:
-                {% for p in r.diff.payments['from'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %}
-                → {% for p in r.diff.payments['to'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
-            {% endif %}
-            {% for sc in (r.diff.get('stock_changes') or []) %}
-              <div class="muted">ombor {{ sc.warehouse_external_id or sc.warehouse_id }}: {{ sc.product_external_id or sc.product_id }} {{ sc.delta }} → {{ sc.new_quantity }}</div>
-            {% endfor %}
-            {% if r.diff.get('customer_debt_delta') and r.diff.customer_debt_delta != '0' and r.diff.customer_debt_delta != '0.00' %}
-              <div class="muted">mijoz qarzi: {{ r.diff.customer_debt_delta }}</div>
-            {% endif %}
-          </td>
-        </tr>
+        <details class="sd-rev">
+          <summary><b>v{{ r.revision }}</b><small>{{ r.changed_at.strftime('%d.%m.%Y %H:%M') if r.changed_at else '' }}</small><small>{{ r.changed_by or '—' }} · {{ r.source }}</small><span class="badge b-mute">o‘zgarish</span></summary>
+          <div class="sd-rev-body">
+            {% if r.reason %}<div><b>Sabab:</b> {{ r.reason }}</div>{% endif %}
+            {% for name, ch in (r.diff.get('fields') or {}).items() %}<div><b>{{ name }}</b>: {{ ch.get('from') if ch.get('from') is not none else '—' }} → {{ ch.get('to') if ch.get('to') is not none else '—' }}</div>{% endfor %}
+            {% for it in (r.diff.get('items') or []) %}<div><b>{{ it.product_external_id or it.product_id }}</b>: {% if it['from'] %}{{ it['from'].quantity }} × {{ it['from'].price }}{% else %}—{% endif %} → {% if it.to %}{{ it.to.quantity }} × {{ it.to.price }}{% else %}olib tashlandi{% endif %}</div>{% endfor %}
+            {% if r.diff.get('payments') %}<div><b>to‘lovlar</b>: {% for p in r.diff.payments['from'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %} → {% for p in r.diff.payments['to'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+            {% for sc in (r.diff.get('stock_changes') or []) %}<div class="muted">ombor {{ sc.warehouse_external_id or sc.warehouse_id }}: {{ sc.product_external_id or sc.product_id }} {{ sc.delta }} → {{ sc.new_quantity }}</div>{% endfor %}
+            {% if r.diff.get('customer_debt_delta') and r.diff.customer_debt_delta != '0' and r.diff.customer_debt_delta != '0.00' %}<div class="muted">mijoz qarzi: {{ r.diff.customer_debt_delta }}</div>{% endif %}
+          </div>
+        </details>
         {% endfor %}
-      </table></div>
+      </section>
+      {% endif %}
     </div>
-    {% endif %}
-    {% if marking_codes %}
-    <div class="card">
-      <h2>Markirovka kodlari</h2>
-      {% for m in marking_codes %}<div class="mono" style="margin:4px 0">{{ m.code[:44] }}{% if m.code|length > 44 %}…{% endif %} <span class="badge b-mute">{{ m.status.value }}</span></div>{% endfor %}
-    </div>
-    {% endif %}
-    {% if fiscal_receipts %}
-    <div class="card">
-      <h2>Fiskal cheklar</h2>
-      <div class="tablewrap"><table>
-        <tr><th>№</th><th>Fiskal raqam</th><th>Holat</th><th>Urinishlar</th></tr>
-        {% for f in fiscal_receipts %}
-        <tr><td>{{ f.id }}</td><td class="mono">{{ f.fiscal_number or '—' }}</td>
-            <td><span class="badge b-mute">{{ f.status.value }}</span></td><td>{{ f.attempts }}</td></tr>
-        {% endfor %}
-      </table></div>
-    </div>
-    {% endif %}
-    {% if s.status.value == 'COMPLETED' and writable %}
-    <div class="card">
-      <h2>Bekor qilish (storno)</h2>
-      <p class="muted">Adashib urilgan sotuv uchun. Sotuv o'chirilmaydi: holati «CANCELLED» bo'ladi,
-         tovar omborga qaytadi, mijozning shu sotuvdan qolgan qarzi yopiladi, 1C ga «CANCEL» boradi.
-         Naqd/karta pulini kassir mijozga qaytaradi. Qaytarish hujjati bor sotuv bekor qilinmaydi.</p>
-      <form method="post" action="/retail-admin/sales/{{ s.id }}/cancel"
-            onsubmit="return confirm('{{ s.external_id }} sotuvi bekor qilinsinmi? Tovar omborga qaytadi.')">
-        <div><label>Sabab</label><input name="reason" maxlength="500" placeholder="Kassir adashib urgan" style="width:100%"></div>
-        <button type="submit" class="danger" style="margin-top:8px">Sotuvni bekor qilish</button>
-      </form>
-    </div>
-    {% endif %}
-    <p><a href="/retail-admin/sales">← Sotuvlar ro'yxati</a></p>
+
+    <aside class="sd-side">
+      {% if debt_amount > 0 or s.debt_due_date or s.comment %}
+      {% set dst = debt_states[debt_state] %}
+      <section class="sd-side-card sd-due-card {{ 'is-' ~ debt_state|lower }}" id="sale-debt-due">
+        <h2>{{ 'Qarz va muddat' if debt_amount > 0 else 'Izoh' }}</h2>
+        {% if debt_amount > 0 %}
+        <div class="sd-due-row">
+          <div><span>Qaytarish sanasi</span><b>{{ s.debt_due_date.strftime('%d.%m.%Y') if s.debt_due_date else 'Kiritilmagan' }}</b></div>
+          <span class="badge {{ dst[1] }}">{{ dst[0] }}</span>
+        </div>
+        <div class="sd-due-row">
+          <div><span>Qolgan qarz</span><b class="{{ 'sd-due-left' if debt_left > 0 else '' }}">{{ debt_left|money }} {{ debt_unit }}</b></div>
+          <small class="muted">{{ debt_days }}{% if sale_foreign %}{% if debt_left < debt_issued %} · {{ debt_issued|money }} {{ debt_unit }} dan{% endif %}{% elif debt_left < debt_amount %} · {{ debt_amount|money }} dan{% endif %}</small>
+        </div>
+        {% endif %}
+        {% if s.comment %}<div class="sd-due-note"><span>Izoh</span>{{ s.comment }}</div>{% endif %}
+        {% if can_edit_due and s.status.value != 'CANCELLED' and (debt_amount > 0 or s.comment) %}
+        <details class="sd-due-edit">
+          <summary>{{ 'Muddat va izohni o‘zgartirish' if debt_amount > 0 else 'Izohni o‘zgartirish' }}</summary>
+          <form method="post" action="/retail-admin/debt-due/sales/{{ s.id }}">
+            <input type="hidden" name="next" value="/sales/{{ s.id }}#sale-debt-due">
+            {% if debt_amount > 0 %}
+            <label for="due-date">Qaytarish sanasi</label>
+            <input id="due-date" type="date" name="debt_due_date" value="{{ s.debt_due_date.isoformat() if s.debt_due_date else '' }}" min="{{ (s.sold_at or s.created_at).strftime('%Y-%m-%d') }}">
+            <div class="sd-due-quick">{% for n, l in [(3, '+3 kun'), (7, '+1 hafta'), (14, '+2 hafta'), (30, '+1 oy')] %}<button type="button" class="ghost" data-days="{{ n }}">{{ l }}</button>{% endfor %}<button type="button" class="ghost" data-days="">muddatsiz</button></div>
+            {% else %}<input type="hidden" name="debt_due_date" value="">{% endif %}
+            <label for="due-comment">Izoh</label>
+            <input id="due-comment" name="comment" maxlength="500" value="{{ s.comment or '' }}" placeholder="Masalan: oyligidan keyin beradi">
+            <button type="submit">Saqlash</button>
+          </form>
+        </details>
+        <script>
+        document.querySelectorAll('.sd-due-quick button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var input = document.getElementById('due-date');
+            if (b.dataset.days === '') { input.value = ''; return; }
+            var d = new Date(); d.setDate(d.getDate() + parseInt(b.dataset.days, 10));
+            input.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          });
+        });
+        </script>
+        {% endif %}
+      </section>
+      <style>
+      .sd-due-card.is-overdue{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+      .sd-due-card.is-today{border-color:var(--warn);box-shadow:inset 3px 0 0 var(--warn)}
+      .sd-due-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line2)}
+      .sd-due-row span{display:block;color:var(--muted);font-size:10.5px}
+      .sd-due-row b{font-size:13px;font-variant-numeric:tabular-nums}
+      .sd-due-row small{font-size:10.5px;text-align:right}
+      .sd-due-left{color:var(--bad)}
+      .sd-due-note{margin-top:8px;padding:9px 10px;border-radius:9px;background:var(--card2);font-size:12px;line-height:1.45;white-space:pre-wrap}
+      .sd-due-note span{display:block;color:var(--muted);font-size:10.5px;margin-bottom:2px}
+      .sd-due-edit{margin-top:9px}
+      .sd-due-edit>summary{cursor:pointer;color:var(--accent-ink);font-size:12px;font-weight:600}
+      .sd-due-edit form{display:grid;gap:6px;margin-top:8px}
+      .sd-due-edit label{color:var(--muted);font-size:10.5px;font-weight:600}
+      .sd-due-edit input{height:34px}
+      .sd-due-quick{display:flex;gap:4px;flex-wrap:wrap}
+      .sd-due-quick button{height:26px;padding:0 8px;font-size:10.5px}
+      </style>
+      {% endif %}
+      <section class="sd-side-card">
+        <h2>Kim sotdi</h2>
+        <div class="sd-person">
+          <span class="sd-avatar">{{ ((s.cashier_name or (cashier.username if cashier else '?'))[:1] or '?')|upper }}</span>
+          <div><b>{{ s.cashier_name or (cashier.username if cashier else 'Kassir ko‘rsatilmagan') }}</b><small>{% if cashier %}@{{ cashier.username }} · {{ cashier.user_type.value }}{% if cashier.is_main_cashier %} · asosiy kassir{% endif %}{% else %}Xodim topilmadi{% endif %}</small></div>
+        </div>
+        {% if cashier %}<div class="sd-person-line"><b>Telefon:</b> {{ cashier.phone_number or '—' }}<br><b>1C kodi:</b> {{ s.cashier_1c_id or '—' }}</div>{% endif %}
+        {% if customer %}<div class="sd-person-line" style="padding-top:7px;border-top:1px solid var(--line2)"><b>Mijoz:</b> <a href="/retail-admin/customers/{{ customer.id }}">{{ customer.name }}</a><br>{{ customer.phone_number or 'Telefon yo‘q' }} · balans: {{ customer.balance|money }} so‘m</div>{% endif %}
+      </section>
+
+      <section class="sd-side-card">
+        <h2>Joy va qurilma</h2>
+        <div class="sd-meta">
+          <div class="sd-meta-item"><span>Filial</span><b>{{ branch.name if branch else '—' }}</b><small>{{ ('1C: ' ~ branch.external_id) if branch and branch.external_id else ('1C: ' ~ s.branch_external_id if s.branch_external_id else '') }}</small></div>
+          <div class="sd-meta-item"><span>Ombor</span><b>{{ warehouse.name if warehouse else '—' }}</b><small>{{ ('1C: ' ~ warehouse.external_id) if warehouse and warehouse.external_id else ('1C: ' ~ s.warehouse_external_id if s.warehouse_external_id else '') }}</small></div>
+          <div class="sd-meta-item"><span>Kassa</span><b>{{ cashbox.name if cashbox else '—' }}</b><small>{{ ('1C: ' ~ cashbox.external_id) if cashbox and cashbox.external_id else ('1C: ' ~ s.cashbox_external_id if s.cashbox_external_id else '') }}</small></div>
+          <div class="sd-meta-item"><span>Sotuv nuqtasi</span><b>{{ station.name if station else '—' }}</b><small>{% if station %}{{ 'Smena ochiq' if station.is_open else 'Smena yopiq' }}{% endif %}</small></div>
+        </div>
+        <div class="sd-device">
+          <b>Qurilma:</b> {{ device.name if device else 'Kassaga bog‘lanmagan' }}<br>
+          {% if device %}{{ device.platform or '—' }} · {{ device.model or '—' }} · {{ device.os_version or '—' }}<br>Ilova: {{ device.app_version or '—' }}{% if device.last_seen %} · oxirgi aloqa: {{ device.last_seen.strftime('%d.%m.%Y %H:%M') }}{% endif %}{% endif %}
+          {% if station and station.occupied_device %}<br>Nuqta qurilmasi: {{ station.occupied_device }}{% endif %}
+        </div>
+      </section>
+
+      <section class="sd-side-card sd-time-card">
+        <h2>Vaqt va integratsiya</h2>
+        <div class="sd-timeline">
+          <div class="sd-time-item"><span>Sotilgan</span><b>{{ s.sold_at.strftime('%d.%m.%Y %H:%M') if s.sold_at else '—' }}</b><small>Serverga: {{ s.created_at.strftime('%d.%m.%Y %H:%M') }}</small></div>
+          {% if s.edited_at %}<div class="sd-time-item"><span>Tahrirlangan</span><b>{{ s.edited_at.strftime('%d.%m.%Y %H:%M') }}</b><small>{{ s.edited_by or '—' }} · v{{ s.revision }}</small></div>{% endif %}
+          <div class="sd-time-item"><span>1C</span><b>{{ 'Yuborilgan' if s.synced_to_1c else 'Navbatda' }}</b><small>{% if s.onec_document_id %}Hujjat: {{ s.onec_document_id }}{% else %}Hujjat kodi yo‘q{% endif %}</small></div>
+          <div class="sd-time-item"><span>Fiskal</span><b>{{ s.fiscal_status.value }}</b><small>{% if latest_fiscal and latest_fiscal.fiscal_number %}Chek: {{ latest_fiscal.fiscal_number }}{% else %}Chek raqami yo‘q{% endif %}</small></div>
+        </div>
+        <div class="sd-person-line" style="padding-top:8px;border-top:1px solid var(--line2)"><b>POS ID:</b> <span class="sd-code">{{ s.external_id }}</span><br><b>Manba:</b> {{ '1C import' if s.origin == '1C' else 'Kassa dasturi' }}<br><b>Mijoz 1C:</b> {{ s.customer_external_id or '—' }}</div>
+      </section>
+
+      {% if s.status.value == 'COMPLETED' and writable %}
+      <section class="sd-side-card sd-cancel-card" id="sale-cancel">
+        <h2>Bekor qilish (storno)</h2>
+        <p>Adashib urilgan sotuv uchun. Sotuv o‘chirilmaydi: holati «CANCELLED» bo‘ladi, tovar omborga qaytadi, mijozning shu sotuvdan qolgan qarzi yopiladi, 1C ga «CANCEL» boradi. Naqd/karta pulini kassir mijozga qaytaradi. Qaytarish hujjati bor sotuv bekor qilinmaydi.</p>
+        <form method="post" action="/retail-admin/sales/{{ s.id }}/cancel" onsubmit="return confirm('{{ s.external_id }} sotuvi bekor qilinsinmi? Tovar omborga qaytadi.')">
+          <label for="cancel-reason">Sabab</label>
+          <input id="cancel-reason" name="reason" maxlength="500" placeholder="Kassir adashib urgan">
+          <button type="submit" class="danger">Sotuvni bekor qilish</button>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if can_delete and not s.removed_at and s.status.value in ('COMPLETED', 'CANCELLED') %}
+      <section class="sd-side-card sd-cancel-card" id="sale-delete">
+        <h2>O‘chirish</h2>
+        <p>Bekor qilishdan alohida amal. {% if s.status.value == 'COMPLETED' %}Sotuv bekor qilinadi (tovar omborga qaytadi, mijoz qarzi yopiladi) va{% else %}Sotuv allaqachon bekor qilingan — ombor o‘zgarmaydi, sotuv{% endif %} ro‘yxatda «O‘CHIRILGAN» bo‘lib ko‘rinadi. Bazadan hech narsa yo‘qolmaydi: kim, qachon va nega o‘chirgani saqlanadi. Fiskal chek o‘zgarmaydi. Qaytarib bo‘lmaydi.</p>
+        <form method="post" action="/retail-admin/sales/{{ s.id }}/delete" onsubmit="return confirm('{{ s.external_id }} sotuvi o‘chirilsinmi? Bu amalni qaytarib bo‘lmaydi.')">
+          <label for="delete-reason">Sabab</label>
+          <input id="delete-reason" name="reason" maxlength="500" required placeholder="Sinov sotuvi">
+          <button type="submit" class="danger">Sotuvni o‘chirish</button>
+        </form>
+      </section>
+      {% endif %}
+
+      <a class="sd-back" href="/retail-admin/sales">← Sotuvlar ro‘yxatiga qaytish</a>
+    </aside>
   </div>
 </div>
 {% endblock %}

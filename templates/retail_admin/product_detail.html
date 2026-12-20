@@ -1,83 +1,962 @@
 {% extends "retail_admin/base.html" %}
-{% block title %}{{ p.name }} — MXSell Retail{% endblock %}
-{% block heading %}Tovar: {{ p.name }}{% endblock %}
+{% block title %}{{ p.name }} — MXSell {{ biz.brand }}{% endblock %}
+{% block heading %}{{ biz.t.product_card }}{% endblock %}
 {% block content %}
-<div class="grid cols2">
-  <div class="card">
-    <h2>Ma'lumotlar</h2>
-    <form method="post" action="/retail-admin/products/{{ p.id }}/update">
-      <div style="display:grid;gap:10px">
-        <div><label>Nomi</label><input name="name" value="{{ p.name }}" required style="width:100%"></div>
-        <div class="inline" style="display:flex;gap:10px;flex-wrap:wrap">
-          <div><label>Birlik</label><input name="unit" value="{{ p.unit }}" style="width:90px"></div>
-          <div><label>QQS %</label><input name="vat_rate" value="{{ p.vat_rate }}" style="width:80px"></div>
-          <div><label>Kategoriya</label>
-            <select name="category_id"><option value="">—</option>
+{% from "retail_admin/_mxik_pick.html" import mxik_pick %}
+{# Omborchi: faqat IKPU (MXIK) va o'ram kodi yoziladi — qolgan maydonlar ko'rinadi, lekin o'zgarmaydi #}
+{% set mxik_only = mxik_writable and not writable %}
+{% set ro = ' readonly' if mxik_only else '' %}
+{% set dis = ' disabled' if mxik_only else '' %}
+<style>
+.pd-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.pd-hero-main{display:flex;align-items:flex-start;gap:14px;min-width:0}
+.pd-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:15px;background:var(--accent-soft);color:var(--accent-ink);font-size:16px;font-weight:800;letter-spacing:-.02em}
+.pd-avatar.c1{background:var(--infobg);color:var(--info)}
+.pd-avatar.c2{background:var(--violetbg);color:var(--violet)}
+.pd-avatar.c3{background:var(--warnbg);color:var(--warn)}
+.pd-avatar.c4{background:var(--okbg);color:var(--ok)}
+.pd-avatar.has-img{padding:0;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.pd-avatar.has-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-img-box{width:168px;height:168px;border:1px solid var(--line);border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.pd-img-box img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-img-box span{font-size:34px;font-weight:800;color:var(--muted)}
+.pd-img-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.pd-hero-title{min-width:0}
+.pd-eyebrow{color:var(--muted);font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase}
+.pd-hero-title h2{margin:4px 0 5px;font-size:clamp(19px,2.2vw,25px);font-weight:750;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}
+.pd-hero-meta{display:flex;gap:4px 14px;flex-wrap:wrap;color:var(--muted);font-size:11.5px}
+.pd-hero-meta b{color:var(--ink2);font-weight:600}
+.pd-hero-meta .mono{font-size:11px}
+.pd-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px}
+.pd-hero-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pd-hero-actions .btn{height:34px;display:inline-flex;align-items:center;font-size:12px}
+.pd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pd-kpi{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.pd-kpi>span{display:block;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.045em}
+.pd-kpi>b{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:20px;font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pd-kpi>small{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px}
+.pd-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,1fr);gap:16px;align-items:start}
+.pd-main,.pd-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pd-main>.card,.pd-side>.card{margin-bottom:0}
+.pd-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pd-card-head h2{margin:0;font-size:13px;font-weight:700;letter-spacing:-.01em}
+.pd-card-head span{display:block;margin-top:3px;color:var(--muted);font-size:10.5px}
+.pd-card-head .badge{flex:none;margin-top:1px}
+.pd-form{display:flex;flex-direction:column;gap:14px}
+.pd-form-section{border-top:1px solid var(--line2);padding-top:13px}
+.pd-form-section:first-child{border-top:0;padding-top:0}
+.pd-section-title{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:var(--ink2);font-size:11px;font-weight:700;letter-spacing:.01em}
+.pd-section-title:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.pd-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pd-field{min-width:0}
+.pd-field.wide{grid-column:1/-1}
+.pd-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:10.5px;font-weight:600}
+.pd-field input,.pd-field select{width:100%;height:37px;min-height:37px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.pd-readonly{display:flex;align-items:center;min-height:37px;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);color:var(--ink2);font-size:12px;overflow-wrap:anywhere}
+.pd-checks{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 0}
+.pd-checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink2);font-size:12px;font-weight:500}
+.pd-form-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:12px}
+.pd-form-actions .muted{font-size:11px}
+.pd-danger{margin-top:4px;border:1px solid var(--badbg);border-radius:9px;background:var(--badbg);overflow:hidden}
+.pd-danger>summary{list-style:none;cursor:pointer;padding:9px 11px;color:var(--bad);font-size:11.5px;font-weight:600}
+.pd-danger>summary::-webkit-details-marker{display:none}
+.pd-danger[open]>summary{border-bottom:1px solid color-mix(in srgb,var(--bad) 18%,transparent)}
+.pd-danger form{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 11px}
+.pd-danger p{margin:0;color:var(--bad);font-size:11px}
+.pd-side-card{padding:14px 16px}
+.pd-side-card h2{font-size:13px}
+.pd-code-list{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pd-code-list .badge{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px}
+.pd-inline-form{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}
+.pd-inline-form .pd-field{flex:1 1 120px}
+.pd-inline-form .pd-field label{margin-bottom:4px}
+.pd-inline-form input,.pd-inline-form select{height:34px;min-height:34px;font-size:12px}
+.pd-inline-form button{height:34px;font-size:12px}
+.pd-price-table td,.pd-price-table th{padding-top:7px;padding-bottom:7px}
+/* Filial narxlari — kompaniya va tovar kartasidagi dialog bilan bir xil mantiq */
+.pd-price-card{scroll-margin-top:78px}
+.pd-price-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.pd-price-summary>div{min-width:0;padding:8px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--card2)}
+.pd-price-summary span{display:block;color:var(--muted);font-size:9px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.pd-price-summary b{display:block;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.pd-price-summary small{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:9.5px}
+.pd-price-list{display:flex;flex-direction:column;gap:6px}
+.pd-price-row{position:relative;min-width:0;padding:8px 9px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--card)}
+.pd-price-row.company{background:linear-gradient(135deg,var(--accent-soft),var(--card));border-color:color-mix(in srgb,var(--accent) 24%,var(--line))}
+.pd-price-row.missing{background:var(--card2);border-style:dashed}
+.pd-price-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.pd-price-branch{display:flex;align-items:center;gap:7px;min-width:0}
+.pd-price-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pd-price-row.company .pd-price-dot{background:var(--accent-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+.pd-price-row.missing .pd-price-dot{background:var(--muted);box-shadow:0 0 0 3px var(--line2)}
+.pd-price-branch>div{min-width:0}
+.pd-price-branch b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2);font-size:11px;font-weight:650}
+.pd-price-branch small{display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:9px}
+.pd-price-value{flex:none;text-align:right;min-width:0}
+.pd-price-value>b{display:block;color:var(--ink);font-size:12.5px;font-weight:750;letter-spacing:-.015em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pd-price-meta{display:flex;align-items:center;justify-content:flex-end;gap:3px;flex-wrap:wrap;margin-top:3px}
+.pd-price-meta>small{color:var(--muted);font-size:8.5px;font-weight:600}
+.pd-price-missing{color:var(--muted);font-size:9.5px;font-weight:600;white-space:nowrap}
+.pd-price-tag{display:inline-block;padding:1px 5px;border-radius:4px;font-size:8px;font-weight:700;line-height:1.5;white-space:nowrap}
+.pd-price-tag.low{background:var(--okbg);color:var(--ok)}
+.pd-price-tag.high{background:var(--warnbg);color:var(--warn)}
+.pd-price-slot{display:inline-block;padding:1px 5px;border-radius:4px;background:var(--line2);color:var(--muted);font-size:8px;font-weight:650;line-height:1.5;white-space:nowrap}
+.pd-price-cur{display:inline-block;padding:1px 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;font-weight:700;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pd-price-track{height:3px;margin-top:7px;overflow:hidden;border-radius:99px;background:var(--line2)}
+.pd-price-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-ink));opacity:.72}
+.pd-price-row.missing .pd-price-track{display:none}
+.pd-price-note{margin-top:8px;color:var(--muted);font-size:9.5px;line-height:1.4}
+.pd-price-empty{padding:12px 4px;color:var(--muted);font-size:11px;text-align:center}
+.pd-price-form-title{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line2);color:var(--ink2);font-size:10.5px;font-weight:700}
+.pd-price-form-title::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.pd-price-card .pd-inline-form{margin-top:0;padding-top:8px;border-top:0}
+.pd-price-form-hint{margin:6px 0 0;color:var(--muted);font-size:9.5px;line-height:1.4}
+.pd-stock-table td,.pd-stock-table th{padding-top:7px;padding-bottom:7px}
+.pd-tags-card{margin-bottom:14px;scroll-margin-top:78px}
+.pd-tags-table td,.pd-tags-table th{padding-top:7px;padding-bottom:7px}
+.pd-tags-code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;font-weight:650}
+.pd-tags-imei{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px}
+.pd-stock-value{display:inline-block;padding:2px 7px;border-radius:6px;background:var(--okbg);color:var(--ok);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.pd-stock-value.zero{background:var(--warnbg);color:var(--warn)}
+.pd-stock-value.negative{background:var(--badbg);color:var(--bad)}
+.pd-timeline{margin-top:14px}
+.tl-tools{margin:4px 0 10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+.tl-tools-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-search{position:relative;flex:1 1 240px;min-width:0}
+.tl-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none}
+.tl-search input{width:100%;height:32px;min-height:32px;padding:6px 10px 6px 32px;border-radius:7px;font-size:11.5px}
+.tl-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tl-chip{height:28px;padding:0 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:10.5px;font-weight:600}
+.tl-chip:hover{color:var(--ink);border-color:var(--line-hover);background:var(--line2)}
+.tl-chip.on{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent-soft)}
+.tl-chip b{margin-left:3px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.8}
+.tl-visible{margin-left:auto;color:var(--muted);font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tl-empty{padding:14px 8px;text-align:center;color:var(--muted);font-size:11.5px}
+.tl-clickable{cursor:pointer}
+.tl-clickable:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#timeline .tl-more{font-size:10px;color:var(--accent);white-space:nowrap;opacity:.8}
+.pd-tl-dialog{max-width:660px;max-height:calc(100vh - 24px);overflow:auto}
+.pd-tl-dialog-head{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.pd-tl-dialog-head h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em}
+.pd-tl-dialog-head .tl-dlg-time{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.tl-dlg-detail{margin:0 0 12px;color:var(--ink2);font-size:12.5px;line-height:1.55}
+.pd-tl-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;padding:12px 0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.pd-tl-facts>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.pd-tl-facts span{flex:none;color:var(--muted);font-size:10.5px}
+.pd-tl-facts b{min-width:0;text-align:right;font-size:11.5px;font-weight:600;overflow-wrap:anywhere}
+.pd-tl-link{margin-top:12px;font-size:12px;font-weight:600}
+.pd-history{margin-top:14px;padding:16px 18px}
+.pd-history-filter{margin-bottom:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+.pd-history-filter .toolbar{margin:0;gap:8px}
+.pd-history-filter .sales-periods{margin-top:8px}
+.pd-history-filter .toolbar>div{flex:1 1 150px}
+.pd-history-filter input,.pd-history-filter select{height:34px;min-height:34px;font-size:12px}
+.pd-history-filter .btn,.pd-history-filter button{height:34px;display:inline-flex;align-items:center;font-size:11.5px}
+.pd-history-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.pd-history .grid .stat{border-top:2px solid var(--line)}
+.pd-history .grid .stat:nth-child(1){border-top-color:var(--accent)}
+.pd-history .grid .stat:nth-child(2){border-top-color:var(--ok)}
+.pd-history .grid .stat:nth-child(3){border-top-color:var(--bad)}
+.pd-history .grid .stat:nth-child(4){border-top-color:var(--info)}
+.pd-history .grid .stat:nth-child(5){border-top-color:var(--warn)}
+.pd-history .grid .stat:nth-child(6){border-top-color:var(--violet)}
+.pd-history .grid .stat:nth-child(7),.pd-history .grid .stat:nth-child(8){border-top-color:var(--muted)}
+.pd-history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.pd-history-head h2{margin:0;font-size:14px;font-weight:700;letter-spacing:-.015em}
+.pd-history-head p{margin:3px 0 0;color:var(--muted);font-size:11.5px}
+.pd-history .toolbar{margin-bottom:0}
+.pd-history .sales-periods{margin-top:9px}
+.pd-history .stat{background:var(--card2);border-color:var(--line2);padding:12px 14px}
+.pd-history .stat .n{font-size:19px}
+.pd-history .tabs{margin-top:14px}
+.pd-history #history-table th{background:var(--thead)}
+.pd-history #history-table td{vertical-align:top}
+.pd-history .pager{margin-top:12px}
+@media (max-width:1100px){
+  .pd-layout{grid-template-columns:minmax(0,1fr)}
+  .pd-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .pd-side .pd-side-card:last-child{grid-column:1/-1}
+}
+@media (max-width:900px){
+  .pd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .pd-hero-main{gap:10px}
+  .pd-avatar{width:48px;height:48px;border-radius:12px;font-size:13px}
+  .pd-hero-actions{width:100%}
+  .pd-hero-actions .btn{flex:1 1 auto;justify-content:center}
+  .pd-form-grid{grid-template-columns:minmax(0,1fr)}
+  .pd-side{grid-template-columns:minmax(0,1fr)}
+  .pd-side .pd-side-card:last-child{grid-column:auto}
+  .pd-history{padding:12px}
+  .pd-history .stat{padding:10px}
+  .pd-history .toolbar>div{flex:1 1 100%}
+  .pd-history .toolbar>button,.pd-history .toolbar>.btn{flex:1 1 auto}
+  .pd-inline-form .pd-field{flex:1 1 100%}
+  .pd-inline-form button{width:100%}
+  .pd-form-actions{justify-content:stretch}
+  .pd-form-actions button,.pd-form-actions .btn{flex:1 1 auto;justify-content:center}
+  .tl-search{flex-basis:100%}
+  .tl-visible{margin-left:0}
+  .pd-tl-facts{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:380px){
+  .pd-kpis{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+
+{% if spec_rows %}
+<div class="card">
+  <h2>Xususiyatlar</h2>
+  <div class="spec-list">
+    {% for label, value in spec_rows %}
+    <div class="spec-row"><span>{{ label }}</span><b>{{ value }}</b></div>
+    {% endfor %}
+  </div>
+</div>
+<style>
+.spec-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:2px 22px}
+.spec-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:12.5px}
+.spec-row span{color:var(--muted)}
+.spec-row b{font-weight:650;text-align:right;overflow-wrap:anywhere}
+</style>
+{% endif %}
+<div class="card pd-hero">
+  <div class="pd-hero-main">
+    {% if p.image_updated_at and p.thumb_url %}<a class="pd-avatar has-img" href="{{ p.image_url }}" target="_blank" rel="noopener" title="Rasmni ochish"><img src="{{ p.thumb_url }}" alt=""></a>{% else %}<span class="pd-avatar c{{ p.id % 5 }}" aria-hidden="true">{{ (p.name or '?')[:2]|upper }}</span>{% endif %}
+    <div class="pd-hero-title">
+      <div class="pd-eyebrow">Katalog · #{{ p.id }}</div>
+      <h2>{{ p.name }}</h2>
+      <div class="pd-hero-meta">
+        <span>1C: <b class="mono">{{ p.external_id or '—' }}</b></span>
+        {% if p.sku %}<span>SKU: <b class="mono">{{ p.sku }}</b></span>{% endif %}
+        {% if category_name %}<span>{{ category_name }}</span>{% endif %}
+        {% if brand_name %}<span>{{ brand_name }}</span>{% endif %}
+        {% if p.created_at %}<span>Qo'shilgan: {{ p.created_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+      </div>
+      <div class="pd-badges">
+        {% if p.is_active %}<span class="badge b-ok">Aktiv</span>{% else %}<span class="badge b-mute">Noaktiv</span>{% endif %}
+        {% if p.is_weighted %}<span class="badge b-info">Tarozili</span>{% endif %}
+        {% if p.is_marked %}<span class="badge b-warn">Markirovkali</span>{% endif %}
+        {% if p.is_bundle %}<span class="badge b-info" title="Ichida boshqa tovarlar — fiskal chekka o'shalar kiradi">To'plam</span>
+        {% elif not ((p.mxik_code or '')|trim) %}<span class="badge b-bad">IKPU yo'q</span>
+        {% elif is_bad_mxik(p.mxik_code) %}<span class="badge b-bad">IKPU noto'g'ri</span>
+        {% else %}<span class="badge b-ok">IKPU bor</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="pd-hero-actions">
+    <a class="btn ghost" href="/retail-admin/products">← Tovarlar</a>
+    <a class="btn ghost" href="#pd-prices">Filial narxlari</a>
+    {% if tags_view.total %}<a class="btn ghost" href="#pd-tags">Tamg‘alar ({{ tags_view.total }})</a>{% endif %}
+    {% if writable or mxik_writable %}<a class="btn" href="#pd-edit">Ma'lumotlarni tahrirlash</a>{% endif %}
+  </div>
+</div>
+
+<div class="pd-kpis">
+  <div class="pd-kpi">
+    <span>Narx</span>
+    <b>{% if price_count %}{% if price_min == price_max %}{{ price_min|money }}{% else %}{{ price_min|money }} – {{ price_max|money }}{% endif %}{% else %}—{% endif %}</b>
+    <small>{% if price_view.priced_branch_count %}{{ price_view.priced_branch_count }}/{{ price_view.branch_count }} filialda narx{% if price_view.price_count > price_view.priced_branch_count %} · kompaniya narxi{% endif %}{% elif price_view.has_prices %}kompaniya narxi{% else %}Narx kiritilmagan{% endif %}</small>
+  </div>
+  <div class="pd-kpi">
+    <span>Qoldiq</span>
+    <b>{{ stock_total|qty }} {{ p.unit }}</b>
+    <small>{{ stock_warehouse_count }} omborda</small>
+  </div>
+  <div class="pd-kpi">
+    <span>Shtrix-kodlar</span>
+    <b>{{ p.barcodes|length }}</b>
+    <small>{% if p.barcodes %}{{ p.barcodes[0].barcode }}{% else %}Kiritilmagan{% endif %}</small>
+  </div>
+  <div class="pd-kpi">
+    <span>IKPU (MXIK)</span>
+    <b>{{ 'Bor' if p.mxik_code else "Yo'q" }}</b>
+    <small>{% if p.mxik_code %}{{ p.mxik_code }}{% if mxik_ref and mxik_ref.name %} · {{ mxik_ref.name }}{% endif %}{% else %}fiskal chek uchun zarur{% endif %}</small>
+  </div>
+</div>
+
+{# Tovar rasmi — mijoz ilovasi va kassa katalogi uchun; server o'zi siqadi (WEBP, large + thumbnail) #}
+<div class="card" id="pd-image" style="margin-bottom:14px">
+  <div class="pd-card-head">
+    <div><h2>Rasm</h2><span>Mijoz ilovasi katalogi va kassa uchun · server sifatini saqlab WEBP'ga siqadi: katta (≤1200 px) + thumbnail (300×300)</span></div>
+    {% if p.image_updated_at %}<span class="badge b-ok">bor · {{ p.image_updated_at.strftime('%d.%m.%Y %H:%M') }}</span>{% else %}<span class="badge b-mute">rasm yo'q</span>{% endif %}
+  </div>
+  <div class="pd-img-row">
+    <div class="pd-img-box">{% if p.image_updated_at and p.thumb_url %}<a href="{{ p.image_url }}" target="_blank" rel="noopener" title="Katta rasmni ochish"><img src="{{ p.thumb_url }}" alt="{{ p.name }}"></a>{% else %}<span>{{ (p.name or '?')[:2]|upper }}</span>{% endif %}</div>
+    <div style="flex:1;min-width:240px">
+      {% if writable %}
+      <form method="post" action="/retail-admin/products/{{ p.id }}/image" enctype="multipart/form-data" class="toolbar" style="margin:0">
+        <div><label>{{ 'Yangi rasm (almashtirish)' if p.image_updated_at else 'Rasm fayli' }}</label>
+          <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff" required></div>
+        <button type="submit">Yuklash</button>
+        {% if p.image_updated_at %}<a class="btn ghost" href="{{ p.image_url }}" target="_blank" rel="noopener">Katta rasm</a>{% endif %}
+      </form>
+      {% if p.image_updated_at %}
+      <form method="post" action="/retail-admin/products/{{ p.id }}/image/delete" onsubmit="return confirm('Tovar rasmi olib tashlansinmi?')" style="margin-top:8px">
+        <button type="submit" class="ghost" style="color:#b91c1c">Rasmni olib tashlash</button>
+      </form>
+      {% endif %}
+      <div class="pd-lookup" id="pd-lookup">
+        <div class="pd-lookup-head">
+          <div><b>Internetdan qidirish</b><small>Avval shtrix-kod bo‘yicha — platformadagi boshqa do‘konlar rasmlari va ochiq manbalar (Open Food Facts), topilmasa tovar nomi bo‘yicha qidiriladi; tanlangan rasm serverda saqlanadi.</small></div>
+          <button type="button" class="ghost" id="pd-lookup-btn" onclick="pdLookup()" {% if not p.barcodes %}title="Tovarda shtrix-kod yo‘q — nomi bo‘yicha qidiriladi"{% endif %}>Rasmni qidirish</button>
+        </div>
+        <div class="pd-lookup-res" id="pd-lookup-res" hidden></div>
+      </div>
+      <style>
+      .pd-lookup{margin-top:10px;padding:10px 12px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:10px;background:var(--accent-soft)}
+      .pd-lookup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+      .pd-lookup-head b{display:block;font-size:12.5px}.pd-lookup-head small{display:block;color:var(--muted);font-size:11px;margin-top:2px;max-width:460px}
+      .pd-lookup-res{margin-top:8px}.pd-lookup-res .none{padding:8px 10px;border-radius:8px;background:var(--card);font-size:12px;color:var(--ink2)}
+      .pd-cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+      .pd-cand{display:flex;flex-direction:column;gap:6px;padding:7px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+      .pd-cand img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:7px;background:#fff}
+      .pd-cand b{font-size:11.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+      .pd-byname{margin-bottom:8px;padding:7px 10px;border-radius:8px;background:var(--warnbg);color:var(--warn);font-size:11.5px;line-height:1.4}
+      .pd-score{align-self:flex-start;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;background:var(--line2);color:var(--muted)}
+      .pd-score.HIGH{background:var(--okbg);color:var(--ok)}.pd-score.MEDIUM{background:var(--warnbg);color:var(--warn)}
+      .pd-cand small{color:var(--muted);font-size:10px;overflow-wrap:anywhere}.pd-cand form{margin:0}.pd-cand button{width:100%;height:28px;font-size:11px;padding:0 6px}
+      </style>
+      <script>
+      window.pdLookup = function(){
+        var res = document.getElementById('pd-lookup-res'), btn = document.getElementById('pd-lookup-btn');
+        res.hidden = false; res.innerHTML = '<div class="none">Qidirilmoqda…</div>'; btn.disabled = true;
+        fetch('/retail-admin/products/{{ p.id }}/image-lookup', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+          .then(function(r){ return r.json(); })
+          .then(function(data){
+            btn.disabled = false; res.textContent = '';
+            if (data.error || !data.candidates || !data.candidates.length) { res.innerHTML = '<div class="none">' + (data.error || data.hint || 'Rasm topilmadi — qo‘lda yuklang.') + '</div>'; return; }
+            var byName = data.match === 'NAME';
+            if (byName && data.hint) { var note = document.createElement('div'); note.className = 'pd-byname'; note.textContent = data.hint; res.appendChild(note); }
+            var grid = document.createElement('div'); grid.className = 'pd-cands';
+            data.candidates.forEach(function(c){
+              var card = document.createElement('div'); card.className = 'pd-cand';
+              var img = document.createElement('img'); img.src = c.thumb_url; img.alt = c.name || '';
+              var nm = document.createElement('b'); nm.textContent = c.name || '(nomsiz)';
+              var sub = document.createElement('small'); sub.textContent = [c.brand, c.quantity, c.barcode].filter(Boolean).join(' · ') + ' · ' + c.source_name;
+              var form = document.createElement('form'); form.method = 'post'; form.action = '/retail-admin/products/{{ p.id }}' + (c.pool_id ? '/image-from-pool' : '/image-from-url');
+              var u = document.createElement('input'); u.type = 'hidden'; u.name = c.pool_id ? 'pool_id' : 'url'; u.value = c.pool_id || c.image_url; form.appendChild(u);
+              if (!c.pool_id) { var sg = document.createElement('input'); sg.type = 'hidden'; sg.name = 'sig'; sg.value = c.sig || ''; form.appendChild(sg); }
+              var b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Shu rasmni qo‘yish'; form.appendChild(b);
+              {% if p.image_updated_at %}// tovarda rasm bor: almashtirmasdan, qo'shimcha rasm qilib qo'shish (galereya)
+              b.title = 'Asosiy rasm shu rasmga almashadi';
+              var more = document.createElement('button'); more.type = 'submit'; more.name = 'extra'; more.value = '1'; more.className = 'ghost';
+              more.style.marginTop = '5px'; more.textContent = '+ Qo‘shimcha rasm'; more.title = 'Asosiy rasm o‘zgarmaydi — shu rasm tovarga qo‘shimcha bo‘lib qo‘shiladi'; form.appendChild(more);{% endif %}
+              card.appendChild(img); card.appendChild(nm); card.appendChild(sub);
+              if (c.match === 'NAME') { var sc = document.createElement('span'); sc.className = 'pd-score ' + (c.confidence || ''); sc.textContent = 'moslik ' + Math.round((c.score || 0) * 100) + '%'; card.appendChild(sc); }
+              if (c.pool_id) { var pl = document.createElement('span'); pl.className = 'pd-score HIGH'; pl.textContent = 'shu shtrix-kod · platforma'; card.appendChild(pl); }
+              card.appendChild(form); grid.appendChild(card);
+            });
+            res.appendChild(grid);
+            var lic = document.createElement('small'); lic.className = 'muted'; lic.style.cssText = 'display:block;margin-top:6px;font-size:10.5px'; lic.textContent = 'Rasmlar — ' + data.candidates[0].license + '.'; res.appendChild(lic);
+          })
+          .catch(function(){ btn.disabled = false; res.innerHTML = '<div class="none">Qidiruv ishlamadi — internet yoki manba vaqtincha mavjud emas.</div>'; });
+      };
+      </script>
+      {% else %}
+      <p class="muted" style="margin:0">Rasmni tovarlar bo'limida yozish huquqi bor foydalanuvchi yuklaydi.</p>
+      {% endif %}
+      <p class="muted" style="margin:8px 0 0;font-size:11px">PNG, JPEG, WEBP, GIF, BMP yoki TIFF — 10 MB gacha. Telefon rasmi EXIF bo'yicha to'g'rilanadi; kvadrat rasm tavsiya etiladi (thumbnail markazdan kesiladi). Rasm almashsa manzil versiyasi o'zgaradi — ilovalar keshi yangilanadi.</p>
+    </div>
+  </div>
+  {# Galereya: tovarning hamma rasmlari — qo'shish, olib tashlash, asosiy qilish, tartib (_product_gallery.html) #}
+  <div id="pd-gallery"></div>
+</div>
+{% include "retail_admin/_product_gallery.html" %}
+<script>
+(function(){
+  var box = document.getElementById('pd-gallery');
+  if (!box || !window.MXGallery) return;
+  // Asosiy rasm almashsa sahifaning boshqa joylari (sarlavha, karta) ham yangilansin — sahifa qayta ochiladi
+  MXGallery.mount(box, {id: {{ p.id }}, onChange: function(state, info){ if (info && info.mainChanged) window.location.reload(); }});
+})();
+</script>
+
+{# Nasiya tovar tamg'alari — 1C PRODUCT_TAG orqali yuklangan; kod, doc_id, IMEI 1/2, yaratilgan sana #}
+<div class="card pd-tags-card" id="pd-tags">
+  <div class="pd-card-head">
+    <div><h2>Nasiya tamg‘alari</h2><span>1C <span class="mono">PRODUCT_TAG</span> orqali yuklangan tovar tamg‘alari — kod, doc_id, IMEI 1/2 va yaratilgan sana</span></div>
+    <span class="badge {{ 'b-ok' if tags_view.total else 'b-mute' }}">{{ tags_view.total }}</span>
+  </div>
+  {% if tags_view.rows %}
+  <div class="tablewrap"><table class="pd-stock-table pd-tags-table">
+    <tr><th>Tamg‘a kodi</th><th>doc_id</th><th>IMEI 1</th><th>IMEI 2</th><th>Yaratilgan</th></tr>
+    {% for t in tags_view.rows %}
+    <tr>
+      <td><span class="pd-tags-code">{{ t.code }}</span></td>
+      <td>{% if t.doc_id %}<span class="mono" style="font-size:11px">{{ t.doc_id }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if t.imei1 %}<span class="pd-tags-imei">{{ t.imei1 }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if t.imei2 %}<span class="pd-tags-imei">{{ t.imei2 }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ t.created_at[:16].replace('T', ' ') if t.created_at else '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% if tags_view.total > tags_view.shown %}<p class="muted" style="font-size:11px;margin:8px 0 0">Jami {{ tags_view.total }} ta — oxirgi {{ tags_view.shown }} tasi ko‘rsatildi.</p>{% endif %}
+  {% else %}
+  <p class="muted" style="margin:0;font-size:12px">Hozircha nasiya tamg‘alari yo‘q. 1C <span class="mono">PRODUCT_TAG</span> yuborganda shu yerda ko‘rinadi.</p>
+  {% endif %}
+</div>
+
+<div class="pd-layout">
+  <div class="card pd-edit-card" id="pd-edit">
+    <div class="pd-card-head">
+      <div><h2>Ma'lumotlar</h2><span>Asosiy, identifikatsiya va holat</span></div>
+      {% if mxik_only %}<span class="badge b-info">Faqat IKPU</span>{% endif %}
+    </div>
+    <form method="post" action="/retail-admin/products/{{ p.id }}/update" class="pd-form">
+      <div class="pd-form-section">
+        <div class="pd-section-title">Asosiy ma'lumotlar</div>
+        <div class="pd-form-grid">
+          <div class="pd-field wide"><label>Nomi</label><input name="name" value="{{ p.name }}" required{{ ro }}></div>
+          <div class="pd-field"><label>Birlik</label><input name="unit" value="{{ p.unit }}"{{ ro }}></div>
+          <div class="pd-field"><label>QQS %</label><input name="vat_rate" value="{{ p.vat_rate }}"{{ ro }}></div>
+          <div class="pd-field"><label>Tannarx</label><input name="cost_price" value="{{ p.cost_price if p.cost_price is not none else '' }}" placeholder="foyda uchun"{{ ro }}></div>
+          <div class="pd-field"><label title="Qoldiq shu songa teng yoki kam bo'lsa tovar «tugayotgan» (MXManager). Bo'sh — filialning umumiy chegarasi.">Minimal qoldiq</label><input{{ ro }} name="min_stock" value="{{ '%g'|format(p.min_stock|float) if p.min_stock is not none else '' }}" placeholder="umumiy"><input type="hidden" name="min_stock_field" value="1"></div>
+          <div class="pd-field"><label>Kategoriya</label>
+            <select name="category_id"{{ dis }}><option value="">—</option>
               {% for c in categories %}<option value="{{ c.id }}" {% if p.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
             </select></div>
-          <div><label>Brend</label>
-            <select name="brand_id"><option value="">—</option>
+          <div class="pd-field"><label>Brend</label>
+            <select name="brand_id"{{ dis }}><option value="">—</option>
               {% for b in brands %}<option value="{{ b.id }}" {% if p.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
             </select></div>
+          <div class="pd-field"><label>Artikul (SKU)</label><input name="sku" value="{{ p.sku or '' }}"{{ ro }}></div>
+          <div class="pd-field"><label>1C kodi</label><div class="pd-readonly mono">{{ p.external_id or '—' }}</div></div>
         </div>
-        <div class="inline" style="display:flex;gap:10px;flex-wrap:wrap">
-          <div><label>Artikul (SKU)</label><input name="sku" value="{{ p.sku or '' }}" style="width:120px"></div>
-          <div><label>MXIK kodi</label><input name="mxik_code" value="{{ p.mxik_code or '' }}" style="width:160px"></div>
-          <div><label>GTIN</label><input name="gtin" value="{{ p.gtin or '' }}" style="width:140px"></div>
+      </div>
+      <div class="pd-form-section">
+        <div class="pd-section-title">Identifikatsiya</div>
+        <div class="pd-form-grid">
+          <div class="pd-field wide">{{ mxik_pick(value=p.mxik_code or '', seed_barcodes=p.barcodes|map(attribute='barcode')|join(','), ref=mxik_ref, style='width:100%', product_id=p.id) }}</div>
+          <div class="pd-field"><label>Fiskal o'ram kodi</label><input name="package_code" value="{{ p.package_code or '' }}" placeholder="1306793"></div>
+          <div class="pd-field"><label>GTIN</label><input name="gtin" value="{{ p.gtin or '' }}"{{ ro }}></div>
         </div>
-        <div style="display:flex;gap:18px">
-          <label><input type="checkbox" name="is_active" value="1" {% if p.is_active %}checked{% endif %}> Aktiv</label>
-          <label><input type="checkbox" name="is_weighted" value="1" {% if p.is_weighted %}checked{% endif %}> Tarozili</label>
-          <label><input type="checkbox" name="is_marked" value="1" {% if p.is_marked %}checked{% endif %}> Markirovkali</label>
+      </div>
+      <div class="pd-form-section">
+        <div class="pd-section-title">Holat</div>
+        <div class="pd-checks">
+          <label><input type="checkbox" name="is_active" value="1" {% if p.is_active %}checked{% endif %}{{ dis }}> Aktiv</label>
+          <label><input type="checkbox" name="is_weighted" value="1" {% if p.is_weighted %}checked{% endif %}{{ dis }}> Tarozili</label>
+          <label><input type="checkbox" name="is_marked" value="1" {% if p.is_marked %}checked{% endif %}{{ dis }}> Markirovkali</label>
+          <label title="Kassada «Qoldiqsiz sotish (minusga)» sozlamasi o'chirilgan bo'lsa ham shu tovar sotiladi (qoldiq 0 bo'lsa ham)."><input type="checkbox" name="allow_negative" value="1" {% if p.allow_negative %}checked{% endif %}{{ dis }}> Qoldiqsiz sotish</label>
+          <input type="hidden" name="allow_negative_present" value="1">
         </div>
-        <div class="muted">1C kodi: <span class="mono">{{ p.external_id or '—' }}</span></div>
-        {% if writable %}<div><button type="submit">Saqlash</button></div>{% endif %}
+      </div>
+      <div class="pd-form-section">
+        <div class="pd-section-title">Mijoz ilovasi</div>
+        <div class="pd-form-grid">
+          <div class="pd-field wide"><label title="Rasm ustidagi qisqa yorliqlar; ilova ko'pi bilan 2 tasini ko'rsatadi">Yorliqlar</label>
+            <input name="labels" list="pd-label-list" value="{{ (p.labels or [])|join(', ') }}" placeholder="Yangi, Muzlatilgan" maxlength="200"{{ ro }}>
+            <input type="hidden" name="labels_field" value="1">
+            <datalist id="pd-label-list">
+              {% for l in ['Yangi', 'Muzlatilgan', 'Variantlar bor', 'Mahalliy', 'Organik', 'Hit', 'Cheklangan'] %}<option value="{{ l }}">{% endfor %}
+            </datalist>
+            <p class="muted" style="margin:4px 0 0;font-size:11px">Vergul bilan ajrating, har biri 20 belgigacha. Chegirma (eski narx) va «2+1» kabi yorliqlar «Aksiyalar» bo'limidagi faol aksiyadan avtomatik chiqadi — bu yerda yozish shart emas.</p>
+          </div>
+        </div>
+      </div>
+      <div class="pd-form-actions">
+        {% if writable %}<button type="submit">Saqlash</button>
+        {% elif mxik_writable %}<span class="muted">Sizga IKPU (MXIK) va fiskal o'ram kodi yoziladi; qolgan maydonlar — faqat ko'rish.</span><button type="submit">IKPU kodini saqlash</button>{% endif %}
       </div>
     </form>
-    {% if writable %}<form method="post" action="/retail-admin/products/{{ p.id }}/delete" style="margin-top:12px"
-          onsubmit="return confirm('Tovar o\'chirilsinmi? (soft delete — tarix saqlanadi)')">
-      <button type="submit" class="danger">O'chirish</button>
-    </form>{% endif %}
+    {% if writable %}
+    <details class="pd-danger">
+      <summary>Xavfli amallar</summary>
+      <form method="post" action="/retail-admin/products/{{ p.id }}/delete"
+            onsubmit="return confirm('Tovar o\'chirilsinmi? (soft delete — tarix saqlanadi)')">
+        <p>Tovar soft-delete qilinadi; tarix va hisobotlar saqlanadi.</p>
+        <button type="submit" class="danger">O'chirish</button>
+      </form>
+    </details>
+    {% endif %}
   </div>
 
-  <div>
-    <div class="card">
-      <h2>Shtrix-kodlar</h2>
-      {% for b in p.barcodes %}<span class="badge b-mute mono">{{ b.barcode }}</span> {% endfor %}
-      {% if writable %}<form class="inline" method="post" action="/retail-admin/products/{{ p.id }}/barcode" style="margin-top:10px">
-        <input name="barcode" placeholder="Yangi shtrix-kod" required style="width:180px">
+  <div class="pd-side">
+    <div class="card pd-side-card">
+      <div class="pd-card-head">
+        <div><h2>Shtrix-kodlar</h2><span>Identifikatsiya uchun kodlar</span></div>
+        <span class="badge b-mute">{{ p.barcodes|length }}</span>
+      </div>
+      <div class="pd-code-list">
+        {% for b in p.barcodes %}<span class="badge b-mute">{{ b.barcode }}</span>{% else %}<span class="muted" style="font-size:11.5px">Kiritilmagan</span>{% endfor %}
+      </div>
+      {% if writable %}<form class="pd-inline-form" method="post" action="/retail-admin/products/{{ p.id }}/barcode">
+        <div class="pd-field"><label>Yangi shtrix-kod</label><input name="barcode" placeholder="Shtrix-kod" required></div>
         <button type="submit">Qo'shish</button>
       </form>{% endif %}
     </div>
-    <div class="card">
-      <h2>Narxlar</h2>
-      <div class="tablewrap"><table>
-        <tr><th>Filial</th><th class="num">Narx</th><th class="num">Tarozi sloti</th></tr>
-        {% for pr in p.prices %}
-        <tr><td>{% if pr.branch_id %}#{{ pr.branch_id }}{% else %}Umumiy{% endif %}</td>
-            <td class="num">{{ pr.price|money }}</td>
-            <td class="num">{{ pr.scale_plu if pr.scale_plu else '—' }}</td></tr>
-        {% else %}<tr><td colspan="3" class="muted">Narx kiritilmagan</td></tr>{% endfor %}
-      </table></div>
-      {% if writable %}<form class="inline" method="post" action="/retail-admin/products/{{ p.id }}/price" style="margin-top:10px">
-        <div><label>Narx</label><input name="price" style="width:120px" placeholder="o'zgarmasin — bo'sh"></div>
-        <div><label>Tarozi sloti (1–65535)</label><input name="scale_plu" style="width:110px" placeholder="—"></div>
-        <div><label>Filial</label>
-          <select name="branch_id"><option value="">Umumiy</option>
+
+    <div class="card pd-side-card pd-price-card" id="pd-prices">
+      <div class="pd-card-head">
+        <div><h2>Filial narxlari</h2><span>Har filial uchun sotuv narxi</span></div>
+        <span class="badge {{ 'b-ok' if price_view.priced_branch_count else ('b-info' if price_view.has_prices else 'b-mute') }}">{% if price_view.branch_count %}{{ price_view.priced_branch_count }}/{{ price_view.branch_count }}{% elif price_view.has_prices %}kompaniya{% else %}—{% endif %}</span>
+      </div>
+      {% if price_view.has_prices and price_view.price_count > 1 and price_view.price_min != price_view.price_max %}
+      <div class="pd-price-summary">
+        <div><span>Eng past</span><b>{{ price_view.price_min_text }}</b><small title="{{ price_view.min_label }}">{{ price_view.min_label or '—' }}</small></div>
+        <div><span>Eng yuqori</span><b>{{ price_view.price_max_text }}</b><small title="{{ price_view.max_label }}">{{ price_view.max_label or '—' }}</small></div>
+      </div>
+      {% endif %}
+      <div class="pd-price-list">
+        {% for row in price_view.rows %}
+        <div class="pd-price-row{% if row.is_company %} company{% endif %}{% if row.missing %} missing{% endif %}">
+          <div class="pd-price-row-head">
+            <div class="pd-price-branch">
+              <span class="pd-price-dot" aria-hidden="true"></span>
+              <div><b title="{{ row.name }}">{{ row.name }}</b><small>{{ row.note }}</small></div>
+            </div>
+            <div class="pd-price-value">
+              {% if row.price is not none %}
+                <b>{{ row.price|money }}</b>
+                <div class="pd-price-meta">
+                  <small>so'm</small>
+                  {% if row.cur_text %}<span class="pd-price-cur" title="{{ row.cur_rate }} — kurs o‘zgarsa so‘mdagi narx o‘zi qayta hisoblanadi">{{ row.cur_text }}</span>{% endif %}
+                  {% if row.is_low %}<span class="pd-price-tag low">eng past</span>{% endif %}
+                  {% if row.is_high %}<span class="pd-price-tag high">eng yuqori</span>{% endif %}
+                  {% if row.slot %}<span class="pd-price-slot">PLU {{ row.slot }}</span>{% endif %}
+                </div>
+              {% else %}
+                <span class="pd-price-missing">Narx kiritilmagan</span>
+              {% endif %}
+            </div>
+          </div>
+          {% if row.price is not none %}<div class="pd-price-track" aria-hidden="true"><i style="width:{{ row.bar }}%"></i></div>{% endif %}
+        </div>
+        {% else %}
+        <div class="pd-price-empty">Narx kiritilmagan</div>
+        {% endfor %}
+      </div>
+      <p class="pd-price-note">Kassa avval o‘z filialining narxini oladi; filial narxi bo‘lmasa kompaniya narxi ishlatiladi.</p>
+      {% if expiry_rows %}
+      <div class="pd-price-form-title">Yaroqlilik sanalari</div>
+      <div class="pd-price-list">
+        {% for e in expiry_rows %}
+        <div class="pd-price-row{% if e.branch_id is none %} company{% endif %}">
+          <div class="pd-price-row-head">
+            <div class="pd-price-branch">
+              <span class="pd-price-dot" aria-hidden="true"></span>
+              <div><b>{{ branch_names.get(e.branch_id, 'Kompaniya (umumiy)') if e.branch_id else 'Kompaniya (umumiy)' }}</b>
+                <small>{{ e.production_date.strftime('%d.%m.%Y') if e.production_date else '—' }} → {{ e.end_date.strftime('%d.%m.%Y') if e.end_date else '—' }}</small></div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if writable %}
+      <div class="pd-price-form-title">Narx qo‘yish / yangilash</div>
+      <form class="pd-inline-form" method="post" action="/retail-admin/products/{{ p.id }}/price">
+        <div class="pd-field"><label>Yangi narx{% if not price_currencies %} (so‘m){% endif %}</label><input name="price" inputmode="decimal" placeholder="Bo‘sh — o‘zgarmasin"></div>
+        {% if price_currencies %}<div class="pd-field"><label>Narx valyutasi</label>
+          <select name="currency" title="Boshqa valyutadagi narx amaldagi kurs bilan so‘mga o‘giriladi; kurs o‘zgarsa o‘zi qayta hisoblanadi">
+            <option value="">so‘m</option>
+            {% for code in price_currencies %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+          </select></div>{% endif %}
+        <div class="pd-field"><label>Tarozi sloti</label><input name="scale_plu" inputmode="numeric" placeholder="1–65535"></div>
+        <div class="pd-field"><label>Ishlab chiqarilgan sana</label><input type="date" name="production_date"></div>
+        <div class="pd-field"><label>Yaroqlilik tugash sanasi</label><input type="date" name="end_date"></div>
+        <div class="pd-field"><label>Sanani o‘chirish</label><label style="display:flex;align-items:center;gap:6px;font-weight:400"><input type="checkbox" name="clear_expiry" value="1" style="width:auto"> tanlangan filial/kompaniya sanasi o‘chirilsin</label></div>
+        <div class="pd-field"><label>Filial yoki kompaniya</label>
+          <select name="branch_id"><option value="">Kompaniya narxi (umumiy)</option>
             {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
           </select></div>
         <button type="submit">Saqlash</button>
-      </form>{% endif %}
+      </form>
+      <p class="pd-price-form-hint">Filialni tanlab narx kiritsangiz, faqat shu filial narxi yangilanadi. Narx maydoni bo‘sh qolsa, mavjud narx o‘zgarmaydi. Sanalar ham tanlangan filialga (yoki «Kompaniya narxi» tanlansa — kompaniyaga) yoziladi; bo‘sh maydon o‘zgarmaydi, o‘chirish uchun «Sanani o‘chirish» belgilanadi.</p>
+      {% endif %}
     </div>
-    <div class="card">
-      <h2>Ombor qoldiqlari</h2>
-      <div class="tablewrap"><table>
-        <tr><th>Ombor</th><th class="num">Qoldiq</th></tr>
+
+    <div class="card pd-side-card">
+      <div class="pd-card-head">
+        <div><h2>Ombor qoldiqlari</h2><span>Ombordagi joriy qoldiq</span></div>
+        <span class="badge {{ 'b-ok' if stock_total > 0 else ('b-warn' if stock_total == 0 else 'b-bad') }}">{{ stock_total|qty }} {{ p.unit }}</span>
+      </div>
+      {% set held = bundle_view.reserved if bundle_view else {} %}
+      <div class="tablewrap"><table class="pd-stock-table">
+        <tr><th>Ombor</th><th class="num">Qoldiq</th>{% if held %}<th class="num" title="To'plamlar ichida turgan qismi">Band</th><th class="num" title="Kassa ko'radigan qoldiq = qoldiq − band">Kassada</th>{% endif %}</tr>
         {% for st, wname in stocks %}
-        <tr><td>{{ wname }}</td><td class="num">{{ st.quantity }}</td></tr>
-        {% else %}<tr><td colspan="2" class="muted">Qoldiq yo'q</td></tr>{% endfor %}
+        <tr><td>{{ wname }}</td><td class="num"><span class="pd-stock-value {{ 'negative' if st.quantity < 0 else ('zero' if st.quantity == 0 else '') }}">{{ st.quantity|qty }} {{ p.unit }}</span></td>
+          {% if held %}{% set h = held.get(st.warehouse_id, 0) %}<td class="num">{% if h %}{{ h|qty }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num"><b>{{ (st.quantity - h)|qty }}</b></td>{% endif %}</tr>
+        {% else %}<tr><td colspan="{{ 4 if held else 2 }}" class="muted">Qoldiq yo'q</td></tr>{% endfor %}
+      </table></div>
+      {% if held %}<p class="muted" style="font-size:11.5px;margin:8px 0 0">Band — shu tovarning to'plamlar (sovg'a to'plami) ichida turgan qismi. Kassa «qoldiq − band» ni ko'radi; to'plam sotilsa yoki sochilsa band o'zi bo'shaydi.</p>{% endif %}
+    </div>
+
+    {# ---- To'plam (apps/product/bundles.py): to'plamning tarkibi yoki — oddiy tovarda — qaysi to'plamlar ichidaligi ---- #}
+    {% if bundle_view and bundle_view.is_bundle %}
+    <div class="card pd-side-card" id="pd-bundle">
+      <div class="pd-card-head">
+        <div><h2>To'plam tarkibi</h2><span>Bitta to'plam ichidagi tovarlar · 1C yuklaydi</span></div>
+        <span class="badge b-info">{{ bundle_view['items']|length }} tovar</span>
+      </div>
+      <div class="tablewrap"><table class="pd-stock-table">
+        <tr><th>Tovar</th><th class="num">Soni</th><th>Kalit</th><th class="num" title="Shu tovarning jami qoldig'i / to'plamlarda band qismi">Qoldiq · band</th></tr>
+        {% for it in bundle_view['items'] %}
+        <tr><td><a href="/retail-admin/products/{{ it.product_id }}">{{ it.name }}</a>{% if it.external_id %} <span class="muted mono" style="font-size:11px">{{ it.external_id }}</span>{% endif %}</td>
+          <td class="num">{{ it.quantity|qty }} {{ it.unit }}</td>
+          <td><span class="badge {{ 'b-warn' if it.mode == 'SUBTRACT' else 'b-mute' }}" title="{{ 'Do‘kon qoldig‘idan band qilingan; to‘plam sotilsa qoldiqdan ham chiqadi' if it.mode == 'SUBTRACT' else 'Qoldiqdan tashqari; to‘plam sochilsa qoldiqqa qo‘shiladi' }}">{{ it.mode_label }}</span></td>
+          <td class="num">{{ it.stock|qty }}{% if it.reserved %} · <span class="muted">{{ it.reserved|qty }}</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">Tarkib bo'sh</td></tr>{% endfor %}
+      </table></div>
+      <p class="muted" style="font-size:11.5px;margin:8px 0 0">To'plamlar soni — yuqoridagi «Ombor qoldiqlari». Kassada bitta qator bo'lib sotiladi, fiskal chekda ichidagi tovarlar alohida (o'z IKPU kodi bilan); faqat butunligicha qaytariladi. Tarkib va sonni 1C yuboradi (PRODUCT → <span class="mono">bundle</span>), sochib yuborish — <span class="mono">BUNDLE_BREAK</span>.</p>
+    </div>
+    {% elif bundle_view and bundle_view.inside %}
+    <div class="card pd-side-card" id="pd-bundle">
+      <div class="pd-card-head">
+        <div><h2>To'plamlar ichida</h2><span>Bu tovar qaysi to'plamlarga kirgan</span></div>
+        {% if bundle_view.reserved_total %}<span class="badge b-warn">band {{ bundle_view.reserved_total|qty }} {{ p.unit }}</span>{% endif %}
+      </div>
+      <div class="tablewrap"><table class="pd-stock-table">
+        <tr><th>To'plam</th><th class="num">Bittasida</th><th>Kalit</th><th class="num">To'plamlar · band</th></tr>
+        {% for it in bundle_view.inside %}
+        <tr><td><a href="/retail-admin/products/{{ it.bundle_id }}">{{ it.name }}</a></td>
+          <td class="num">{{ it.quantity|qty }} {{ p.unit }}</td>
+          <td><span class="badge {{ 'b-warn' if it.mode == 'SUBTRACT' else 'b-mute' }}">{{ it.mode_label }}</span></td>
+          <td class="num">{{ it.sets|qty }}{% if it.reserved %} · <span class="muted">{{ it.reserved|qty }}</span>{% endif %}</td></tr>
+        {% endfor %}
       </table></div>
     </div>
+    {% endif %}
   </div>
+</div>
+
+{# ---- Harakatlar tarixi: qachon kirim, qachon chiqim, qachon sotilgan (apps/retail_admin/product_history.py) ---- #}
+{% set unit = p.unit or '' %}
+{% macro dt(v) %}{{ v.strftime('%d.%m.%Y %H:%M') if v else '—' }}{% endmacro %}
+
+{# ---- Tovar yo'li: vizual xronologiya — yig'ilgan holda turadi, kerak bo'lganda ochiladi (apps/retail_admin/product_history.py) ---- #}
+<div class="card pd-timeline" id="timeline">
+  <style>
+    #timeline details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #timeline details>summary::-webkit-details-marker{display:none}
+    #timeline .tl-title{font-size:15px;font-weight:700}
+    #timeline .tl-sum-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #timeline details[open] .tl-sum-quick{display:none}
+    #timeline details[open] summary{margin-bottom:8px}
+    #timeline .tl-sum-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent);white-space:nowrap}
+    #timeline .tl-chev{display:inline-block;transition:transform .15s ease}
+    #timeline details[open] .tl-chev{transform:rotate(180deg)}
+    #timeline .tl-close-txt{display:none}
+    #timeline details[open] .tl-open-txt{display:none}
+    #timeline details[open] .tl-close-txt{display:inline}
+    #timeline .tl{position:relative;margin:10px 0 2px;padding-left:20px;max-height:520px;overflow:auto}
+    #timeline .tl:before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line,#e8e8e4)}
+    #timeline .tl-day{position:relative;margin:10px 0 2px;font-size:11.5px;color:var(--muted,#8a8f98)}
+    #timeline .tl-day:first-child{margin-top:0}
+    #timeline .tl-row{position:relative;padding:7px 4px 7px 16px;border-radius:8px}
+    #timeline .tl-row:hover{background:var(--line2,#f0f0ec)}
+    #timeline .tl-row:before{content:"";position:absolute;left:-18px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--muted,#8a8f98);box-shadow:0 0 0 3px var(--card,#fff)}
+    #timeline .tl-created:before{background:var(--ok,#177245)}
+    #timeline .tl-updated:before{background:var(--info,#274f9e)}
+    #timeline .tl-admin:before{background:var(--violet)}
+    #timeline .tl-price:before{background:var(--warn,#8a5a00)}
+    #timeline .tl-barcode:before{background:var(--muted)}
+    #timeline .tl-move_in:before{background:var(--ok,#177245)}
+    #timeline .tl-move_out:before{background:var(--orange)}
+    #timeline .tl-sale:before{background:var(--accent,#0d7490)}
+    #timeline .tl-return:before{background:var(--orange)}
+    #timeline .tl-cart:before{background:var(--bad,#b3261e)}
+    #timeline .tl-analysis:before{background:var(--accent)}
+    #timeline .tl-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    #timeline .tl-time{margin-left:auto;font-size:12px;white-space:nowrap}
+    #timeline .tl-detail{font-size:12.5px;color:var(--muted,#8a8f98);margin-top:2px}
+    #timeline .tl-link{font-size:12px}
+  </style>
+  <details>
+    <summary>
+      <span class="tl-title">Tovar yo'li</span>
+      <span class="tl-sum-quick">
+        {% if timeline.born %}<span class="muted" style="font-size:12px">Yaratilgan {{ dt(timeline.born.at) }}</span>
+        <span class="badge {{ timeline.born.badge_class }}">{{ timeline.born.badge }}</span>{% endif %}
+        {% if timeline.edited %}<span class="muted" style="font-size:12px">· Oxirgi tahrir {{ dt(timeline.edited.at) }}</span>
+        <span class="badge {{ timeline.edited.badge_class }}">{{ timeline.edited.badge }}</span>{% endif %}
+        <span class="muted" style="font-size:12px">· {{ timeline.total }} ta yozuv</span>
+      </span>
+      <span class="tl-sum-toggle"><span class="tl-open-txt">Batafsil ko'rish</span><span class="tl-close-txt">Yopish</span><span class="tl-chev">▾</span></span>
+    </summary>
+    <div class="tl-tools">
+      <div class="tl-tools-row">
+        <div class="tl-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="tl-search" type="search" placeholder="Tovar yo'lidan qidirish…" autocomplete="off" aria-label="Tovar yo'lidan qidirish">
+        </div>
+        <div class="tl-chips" role="group" aria-label="Hodisa turi">
+          {% for g in timeline_groups %}
+          <button type="button" class="tl-chip{{ ' on' if g.key == 'all' else '' }}" data-tl-filter="{{ g.key }}">{{ g.label }} <b>{{ g.count }}</b></button>
+          {% endfor %}
+        </div>
+        <span class="tl-visible" id="tl-visible">{{ timeline.shown }} / {{ timeline.total }}</span>
+      </div>
+      <div class="tl-empty" id="tl-empty" hidden>Bu filtr bo'yicha yozuv topilmadi.</div>
+    </div>
+    <div class="tl">
+      {% set ns = namespace(day='') %}
+      {% for e in timeline.events %}
+      {% set day = e.at.strftime('%d.%m.%Y') if e.at else '—' %}
+      {% if day != ns.day %}{% set ns.day = day %}<div class="tl-day">{{ day }}</div>{% endif %}
+      <div class="tl-row tl-{{ e.kind }} tl-clickable" data-tl-index="{{ loop.index0 }}" data-tl-group="{{ e.group or 'other' }}" tabindex="0" aria-haspopup="dialog">
+        <div class="tl-head">
+          <b>{{ e.title }}</b>
+          {% if e.badge %}<span class="badge {{ e.badge_class }}">{{ e.badge }}</span>{% endif %}
+          <span class="tl-time muted">{{ dt(e.at) }}</span>
+          <span class="tl-more" aria-hidden="true">Batafsil →</span>
+        </div>
+        {% if e.detail %}<div class="tl-detail">{{ e.detail }}</div>{% endif %}
+        {% if e.link %}<a class="tl-link" href="{{ e.link }}">Ochish →</a>{% endif %}
+      </div>
+      {% else %}
+      <div class="muted">Hozircha yozuv yo'q</div>
+      {% endfor %}
+    </div>
+    {% if timeline.total > timeline.shown %}
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Yana {{ timeline.total - timeline.shown }} ta yozuv — quyidagi «Harakatlar tarixi» bo'limlarida (filtr va Excel bilan).</p>
+    {% endif %}
+  </details>
+</div>
+
+<dialog id="dlg-tl-event" class="pd-tl-dialog">
+  <div class="dlg-head">
+    <div class="pd-tl-dialog-head">
+      <span class="badge b-mute" id="tl-dlg-badge"></span>
+      <div><h3 id="tl-dlg-title"></h3><span class="tl-dlg-time" id="tl-dlg-time"></span></div>
+    </div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body">
+    <p class="tl-dlg-detail" id="tl-dlg-detail"></p>
+    <div class="pd-tl-facts" id="tl-dlg-facts"></div>
+    <div id="tl-dlg-link-wrap" hidden><a class="pd-tl-link" id="tl-dlg-link" href="#">Ochish →</a></div>
+  </div>
+  <div class="dlg-actions"><button type="button" class="ghost" id="tl-dlg-close">Yopish</button></div>
+</dialog>
+<script type="application/json" id="timeline-events-data">{{ timeline_events|tojson }}</script>
+<script>
+(function(){
+  var root = document.getElementById('timeline');
+  var dataNode = document.getElementById('timeline-events-data');
+  var dlg = document.getElementById('dlg-tl-event');
+  if (!root || !dataNode || !dlg) return;
+  var events;
+  try { events = JSON.parse(dataNode.textContent || '[]'); } catch (e) { return; }
+  var rows = Array.prototype.slice.call(root.querySelectorAll('.tl-row[data-tl-index]'));
+  var chips = Array.prototype.slice.call(root.querySelectorAll('[data-tl-filter]'));
+  var search = document.getElementById('tl-search');
+  var visible = document.getElementById('tl-visible');
+  var empty = document.getElementById('tl-empty');
+  var active = 'all';
+
+  function applyFilter() {
+    var query = search ? String(search.value || '').trim().toLowerCase() : '';
+    var shown = 0;
+    rows.forEach(function(row){
+      var groupOk = active === 'all' || row.getAttribute('data-tl-group') === active;
+      var textOk = !query || row.textContent.toLowerCase().indexOf(query) >= 0;
+      row.hidden = !(groupOk && textOk);
+      if (!row.hidden) shown++;
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('.tl-day'), function(day){
+      var node = day.nextElementSibling, has = false;
+      while (node && !node.classList.contains('tl-day')) {
+        if (node.classList.contains('tl-row') && !node.hidden) { has = true; break; }
+        node = node.nextElementSibling;
+      }
+      day.hidden = !has;
+    });
+    if (visible) visible.textContent = shown + ' / ' + events.length;
+    if (empty) empty.hidden = shown > 0 || !events.length;
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      active = chip.getAttribute('data-tl-filter') || 'all';
+      chips.forEach(function(c){ c.classList.toggle('on', c === chip); });
+      applyFilter();
+    });
+  });
+  if (search) search.addEventListener('input', applyFilter);
+
+  function setText(id, value) {
+    var node = document.getElementById(id);
+    if (node) node.textContent = value || '—';
+  }
+  function openEvent(index) {
+    var e = events[index];
+    if (!e) return;
+    var badge = document.getElementById('tl-dlg-badge');
+    badge.className = 'badge ' + (e.badge_class || 'b-mute');
+    badge.textContent = e.badge || 'Hodisa';
+    setText('tl-dlg-title', e.title);
+    setText('tl-dlg-time', e.at);
+    setText('tl-dlg-detail', e.detail || 'Qo‘shimcha tavsif yo‘q.');
+    var facts = document.getElementById('tl-dlg-facts');
+    facts.textContent = '';
+    (e.facts || []).forEach(function(fact){
+      var row = document.createElement('div');
+      var label = document.createElement('span');
+      var value = document.createElement('b');
+      label.textContent = fact.label || '';
+      value.textContent = fact.value || '—';
+      row.appendChild(label);
+      row.appendChild(value);
+      facts.appendChild(row);
+    });
+    var wrap = document.getElementById('tl-dlg-link-wrap');
+    var link = document.getElementById('tl-dlg-link');
+    if (e.link) { link.href = e.link; wrap.hidden = false; }
+    else { wrap.hidden = true; link.removeAttribute('href'); }
+    if (!dlg.open) dlg.showModal();
+    var close = dlg.querySelector('.dlg-close');
+    if (close) close.focus();
+  }
+  rows.forEach(function(row){
+    row.addEventListener('click', function(e){
+      if (e.target.closest('a,button')) return;
+      openEvent(Number(row.getAttribute('data-tl-index')));
+    });
+    row.addEventListener('keydown', function(e){
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('a,button')) return;
+      e.preventDefault();
+      openEvent(Number(row.getAttribute('data-tl-index')));
+    });
+  });
+  document.getElementById('tl-dlg-close').addEventListener('click', function(){ dlg.close(); });
+  applyFilter();
+})();
+</script>
+
+<div class="card pd-history" id="history">
+  <div class="pd-history-head">
+    <div><h2>Harakatlar tarixi</h2><p>Kirim, chiqim, sotuv, qaytarish va boshqa harakatlar.</p></div>
+  </div>
+  <div class="pd-history-filter">
+    <form class="toolbar" method="get" action="/retail-admin/products/{{ p.id }}#history">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <div><label>Ombor</label>
+        <select name="warehouse_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for w in warehouses %}<option value="{{ w.id }}" {% if wh_id == w.id %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+        </select></div>
+      <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+      <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+      <button type="submit" class="ghost">Qo'llash</button>
+      <div class="spacer"></div>
+      <a class="btn ghost" href="?{{ qs(format='xlsx') }}" title="Joriy bo'limning hamma mos qatori (davr va ombor filtri bilan)">Excel</a>
+    </form>
+    <div class="toolbar sales-periods" style="gap:6px;margin-top:8px">
+      <span class="muted" style="font-size:12.5px">Davr:</span>
+      {% for key, label, f, t in periods %}
+        {% if key == 'all' %}
+        <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" style="text-decoration:none;padding:5px 12px;font-size:12.5px"
+           href="?{{ qs(date_from=none, date_to=none) }}#history">{{ label }}</a>
+        {% else %}
+        <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" style="text-decoration:none;padding:5px 12px;font-size:12.5px"
+           href="?{{ qs(date_from=f, date_to=t) }}#history">{{ label }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {% set st = stats %}
+  {% set wh_label = namespace(name='Barcha omborlar') %}
+  {% for w in warehouses %}{% if wh_id == w.id %}{% set wh_label.name = w.name %}{% endif %}{% endfor %}
+  <div class="pd-history-meta">
+    <span class="badge b-mute">{{ wh_label.name }}</span>
+    {% if date_from or date_to %}<span class="badge b-mute">{{ date_from or '…' }} — {{ date_to or '…' }}</span>
+    {% else %}<span class="badge b-mute">Barcha davr</span>{% endif %}
+  </div>
+  <div class="grid cols4" style="margin:0 0 14px">
+    <div class="stat"><div class="n">{{ st.stock_total|qty }} <span class="muted" style="font-size:13px">{{ unit }}</span></div>
+      <div class="l">Qoldiq{% if wh_id %} (tanlangan ombor){% else %} (hamma ombor){% endif %}</div></div>
+    <div class="stat"><div class="n">+{{ st.in_qty|qty }} <span class="muted" style="font-size:13px">{{ unit }}</span></div>
+      <div class="l">Kirim · {{ st.in_count }} ta hujjat</div></div>
+    <div class="stat"><div class="n">−{{ st.out_qty|qty }} <span class="muted" style="font-size:13px">{{ unit }}</span></div>
+      <div class="l">Chiqim · {{ st.out_count }} ta hujjat</div></div>
+    <div class="stat"><div class="n">{{ st.sold_qty|qty }} <span class="muted" style="font-size:13px">{{ unit }}</span></div>
+      <div class="l">Sotilgan · {{ st.sold_receipts }} ta chek · {{ st.sold_sum|money }} so'm</div></div>
+    <div class="stat"><div class="n">{{ st.ret_qty|qty }} <span class="muted" style="font-size:13px">{{ unit }}</span></div>
+      <div class="l">Qaytarilgan · {{ st.ret_count }} ta satr · {{ st.ret_sum|money }} so'm</div></div>
+    <div class="stat"><div class="n">{{ st.avg_daily|qty }} <span class="muted" style="font-size:13px">{{ unit }}/kun</span></div>
+      <div class="l">O'rtacha kunlik sotuv (30 kun: {{ st.sold30|qty }}){% if st.days_cover is not none %} · qoldiq ≈ {{ st.days_cover|round|int }} kunga{% endif %}</div></div>
+    <div class="stat"><div class="n" style="font-size:16px">{{ dt(st.last_in) }}</div><div class="l">Oxirgi kirim</div></div>
+    <div class="stat"><div class="n" style="font-size:16px">{{ dt(st.last_sale) }}</div><div class="l">Oxirgi sotuv</div></div>
+  </div>
+
+  <div class="tabs" id="history-tabs">
+    {% for key, label in tabs %}
+    <a id="tab-{{ key }}" class="{{ 'on' if tab == key else '' }}" href="?{{ qs(tab=key) }}#history">{{ label }} <span class="cnt">{{ counts[key] }}</span></a>
+    {% endfor %}
+  </div>
+
+  <div class="tablewrap"><table id="history-table">
+    {% if tab == 'sales' %}
+    <tr><th>Vaqt</th><th>Chek</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th><th>Holat</th><th>Kassir</th><th>Filial / ombor</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="muted" style="white-space:nowrap">{{ dt(r.at) }}</td>
+      <td><a class="mono" href="/retail-admin/sales/{{ r.sale_id }}">{{ r.receipt }}</a>{% if r.promotion %} <span class="badge b-info" title="Aksiya">{{ r.promotion }}</span>{% endif %}</td>
+      <td class="num">{{ r.qty|qty }} {{ unit }}</td>
+      <td class="num">{{ r.price|money }}</td>
+      <td class="num">{{ r.discount|money if r.discount else '—' }}</td>
+      <td class="num"><b>{{ r.net|money }}</b></td>
+      <td><span class="badge {{ r.status_badge }}">{{ r.status_label }}</span></td>
+      <td>{{ r.cashier }}</td>
+      <td class="muted">{{ r.branch }}{% if r.warehouse != '—' %} · {{ r.warehouse }}{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Bu davrda sotuv yo'q</td></tr>{% endfor %}
+    {% elif tab == 'returns' %}
+    <tr><th>Vaqt</th><th>Qaytarish</th><th>Chek</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Summa</th><th>Sabab</th><th>Kassir</th><th>Filial / ombor</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="muted" style="white-space:nowrap">{{ dt(r.at) }}</td>
+      <td class="mono">{{ r.external_id }}{% if r.cancelled %} <span class="badge b-mute" title="{{ r.cancelled_by }}{% if r.cancel_reason %}: {{ r.cancel_reason }}{% endif %}">bekor qilingan</span>{% endif %}</td>
+      <td><a class="mono" href="/retail-admin/sales/{{ r.sale_id }}">{{ r.receipt }}</a></td>
+      <td class="num"{% if r.cancelled %} style="text-decoration:line-through;opacity:.6"{% endif %}>{{ r.qty|qty }} {{ unit }}</td>
+      <td class="num">{{ r.price|money }}</td>
+      <td class="num"{% if r.cancelled %} style="text-decoration:line-through;opacity:.6"{% endif %}><b>{{ r.net|money }}</b></td>
+      <td>{{ r.reason or '—' }}</td>
+      <td>{{ r.cashier }}{% if r.approved_by %} <span class="muted">(tasdiqladi: {{ r.approved_by }})</span>{% endif %}</td>
+      <td class="muted">{{ r.branch }}{% if r.warehouse != '—' %} · {{ r.warehouse }}{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Bu davrda qaytarish yo'q</td></tr>{% endfor %}
+    {% elif tab == 'cart' %}
+    <tr><th>Vaqt</th><th>Nima bo'ldi</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Summa</th><th>Kassir</th><th>Chek</th><th>Filial</th></tr>
+    {% for r in rows %}
+    <tr{% if r.undone %} style="opacity:.55"{% endif %}>
+      <td class="muted" style="white-space:nowrap">{{ dt(r.at) }}</td>
+      <td>{{ r.kind_label }}{% if r.undone %} <span class="badge b-mute">bekor qilindi</span>{% endif %}</td>
+      <td class="num">{{ r.qty|qty }} {{ unit }}</td>
+      <td class="num">{{ r.price|money }}</td>
+      <td class="num">{{ r.amount|money }}</td>
+      <td>{{ r.cashier }}</td>
+      <td class="mono">{{ r.receipt or '—' }}</td>
+      <td class="muted">{{ r.branch }}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">Bu davrda savatdan chiqarilmagan</td></tr>{% endfor %}
+    {% else %}
+    <tr><th>Vaqt</th><th>Turi</th><th class="num">Miqdor</th><th>Ombor</th><th>Hujjat</th><th>Izoh</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td class="muted" style="white-space:nowrap">{{ dt(r.at) }}</td>
+      <td><span class="badge {{ r.badge }}">{{ r.type_label }}</span></td>
+      <td class="num"{% if r.qty < 0 %} style="color:var(--warn)"{% endif %}>{{ '+' if r.qty > 0 else '' }}{{ r.qty|qty }} {{ unit }}</td>
+      <td>{{ r.warehouse }}</td>
+      <td class="mono">{{ r.document or '—' }}</td>
+      <td class="muted">{{ r.note or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="muted">Bu davrda {{ 'kirim' if tab == 'in' else ('chiqim' if tab == 'out' else 'harakat') }} yo'q</td></tr>{% endfor %}
+    {% endif %}
+  </table></div>
+  {% if page > 1 or has_next %}
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}#history">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}#history">Keyingi →</a>{% endif %}
+  </div>
+  {% endif %}
+  <p class="muted" style="font-size:12px;margin:10px 0 0">Kirim — 1C kirim hujjatlari va ko'chirish (kirdi), tuzatish/reviziya plus bo'lsa; chiqim — hisobdan chiqarish, ta'minotchiga qaytarish, ko'chirish (chiqdi), tuzatish/reviziya minus bo'lsa. Sotuvlar bekor qilingan chek bilan ham ko'rinadi, statistikaga bekor qilinganlar kirmaydi. «Barcha harakatlar» — ombor daftari to'liq.</p>
 </div>
 {% endblock %}

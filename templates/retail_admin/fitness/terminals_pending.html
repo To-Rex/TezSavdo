@@ -1,0 +1,226 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/fitness/_icons.html" import ico, card_head, chip %}
+{% block title %}Bog‘lanmagan ko‘priklar{% endblock %}
+{% block heading %}Bog‘lanmagan ko‘priklar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+{# Qo‘llanma: qadamlar ketma-ket — «nima qilish kerak» birinchi o‘rinda (egasining talabi) #}
+<style>
+.pd-steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.pd-step{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:11px;
+  background:var(--panel2);border:1px solid var(--line2)}
+.pd-step .n{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;
+  background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:800}
+.pd-step b{display:block;font-size:12.5px;margin-bottom:2px}
+.pd-step span{font-size:11.5px;color:var(--muted);line-height:1.45}
+.pd-bridge{border-left:3px solid var(--c,var(--accent))}
+.pd-seen{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.pd-serial{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;padding:3px 8px;border-radius:7px;
+  background:var(--panel2);border:1px solid var(--line2)}
+.pd-serial.hit{border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+.pd-why{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.pd-why b{color:var(--warn)}
+</style>
+
+<div class="ft-page" id="ft-pending">
+
+  <div class="ft-tiles">
+    <div class="ft-tile">
+      <span class="ft-tile-ico">{{ ico('bolt', 16) }}</span>
+      <div><span class="ft-tile-label">Kutayotgan ko‘prik</span>
+        <b class="ft-tile-value">{{ bridges|length }}</b>
+        <small>o‘zi ulangan, bog‘lanishi kerak</small></div>
+    </div>
+    <div class="ft-tile">
+      <span class="ft-tile-ico">{{ ico('qr', 16) }}</span>
+      <div><span class="ft-tile-label">Kutilayotgan seriya</span>
+        <b class="ft-tile-value">{{ serials|length }}</b>
+        <small>saytga kiritilgan</small></div>
+    </div>
+    <div class="ft-tile">
+      <span class="ft-tile-ico">{{ ico('user', 16) }}</span>
+      <div><span class="ft-tile-label">Mos kelgan</span>
+        <b class="ft-tile-value">{{ bridges|selectattr('seen_terminals')|list|length }}</b>
+        <small>terminal ko‘rgan ko‘prik</small></div>
+    </div>
+  </div>
+
+  <div class="ft-card">
+    {{ card_head('info', 'Qanday bog‘lanadi', 'uch qadam') }}
+    <div class="pd-steps">
+      <div class="pd-step"><span class="n">1</span><div><b>Terminalni ko‘prikda qo‘shing</b>
+        <span>Zaldagi kompyuterda <b>MXBridge</b> paneli:
+          <code>mxbridge --ui</code> → «Terminal qo‘shish» (IP va parol). Dastur seriya raqamini o‘zi oladi.</span></div></div>
+      <div class="pd-step"><span class="n">2</span><div><b>Seriya raqamini bu yerga kiriting</b>
+        <span>Maydon ostidagi ro‘yxatdan nusxalab oling. Kompaniyani tanlang — raqam shu kompaniyaga
+          biriktiriladi.</span></div></div>
+      <div class="pd-step"><span class="n">3</span><div><b>Ko‘prikni bog‘lang</b>
+        <span>Pastda ko‘prik kartasida «Bog‘lash». Kalitni ko‘prik o‘zi oladi — brauzerga chiqmaydi.</span></div></div>
+    </div>
+    <p class="pd-why">
+      <b>Nega seriya raqami shart?</b> Tasdiq kodi yo‘q — shuning uchun yagona ishonchli belgi: ko‘prik
+      aynan siz kiritgan qurilmani ko‘rgan bo‘lishi kerak. Aks holda begona ko‘prik bog‘lanib, a’zolarning
+      ismi va rasmlarini olardi (Q12).
+    </p>
+  </div>
+
+  <div class="ft-card">
+    {{ card_head('qr', 'Kutilayotgan seriya raqamlari', serials|length ~ ' ta') }}
+    <div class="ft-form" style="margin-top:6px">
+      <div><label for="s-serial">Seriya raqami</label>
+        <input id="s-serial" placeholder="DS-K1T343EFWX2026…" autocomplete="off"></div>
+      <div><label for="s-company">Kompaniya</label>
+        <select id="s-company">
+          <option value="">— tanlang —</option>
+          {% for tid, name in tenants.items() %}<option value="{{ tid }}">{{ name }} (#{{ tid }})</option>{% endfor %}
+        </select></div>
+      <div><label for="s-name">Nom (ixtiyoriy)</label><input id="s-name" placeholder="Asosiy kirish"></div>
+    </div>
+    <div class="ft-actions">
+      <button type="button" class="ft-btn ft-btn-primary" id="s-add">Ro‘yxatga qo‘shish</button>
+      <span class="ft-st" id="s-st"></span>
+    </div>
+    {% if serials %}
+    <div class="ft-table-wrap">
+      <table class="ft-table">
+        <thead><tr><th>Seriya</th><th>Kompaniya</th><th>Nom</th><th>Ko‘rgan ko‘prik</th></tr></thead>
+        <tbody>
+        {% for s in serials %}
+          <tr><td><b>{{ s.serial }}</b>{% if s.model %}<br><small class="muted">{{ s.model }}</small>{% endif %}</td>
+            <td>{{ tenants.get(s.tenant_id, '—') }}{% if s.tenant_id %} <span class="muted">#{{ s.tenant_id }}</span>{% endif %}</td>
+            <td>{{ s.name or '—' }}</td>
+            <td>{{ ('#' ~ s.bridge_id) if s.bridge_id else '—' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="ft-note muted" style="margin-top:10px">Hali seriya raqami kiritilmagan.</p>
+    {% endif %}
+  </div>
+
+  {% if not bridges %}
+  <div class="ft-card">
+    {{ card_head('warning', 'Hozir bog‘lanmagan ko‘prik yo‘q') }}
+    <p class="ft-note">Yangi ko‘prik o‘rnatilganda shu yerda paydo bo‘ladi (72 soat turadi).</p>
+  </div>
+  {% endif %}
+
+  {% for b in bridges %}
+  {% set seen = b.seen_terminals or [] %}
+  {% set hits = b.matched or [] %}
+  <div class="ft-card pd-bridge" data-bridge="{{ b.id }}"
+       style="--c:{{ 'var(--ok)' if hits else 'var(--warn)' }}">
+    <h2 class="ft-title">
+      <span class="ft-ico">{{ ico('bolt', 15) }}</span>
+      {{ b.hostname or ('Ko‘prik #' ~ b.id) }}
+      {{ chip('bog‘lanmagan', 'y') }}
+      {% if hits %}{{ chip('mos keldi', 'g') }}{% elif seen %}{{ chip('seriya kiritilmagan', 'y') }}
+      {% else %}{{ chip('terminal ko‘rmagan', 'r') }}{% endif %}
+      {% if b.place_changed %}{{ chip('joy o‘zgargan', 'y') }}{% endif %}
+      <span class="ft-sub">{{ b.version or '—' }}</span>
+    </h2>
+    <div class="ft-rows">
+      <div><span>Kompyuter</span><b>{{ b.hostname or '—' }}</b></div>
+      <div><span>Tizim</span><b>{{ b.os or '—' }}</b></div>
+      <div><span>Manzil</span><b>{{ b.ip or '—' }}{% if b.place %} · {{ b.place }}{% endif %}</b></div>
+      <div><span>Kutish tugaydi</span><b>{{ b.expires_at[:16].replace('T', ' ') if b.expires_at else '—' }}</b></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px">
+        Ko‘prik ko‘rgan terminallar
+      </div>
+      {% if seen %}
+      <div class="pd-seen">
+        {% for sn in seen %}<span class="pd-serial{{ ' hit' if sn in hits else '' }}">{{ sn }}</span>{% endfor %}
+      </div>
+      {% else %}
+      <p class="pd-why" style="margin:0">
+        <b>Hech qanday terminal ko‘rmadi.</b> Zaldagi kompyuterda <code>mxbridge --ui</code> ochib,
+        «Terminal qo‘shish» dan foydalaning — u seriya raqamini o‘zi topadi va shu yerga yuboradi.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="ft-actions">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)">
+        Kompaniya:
+        <select id="p-company-{{ b.id }}" style="height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px">
+          <option value="">— tanlang —</option>
+          {% for tid, name in tenants.items() %}<option value="{{ tid }}">{{ name }} (#{{ tid }})</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="ft-btn ft-btn-primary" data-link="{{ b.id }}"
+              {% if not hits %}title="Avval terminal seriya raqamini kiriting{% if not seen %} — ko‘prik hech qanday terminal ko‘rmagan{% endif %}"{% endif %}>Bog‘lash</button>
+      <button type="button" class="ft-btn ft-btn-danger" data-reject="{{ b.id }}">Rad etish</button>
+      <span class="ft-st" id="p-st-{{ b.id }}"></span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var root = document.getElementById('ft-pending');
+  if (!root) return;
+  var BASE = '/retail-admin/fitness/terminals';
+
+  function post(url, data){
+    return fetch(url, {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body: JSON.stringify(data || {})})
+      .then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); });
+  }
+  function st(id, text, bad){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'ft-st' + (bad ? ' bad' : (text ? ' ok' : ''));
+  }
+
+  document.getElementById('s-add').addEventListener('click', function(){
+    var serial = (document.getElementById('s-serial').value || '').trim();
+    var company = document.getElementById('s-company').value;
+    var name = (document.getElementById('s-name').value || '').trim();
+    if (!serial){ st('s-st', 'Seriya raqamini kiriting', true); return; }
+    if (!company){ st('s-st', 'Kompaniyani tanlang', true); return; }
+    st('s-st', 'Saqlanmoqda…');
+    post(BASE + '/serials', {serial: serial, tenant_id: Number(company), name: name}).then(function(j){
+      if (j.error){ st('s-st', j.error, true); return; }
+      location.reload();
+    });
+  });
+
+  root.addEventListener('click', function(ev){
+    var link = ev.target.closest('[data-link]');
+    var reject = ev.target.closest('[data-reject]');
+    if (link){
+      var id = link.dataset.link;
+      var company = (document.getElementById('p-company-' + id) || {}).value || '';
+      if (!company){ st('p-st-' + id, 'Kompaniyani tanlang', true); return; }
+      if (!confirm('Ko‘prik bog‘lansinmi?\n\nKo‘prik ko‘rgan terminallar ro‘yxatini tekshiring — begona ko‘prik bog‘lansa, u a’zolarning ismi va rasmlarini oladi.')) return;
+      st('p-st-' + id, 'Bog‘lanmoqda…');
+      post(BASE + '/pending/' + id + '/link', {tenant_id: Number(company)}).then(function(j){
+        if (j.error){ st('p-st-' + id, j.error, true); return; }
+        // kalit brauzerga chiqmaydi — ko'prik uni o'z siri bilan bir necha soniyada o'zi oladi
+        st('p-st-' + id, j.message || 'Bog‘landi');
+        setTimeout(function(){ location.reload(); }, 2500);
+      });
+      return;
+    }
+    if (reject){
+      var rid = reject.dataset.reject;
+      if (!confirm('Ko‘prik rad etilsinmi? U saytga qayta ulanmaydi.')) return;
+      st('p-st-' + rid, 'Kutilmoqda…');
+      post(BASE + '/pending/' + rid + '/reject', {}).then(function(j){
+        st('p-st-' + rid, j.error || 'Rad etildi', !!j.error);
+        if (!j.error) setTimeout(function(){ location.reload(); }, 1200);
+      });
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -25,7 +25,7 @@ from apps.branch.models import Branch
 from apps.product.models import Price, Product
 from apps.promotion.models import PromotionProduct
 from apps.sale.models import Sale, SaleReturn
-from apps.user.models import User, UserType
+from apps.user.models import User, UserType, UserWarehouse
 from apps.warehouse.models import Warehouse
 
 
@@ -96,8 +96,51 @@ def _own_branch_or_fallback(model, user: User, company_cond):
     return or_(and_(has_own, own_cond), and_(~has_own, company_cond))
 
 
+def assigned_warehouse_ids(user: User):
+    """Foydalanuvchiga biriktirilgan omborlar (user_warehouses) — scalar subquery."""
+    return (
+        select(UserWarehouse.warehouse_id)
+        .where(UserWarehouse.user_id == user.id)
+        .scalar_subquery()
+    )
+
+
+def _assigned_or(user: User, fallback):
+    """Ombor qatlami: foydalanuvchiga ombor biriktirilgan bo'lsa — FAQAT shular;
+    biriktirilmagan bo'lsa — avvalgi qoida (`fallback`) aynan qoladi. Shart SQL
+    ichida, qo'shimcha so'rov yo'q. SUPERADMIN uchun o'zgarish yo'q."""
+    if is_superadmin(user) or getattr(user, "id", None) is None:
+        return fallback
+    has_assigned = select(UserWarehouse.id).where(UserWarehouse.user_id == user.id).exists()
+    return or_(
+        and_(has_assigned, Warehouse.id.in_(assigned_warehouse_ids(user))),
+        and_(~has_assigned, fallback),
+    )
+
+
+def sees_every_warehouse(user: User) -> bool:
+    """Omborchi (WAREHOUSE) kompaniyaning HAMMA omborini ko'radi.
+
+    Sanoq va ombor nazorati butun kompaniya bo'ylab: qoldiq (`/warehouses/stocks`,
+    katalogdagi `stocks`), ombor ro'yxati va harakatlar unga biriktirish va
+    filial qatlamisiz keladi. Biriktirilgan omborlari faqat «asosiy» omborni
+    (`default_warehouse_id`) belgilaydi. Kassir va qolganlar uchun o'zgarish
+    yo'q: biriktirilganlari, bo'lmasa filial qoidasi.
+    """
+    return getattr(user, "user_type", None) == UserType.WAREHOUSE
+
+
+def _warehouse_layer(user: User, company_cond):
+    """Ombor qatlami: omborchiga kompaniyaning hammasi; qolganlarga biriktirilganlari
+    (bo'lmasa filial qoidasi)."""
+    if sees_every_warehouse(user):
+        return company_cond
+    return _assigned_or(user, _own_branch_or_fallback(Warehouse, user, company_cond))
+
+
 def visible_warehouse_ids(user: User):
-    """Ko'rinadigan omborlar: filialniki (bo'lmasa — kompaniyaniki).
+    """Ko'rinadigan omborlar: biriktirilganlari; bo'lmasa filialniki (bo'lmasa — kompaniyaniki);
+    omborchiga (WAREHOUSE) — kompaniyaning hammasi.
 
     Arxivlangan ombor chiqmaydi: POS ombor ro'yxatini olmagan holda uning
     qoldig'ini olsa, qoldiq lokal bazada osilib qolar edi.
@@ -110,22 +153,21 @@ def visible_warehouse_ids(user: User):
         .where(
             Warehouse.deleted_at.is_(None),
             company_cond,
-            _own_branch_or_fallback(Warehouse, user, company_cond),
+            _warehouse_layer(user, company_cond),
         )
         .scalar_subquery()
     )
 
 
 def scope_warehouses(query, user: User):
-    """Ombor ro'yxatining o'zi (POS katalogi uchun)."""
+    """Ombor ro'yxatining o'zi (POS katalogi uchun): biriktirilganlari, bo'lmasa filial qoidasi;
+    omborchiga kompaniyaning hammasi."""
     if is_superadmin(user):
         return query
     company_cond = (Warehouse.company_id == user.company_id) | (
         Warehouse.company_id.is_(None)
     )
-    return query.where(
-        company_cond, _own_branch_or_fallback(Warehouse, user, company_cond)
-    )
+    return query.where(company_cond, _warehouse_layer(user, company_cond))
 
 
 def company_product_ids(user: User):

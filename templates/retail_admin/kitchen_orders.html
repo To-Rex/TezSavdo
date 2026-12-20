@@ -1,0 +1,70 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty %}
+{% block title %}Buyurtmalar — MXSell Oshxona{% endblock %}
+{% block heading %}Buyurtmalar{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Buyurtmalar', orders|length, status_labels.get(status_filter, 'hammasi')) }}
+  {{ kpi('Jami hisob', total|money, "so'm", 'ok') }}
+  {{ kpi('Mehmonlar', orders|sum(attribute='guests'), 'tanlangan buyurtmalarda', 'info') }}
+  {{ kpi("To'lanmagan", orm.values()|selectattr('workflow_version', 'equalto', 2)|selectattr('financial_status', 'equalto', 'UNPAID')|list|length, 'v2 ochiq hisob', 'warn') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/orders">
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()">
+        <option value="OPEN" {% if status_filter == 'OPEN' %}selected{% endif %}>Ochiq</option>
+        <option value="CLOSED" {% if status_filter == 'CLOSED' %}selected{% endif %}>Yopilgan</option>
+        <option value="CANCELLED" {% if status_filter == 'CANCELLED' %}selected{% endif %}>Bekor qilingan</option>
+        <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>Hammasi</option>
+      </select></div>
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Oqim</label>
+      <select name="flow" onchange="this.form.submit()">
+        <option value="" {% if not flow %}selected{% endif %}>Hammasi</option>
+        <option value="2" {% if flow == '2' %}selected{% endif %}>v2 — ofitsiant ilovasi</option>
+        <option value="1" {% if flow == '1' %}selected{% endif %}>v1 — kassa</option>
+      </select></div>
+    <div><label>Dan</label><input type="date" name="from" value="{{ from_ }}" onchange="this.form.submit()"></div>
+    <div><label>Gacha</label><input type="date" name="to" value="{{ to }}" onchange="this.form.submit()"></div>
+    <div class="spacer"></div>
+    <span class="count-pill">{{ orders|length }} ta</span>
+  </form>
+  {% if status_filter != 'OPEN' and not from_ %}<p class="muted" style="margin:8px 0 0">Sukut bo'yicha oxirgi 7 kun ko'rsatiladi — davrni tanlang.</p>{% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  {% if orders %}
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Holat</th><th>Joy</th><th>Ochilgan</th><th>Yopilgan</th><th>Ofitsiant</th><th>Mijoz</th><th class="num">Mehmon</th><th class="num">Taomlar</th><th class="num">Hisob</th><th>Sotuv</th></tr>
+    {% for o in orders %}{% set oo = orm[o.id] %}
+    <tr class="rowlink" onclick="if(!event.target.closest('a'))location.href='/retail-admin/kitchen/orders/{{ o.id }}'" style="cursor:pointer">
+      <td><a href="/retail-admin/kitchen/orders/{{ o.id }}"><b>{{ o.id }}</b></a><div class="muted" style="font-size:11px">{{ o.external_id }}{% if oo.workflow_version == 2 %} · <span title="Ofitsiant ilovasi (v2)">v2</span>{% endif %}</div></td>
+      <td>
+        {% if oo.workflow_version == 2 %}
+          <span class="badge {{ 'b-ok' if oo.financial_status == 'PAID' else ('b-mute' if oo.financial_status == 'CANCELLED' else 'b-warn') }}">{{ fin_labels.get(oo.financial_status, oo.financial_status) }}</span>
+          <span class="badge {{ 'b-ok' if oo.kitchen_status == 'COMPLETED' else ('b-mute' if oo.kitchen_status in ('CANCELLED','PENDING') else 'b-info') }}">{{ kit_labels.get(oo.kitchen_status, oo.kitchen_status) }}</span>
+          {% if oo.occupancy_status == 'OCCUPIED' %}<span class="badge b-warn">joy band</span>{% endif %}
+        {% elif o.status.value == 'OPEN' %}<span class="badge b-warn">ochiq</span>{% elif o.status.value == 'CLOSED' %}<span class="badge b-ok">yopilgan</span>{% else %}<span class="badge b-mute">bekor</span>{% endif %}
+      </td>
+      <td>{% if o.table_name %}<b>{{ o.table_name }}</b> <span class="muted">{{ o.hall_name }}</span>{% else %}<span class="muted">stolsiz</span>{% endif %}</td>
+      <td>{{ o.opened_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td class="muted">{{ o.closed_at.strftime('%d.%m.%Y %H:%M') if o.closed_at else '—' }}</td>
+      <td>{{ o.waiter_name or '—' }}</td>
+      <td>{{ o.customer_name or '—' }}</td>
+      <td class="num">{{ o.guests or '' }}</td>
+      <td class="num">{{ o['items']|selectattr('status.value', 'ne', 'CANCELLED')|list|length }}</td>
+      <td class="num"><b>{{ o.total_amount|money }}</b>{% if oo.workflow_version == 2 and oo.debt_amount %}<div class="muted" style="font-size:11px">qarz {{ oo.debt_amount|money }}</div>{% endif %}</td>
+      <td>{% if o.sale_id %}<a href="/retail-admin/sales/{{ o.sale_id }}">{{ o.sale_external_id or o.sale_id }}</a>{% elif o.status.value == 'CANCELLED' %}<span class="muted">{{ o.cancel_reason or '—' }}</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty('Buyurtma yo‘q', 'Tanlangan holat va davrda buyurtma topilmadi.', true) }}
+  {% endif %}
+</div>
+{% endblock %}

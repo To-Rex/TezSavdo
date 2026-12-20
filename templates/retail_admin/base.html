@@ -1,69 +1,392 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-theme="light" data-biz="{{ (biz.type if biz else 'RETAIL')|lower }}"{% if embed %} class="is-embed"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}MXSell Retail Admin{% endblock %}</title>
+<meta name="description" content="MXSell Retail — kompaniya savdosi, ombor va sinxronizatsiyani boshqarish paneli.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f5f6f7" id="metaTheme">
+<script>
+(function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t);var m=document.getElementById("metaTheme");if(m)m.setAttribute("content",t==="dark"?"#0a0f12":"#f5f6f7")}catch(e){}})();
+</script>
+<script>
+/* Dialog tizimi v2 (JS qismi) — har qanday `dialog.showModal()` dan keyin: tana tepaga qaytadi, sichqonchali
+   qurilmada birinchi maydon fokusga oladi (telefonda klaviatura o'zi ochilib ketmasin — dialogning o'zi), «o'zgardi»
+   belgisi tozalanadi. Sahifa skriptlari o'zgarmaydi: usul prototipda o'raladi. */
+(function(){
+  if (!window.HTMLDialogElement) return;
+  var P = HTMLDialogElement.prototype, nativeShowModal = P.showModal;
+  var FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([type=button]):not([disabled]):not([readonly]),select:not([disabled]),textarea:not([disabled]):not([readonly])';
+  function visible(el){ return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden'; }
+  window.mxDlgOpened = function(d){
+    d.removeAttribute('data-dirty');
+    d.__picking = false;
+    d.__filePickAt = 0;
+    d.__nativePickAt = 0;
+    d.querySelectorAll('.dlg-body').forEach(function(b){ b.scrollTop = 0; });
+    if (d.querySelector('[autofocus]')) return;
+    var fine = false; try { fine = matchMedia('(hover:hover) and (pointer:fine)').matches; } catch(e) {}
+    if (fine) {
+      var list = d.querySelectorAll('.dlg-body ' + FIELDS.split(',').join(',.dlg-body '));
+      for (var i = 0; i < list.length; i++) { if (visible(list[i])) { list[i].focus({preventScroll: true}); return; } }
+    }
+    if (!d.hasAttribute('tabindex')) d.setAttribute('tabindex', '-1');
+    d.focus({preventScroll: true});
+  };
+  P.showModal = function(){
+    var r = nativeShowModal.apply(this, arguments);
+    try { window.mxDlgOpened(this); } catch(e) {}
+    return r;
+  };
+})();
+</script>
 <style>
 :root{
-  --bg:#f7f7f5; --card:#ffffff; --ink:#16181d; --ink2:#3f434c; --muted:#8a8f98;
-  --line:#e8e8e4; --line2:#f0f0ec;
-  --accent:#0d7490; --accent-ink:#0a5c73;
-  --ok:#177245; --okbg:#e8f5ee; --warn:#8a5a00; --warnbg:#fdf3dd;
-  --bad:#b3261e; --badbg:#fdecea; --info:#274f9e; --infobg:#e9effc;
-  --radius:10px;
+  --bg:#f5f6f7; --card:#ffffff; --card2:#fbfcfc;
+  --ink:#14181b; --ink2:#3a424a; --muted:#5c6670;
+  --line:#e6e9ec; --line2:#f0f2f4;
+  --accent:#0d7490; --accent-ink:#0a5c73; --accent-soft:#e8f3f5;
+  --ok:#177245; --okbg:#eaf6ef; --warn:#8a5a00; --warnbg:#fdf4e0;
+  --bad:#b3261e; --badbg:#fdeeec; --info:#274f9e; --infobg:#edf2fc;
+  --violet:#6b4fbb; --violetbg:#efeafc; --orange:#ea580c;
+  --on-ink:#ffffff; --btn-bg:#14181b; --btn-ink:#ffffff; --btn-hover:#252b31;
+  --on-bad:#ffffff; --bad-hover:#9e211a;
+  --line-hover:#cbd3d9; --thead:#f8fafb; --row-hover:#f7f9fb;
+  --topbar:rgba(245,246,247,.92); --slash:#c3cbd2;
+  --scroll:#d7dde2; --scroll-h:#c3ccd3;
+  --tip-bg:#14181b; --tip-ink:#ffffff;
+  --radius:12px; --radius-sm:8px;
+  --shadow-sm:0 1px 2px rgba(20,24,27,.05);
+  --shadow-menu:0 18px 50px rgba(20,24,27,.18);
+  --shadow-dialog:0 30px 80px rgba(20,24,27,.3);
+  --focus:0 0 0 3px rgba(13,116,144,.14);
+  color-scheme:light;
+}
+/* Oshxona rejimi: butun panel issiq (to'q sariq) urg'u rangiga o'tadi — qaysi
+   turdagi kompaniyada ekani bir qarashda bilinadi; tuzilma o'zgarmaydi. */
+html[data-biz="kitchen"]{--accent:#c2410c; --accent-ink:#9a3412; --accent-soft:#fdeee6; --focus:0 0 0 3px rgba(194,65,12,.16)}
+html[data-biz="kitchen"][data-theme="dark"]{--accent:#fb923c; --accent-ink:#fdba74; --accent-soft:#3a2314; --focus:0 0 0 3px rgba(251,146,60,.2)}
+/* Fitnes rejimi: yashil (mashq/sog'liq) urg'u — oshxonadan farqli, bir qarashda bilinadi.
+   Ranglar `templates/retail_admin/fitness/_style.html` dagi `.ft-*` bilan bir oiladan,
+   shuning uchun fitnes sahifalari va panel ramkasi bir xil ko'rinadi. Tuzilma o'zgarmaydi. */
+html[data-biz="fitness"]{--accent:#15803d; --accent-ink:#166534; --accent-soft:#e8f5ec; --focus:0 0 0 3px rgba(21,128,61,.16)}
+html[data-biz="fitness"][data-theme="dark"]{--accent:#4ade80; --accent-ink:#86efac; --accent-soft:#12301d; --focus:0 0 0 3px rgba(74,222,128,.2)}
+/* Kiyim-kechak: binafsha urg'u — magazin bilan AYNAN bir xil ishlaydi, farq faqat rang/belgi. */
+html[data-biz="clothing"]{--accent:#6d28d9; --accent-ink:#5b21b6; --accent-soft:#f3e8ff; --focus:0 0 0 3px rgba(109,40,217,.16)}
+html[data-biz="clothing"][data-theme="dark"]{--accent:#c4b5fd; --accent-ink:#ddd6fe; --accent-soft:#2b1f45; --focus:0 0 0 3px rgba(196,181,253,.22)}
+/* Tashqi savdo: chuqur ko'k urg'u — alohida xodim paneli (`/trade`) bilan bir oilada. */
+html[data-biz="distribution"]{--accent:#1d4ed8; --accent-ink:#1e40af; --accent-soft:#e8efff; --focus:0 0 0 3px rgba(29,78,216,.16)}
+html[data-biz="distribution"][data-theme="dark"]{--accent:#60a5fa; --accent-ink:#93c5fd; --accent-soft:#12233f; --focus:0 0 0 3px rgba(96,165,250,.22)}
+html[data-biz="nasiyasavda"]{--accent:#be123c; --accent-ink:#9f1239; --accent-soft:#ffe8ee; --focus:0 0 0 3px rgba(190,18,60,.16)}
+html[data-biz="nasiyasavda"][data-theme="dark"]{--accent:#fb7185; --accent-ink:#fda4af; --accent-soft:#3a1a22; --focus:0 0 0 3px rgba(251,113,133,.22)}
+.biz-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:700;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.biz-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+[data-theme="dark"]{
+  --bg:#0a0f12; --card:#12191d; --card2:#161f24;
+  --ink:#f2f5f6; --ink2:#c4cdd1; --muted:#8d989e;
+  --line:#232c31; --line2:#1b2429;
+  --accent:#3fc0d4; --accent-ink:#8fe3ef; --accent-soft:#0e2b32;
+  --ok:#4ade80; --okbg:#10291b; --warn:#fbbf24; --warnbg:#2a2110;
+  --bad:#f87171; --badbg:#2a1615; --info:#93b4f5; --infobg:#14243f;
+  --violet:#c4b5fd; --violetbg:#221a38; --orange:#fb923c;
+  --on-ink:#0a0f12; --btn-bg:#e8eef0; --btn-ink:#0b1013; --btn-hover:#d2dde1;
+  --on-bad:#1a0b0b; --bad-hover:#fca5a5;
+  --line-hover:#334149; --thead:#161f24; --row-hover:#182228;
+  --topbar:rgba(10,15,18,.88); --slash:#3a474e;
+  --scroll:#2b353b; --scroll-h:#3a474e;
+  --tip-bg:#1b2429; --tip-ink:#f2f5f6;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.25);
+  --shadow-menu:0 18px 50px rgba(0,0,0,.45);
+  --shadow-dialog:0 30px 80px rgba(0,0,0,.55);
+  --focus:0 0 0 3px rgba(63,192,212,.18);
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{-webkit-font-smoothing:antialiased}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.55}
+  background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.55;
+  transition:background-color .2s ease,color .2s ease}
 a{color:var(--accent);text-decoration:none}
 a:hover{color:var(--accent-ink)}
+::selection{background:var(--accent);color:var(--on-ink)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:20px;border:3px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:var(--scroll-h);background-clip:padding-box;border:3px solid transparent}
+.skip{position:absolute;left:-9999px;top:0;background:var(--btn-bg);color:var(--btn-ink);padding:9px 14px;z-index:100;border-radius:8px;font-size:13px}
+.skip:focus{left:12px;top:12px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 .layout{display:flex;min-height:100vh}
-.sidebar{width:216px;background:var(--card);border-right:1px solid var(--line);flex-shrink:0;
+.sidebar{width:236px;background:var(--card);border-right:1px solid var(--line);flex-shrink:0;
   display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
-.brand{padding:20px 18px 16px;font-weight:700;font-size:14.5px;letter-spacing:-.01em}
-.brand span{color:var(--accent)}
-.sidebar nav{padding:2px 8px 10px;flex:1}
-.sect{padding:16px 10px 5px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.sidebar nav a{display:block;padding:7px 10px;border-radius:7px;color:var(--ink2);font-size:13px;margin:1px 0}
+.brand{padding:18px 16px 14px;font-weight:700;font-size:14.5px;letter-spacing:-.01em;
+  display:flex;align-items:center;gap:10px;color:var(--ink);border-bottom:1px solid var(--line);
+  transition:padding .22s ease,gap .22s ease}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;
+  font-size:10px;font-weight:800;letter-spacing:.02em;flex:none;overflow:hidden;
+  transition:width .22s ease,opacity .14s ease}
+.brand>div{min-width:0;max-width:170px;overflow:hidden;white-space:nowrap;
+  transition:max-width .22s ease,opacity .14s ease}
+.brand div span{color:var(--accent)}
+.sidebar>.brand{position:sticky;top:0;z-index:3;background:var(--card)}
+.brand .nav-close{margin-left:auto}
+.brand .sb-toggle{margin-left:auto}
+.sb-toggle{display:none;align-items:center;justify-content:center;width:28px;height:28px;padding:0;
+  border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--muted);cursor:pointer;flex:none;
+  transition:width .22s ease,height .22s ease,background .15s,border-color .15s,color .15s}
+.sb-toggle:hover{background:var(--line2);color:var(--ink);border-color:var(--line-hover)}
+.sb-toggle svg{width:16px;height:16px;transition:transform .18s ease}
+.sidebar nav{padding:4px 10px 12px;flex:1}
+.sect{padding:12px 6px 4px;margin:14px 4px 2px;border-top:1px solid var(--line);
+  font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.sidebar nav a{position:relative;display:flex;align-items:center;gap:9px;padding:7.5px 10px;border-radius:8px;color:var(--ink2);
+  font-size:13px;margin:1px 0;min-width:0;white-space:nowrap;transition:background .15s,color .15s}
 .sidebar nav a:hover{background:var(--line2);color:var(--ink)}
-.sidebar nav a.active{background:var(--ink);color:#fff;font-weight:500}
-.foot{padding:14px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-.foot b{color:var(--ink2);font-weight:600}
+.sidebar nav a.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:650}
+.sidebar nav a.active::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;border-radius:0 3px 3px 0;background:var(--accent)}
+.sidebar nav a:focus-visible{outline-offset:-2px}
+.nav-ic{position:relative;z-index:1;display:flex;flex:none;color:var(--muted);transition:color .15s}
+.ni{width:18px;height:18px;display:block}
+.nl{flex:1;min-width:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:max-width .22s ease,opacity .14s ease,transform .22s ease}
+.sidebar nav a:hover .nav-ic{color:var(--ink2)}
+.sidebar nav a.active .nav-ic{color:var(--accent)}
+.sidebar nav a .ro{color:var(--muted);font-size:10px;margin-left:auto}
+.foot{padding:14px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.55;
+  display:flex;align-items:center;gap:10px}
+.sidebar>.foot{position:sticky;bottom:0;z-index:2;background:var(--card);padding:10px 10px 11px;gap:6px;align-items:stretch}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);
+  font-size:10.5px;font-weight:750;letter-spacing:.02em;display:grid;place-items:center;flex:none;overflow:hidden}
+.avatar.has-photo{padding:0;background:var(--card2)}
+.avatar.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.foot b{color:var(--ink);font-weight:600}
 .foot a{color:var(--muted)}
-.foot a:hover{color:var(--bad)}
+/* Sidebar pastidagi profil kartasi: bosilganda /retail-admin/profile ga o'tadi */
+.sidebar>.foot .sprof{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card2);color:var(--ink);text-decoration:none;
+  transition:background .15s,border-color .15s,box-shadow .15s,transform .15s}
+.sidebar>.foot .sprof:hover{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 32%,var(--line));color:var(--ink);
+  text-decoration:none;box-shadow:0 6px 16px -12px color-mix(in srgb,var(--accent) 55%,transparent)}
+.sidebar>.foot .sprof:active{transform:translateY(1px)}
+.sidebar>.foot .sprof:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sidebar>.foot .sprof.on{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--accent-soft)}
+.sprof-ava{position:relative;flex:none;display:flex}
+.sidebar>.foot .sprof .avatar{width:36px;height:36px;font-size:12.5px;background:var(--accent);color:var(--on-ink);
+  box-shadow:0 4px 10px -6px color-mix(in srgb,var(--accent) 65%,transparent)}
+.sprof-ro{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--warn);
+  border:2px solid var(--card2);box-sizing:border-box}
+.sprof-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+.sprof-tx b{display:block;font-size:12.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprof-tx small{display:block;font-size:9px;font-weight:700;letter-spacing:.045em;text-transform:uppercase;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprof-tx small.ro{color:var(--warn)}
+.sprof-go{width:14px;height:14px;color:var(--muted);flex:none;transition:transform .15s,color .15s}
+.sidebar>.foot .sprof:hover .sprof-go{color:var(--accent);transform:translateX(2px)}
+.sidebar>.foot .sprof-out{display:grid;place-items:center;width:36px;flex:none;border:1px solid var(--line);border-radius:11px;
+  background:var(--card);color:var(--muted);text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.sidebar>.foot .sprof-out svg{width:16px;height:16px}
+.sidebar>.foot .sprof-out:hover{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line));background:var(--badbg)}
+.rail-profile{display:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;background:transparent;
+  border-radius:50%;cursor:pointer;flex:none}
+.rail-profile:hover{background:transparent;color:var(--ink);border-color:transparent;opacity:1}
+.rail-profile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .main{flex:1;min-width:0}
-.topbar{position:sticky;top:0;z-index:5;background:rgba(247,247,245,.88);backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--line);padding:14px 26px;display:flex;justify-content:space-between;align-items:center}
-.topbar h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
-.role{font-size:11px;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);
-  padding:3px 10px;border-radius:20px;background:var(--card)}
-.content{padding:24px 26px 60px;max-width:1240px}
+.topbar{position:sticky;top:0;z-index:5;background:var(--topbar);
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 24px;
+  display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:60px}
+.tb-heading{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.tb-crumb{display:flex;align-items:center;gap:6px;min-width:0;font-size:9.5px;line-height:1.2;
+  letter-spacing:.11em;text-transform:uppercase;color:var(--muted);font-weight:650;white-space:nowrap}
+.tb-crumb a{color:var(--muted)}
+.tb-crumb a:hover{color:var(--accent)}
+.tb-crumb .tb-here{min-width:0;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
+.tb-crumb .tb-slash{color:var(--slash)}
+.topbar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.015em;line-height:1.25;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.tenant-switch{display:flex;align-items:center;gap:8px;margin:0;padding:4px 5px 4px 10px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:40px;min-width:0}
+.tenant-switch:focus-within{border-color:var(--accent);box-shadow:var(--focus)}
+.tenant-switch label{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+  font-weight:650;white-space:nowrap;margin:0}
+.tenant-switch select{padding:3px 24px 3px 4px;font-size:12.5px;font-weight:650;color:var(--ink);
+  border:0;border-radius:6px;background:transparent;max-width:220px;min-width:0;cursor:pointer;min-height:30px}
+.tenant-switch select:hover{background:var(--line2)}
+.tenant-switch select:focus{outline:none;box-shadow:none}
+.tenant-switch a{font-size:11px;color:var(--muted);padding-left:8px;border-left:1px solid var(--line);white-space:nowrap}
+.tenant-switch a:hover{color:var(--accent)}
+
+/* ---- Kompaniya menyusi (SUPERADMIN) ---- */
+.companies-menu-fallback{display:none}
+.cm{position:relative;min-width:0}
+.cm-btn{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 10px 5px 6px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+  cursor:pointer;max-width:330px;min-width:0;transition:border-color .15s,background .15s,box-shadow .15s}
+.cm-btn:hover{border-color:var(--line-hover);background:var(--line2)}
+.cm-btn:focus-visible{outline:none;border-color:var(--accent);box-shadow:var(--focus)}
+.cm[data-open="1"] .cm-btn{border-color:var(--accent);box-shadow:var(--focus)}
+.cm-cur-ava{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;
+  border-radius:9px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;overflow:hidden}
+.cm-cur-ava img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cm-cur-txt{display:flex;flex-direction:column;min-width:0;line-height:1.15;text-align:left}
+.cm-cur-txt small{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.cm-cur-txt b{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-count{flex:none;font-size:10.5px;font-weight:700;color:var(--muted);background:var(--line2);
+  border-radius:999px;padding:2px 7px;min-width:22px;text-align:center}
+.cm-chev{flex:none;width:15px;height:15px;color:var(--muted);transition:transform .18s}
+.cm[data-open="1"] .cm-chev{transform:rotate(180deg)}
+.cm-pop{position:absolute;top:calc(100% + 8px);right:0;width:440px;max-width:min(440px,calc(100vw - 24px));
+  background:var(--card);border:1px solid var(--line);border-radius:16px;z-index:1200;
+  box-shadow:0 18px 48px rgba(8,15,20,.22),0 2px 6px rgba(8,15,20,.08);overflow:hidden;
+  animation:cmIn .14s ease-out}
+@keyframes cmIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.cm-head{padding:12px 12px 10px;border-bottom:1px solid var(--line);background:var(--card2)}
+.cm-search{display:flex;align-items:center;gap:8px;padding:0 10px;height:40px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card)}
+.cm-search svg{width:16px;height:16px;color:var(--muted);flex:none}
+.cm-search input{flex:1;min-width:0;border:0;background:transparent;font-size:13px;padding:0}
+.cm-search input:focus{outline:none;box-shadow:none}
+.cm-kbd{font-size:10px;font-family:inherit;color:var(--muted);border:1px solid var(--line);
+  border-radius:5px;padding:1px 5px;background:var(--card2)}
+.cm-tabs{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}
+.cm-tab{border:0;background:transparent;color:var(--muted);font-size:11.5px;font-weight:650;
+  padding:5px 10px;border-radius:7px;cursor:pointer}
+.cm-tab:hover{background:var(--line2);color:var(--ink)}
+.cm-tab.on{background:var(--accent);color:#fff}
+.cm-list{list-style:none;margin:0;padding:6px;max-height:min(58vh,420px);overflow-y:auto}
+.cm-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent}
+.cm-item:hover,.cm-item.sel{background:var(--line2);border-color:var(--line)}
+.cm-item.on{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent)}
+.cm-ava{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;
+  border-radius:9px;font-weight:800;font-size:13px;color:#fff;background:var(--muted)}
+.cm-ava[data-kind="KITCHEN"]{background:#c9761f}
+.cm-ava[data-kind="FITNESS"]{background:#0f7d6b}
+.cm-ava[data-kind="RETAIL"]{background:#3d6fd0}
+.cm-ava[data-kind="CLOTHING"]{background:#6d28d9}
+.cm-ava[data-kind="NASIYASAVDA"]{background:#be123c}
+.cm-ava[data-kind="DISTRIBUTION"]{background:#1d4ed8}
+.cm-ava img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:9px}
+.cm-body{flex:1;min-width:0}
+.cm-name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-meta{font-size:11px;color:var(--muted);display:flex;gap:8px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.cm-kind{font-size:10px;font-weight:700;border-radius:999px;padding:1px 7px;flex:none}
+.cm-kind[data-kind="RETAIL"]{background:rgba(61,111,208,.14);color:#3d6fd0}
+.cm-kind[data-kind="KITCHEN"]{background:rgba(201,118,31,.16);color:#a85f14}
+.cm-kind[data-kind="FITNESS"]{background:rgba(15,125,107,.16);color:#0b6154}
+.cm-kind[data-kind="CLOTHING"]{background:rgba(109,40,217,.14);color:#5b21b6}
+.cm-kind[data-kind="NASIYASAVDA"]{background:rgba(190,18,60,.14);color:#9f1239}
+.cm-kind[data-kind="DISTRIBUTION"]{background:rgba(29,78,216,.14);color:#1e40af}
+.cm-tick{width:17px;height:17px;flex:none;color:var(--accent)}
+.cm-empty{padding:16px;font-size:12.5px;color:var(--muted);text-align:center}
+.cm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;
+  border-top:1px solid var(--line);background:var(--card2)}
+.cm-hint{font-size:10.5px;color:var(--muted)}
+.cm-hint kbd{font-family:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--card)}
+.cm-all{font-size:11.5px;font-weight:650;color:var(--accent)}
+@media (max-width:640px){
+  .cm-btn{max-width:190px}
+  .cm-cur-txt b{font-size:11.5px}
+  .cm-count{display:none}
+  .cm-pop{position:fixed;left:10px;right:10px;top:auto;width:auto;max-width:none}
+  .cm-list{max-height:56vh}
+}
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink2);cursor:pointer;flex:none;
+  transition:background .15s,border-color .15s,color .15s,transform .1s}
+.theme-btn:hover{background:var(--line2);color:var(--ink);border-color:var(--line-hover);opacity:1}
+.theme-btn:active{transform:translateY(1px)}
+.theme-btn svg{width:17px;height:17px}
+[data-theme="light"] .i-moon{display:block}[data-theme="light"] .i-sun{display:none}
+[data-theme="dark"] .i-moon{display:none}[data-theme="dark"] .i-sun{display:block}
+/* --- Mavzu almashishi animatsiyasi: bosilgan nuqtadan doira bo'lib ochiladi (View Transitions);
+       eski brauzerda — ranglar silliq o'tadi. Faqat almashish paytida (html.theme-anim) ishlaydi. --- */
+html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:none !important}
+html.theme-anim::view-transition-old(root),html.theme-anim::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.theme-anim::view-transition-old(root){z-index:1}
+html.theme-anim::view-transition-new(root){z-index:2}
+html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
+  transition:background-color .38s ease,color .38s ease,border-color .38s ease,fill .38s ease,stroke .38s ease,box-shadow .38s ease !important}
+@keyframes theme-ic{from{transform:rotate(-100deg) scale(.35);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+html.theme-anim .theme-btn svg,html.theme-fade .theme-btn svg{animation:theme-ic .55s cubic-bezier(.34,1.4,.64,1) both}
+/* foydalanuvchi menyusi */
+.user-wrap{position:relative;display:flex;align-items:center}
+.user-btn{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 4px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;min-height:40px}
+.user-btn:hover,.user-btn[aria-expanded="true"]{background:var(--line2);border-color:var(--line-hover);color:var(--ink);opacity:1}
+.user-btn .avatar{width:30px;height:30px;font-size:11px}
+.u-avatar{position:relative;display:flex;flex:none}
+.u-ro{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;
+  background:var(--warn);border:2px solid var(--card);box-sizing:border-box}
+.ub-text{display:flex;flex-direction:column;min-width:0;line-height:1.2;gap:2px}
+.ub-text b{font-size:12.5px;font-weight:650;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ub-text small{font-size:9.5px;letter-spacing:.055em;text-transform:uppercase;color:var(--muted);
+  font-weight:650;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ub-text small.ro{color:var(--warn)}
+.ub-chev{width:14px;height:14px;color:var(--muted);flex:none;transition:transform .15s}
+.user-btn[aria-expanded="true"] .ub-chev{transform:rotate(180deg)}
+.user-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:80;width:260px;padding:6px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow-menu);animation:rmenu-in .12s ease}
+.user-menu[hidden]{display:none}
+.side-user-menu{position:fixed;left:90px;right:auto;top:auto;bottom:16px;z-index:92;width:250px;
+  max-height:calc(100vh - 32px);overflow:auto}
+.um-head{display:flex;align-items:center;gap:10px;padding:8px 8px 10px}
+.um-head .avatar{width:34px;height:34px;font-size:12px}
+.um-head>div{min-width:0}
+.um-head b{display:block;font-size:13px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-head small{display:block;font-size:9.5px;letter-spacing:.055em;text-transform:uppercase;color:var(--muted);
+  font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-head small.ro{color:var(--warn)}
+.um-meta{padding:0 8px 8px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.um-meta b{color:var(--ink2);font-weight:600}
+.um-sep{height:1px;background:var(--line);margin:4px}
+.um-item{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;color:var(--ink2);
+  font-size:12.5px;font-weight:600}
+.um-item svg{width:16px;height:16px;color:var(--muted);flex:none}
+.um-item:hover{background:var(--line2);color:var(--ink)}
+.um-item.danger{color:var(--bad)}
+.um-item.danger svg{color:var(--bad)}
+.um-item.danger:hover{background:var(--badbg);color:var(--bad)}
+button.um-item{width:100%;border:0;background:transparent;text-align:left;cursor:pointer;font-family:inherit}
+@media (max-width:1180px){.ub-text small{display:none}}
+@media (max-width:900px){.ub-text{display:none}.user-btn{padding:4px;gap:6px}.theme-btn{display:none}}
+.wh-block{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:4px}
+.wh-block>label{font-weight:600}
+.wh-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:180px;overflow:auto}
+.wh-row{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px}
+.wh-row label{display:flex;align-items:center;gap:6px;font-weight:400;text-transform:none;letter-spacing:0;font-size:13px}
+.wh-row input{width:auto}
+.content{padding:22px 24px 64px;max-width:1340px}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:18px 20px;margin-bottom:16px}
-.card h2{margin:0 0 12px;font-size:13px;font-weight:650;letter-spacing:.02em;color:var(--ink2);
-  text-transform:uppercase;font-size:11.5px;letter-spacing:.08em}
-.grid{display:grid;gap:14px}
-.grid.cols4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.grid.cols2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.card h2{margin:0 0 14px;font-size:13px;font-weight:650;letter-spacing:-.005em;color:var(--ink)}
+.grid{display:grid;gap:16px}
+.grid.cols4{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.grid.cols2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
-.stat .n{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.stat .l{color:var(--muted);font-size:12px;margin-top:3px}
+.stat .n{font-size:clamp(20px,2.2vw,25px);font-weight:750;letter-spacing:-.03em;line-height:1.15;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .l{color:var(--muted);font-size:12px;margin-top:4px}
 
 .tablewrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;
-  text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:12.8px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650;
+  text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--thead)}
 td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
 tr:last-child td{border-bottom:none}
-tr:hover td{background:#fafaf8}
+tr:hover td{background:var(--row-hover)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.015em;
+  white-space:nowrap}
 .b-ok{background:var(--okbg);color:var(--ok)}
 .b-warn{background:var(--warnbg);color:var(--warn)}
 .b-bad{background:var(--badbg);color:var(--bad)}
@@ -71,33 +394,38 @@ tr:hover td{background:#fafaf8}
 .b-mute{background:var(--line2);color:var(--muted)}
 
 form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:500}
+label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
 input,select,textarea{padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;
-  background:var(--card);color:var(--ink);transition:border-color .12s}
-input:hover,select:hover{border-color:#d0d0ca}
-input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,116,144,.12)}
-input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink)}
-button,.btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:8px 16px;
-  font-size:13px;cursor:pointer;font-weight:600;transition:opacity .12s}
-button:hover,.btn:hover{opacity:.85;color:#fff}
-button.ghost,.btn.ghost{background:var(--card);color:var(--ink2);border:1px solid var(--line);font-weight:500}
-button.ghost:hover,.btn.ghost:hover{border-color:#c9c9c2;opacity:1;color:var(--ink)}
-button.danger{background:var(--bad)}
+  background:var(--card);color:var(--ink);min-height:34px;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover{border-color:var(--line-hover)}
+::placeholder{color:var(--muted);opacity:.78}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus)}
+input[type=checkbox],input[type=radio]{width:15px;height:15px;min-height:0;accent-color:var(--accent)}
+button,.btn{background:var(--btn-bg);color:var(--btn-ink);border:none;border-radius:8px;padding:8px 15px;
+  font-size:13px;cursor:pointer;font-weight:650;
+  transition:background .15s,border-color .15s,color .15s,transform .1s}
+button:hover,.btn:hover{background:var(--btn-hover);color:var(--btn-ink);opacity:1}
+button:active,.btn:active{transform:translateY(1px)}
+button.ghost,.btn.ghost{background:var(--card);color:var(--ink2);border:1px solid var(--line);font-weight:600}
+button.ghost:hover,.btn.ghost:hover{border-color:var(--line-hover);background:var(--line2);color:var(--ink)}
+button.danger{background:var(--bad);color:var(--on-bad)}
+button.danger:hover{background:var(--bad-hover)}
+button:disabled,.btn.disabled{opacity:.45;cursor:not-allowed;pointer-events:none;transform:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.flash{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:13px;font-weight:500}
-.flash.ok{background:var(--okbg);color:var(--ok)}
-.flash.err{background:var(--badbg);color:var(--bad)}
-.pager{display:flex;gap:8px;margin-top:14px;align-items:center}
+.flash{padding:10px 14px;border-radius:9px;margin-bottom:16px;font-size:12.8px;font-weight:600;border:1px solid transparent}
+.flash.ok{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 22%,transparent)}
+.flash.err{background:var(--badbg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
+.pager{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .muted{color:var(--muted)}
 .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
 
 /* toolbar: qidiruv + filtrlar + eksport bitta qatorda */
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px}
 .toolbar .spacer{flex:1}
-.count-pill{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:20px;
-  padding:3px 10px;background:var(--line2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.agg{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin:8px 0 2px;
+.count-pill{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:7px;
+  padding:4px 9px;background:var(--line2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.agg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin:8px 0 2px;
   font-variant-numeric:tabular-nums}
 .agg b{color:var(--ink);font-weight:650}
 
@@ -107,41 +435,165 @@ th a:hover{color:var(--ink)}
 th a.on{color:var(--ink)}
 th a .arr{font-size:9px}
 
-/* modal dialog (yaratish formalari) */
-dialog{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 40px);
-  box-shadow:0 24px 70px rgba(22,24,29,.25);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(22,24,29,.45);backdrop-filter:blur(3px)}
-.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;
-  border-bottom:1px solid var(--line)}
-.dlg-head h3{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
-.dlg-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;
-  padding:2px 6px;line-height:1;border-radius:6px}
-.dlg-close:hover{background:var(--line2);color:var(--ink);opacity:1}
-.dlg-body{padding:20px 22px}
-.dlg-body form{display:grid;gap:13px}
-.dlg-body .row{display:flex;gap:12px;flex-wrap:wrap}
+/* ================= Dialog tizimi v2 =================
+   Belgilash o'zgarmaydi: <dialog> > .dlg-head (h3 [+ p]) + .dlg-close · .dlg-body (forma) · .dlg-actions.
+   Sarlavha va tugmalar doim ko'rinadi — faqat tana aylanadi; orqa sahifa qotadi; ochilganda birinchi maydon
+   fokusda (sichqonchali qurilmada); telefonda (≤640) pastdan chiqadigan varaq. O'lcham: standart 560px,
+   .dlg-sm 440 · .dlg-lg 760 · .dlg-xl 980; .dlg-center — telefonda ham o'rtada (rasm ko'rish oynalari). */
+dialog{--dlg-px:24px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:18px;padding:0;
+  max-width:560px;width:calc(100% - 40px);max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);
+  box-shadow:var(--shadow-dialog);background:var(--card);color:var(--ink);overscroll-behavior:contain}
+dialog.dlg-sm{max-width:440px}
+dialog.dlg-lg{max-width:760px}
+dialog.dlg-xl{max-width:980px}
+dialog[open]{animation:dlg-in .24s cubic-bezier(.16,1,.3,1);isolation:isolate}
+dialog:has(> .dlg-body)[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog:focus,dialog:focus-visible{outline:none}
+/* backdrop-filter:blur() top-layer <dialog> ustida native <select>/<input type=color|file>
+   yopilganda Chromium GPU qatlamini o'chirib, dialogni ko'rinmas (shaffof) qilib qo'yishi mumkin */
+dialog::backdrop{background:rgba(14,18,22,.54);animation:dlg-fade .2s ease}
+[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.68)}
+html:root dialog[open].dlg-nudge{animation:dlg-nudge .32s ease}
+/* Fayl tanlagichdan keyin modal qayta chizilishi (kompozit qatlam yangilanishi) */
+dialog.dlg-repaint{will-change:transform}
+@keyframes dlg-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dlg-fade{from{opacity:0}to{opacity:1}}
+@keyframes dlg-up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes dlg-nudge{0%,100%{transform:none}30%{transform:scale(1.012)}60%{transform:scale(.996)}}
+/* Modal ochiq — orqadagi sahifa aylanmaydi (skrollbar joyi saqlanadi, sahifa sakramaydi) */
+html:has(dialog:modal){overflow:hidden;scrollbar-gutter:stable}
+.dlg-head{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+  padding:18px 16px 16px var(--dlg-px);border-bottom:1px solid var(--line)}
+.dlg-head > div{flex:1;min-width:0}
+.dlg-head h3{margin:0;padding-top:6px;font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.3;overflow-wrap:anywhere}
+.dlg-head > h3{flex:1;min-width:0}
+.dlg-head p,.dlg-sub{margin:4px 0 0;color:var(--muted);font-size:12.5px;font-weight:400;line-height:1.5}
+.dlg-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;
+  border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:24px;font-weight:300;
+  line-height:1;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.dlg-close:hover{background:var(--line2);border-color:var(--line);color:var(--ink);opacity:1}
+.dlg-close:active{transform:scale(.94)}
+.dlg-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px var(--dlg-px) 24px}
+.dlg-body:has(> form:last-child > .dlg-actions:last-child),.dlg-body:has(> .dlg-actions:last-child){padding-bottom:0}
+.dlg-body form{display:grid;gap:16px}
+.dlg-body .row{display:flex;gap:16px;flex-wrap:wrap}
 .dlg-body .row > div{flex:1;min-width:140px}
-.dlg-body input:not([type=checkbox]),.dlg-body select{width:100%}
-.dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.dlg-body label{font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.dlg-body input:not([type=checkbox]):not([type=radio]),.dlg-body select{width:100%}
+.dlg-body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.dlg-body select{min-height:40px;border-radius:10px}
+.dlg-body textarea{border-radius:10px;line-height:1.5}
+.dlg-body input[type=checkbox],.dlg-body input[type=radio]{width:17px;height:17px;flex:none;margin:0}
+.dlg-body label:has(> input[type=checkbox]),.dlg-body label:has(> input[type=radio]){display:inline-flex;align-items:center;gap:9px;
+  min-height:28px;color:var(--ink2);font-size:13px;font-weight:500;cursor:pointer}
+.dlg-body small.muted,.dlg-body .hint{font-size:11.5px;line-height:1.5}
+.dlg-body fieldset{margin:0;padding:14px 16px 16px;border:1px solid var(--line);border-radius:12px}
+.dlg-body legend{padding:0 6px;font-size:12px;font-weight:700;color:var(--ink2)}
+.dlg-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin-top:8px}
+.dlg-actions > button,.dlg-actions > .btn,.dlg-actions > a.btn{min-height:40px;padding:0 18px;border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px}
+/* Tanadagi tugmalar qatori — pastga yopishgan «oyoq»: uzun formada ham doim ko'rinadi */
+.dlg-body > .dlg-actions,.dlg-body > form > .dlg-actions{position:sticky;bottom:0;z-index:3;margin:6px calc(-1 * var(--dlg-px)) 0;
+  padding:14px var(--dlg-px);background:var(--card);border-top:1px solid var(--line)}
+.dlg-body > form > .dlg-actions{margin-top:2px}
+/* Tanadan tashqaridagi tugmalar qatori (dialogning to'g'ridan-to'g'ri bolasi) — o'sha «oyoq» ko'rinishi */
+dialog > .dlg-actions{flex:none;margin:0;padding:14px var(--dlg-px);border-top:1px solid var(--line);background:var(--card)}
+.dlg-err,.dlg-body .flash{margin:0}
+
+/* MXIK (IKPU) tanlagich — tovar formalarida Tasnif bo'yicha qidirib kod tanlash */
+.mxik-pick{min-width:220px}
+.dlg-body .row > .mxik-pick{flex:1 1 100%}
+.mxik-line{display:flex;gap:6px;align-items:center}
+.mxik-line > input{flex:1 1 0;min-width:0;width:auto}
+.mxik-line > button{flex:none;padding:7px 10px;white-space:nowrap;font-size:12px}
+.mxik-hint{display:block;font-size:11px;margin-top:3px;min-height:0}
+.mxik-hint:empty{display:none}
+.mxik-panel{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.mxik-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mxik-chips:empty{display:none}
+button.mxik-chip{background:var(--card);border:1px solid var(--line);color:var(--ink2);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:500}
+button.mxik-chip:hover{border-color:var(--line-hover);color:var(--ink);opacity:1}
+.mxik-list{display:grid;gap:4px;margin-top:8px;max-height:230px;overflow:auto}
+.mxik-list:empty{display:none}
+button.mxik-row{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:baseline;text-align:left;width:100%;
+  background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--ink);font-size:12px;font-weight:400;line-height:1.35}
+button.mxik-row:hover{border-color:var(--info);background:var(--infobg);opacity:1;color:var(--ink)}
+button.mxik-row .mono{color:var(--ink2)}
+button.mxik-row small{grid-column:2;font-size:11px;color:var(--muted)}
+.mxik-foot{font-size:11px;margin-top:6px}
+.mxik-foot:empty{display:none}
+.mxik-suggest{display:grid;gap:4px;margin-top:6px}
+.mxik-suggest:empty{display:none}
+.mxik-sg-head{font-size:11px}
+button.mxik-row.mxik-sg{border-color:#cfd9f2;background:#f7f9fe}
+button.mxik-row.mxik-sg:hover{border-color:var(--info);background:var(--infobg)}
+.mxik-sg-score{display:inline-block;padding:0 6px;border-radius:10px;background:var(--infobg);color:var(--info);font-size:10.5px;font-weight:700;margin-left:6px}
+button.mxik-row.mxik-sg-strong{border-color:#9fd3b6;background:#f2faf5}
+button.mxik-row.mxik-sg-strong .mxik-sg-score{background:var(--okbg);color:var(--ok)}
+button.mxik-row.mxik-sg-learned{border-color:#d9cff3;background:#f8f6fe}
+[data-theme="dark"] button.mxik-row.mxik-sg{border-color:#26344a;background:#141d2b}
+[data-theme="dark"] button.mxik-row.mxik-sg-strong{border-color:#245b3c;background:#10251a}
+[data-theme="dark"] button.mxik-row.mxik-sg-learned{border-color:#3b3059;background:#1a1530}
 
 /* ko'rinish almashtirgich: jadval / grid */
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:4px 0 12px}
+.tabs a{padding:8px 12px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:13px;font-weight:600;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.tabs a .cnt{display:inline-block;min-width:18px;text-align:center;background:var(--line2);color:var(--muted);border-radius:10px;padding:1px 7px;font-size:11px;margin-left:5px;font-variant-numeric:tabular-nums}
+.tabs a.on .cnt{background:var(--accent);color:var(--on-ink)}
 .view-toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
 .view-toggle a{padding:7px 11px;color:var(--muted);font-size:13px;line-height:1;display:flex;align-items:center}
 .view-toggle a:hover{color:var(--ink)}
-.view-toggle a.on{background:var(--ink);color:#fff}
+.view-toggle a.on{background:var(--ink);color:var(--on-ink)}
 
 /* item/grid ko'rinishi */
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px;margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:12px;margin-top:12px}
 .item-card{border:1px solid var(--line);border-radius:10px;padding:14px 15px;background:var(--card);
-  display:flex;flex-direction:column;gap:7px;transition:border-color .12s}
-.item-card:hover{border-color:#c9c9c2}
+  display:flex;flex-direction:column;gap:7px;transition:border-color .15s,box-shadow .15s}
+.item-card:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm)}
 .item-card .t{font-weight:650;font-size:13.5px;letter-spacing:-.01em}
 .item-card .t a{color:var(--ink)}
 .item-card .t a:hover{color:var(--accent)}
-.item-card .kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);
+.item-card .kv{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted);
   font-variant-numeric:tabular-nums}
+.item-card .kv > :first-child{flex:none;white-space:nowrap}
+.item-card .kv > :last-child{text-align:right;min-width:0}
 .item-card .kv b{color:var(--ink);font-weight:600}
-.item-card .foot{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.item-card .foot{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding:4px 0 0;border-top:none}
+
+/* qator menyusi («⋯»): satr amallari bitta tugma ostida — jadval ustunlari toraymaydi (_rmenu.html) */
+.rmenu{position:relative;display:inline-flex;vertical-align:middle}
+.rmenu-btn{width:30px;height:30px;padding:0;border-radius:8px;background:var(--card);color:var(--ink2);
+  border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.rmenu-btn .ic{width:18px;height:18px}
+.rmenu-btn:hover,.rmenu.open .rmenu-btn{opacity:1;color:var(--ink);border-color:var(--line-hover);background:var(--line2)}
+.rmenu-pop{position:fixed;z-index:70;min-width:216px;max-width:min(320px,calc(100vw - 16px));padding:5px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-menu);text-align:left;animation:rmenu-in .12s ease}
+@keyframes rmenu-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.rmenu-head{padding:6px 10px 5px;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmenu-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:none;border-radius:7px;background:none;
+  color:var(--ink);font-size:13px;font-weight:500;text-align:left;cursor:pointer;line-height:1.3;white-space:nowrap;transition:none}
+.rmenu-item:hover,.rmenu-item:focus-visible{background:var(--line2);color:var(--ink);opacity:1;outline:none}
+.rmenu-item .ic{width:16px;height:16px;flex:none;color:var(--muted)}
+.rmenu-item small{margin-left:auto;padding-left:12px;color:var(--muted);font-weight:400;font-size:11.5px}
+.rmenu-item.danger{color:var(--bad)}
+.rmenu-item.danger .ic{color:var(--bad)}
+.rmenu-item.danger:hover,.rmenu-item.danger:focus-visible{background:var(--badbg);color:var(--bad)}
+.rmenu-sep{height:1px;background:var(--line);margin:5px 4px}
+td.act{text-align:right;width:1%;white-space:nowrap}
+td.ell{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 7px;border:1px solid var(--line);border-radius:8px;
+  background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.pill-btn .ic{width:13px;height:13px;color:var(--muted)}
+.pill-btn:hover{opacity:1;color:var(--ink);border-color:var(--line-hover);background:var(--line2)}
+.pill-btn.empty{color:var(--muted);font-weight:500}
+.item-card .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.item-card .hd .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.item-card .hd .rmenu{flex:none;margin:-3px -4px 0 0}
+.item-card .sub{font-size:11px;color:var(--muted);margin-top:-4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-card .kv .mono{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-card .tags{display:flex;gap:5px;flex-wrap:wrap}
 
 /* ko'p tanlovli ro'yxat (aksiya tovarlari) */
 .checklist{border:1px solid var(--line);border-radius:8px;max-height:180px;overflow-y:auto;padding:8px 12px;display:grid;gap:6px}
@@ -150,71 +602,1245 @@ dialog::backdrop{background:rgba(22,24,29,.45);backdrop-filter:blur(3px)}
 /* mini bar-chart (7 kun) */
 .chart{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:8px}
 .chart .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
-.chart .bar i{display:block;width:100%;max-width:44px;background:var(--ink);border-radius:5px 5px 2px 2px;
-  min-height:2px;opacity:.88;transition:opacity .12s}
-.chart .bar:hover i{opacity:1;background:var(--accent)}
+.chart .bar i{display:block;width:100%;max-width:44px;background:var(--accent);border-radius:5px 5px 2px 2px;
+  min-height:2px;opacity:.9;transition:opacity .12s,background .12s}
+.chart .bar:hover i{opacity:1;background:var(--accent-ink)}
 .chart .bar span{font-size:10.5px;color:var(--muted)}
-@media(max-width:860px){.sidebar{width:170px}.content{padding:16px 14px 40px}}
+
+/* yig'ilgan sidebarda yorliq ko'rsatkichi */
+.sb-tip{position:fixed;z-index:95;background:var(--tip-bg);color:var(--tip-ink);font-size:11.5px;font-weight:600;
+  padding:5px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(20,24,27,.2)}
+.sb-tip[hidden]{display:none}
+
+/* ================= yig'iladigan sidebar (kompyuter) ================= */
+@media (min-width:1024px){
+  .sidebar{transition:width .28s cubic-bezier(.4,0,.2,1)}
+  .sb-toggle{display:inline-flex}
+  html.sb-collapsed .sidebar{width:80px;scrollbar-width:none}
+  html.sb-collapsed .sidebar::-webkit-scrollbar{width:0;height:0}
+  html.sb-collapsed .brand{justify-content:center;padding:13px 8px;gap:0}
+  html.sb-collapsed .brand-mark{width:0;opacity:0;margin:0;border:0}
+  html.sb-collapsed .brand>div{max-width:0;opacity:0}
+  html.sb-collapsed .brand .sb-toggle{margin-left:0;width:34px;height:34px}
+  html.sb-collapsed .sb-toggle svg{transform:rotate(180deg)}
+  html.sb-collapsed .sect{margin:12px 20px;padding:0;height:1px;border:0;background:var(--line);
+    font-size:0;overflow:hidden}
+  html.sb-collapsed .sidebar nav{padding:4px 8px 12px}
+  html.sb-collapsed .sidebar nav a{justify-content:center;gap:0;height:40px;padding:0;margin:2px 0;background:transparent}
+  html.sb-collapsed .sidebar nav a:hover{background:transparent}
+  html.sb-collapsed .sidebar nav a::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:40px;height:40px;border-radius:8px;background:transparent;pointer-events:none;z-index:0;transition:background .15s}
+  html.sb-collapsed .sidebar nav a:hover::after{background:var(--line2)}
+  html.sb-collapsed .sidebar nav a.active{background:transparent}
+  html.sb-collapsed .sidebar nav a.active::after{background:var(--accent-soft)}
+  html.sb-collapsed .sidebar nav a.active::before{display:none}
+  html.sb-collapsed .nl{max-width:0;opacity:0;transform:translateX(-4px)}
+  html.sb-collapsed .sidebar nav a .ro{display:none}
+  html.sb-collapsed .sidebar>.foot{justify-content:center;align-items:center;padding:10px 6px;gap:4px}
+  html.sb-collapsed .sidebar>.foot .sprof{flex:none;width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;background:var(--card2)}
+  html.sb-collapsed .sidebar>.foot .sprof .avatar{width:34px;height:34px;font-size:11.5px;background:var(--accent);color:var(--on-ink)}
+  html.sb-collapsed .sidebar>.foot .sprof-tx,
+  html.sb-collapsed .sidebar>.foot .sprof-go,
+  html.sb-collapsed .sidebar>.foot .sprof-out{display:none}
+  html.sb-collapsed .rail-profile{display:inline-flex;width:26px;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--muted)}
+  html.sb-collapsed .rail-profile:hover{background:var(--line2);color:var(--ink);border-color:var(--line-hover)}
+  html.sb-collapsed .rail-profile svg{width:15px;height:15px}
+}
+
+/* inline semantik ranglarni dark rejimda yorqinroq qilish */
+[data-theme="dark"] [style^="color:#b3261e"],
+[data-theme="dark"] [style*=";color:#b3261e"],
+[data-theme="dark"] [style^="color:#c62828"],
+[data-theme="dark"] [style*=";color:#c62828"],
+[data-theme="dark"] [style^="color:#b91c1c"],
+[data-theme="dark"] [style*=";color:#b91c1c"],
+[data-theme="dark"] [style^="color:#e5484d"],
+[data-theme="dark"] [style*=";color:#e5484d"]{color:var(--bad)!important}
+[data-theme="dark"] [style^="color:#2e7d32"],
+[data-theme="dark"] [style*=";color:#2e7d32"],
+[data-theme="dark"] [style^="color:#1b7f3b"],
+[data-theme="dark"] [style*=";color:#1b7f3b"],
+[data-theme="dark"] [style^="color:#177245"],
+[data-theme="dark"] [style*=";color:#177245"]{color:var(--ok)!important}
+[data-theme="dark"] [style^="color:#8a6d00"],
+[data-theme="dark"] [style*=";color:#8a6d00"],
+[data-theme="dark"] [style^="color:#8a5a00"],
+[data-theme="dark"] [style*=";color:#8a5a00"]{color:var(--warn)!important}
+[data-theme="dark"] [style^="color:#274f9e"],
+[data-theme="dark"] [style*=";color:#274f9e"]{color:var(--info)!important}
+[data-theme="dark"] [style^="color:#0d7490"],
+[data-theme="dark"] [style*=";color:#0d7490"],
+[data-theme="dark"] [style^="color:#0d9488"],
+[data-theme="dark"] [style*=";color:#0d9488"]{color:var(--accent)!important}
+[data-theme="dark"] [style^="color:#7c3aed"],
+[data-theme="dark"] [style*=";color:#7c3aed"],
+[data-theme="dark"] [style^="color:#6b4fbb"],
+[data-theme="dark"] [style*=";color:#6b4fbb"]{color:var(--violet)!important}
+[data-theme="dark"] [style^="color:#ea580c"],
+[data-theme="dark"] [style*=";color:#ea580c"]{color:var(--orange)!important}
+[data-theme="dark"] [style^="color:#64748b"],
+[data-theme="dark"] [style*=";color:#64748b"]{color:var(--muted)!important}
+[data-theme="dark"] [style*="border-color:#b3261e"],
+[data-theme="dark"] [style*="border-color:#e5484d"]{border-color:var(--bad)!important}
+[data-theme="dark"] [style*="background:rgba(46,125,50,.08)"]{background:rgba(74,222,128,.1)!important}
+
+/* ================= moslashuvchan (responsive) =================
+   ≥1024 — kompyuter: avvalgidek (yon menyu doim ochiq).
+   ≤1023 — planshet: yon menyu «☰» bilan chiqadigan panel.
+   ≤640  — telefon: filtrlar ustma-ust, jadvallar kartochka, dialog ekran bo'yi.
+   ≤380  — kichik telefon; ≤260 — soat: hamma narsa bitta ustunda, ixcham. */
+.tb-left{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar h1{min-width:0}
+img,video,canvas{max-width:100%}
+pre{max-width:100%;overflow:auto}
+.nav-toggle,.nav-close,.nav-backdrop{display:none}
+.tb-more{display:none;align-items:center;justify-content:center;gap:7px;flex:none;height:40px;padding:0 14px;border-radius:10px;
+  background:var(--card);color:var(--ink2);border:1px solid var(--line);font-weight:650}
+.tb-more:hover{background:var(--line2);color:var(--ink);border-color:var(--line-hover)}
+.tb-more svg{width:16px;height:16px}
+.tb-more b{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:10.5px;line-height:18px;text-align:center}
+form.tb-open .tb-more{background:var(--line2);border-color:var(--line-hover)}
+/* Barmoq bilan boshqariladigan qurilmalar: tugma, maydon va menyu nishonlari kamida 40px (Apple/Google tavsiyasi ~44px) */
+@media (pointer:coarse){
+  .content button:not(.mxik-chip):not(.mxik-row):not(.pill-btn):not(.cm-tab),.content .btn,.content select,
+  .content input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]),
+  dialog button:not(.mxik-chip):not(.mxik-row),dialog .btn{min-height:40px}
+  .item-card .move-btns button,.item-card .move-btns input{min-height:30px}
+  .rmenu-btn{width:40px;height:40px}
+  .rmenu-item{min-height:44px}
+  .um-item{min-height:44px}
+  .tabs a{padding:11px 14px}
+  .view-toggle{height:40px}
+  .pager a,.pager .btn,.pager button{min-height:40px;display:inline-flex;align-items:center}
+  .theme-btn,.user-btn{min-height:42px}
+  input[type=checkbox],input[type=radio]{width:18px;height:18px}
+}
+
+@media (max-width:1023px){
+  .layout{display:block}
+  .sidebar{position:fixed;left:0;top:0;bottom:0;height:100vh;height:100dvh;width:min(280px,86vw);z-index:60;
+    transform:translateX(-104%);transition:transform .22s ease,box-shadow .22s ease;border-right:1px solid var(--line)}
+  body.nav-open .sidebar{transform:none;box-shadow:0 18px 60px rgba(22,24,29,.28)}
+  .nav-backdrop{display:block;position:fixed;inset:0;z-index:55;background:rgba(22,24,29,.42);
+    backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .2s ease}
+  body.nav-open .nav-backdrop{opacity:1;pointer-events:auto}
+  body.nav-open{overflow:hidden}
+  .nav-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;
+    border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:17px;line-height:1}
+  .nav-toggle:hover{opacity:1;color:var(--ink);border-color:var(--line-hover)}
+  .brand{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:16px 16px 14px}
+  .nav-close{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:10px;
+    background:none;color:var(--muted);border:1px solid var(--line);font-size:18px;line-height:1}
+  .nav-close:hover{opacity:1;color:var(--ink);background:var(--line2)}
+  .sidebar nav a{padding:11px 12px;font-size:14px;min-height:44px}
+  .sidebar{overscroll-behavior:contain}
+  .topbar{padding:10px 16px;gap:10px}
+  .topbar h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .content{padding:18px 16px 48px;max-width:none}
+  .content p,.content li,.diag-item .s{overflow-wrap:anywhere}
+  .content :not(td) > .mono,.content :not(td) > code{overflow-wrap:anywhere}
+}
+
+@media (max-width:640px){
+  body{font-size:13px}
+  /* yuqori qator telefonda ham yopishib turadi (bitta ixcham qator): menyu · sarlavha · kompaniya (faqat belgi) · profil */
+  .topbar{position:sticky;top:0;flex-wrap:wrap;padding:8px 12px;gap:8px 10px;min-height:0}
+  .tb-left{flex:1 1 auto;min-width:0}
+  .tb-crumb{display:none}
+  .topbar h1{font-size:16px}
+  .topright{display:contents}
+  .topright > .cm .cm-btn{gap:4px;padding:4px 6px 4px 4px;min-height:42px}
+  .topright > .cm .cm-cur-txt{display:none}
+  /* sahifa sarlavhasi (ui-hero) ixcham: maslahat qutisi telefonda yashiriladi */
+  .ui-hero-note{display:none}
+  /* filtrlar: telefonda qidiruv + «Filtrlar» tugmasi, qolgani bosilganda ochiladi (base JS: tbCollapse) */
+  .tb-more{display:inline-flex}
+  form.tb-collapsible:not(.tb-open) > .tb-f,form.tb-collapsible:not(.tb-open) > .tb-sub{display:none!important}
+  form.tb-collapsible > .tb-keep{flex:1 1 0 !important;min-width:0}
+  form.tb-collapsible.tb-open > .tb-sub{flex:1 1 100%}
+  .topright > .user-wrap{order:1;margin-left:auto}
+  .topright > .tenant-switch{order:2;margin-left:0;width:100%;max-width:100%;justify-content:space-between;flex-wrap:nowrap}
+  .tenant-switch{min-width:0;max-width:100%}
+  .tenant-switch select{flex:1;max-width:calc(100% - 125px);min-width:0}
+  .user-btn{padding:4px;gap:6px}
+  .user-menu{width:min(260px,calc(100vw - 24px))}
+  .content{padding:12px 10px 40px}
+  .card{padding:14px 12px;border-radius:9px}
+  .grid{gap:10px}
+  .grid.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{padding:12px}
+  .stat .n{font-size:20px}
+  .toolbar,form.inline{gap:8px}
+  .toolbar > *,form.inline > *{min-width:0}
+  .toolbar > div,form.inline > div{flex:1 1 140px}
+  .toolbar .spacer{display:none}
+  .content input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.content select,.content textarea,
+  dialog input:not([type=checkbox]):not([type=radio]):not([type=hidden]),dialog select,dialog textarea{max-width:100% !important}
+  .toolbar input:not([type=checkbox]):not([type=radio]),.toolbar select,
+  form.inline input:not([type=checkbox]):not([type=radio]),form.inline select{width:100% !important}
+  .content [style*="margin-top:22px"],dialog [style*="margin-top:22px"]{margin-top:2px !important}
+  .mxik-pick{min-width:0}
+  /* sahifalardagi inline qatorlar: sig'masa o'raladi, grid ichidagilar torayadi, uzun so'z bo'linadi */
+  .content,dialog{overflow-wrap:anywhere}
+  .content [style*="display:flex"],.content [style*="display: flex"],dialog [style*="display:flex"]{flex-wrap:wrap}
+  .content [style*="display:flex"] > *,.content [style*="display: flex"] > *,dialog [style*="display:flex"] > *{min-width:0;max-width:100%}
+  .content [style*="display:grid"] > *,.content [style*="display: grid"] > *,dialog [style*="display:grid"] > *{min-width:0}
+  /* dialog — pastdan chiqadigan varaq: to'liq kenglik, yuqorisi yumaloq, tutqich, tugmalar ustma-ust (asosiysi tepada) */
+  :root dialog:not(.dlg-center){--dlg-px:20px;width:100%!important;max-width:100%!important;margin:auto 0 var(--vv-kb,0px);
+    border-radius:22px 22px 0 0;border-bottom:0;max-height:calc(94vh - var(--vv-kb,0px));max-height:calc(94dvh - var(--vv-kb,0px))}
+  :root dialog[open]:not(.dlg-center){animation:dlg-up .32s cubic-bezier(.16,1,.3,1)}
+  dialog:not(.dlg-center):has(> .dlg-head)::before{content:"";flex:none;display:block;width:40px;height:4px;margin:8px auto -4px;
+    border-radius:4px;background:var(--line-hover)}
+  :root dialog.dlg-center{width:calc(100% - 16px)}
+  .dlg-head{padding:12px 12px 12px var(--dlg-px);gap:12px}
+  .dlg-head h3{font-size:16.5px}
+  .dlg-body{padding:18px var(--dlg-px) 22px}
+  .dlg-body .row{gap:14px}
+  .dlg-actions{flex-direction:column-reverse;align-items:stretch;gap:8px}
+  .dlg-actions > button,.dlg-actions > .btn,.dlg-actions > a.btn{width:100%;min-height:46px;font-size:14px}
+  .dlg-body > .dlg-actions,.dlg-body > form > .dlg-actions,dialog > .dlg-actions{padding:12px var(--dlg-px) calc(12px + env(safe-area-inset-bottom,0px))}
+  /* 3 va undan ko'p tugma: ikki ustun, asosiysi (oxirgisi) tepada to'liq kenglikda */
+  .dlg-actions:has(> :nth-child(3)){flex-direction:row;flex-wrap:wrap}
+  .dlg-actions:has(> :nth-child(3)) > *{flex:1 1 calc(50% - 4px);width:auto;min-width:0}
+  .dlg-actions:has(> :nth-child(3)) > :last-child{flex-basis:100%;order:-1}
+  .dlg-actions > form{display:flex;margin:0}
+  .dlg-actions > form > button{flex:1;min-height:46px}
+  dialog input:not([type=checkbox]):not([type=radio]):not([type=file]),dialog select,dialog textarea{font-size:16px}
+  .dlg-body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),.dlg-body select{min-height:44px}
+  .cards{gap:10px}
+  /* jadval → kartochkalar: har satr alohida kartochka, ustun nomi qiymat yonida */
+  table.rtable,table.rtable > tbody,table.rtable > thead{display:block;width:100%}
+  table.rtable tr{display:block}
+  table.rtable tr.rtable-head{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 6px}
+  table.rtable tr.rtable-head > th{display:none}
+  table.rtable tr.rtable-head > th:has(a,input,button,select){display:inline-flex;align-items:center;padding:3px 9px;
+    border:1px solid var(--line);border-radius:20px;background:var(--card)}
+  table.rtable tr:not(.rtable-head){border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:0 0 8px;background:var(--card)}
+  table.rtable tr:not(.rtable-head):hover td{background:none}
+  table.rtable td,table.rtable tr:not(.rtable-head) > th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    padding:6px 0;border:0;border-bottom:1px solid var(--line2);text-align:right;white-space:normal;overflow-wrap:anywhere}
+  table.rtable td:last-child,table.rtable tr:not(.rtable-head) > th:last-child{border-bottom:0}
+  table.rtable td[data-label]::before{content:attr(data-label);flex:none;max-width:48%;text-align:left;color:var(--muted);
+    font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding-top:1px}
+  table.rtable td:not([data-label]),table.rtable tr:not(.rtable-head) > th{display:block;text-align:left}
+  table.rtable tr:not(.rtable-head) > th{color:var(--ink);font-size:13px;text-transform:none;letter-spacing:0}
+  table.rtable td:empty{display:none}
+  table.rtable td.act{width:auto;align-items:center;white-space:normal}
+  table.rtable tr:not(.rtable-head){position:relative;border-radius:14px;padding:8px 14px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
+  table.rtable td.rt-nil{display:none}
+  table.rtable td.rt-id{display:block;padding:4px 0 8px;border-bottom:1px solid var(--line2);text-align:left;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  table.rtable td.rt-id::before{content:attr(data-label) " ";display:inline;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+  table.rtable tr:has(> td.rt-id) > td.rt-act{position:absolute;top:4px;right:8px;padding:0;border:0;width:auto}
+  table.rtable tr:has(> td.rt-id) > td.rt-act::before{display:none}
+  table.rtable td .rmenu-btn{width:40px;height:40px}
+  td.ell{max-width:none}
+}
+
+@media (max-width:380px){
+  .grid.cols4,.grid.cols2{grid-template-columns:minmax(0,1fr)}
+  .toolbar > div,form.inline > div{flex-basis:100%}
+  .topbar h1{font-size:15px}
+  .content{padding:10px 8px 32px}
+  .card{padding:12px 10px}
+  .dlg-body .row > div{min-width:0;flex-basis:100% !important}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+}
+@media (max-width:260px){
+  body{font-size:12px}
+  .topbar{padding:6px 8px}
+  .topbar h1{font-size:14px}
+  .nav-toggle{width:32px;height:32px;font-size:15px}
+  .sidebar{width:100vw}
+  .content{padding:8px 6px 28px}
+  .card{padding:10px 8px;margin-bottom:10px}
+  .stat .n{font-size:17px}
+  button,.btn{padding:7px 10px}
+  /* soatda: maydonlar to'liq kenglikda, chip / tugmalar o'z o'lchamida o'raladi */
+  .toolbar > div,form.inline > div,.toolbar > label,form.inline > label{flex:1 1 100%}
+  .toolbar > button[type=submit],form.inline > button[type=submit]{flex:1 1 100%}
+  dialog{--dlg-px:12px}
+  .dlg-head,.dlg-body{padding-top:10px;padding-bottom:10px}
+  .chart{gap:3px}
+  table.rtable td{flex-direction:column;align-items:flex-start;text-align:left;gap:1px}
+  table.rtable td[data-label]::before{max-width:none}
+}
 </style>
+<style>{% include "retail_admin/_ui_styles.html" %}</style>
+<script>try{if(localStorage.getItem('mx-admin-sidebar')==='1')document.documentElement.classList.add('sb-collapsed')}catch(e){}</script>
+{#- MX Agent'ning suzuvchi tugmasi va yon paneli (`_ai_ask.html`): har sahifada, MX Agent'ning o'z sahifalari va yon panel
+    ichidan tashqari. Panel oldingi sahifada ochiq qolgan bo'lsa — sahifa siljib ketmasligi uchun shu yerdanoq ochiq holat. -#}
+{%- set aiq_on = (user is not none) and ('ai' in (allowed or [])) and not embed and not request.url.path.startswith('/retail-admin/ai') -%}
+{%- set vc_on = (user is not none) and not embed -%}
+{% if vc_on %}<link rel="stylesheet" href="/static/retail_admin/voice.css?v=9">{% endif %}
+{% if aiq_on %}<script>try{if(sessionStorage.getItem('aiq.open')==='1'){var r=document.documentElement;r.classList.add('aiq-open');if(localStorage.getItem('aiq.mode')==='float'&&innerWidth>640){r.classList.add('aiq-float')}else{var w=+localStorage.getItem('aiq.w')||460;w=Math.max(360,Math.min(w,920,innerWidth-300));r.style.setProperty('--aiq-w',w+'px');var s=innerWidth<1024?0:(r.classList.contains('sb-collapsed')?80:236);if(innerWidth-w-s>=900)r.classList.add('aiq-push')}}}catch(e){}</script>{% endif %}
+{% if embed %}
+{# Yozuv sahifasidagi yon panel ichida (MX Agent, `?embed=1`): admin menyusi va yuqori qatorsiz; havolalar asosiy oynada ochiladi #}
+<base target="_top">
+<style>html.is-embed .skip,html.is-embed .sidebar,html.is-embed .topbar,html.is-embed .sb-tip,html.is-embed .ui-detail-head,html.is-embed .ui-hero{display:none!important}
+html.is-embed .layout{display:block;min-height:0}html.is-embed body{background:var(--card)}</style>
+{% endif %}
 </head>
 <body>
+<a class="skip" href="#main-content">Asosiy mazmunga o'tish</a>
 <div class="layout">
-  <aside class="sidebar">
-    <div class="brand">MXSell <span>Retail</span></div>
+  <aside class="sidebar" id="sidebar" aria-label="Bo'limlar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">MX</span>
+      <div>MXSell <span>Retail</span></div>
+      <button type="button" class="sb-toggle" id="sb-toggle" aria-label="Sidebarni yig'ish" aria-expanded="true" aria-controls="sidebar" title="Sidebarni yig'ish" onclick="sbToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button type="button" class="nav-close" aria-label="Menyuni yopish" onclick="navOpen(false)">×</button>
+    </div>
     <nav>
-      <a href="/retail-admin/" {% if request.url.path == '/retail-admin/' %}class="active"{% endif %}>Bosh sahifa</a>
-      <div class="sect">Katalog</div>
-      <a href="/retail-admin/products" {% if '/products' in request.url.path %}class="active"{% endif %}>Tovarlar</a>
-      <a href="/retail-admin/catalog" {% if '/catalog' in request.url.path %}class="active"{% endif %}>Kategoriya · Brend</a>
-      <a href="/retail-admin/promotions" {% if '/promotions' in request.url.path %}class="active"{% endif %}>Aksiyalar</a>
-      <div class="sect">Savdo</div>
-      <a href="/retail-admin/sales" {% if request.url.path.startswith('/retail-admin/sales') %}class="active"{% endif %}>Sotuvlar</a>
-      <a href="/retail-admin/returns" {% if '/returns' in request.url.path %}class="active"{% endif %}>Qaytarishlar</a>
-      <a href="/retail-admin/customers" {% if '/customers' in request.url.path %}class="active"{% endif %}>Mijozlar</a>
-      <div class="sect">Infratuzilma</div>
-      <a href="/retail-admin/warehouses" {% if '/warehouses' in request.url.path %}class="active"{% endif %}>Omborlar</a>
-      <a href="/retail-admin/cashboxes" {% if '/cashboxes' in request.url.path %}class="active"{% endif %}>Kassalar</a>
-      <div class="sect">Tizim</div>
-      {% if is_sa %}
-      <a href="/retail-admin/companies" {% if '/companies' in request.url.path %}class="active"{% endif %}>Kompaniyalar</a>
+      {%- set NICONS = {
+        'home': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+        'products': '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+        'catalog': '<path d="M3 11V4h7l10 10-7 7L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+        'promotions': '<path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
+        'banners': '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="10" cy="9" r="1.6"/><path d="m19 16-4-4-8 8"/>',
+        'cashback': '<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.5 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/>',
+        'sales': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+        'returns': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        'cart-removals': '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 11h11.2L21 8H6"/><path d="m14 11 4-4m0 4-4-4"/>',
+        'customers': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+        'customer-orders': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+        'delivery-reports': '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+        'customer-payments': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+        'debt-due': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 14v3l2 1"/>',
+        'customer-accounts': '<path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+        'warehouses': '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7"/><path d="M7 17h10"/>',
+        'analysis': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        'cashboxes': '<path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H19a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 17.5v-11Z"/><path d="M3 8h18"/><path d="M16 13h3"/>',
+        'stations': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        'currency': '<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.7-3-1.7-1.8 0-3 .9-3 2.3 0 3 6.2 1.4 6.2 4.5 0 1.4-1.3 2.3-3.2 2.3-1.6 0-2.8-.7-3.3-1.9M12 5.8v1.7M12 16.6v1.6"/>',
+        'kitchen': '<path d="M3 9h18"/><path d="M5 9l1 11M19 9l-1 11"/><path d="M12 9v11"/><path d="M8 20h8"/><path d="M7 9V6a5 5 0 0 1 10 0v3"/>',
+        'kitchen-floors': '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+        'kitchen-orders': '<path d="M5 3h14v18l-2.3-1.5L14.3 21 12 19.5 9.7 21l-2.4-1.5L5 21Z"/><path d="M9 8h6M9 12h6"/>',
+        'kitchen-reservations': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v3l2 1"/>',
+        'kitchen-stations': '<path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7Z"/><path d="M5 21h14"/>',
+        'kitchen-days': '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+        'kitchen-attendance': '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/>',
+        'kitchen-print': '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14v7h12v-7"/>',
+        'kitchen-settings': '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+        'kitchen-report': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        'fitness': '<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+        'fitness-checkin': '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+        'fitness-guests': '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
+        'fitness-pos': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h8"/>',
+        'fitness-cashbox': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+        'fitness-members': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+        'fitness-tariffs': '<path d="M3 11V4h7l10 10-7 7L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+        'fitness-approvals': '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><path d="M9 7h6M9 11h4"/>',
+        'fitness-schedule': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3M8 17h6"/>',
+        'fitness-trainers': '<circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/><path d="m15 14 2 2 4-4"/>',
+        'fitness-clients': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8h4M19 6v4"/>',
+        'fitness-expenses': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M14.5 8.5c-.4-.9-1.3-1.5-2.5-1.5-1.4 0-2.5.8-2.5 1.9 0 2.6 5 1.2 5 3.8 0 1.1-1.1 1.9-2.5 1.9-1.2 0-2.2-.6-2.6-1.6M12 5.8V7M12 14v1.2"/>',
+        'fitness-reports': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        'fitness-settings': '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+        'fitness-terminals': '<rect x="5" y="2" width="14" height="20" rx="2.5"/><circle cx="12" cy="9" r="3"/><path d="M9 17h6"/>',
+        'fitness-people': '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
+        'fitness-staff': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><circle cx="12" cy="12.5" r="2"/><path d="M8.5 17.5a3.5 3.5 0 0 1 7 0"/>',
+        'fitness-access': '<path d="M3 21h18"/><path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M14 12h.01"/>',
+        'telegram': '<path d="m21 4-9 16-3-7-7-3Z"/><path d="m9 13 12-9"/>',
+        'sms': '<path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.5-4.5A8 8 0 1 1 21 12Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+        'customer-bot': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+        'customer-app': '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/><path d="m9.5 10 1.8 1.8 3.2-3.6"/>',
+        'companies': '<path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h4a2 2 0 0 1 2 2v10"/><path d="M9 7h2M9 11h2M9 15h2"/>',
+        'branches': '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+        'users': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        'superadmins': '<path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+        'api-keys': '<circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8-8"/><path d="M17.5 3.5a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4 6.5-6.5Z"/>',
+        'sync': '<path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/>',
+        'marking': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h1M14 20h2M20 14v3"/>',
+        'fiscal': '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+        'sessions': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'devices': '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+        'api-logs': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+        'system': '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+        'notifications': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+        'apps': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+        'desktop-updates': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+        'mxmanager': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h5M7 13h3M7 17h6"/><rect x="15" y="8" width="4" height="3" rx="1"/><rect x="15" y="14" width="4" height="3" rx="1"/>',
+        'ai': '<path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+        'api-docs': '<path d="M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4V4Z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H20V4Z"/>',
+        'default': '<circle cx="12" cy="12" r="9"/>'
+      } -%}
+      {%- macro navlink(key, href, text, active, icon=None) -%}
+      {% if key in allowed %}<a href="{{ href }}" title="{{ text }}" data-label="{{ text }}" aria-label="{{ text }}" {% if active %}class="active" aria-current="page"{% endif %}><span class="nav-ic" aria-hidden="true"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ NICONS.get(icon or key, NICONS['default'])|safe }}</svg></span><span class="nl">{{ text }}</span>{% if access.get(key) == 'ro' and key != 'home' %} <span class="ro" title="Faqat ko'rish">·</span>{% endif %}</a>{% endif %}
+      {%- endmacro -%}
+      {{ navlink('home', '/retail-admin/', 'Bosh sahifa', request.url.path == '/retail-admin/') }}
+      {# MX Agent — eng yuqorida, «Bosh sahifa» ostida (egasining qarori): hamma rolga ochiq, eng ko'p ishlatiladigan sahifa #}
+      {{ navlink('ai', '/retail-admin/ai', 'MX Agent', request.url.path.startswith('/retail-admin/ai')) }}
+      {# Magazin veb-kassasi (kassa dasturi nusxasi) — kassa API siga kira oladigan rollarga (webpos_pages.POS_ROLES) #}
+      {% if tenant and (not biz or not (biz.is_kitchen or biz.is_fitness)) and (user.user_type.value if user else '')|upper in ('SUPERADMIN', 'ADMIN', 'MANAGER', 'CASHIER', 'SALESMAN') %}{{ navlink('home', '/retail-admin/kassa', 'Veb-kassa', false, 'stations') }}{% endif %}
+      {% if has_any(allowed, 'products', 'catalog', 'promotions', 'banners', 'cashback') %}<div class="sect">{{ 'Menyu' if biz and biz.is_kitchen else 'Katalog' }}</div>{% endif %}
+      {{ navlink('products', '/retail-admin/products', (section_labels or {}).get('products', 'Tovarlar'), '/products' in request.url.path) }}
+      {{ navlink('catalog', '/retail-admin/catalog', (section_labels or {}).get('catalog', 'Kategoriya · Brend'), '/catalog' in request.url.path) }}
+      {{ navlink('promotions', '/retail-admin/promotions', 'Aksiyalar', '/promotions' in request.url.path) }}
+      {{ navlink('banners', '/retail-admin/banners', 'Bannerlar', request.url.path.startswith('/retail-admin/banners')) }}
+      {{ navlink('cashback', '/retail-admin/cashback', 'Kashbek', '/cashback' in request.url.path) }}
+      {% if has_any(allowed, 'sales', 'returns', 'cart-removals', 'customers', 'customer-payments', 'debt-due', 'customer-orders', 'delivery-reports') %}<div class="sect">Savdo</div>{% endif %}
+      {{ navlink('sales', '/retail-admin/sales', (section_labels or {}).get('sales', 'Sotuvlar'), request.url.path.startswith('/retail-admin/sales')) }}
+      {{ navlink('returns', '/retail-admin/returns', 'Qaytarishlar', '/returns' in request.url.path) }}
+      {{ navlink('cart-removals', '/retail-admin/cart-removals', "Savatdan o'chirilganlar", '/cart-removals' in request.url.path) }}
+      {{ navlink('customers', '/retail-admin/customers', 'Mijozlar', ('/customers' in request.url.path) or request.url.path.startswith('/retail-admin/customer-accounts')) }}
+      {{ navlink('customer-payments', '/retail-admin/customer-payments', 'Mijoz to‘lovlari', request.url.path.startswith('/retail-admin/customer-payments')) }}
+      {{ navlink('debt-due', '/retail-admin/debt-due', 'Qarz muddatlari', request.url.path.startswith('/retail-admin/debt-due')) }}
+      {{ navlink('customer-orders', '/retail-admin/customer-orders', (section_labels or {}).get('customer-orders', 'Mobil buyurtmalar'), '/customer-orders' in request.url.path) }}
+      {{ navlink('delivery-reports', '/retail-admin/delivery-reports', 'Fotohisobotlar', request.url.path.startswith('/retail-admin/delivery-reports')) }}
+      {% if has_any(allowed, 'warehouses', 'analysis', 'cashboxes', 'stations', 'currency') %}<div class="sect">Infratuzilma</div>{% endif %}
+      {{ navlink('warehouses', '/retail-admin/warehouses', (section_labels or {}).get('warehouses', 'Omborlar'), '/warehouses' in request.url.path) }}
+      {{ navlink('analysis', '/retail-admin/analysis', 'Qoldiq analizi', request.url.path.startswith('/retail-admin/analysis')) }}
+      {{ navlink('cashboxes', '/retail-admin/cashboxes', 'Kassalar', '/cashboxes' in request.url.path) }}
+      {{ navlink('stations', '/retail-admin/stations', (section_labels or {}).get('stations', 'Sotuv nuqtalari'), '/stations' in request.url.path) }}
+      {{ navlink('currency', '/retail-admin/currency', 'Valyuta kurslari', request.url.path.startswith('/retail-admin/currency')) }}
+      {%- set kp = request.url.path -%}
+      {% if biz and biz.is_kitchen and 'kitchen' in allowed %}<div class="sect">Oshxona</div>
+      {{ navlink('kitchen', '/retail-admin/kitchen', 'Xonalar va stollar', kp == '/retail-admin/kitchen' or kp.startswith('/retail-admin/kitchen/halls') or kp.startswith('/retail-admin/kitchen/tables')) }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/floors', 'Qavatlar', kp.startswith('/retail-admin/kitchen/floors'), 'kitchen-floors') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/orders', 'Buyurtmalar', kp.startswith('/retail-admin/kitchen/orders'), 'kitchen-orders') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/reservations', 'Bronlar', kp.startswith('/retail-admin/kitchen/reservations'), 'kitchen-reservations') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/stations', "Bo'limlar va taomlar", kp.startswith('/retail-admin/kitchen/stations'), 'kitchen-stations') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/days', 'Oshxona kuni', kp.startswith('/retail-admin/kitchen/days'), 'kitchen-days') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/attendance', 'Davomat (GPS)', kp.startswith('/retail-admin/kitchen/attendance'), 'kitchen-attendance') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/print', 'Chop (printerlar)', kp.startswith('/retail-admin/kitchen/print'), 'kitchen-print') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/report', 'Restoran hisoboti', kp.startswith('/retail-admin/kitchen/report'), 'kitchen-report') }}
+      {{ navlink('kitchen', '/retail-admin/kitchen/settings', 'Sozlamalar', kp.startswith('/retail-admin/kitchen/settings'), 'kitchen-settings') }}
       {% endif %}
-      <a href="/retail-admin/branches" {% if '/branches' in request.url.path %}class="active"{% endif %}>Filiallar</a>
-      <a href="/retail-admin/users" {% if '/users' in request.url.path %}class="active"{% endif %}>Foydalanuvchilar</a>
-      <div class="sect">Nazorat</div>
-      <a href="/retail-admin/sync" {% if '/sync' in request.url.path %}class="active"{% endif %}>1C Sinxronizatsiya</a>
-      <a href="/retail-admin/marking" {% if '/marking' in request.url.path %}class="active"{% endif %}>Markirovka</a>
-      <a href="/retail-admin/fiscal" {% if '/fiscal' in request.url.path %}class="active"{% endif %}>Fiskal cheklar</a>
-      <div class="sect">Monitoring</div>
-      <a href="/retail-admin/sessions" {% if '/sessions' in request.url.path %}class="active"{% endif %}>Ish sessiyalari</a>
-      <a href="/retail-admin/devices" {% if '/devices' in request.url.path %}class="active"{% endif %}>Qurilmalar</a>
-      {% if is_sa %}
-      <a href="/retail-admin/api-logs" {% if '/api-logs' in request.url.path %}class="active"{% endif %}>API loglari</a>
-      <a href="/retail-admin/system" {% if '/system' in request.url.path %}class="active"{% endif %}>Tizim holati</a>
+      {# Fitnes zal — faqat FITNES kompaniyasida; navbatdagi Oshxona guruhidan keyin #}
+      {% if biz and biz.is_fitness and 'fitness' in allowed %}
+      {#- Fitnes zal — kundalik ish birinchi, keyin a'zolar, mashg'ulot, moliya va yuz terminali (2026-12-04: guruhlar
+          va o'z ikonkalari; avval 16 ta bir xil doira bitta ro'yxatda edi) -#}
+      {%- set fp = '/retail-admin/fitness' -%}
+      <div class="sect">Fitnes zal</div>
+      {{ navlink('fitness', fp, 'Bosh sahifa', kp == fp or kp == fp ~ '/', 'fitness') }}
+      {{ navlink('fitness', fp ~ '/checkin', 'Check-in', kp.startswith(fp ~ '/checkin'), 'fitness-checkin') }}
+      {{ navlink('fitness', fp ~ '/guests', 'Bir martalik mijozlar', kp.startswith(fp ~ '/guests'), 'fitness-guests') }}
+      {{ navlink('fitness', fp ~ '/pos', 'Kassa (POS)', kp.startswith(fp ~ '/pos'), 'fitness-pos') }}
+      {{ navlink('fitness', fp ~ '/cashbox', 'Smena', kp.startswith(fp ~ '/cashbox'), 'fitness-cashbox') }}
+      <div class="sect">A'zolar</div>
+      {{ navlink('fitness', fp ~ '/members', "A'zolar", kp.startswith(fp ~ '/members'), 'fitness-members') }}
+      {{ navlink('fitness', fp ~ '/tariffs', 'Tariflar', kp.startswith(fp ~ '/tariffs'), 'fitness-tariffs') }}
+      {{ navlink('fitness', fp ~ '/requests', 'Ilovadan so‘rovlar', kp.startswith(fp ~ '/requests') or kp.startswith(fp ~ '/approvals'), 'fitness-approvals') }}
+      <div class="sect">Mashg‘ulotlar</div>
+      {{ navlink('fitness', fp ~ '/schedule', 'Dars jadvali', kp.startswith(fp ~ '/schedule') or kp.startswith(fp ~ '/session'), 'fitness-schedule') }}
+      {{ navlink('fitness', fp ~ '/trainers', 'Trenerlar', kp.startswith(fp ~ '/trainers'), 'fitness-trainers') }}
+      {{ navlink('fitness', fp ~ '/my-clients', 'Mening mijozlarim', kp.startswith(fp ~ '/my-clients'), 'fitness-clients') }}
+      <div class="sect">Moliya</div>
+      {{ navlink('fitness', fp ~ '/expenses', 'Xarajatlar', kp.startswith(fp ~ '/expenses'), 'fitness-expenses') }}
+      {{ navlink('fitness', fp ~ '/reports', 'Hisobotlar', kp.startswith(fp ~ '/reports'), 'fitness-reports') }}
+      <div class="sect">Yuz terminali</div>
+      {{ navlink('fitness', fp ~ '/terminals', 'Terminallar', kp.startswith(fp ~ '/terminals') and kp != fp ~ '/terminals/access' and not kp.startswith(fp ~ '/terminals/people'), 'fitness-terminals') }}
+      {{ navlink('fitness', fp ~ '/terminals/people', 'Terminaldagi odamlar', kp.startswith(fp ~ '/terminals/people'), 'fitness-people') }}
+      {{ navlink('fitness', fp ~ '/staff', 'Xodimlar terminalda', kp.startswith(fp ~ '/staff'), 'fitness-staff') }}
+      {{ navlink('fitness', fp ~ '/terminals/access', 'Kirish · chiqish', kp == fp ~ '/terminals/access', 'fitness-access') }}
+      {{ navlink('fitness', fp ~ '/settings', 'Sozlamalar', kp.startswith(fp ~ '/settings'), 'fitness-settings') }}
       {% endif %}
-      <div class="sect">Xizmatlar</div>
-      <a href="/retail-admin/notifications" {% if '/notifications' in request.url.path %}class="active"{% endif %}>Bildirishnomalar</a>
-      <a href="/retail-admin/apps" {% if request.url.path.startswith('/retail-admin/apps') %}class="active"{% endif %}>Mobil ilovalar</a>
-      <a href="/retail-admin/desktop-updates" {% if request.url.path.startswith('/retail-admin/desktop-updates') %}class="active"{% endif %}>Desktop yangilanishlar</a>
-      <a href="/retail-admin/ai" {% if request.url.path.startswith('/retail-admin/ai') %}class="active"{% endif %}>MX Agent</a>
+      {% if (is_sa and has_any(allowed, 'companies')) or has_any(allowed, 'branches', 'users') %}<div class="sect">Tizim</div>{% endif %}
+      {% if is_sa %}
+      {{ navlink('companies', '/retail-admin/companies', 'Kompaniyalar', '/companies' in request.url.path) }}
+      {% endif %}
+      {{ navlink('branches', '/retail-admin/branches', 'Filiallar', '/branches' in request.url.path) }}
+      {{ navlink('users', '/retail-admin/users', 'Xodimlar', '/users' in request.url.path) }}
+      {% if is_sa and user and user.company_id is none %}{{ navlink('superadmins', '/retail-admin/superadmins', 'Superadminlar', request.url.path.startswith('/retail-admin/superadmins')) }}{% endif %}
+      {% if has_any(allowed, 'sync', 'marking', 'fiscal', 'api-keys') %}<div class="sect">Nazorat</div>{% endif %}
+      {{ navlink('sync', '/retail-admin/sync', '1C Sinxronizatsiya', '/sync' in request.url.path) }}
+      {{ navlink('marking', '/retail-admin/marking', 'Markirovka', '/marking' in request.url.path) }}
+      {{ navlink('fiscal', '/retail-admin/fiscal', 'Fiskal cheklar', '/fiscal' in request.url.path) }}
+      {{ navlink('api-keys', '/retail-admin/api-keys', 'API kalitlar', '/api-keys' in request.url.path) }}
+      {% if has_any(allowed, 'sessions', 'devices') or (is_sa and has_any(allowed, 'api-logs', 'system')) %}<div class="sect">Monitoring</div>{% endif %}
+      {{ navlink('sessions', '/retail-admin/sessions', 'Ish sessiyalari', '/sessions' in request.url.path) }}
+      {{ navlink('devices', '/retail-admin/devices', 'Qurilmalar', '/devices' in request.url.path) }}
+      {% if is_sa %}
+      {{ navlink('api-logs', '/retail-admin/api-logs', 'API loglari', '/api-logs' in request.url.path) }}
+      {{ navlink('api-logs', '/retail-admin/till-logs', 'Kassa xatolari', '/till-logs' in request.url.path, 'devices') }}
+      {{ navlink('system', '/retail-admin/system', 'Tizim holati', '/system' in request.url.path) }}
+      {% endif %}
+      {% if has_any(allowed, 'notifications', 'telegram', 'customer-bot', 'customer-app', 'sms', 'apps', 'desktop-updates', 'mxmanager') %}<div class="sect">Xizmatlar</div>{% endif %}
+      {{ navlink('notifications', '/retail-admin/notifications', 'Bildirishnomalar', '/notifications' in request.url.path) }}
+      {{ navlink('telegram', '/retail-admin/telegram', 'Telegram bot (kuryer)', request.url.path.startswith('/retail-admin/telegram'), 'telegram') }}
+      {{ navlink('customer-bot', '/retail-admin/customer-bot', 'Telegram bot (mijoz)', request.url.path.startswith('/retail-admin/customer-bot')) }}
+      {{ navlink('customer-app', '/retail-admin/customer-app', 'Alohida mobil ilova', request.url.path.startswith('/retail-admin/customer-app')) }}
+      {{ navlink('sms', '/retail-admin/sms', 'SMS shlyuzi', request.url.path.startswith('/retail-admin/sms'), 'sms') }}
+      {{ navlink('apps', '/retail-admin/apps', 'Mobil ilovalar', request.url.path.startswith('/retail-admin/apps')) }}
+      {{ navlink('desktop-updates', '/retail-admin/desktop-updates', 'Dastur yangilanishlari', request.url.path.startswith('/retail-admin/desktop-updates')) }}
+      {# MXManager — do'kondagi etiketka/tarozi dasturini masofadan boshqarish (shablon, chop etish, kelganlar) #}
+      {{ navlink('mxmanager', '/retail-admin/mxmanager', 'MX Manager', request.url.path.startswith('/retail-admin/mxmanager')) }}
+      {% if 'api-docs' in allowed %}<div class="sect">Hujjatlar</div>{% endif %}
+      {{ navlink('api-docs', '/retail-admin/api-docs', 'API hujjatlari', request.url.path.startswith('/retail-admin/api-docs')) }}
     </nav>
     <div class="foot">
-      <b>{{ user.username if user else '' }}</b><br>
-      <a href="/retail-admin/logout">Chiqish →</a>
+      <a class="sprof{% if request.url.path.startswith('/retail-admin/profile') %} on{% endif %}" href="/retail-admin/profile"
+         title="Profil va passkey sahifasiga o‘tish" aria-label="Profil: {{ user.username if user else '' }}">
+        <span class="sprof-ava" aria-hidden="true">
+          <span class="avatar{% if avatar_url %} has-photo{% endif %}">{% if avatar_url %}<img src="{{ avatar_url }}" alt="">{% else %}{{ (user.username if user and user.username else '?')[0]|upper }}{% endif %}</span>
+          {% if not writable %}<i class="sprof-ro" title="Faqat ko'rish"></i>{% endif %}
+        </span>
+        <span class="sprof-tx">
+          <b>{{ user.username if user else '' }}</b>
+          <small class="{% if not writable %}ro{% endif %}">{{ (user.user_type.value if user else '')|upper }}{% if role_label %} · {{ role_label }}{% endif %}{% if not writable %} · ko‘rish{% endif %}</small>
+        </span>
+        <svg class="sprof-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </a>
+      <a class="sprof-out" href="/retail-admin/logout" title="Chiqish" aria-label="Chiqish">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+      </a>
+      <button type="button" class="rail-profile" id="side-profile" aria-haspopup="true" aria-expanded="false" aria-controls="side-user-menu" title="Profil menyusi" onclick="sideUserToggle()">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+        <span class="sr-only">Profil menyusi</span>
+      </button>
     </div>
   </aside>
-  <div class="main">
-    <div class="topbar">
-      <h1>{% block heading %}{% endblock %}</h1>
-      <span class="role">{{ user.user_type.value if user else '' }}{% if not writable %} · faqat ko'rish{% endif %}</span>
+  <script>
+  // Chap menyu o'z o'rnini eslab qoladi: sahifa SSR bo'lgani uchun har o'tishda menyu yuqoriga qaytardi —
+  // pastdagi bo'limlar bilan ishlaganda noqulay. Skroll holati sessionStorage'da (tab bo'yicha), menyu
+  // chizilgan zahoti tiklanadi (sakrash ko'rinmaydi); saqlangani bo'lmasa — faol bo'lim ko'rinadigan joyga.
+  (function(){
+    var sb = document.getElementById('sidebar'); if (!sb) return;
+    var KEY = 'mx-admin-sb-scroll', saved = null;
+    try { saved = sessionStorage.getItem(KEY); } catch(e) {}
+    if (saved !== null && saved !== '') { sb.scrollTop = parseInt(saved, 10) || 0; }
+    else {
+      var cur = sb.querySelector('nav a.active');
+      if (cur) { var r = cur.getBoundingClientRect(), s = sb.getBoundingClientRect();
+        if (r.top < s.top + 60 || r.bottom > s.bottom - 60) sb.scrollTop = cur.offsetTop - sb.clientHeight / 2; }
+    }
+    var raf = 0;
+    function store(){ raf = 0; try { sessionStorage.setItem(KEY, String(Math.round(sb.scrollTop))); } catch(e) {} }
+    sb.addEventListener('scroll', function(){ if (!raf) raf = requestAnimationFrame(store); }, {passive:true});
+    window.addEventListener('pagehide', store);
+  })();
+  </script>
+  <div class="nav-backdrop" onclick="navOpen(false)"></div>
+  {%- set nav_path = request.url.path -%}
+  {%- set nav_crumb = namespace(name='Boshqaruv') -%}
+  {%- set crumb_catalog = 'Menyu' if biz and biz.is_kitchen else 'Katalog' -%}
+  {%- for prefix, name in [
+    ('/retail-admin/products', crumb_catalog),
+    ('/retail-admin/catalog', crumb_catalog),
+    ('/retail-admin/promotions', crumb_catalog),
+    ('/retail-admin/banners', crumb_catalog),
+    ('/retail-admin/mxik', crumb_catalog),
+    ('/retail-admin/sales', 'Savdo'),
+    ('/retail-admin/returns', 'Savdo'),
+    ('/retail-admin/cart-removals', 'Savdo'),
+    ('/retail-admin/customers', 'Savdo'),
+    ('/retail-admin/customer-payments', 'Savdo'),
+    ('/retail-admin/debt-due', 'Savdo'),
+    ('/retail-admin/customer-orders', 'Savdo'),
+    ('/retail-admin/delivery-reports', 'Savdo'),
+    ('/retail-admin/customer-accounts', 'Savdo'),
+    ('/retail-admin/warehouses', 'Infratuzilma'),
+    ('/retail-admin/analysis', 'Infratuzilma'),
+    ('/retail-admin/cashboxes', 'Infratuzilma'),
+    ('/retail-admin/stations', 'Infratuzilma'),
+    ('/retail-admin/currency', 'Infratuzilma'),
+    ('/retail-admin/kitchen', 'Oshxona'),
+    ('/retail-admin/companies', 'Tizim'),
+    ('/retail-admin/branches', 'Tizim'),
+    ('/retail-admin/users', 'Tizim'),
+    ('/retail-admin/reset-audits', 'Tizim'),
+    ('/retail-admin/sync', 'Nazorat'),
+    ('/retail-admin/marking', 'Nazorat'),
+    ('/retail-admin/fiscal', 'Nazorat'),
+    ('/retail-admin/api-keys', 'Nazorat'),
+    ('/retail-admin/sessions', 'Monitoring'),
+    ('/retail-admin/devices', 'Monitoring'),
+    ('/retail-admin/api-logs', 'Monitoring'),
+    ('/retail-admin/till-logs', 'Monitoring'),
+    ('/retail-admin/system', 'Monitoring'),
+    ('/retail-admin/notifications', 'Xizmatlar'),
+    ('/retail-admin/telegram', 'Xizmatlar'),
+    ('/retail-admin/customer-bot', 'Xizmatlar'),
+    ('/retail-admin/customer-app', 'Xizmatlar'),
+    ('/retail-admin/sms', 'Xizmatlar'),
+    ('/retail-admin/apps', 'Xizmatlar'),
+    ('/retail-admin/desktop-updates', 'Xizmatlar'),
+    ('/retail-admin/mxmanager', 'Xizmatlar'),
+    ('/retail-admin/ai', 'Yordamchi'),
+    ('/retail-admin/api-docs', 'Hujjatlar')
+  ] -%}
+    {%- if nav_path == prefix or nav_path.startswith(prefix ~ '/') -%}{% set nav_crumb.name = name %}{%- endif -%}
+  {%- endfor -%}
+  {%- set uname = user.username if user else '' -%}
+  {%- set utype = (user.user_type.value if user else '')|upper -%}
+  {%- set rlabel = (role_label|upper) if role_label else '' -%}
+  {%- set urole = utype ~ ((' · ' ~ rlabel) if rlabel else '') ~ (" · FAQAT KO'RISH" if not writable else '') -%}
+  {%- set urole_btn = utype ~ ((' · ' ~ rlabel) if rlabel else '') ~ (" · KO'RISH" if not writable else '') -%}
+  <div class="user-menu side-user-menu" id="side-user-menu" hidden>
+    <div class="um-head">
+      <span class="avatar{% if avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if avatar_url %}<img src="{{ avatar_url }}" alt="">{% else %}{{ (uname or '?')[0]|upper }}{% endif %}</span>
+      <div><b>{{ uname }}</b><small class="{% if not writable %}ro{% endif %}">{{ urole }}</small></div>
     </div>
-    <div class="content">
+    {% if tenant %}<div class="um-meta" style="display:flex;align-items:center;gap:8px">{% if tenant.logo_updated_at %}<img src="/api/v1/mobile/companies/{{ tenant.id }}/logo?v={{ tenant.logo_updated_at.timestamp()|int }}" alt="" style="width:22px;height:22px;border-radius:6px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none">{% endif %}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Kompaniya: <b>{{ tenant.name }}</b>{% if biz and biz.is_kitchen %} · Oshxona{% endif %}</span></div>{% endif %}
+    <div class="um-sep"></div>
+    <a class="um-item" href="/retail-admin/profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6"/><path d="M2.8 20.2c.7-3.6 3.2-5.7 6.2-5.7 1.3 0 2.4.3 3.4.9"/><circle cx="17.6" cy="12.6" r="2.6"/><path d="M17.6 15.2v5.6M17.6 18.4h2.2"/></svg>Profil va passkey</a>
+    <button type="button" class="um-item theme-item" onclick="toggleAdminTheme(event); sideUserClose(true);">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <span>Tun / kun mavzusi</span>
+    </button>
+    <div class="um-sep"></div>
+    <a class="um-item danger" href="/retail-admin/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Chiqish</a>
+  </div>
+  <main class="main">
+    {% set aiq_heading = self.heading()|striptags|trim %}
+    <div class="topbar">
+      <div class="tb-left">
+        <button type="button" class="nav-toggle" aria-label="Menyu" aria-controls="sidebar" aria-expanded="false" onclick="navOpen()">☰</button>
+        <div class="tb-heading">
+          <nav class="tb-crumb" aria-label="Joylashuv">
+            {% set brand = 'MXSell ' ~ (biz.brand if biz else 'Retail') %}
+            {% if 'home' in allowed %}<a href="/retail-admin/">{{ brand }}</a>{% else %}<span>{{ brand }}</span>{% endif %}
+            <span class="tb-slash" aria-hidden="true">/</span><span class="tb-here">{{ nav_crumb.name }}</span>
+            {% if biz and biz.is_kitchen %}<span class="biz-chip" title="Kompaniya faoliyat turi: oshxona">Oshxona</span>{% endif %}{% if biz and biz.is_fitness %}<span class="biz-chip" title="Kompaniya faoliyat turi: fitnes zal">Fitnes</span>{% endif %}{% if biz and biz.is_clothing %}<span class="biz-chip" title="Kompaniya faoliyat turi: kiyim-kechak">Kiyim-kechak</span>{% endif %}{% if biz and biz.is_nasiya %}<span class="biz-chip" title="Kompaniya faoliyat turi: nasiya savdo">Nasiya savdo</span>{% endif %}{% if biz and biz.is_distribution %}<a class="biz-chip" href="/trade" title="Distribution 1C xodim paneli">Distribution 1C paneli →</a>{% endif %}{% if biz and biz.is_nasiya %}<a class="biz-chip" href="/trade" title="Nasiya savdo xodim paneli">Nasiya savdo paneli →</a>{% endif %}
+          </nav>
+          <h1>{% block heading %}{% endblock %}</h1>
+        </div>
+      </div>
+      <div class="topright">
+        {% if is_sa %}
+        {# SUPERADMIN: kompaniya menyusi — qidiruv, tur belgisi, baza kodi; tanlangach shu bo'limda qoladi.
+           Eski `tenant-switch` formasi `companies-menu-fallback` ichida qoladi (JS ishlamasa ham almashish ishlaydi). #}
+        <div class="cm" id="cm">
+          <button type="button" class="cm-btn" id="cm-btn" aria-haspopup="listbox" aria-expanded="false"
+                  aria-controls="cm-pop" title="Faol kompaniyani almashtirish (Ctrl+K)">
+            <span class="cm-cur-ava" aria-hidden="true">
+              {% if tenant and tenant.logo_updated_at %}
+                <img src="/api/v1/mobile/companies/{{ tenant.id }}/logo?v={{ tenant.logo_updated_at.timestamp()|int }}" alt="">
+              {% else %}{{ (tenant.name[0]|upper) if tenant else '?' }}{% endif %}
+            </span>
+            <span class="cm-cur-txt">
+              <small>Kompaniya</small>
+              <b>{{ tenant.name if tenant else '— tanlanmagan —' }}</b>
+            </span>
+            <span class="cm-count" title="Faol kompaniyalar soni">{{ company_menu|length }}</span>
+            <svg class="cm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div class="cm-pop" id="cm-pop" role="dialog" aria-label="Faol kompaniyani almashtirish" hidden>
+            <div class="cm-head">
+              <div class="cm-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="cm-q" type="search" placeholder="Kompaniya nomi, ID yoki baza…" autocomplete="off" aria-label="Kompaniya qidirish">
+                <kbd class="cm-kbd">Esc</kbd>
+              </div>
+              <div class="cm-tabs" role="tablist">
+                <button type="button" class="cm-tab on" data-kind="" role="tab" aria-selected="true">Barchasi</button>
+                <button type="button" class="cm-tab" data-kind="RETAIL" role="tab">Magazin</button>
+                <button type="button" class="cm-tab" data-kind="KITCHEN" role="tab">Oshxona</button>
+                <button type="button" class="cm-tab" data-kind="FITNESS" role="tab">Fitnes</button>
+                <button type="button" class="cm-tab" data-kind="CLOTHING" role="tab">Kiyim-kechak</button>
+                <button type="button" class="cm-tab" data-kind="DISTRIBUTION" role="tab">Distribution 1C</button>
+                <button type="button" class="cm-tab" data-kind="NASIYASAVDA" role="tab">Nasiya savdo</button>
+              </div>
+            </div>
+            <ul class="cm-list" id="cm-list" role="listbox" aria-label="Kompaniyalar"></ul>
+            <div class="cm-empty" id="cm-empty" hidden>Kompaniya topilmadi — boshqa so'z bilan qidiring.</div>
+            <div class="cm-foot">
+              <span class="cm-hint"><kbd>↑</kbd><kbd>↓</kbd> yurish · <kbd>Enter</kbd> tanlash</span>
+              <a href="/retail-admin/companies" class="cm-all">Barcha kompaniyalar →</a>
+            </div>
+          </div>
+
+          <script type="application/json" id="cm-data">{{ {'items': company_menu, 'current': tenant.id if tenant else 0}|tojson }}</script>
+          {# JS ishlamasa ishlaydigan zaxira — eski tanlov formasi (o'zgarishsiz) #}
+          <form class="tenant-switch companies-menu-fallback" method="post" action="/retail-admin/tenants/{{ tenant.id if tenant else 0 }}/switch" id="tenant-switch">
+            <input type="hidden" name="next" value="{{ request.url.path }}">
+            <label for="tenant-select">Kompaniya</label>
+            <select name="tenant_id" id="tenant-select" title="Qaysi kompaniya bazasida ishlash"
+                    onchange="this.form.action='/retail-admin/tenants/'+this.value+'/switch';this.form.submit()">
+              {% if not tenant %}<option value="" selected disabled>— tanlang —</option>{% endif %}
+              {% for t in nav_tenants %}<option value="{{ t.id }}" {% if tenant and t.id == tenant.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+              {% if tenant and tenant.id not in nav_tenants|map(attribute='id')|list %}<option value="{{ tenant.id }}" selected>{{ tenant.name }}</option>{% endif %}
+            </select>
+            <a href="/retail-admin/companies" title="Kompaniyalar ro'yxati, yangi kompaniya">barchasi</a>
+          </form>
+        </div>
+        {% endif %}
+        {% if aiq_on %}
+        <button type="button" class="aiq-top-btn" id="aiq-fab" aria-controls="aiq-panel" aria-expanded="false"
+                title="MX Agent — shu sahifa bo'yicha so'rang" data-heading="{{ aiq_heading }}">
+          <span class="aiq-top-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+            <span class="aiq-top-dot" id="aiq-dot" hidden></span></span>
+          <span class="aiq-top-tx" id="aiq-fab-tx">MX Agent’dan so‘rash</span>
+        </button>
+        {% endif %}
+        <button type="button" class="theme-btn" id="theme-btn" aria-label="Tungi mavzu" title="Tungi mavzu" onclick="toggleAdminTheme(event)">
+          <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <div class="user-wrap">
+          <button type="button" class="user-btn" id="user-btn" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu" onclick="userMenuToggle()">
+            <span class="sr-only">Foydalanuvchi menyusi</span>
+            <span class="u-avatar">
+              <span class="avatar{% if avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if avatar_url %}<img src="{{ avatar_url }}" alt="">{% else %}{{ (uname or '?')[0]|upper }}{% endif %}</span>
+              {% if not writable %}<i class="u-ro" title="Faqat ko'rish"></i>{% endif %}
+            </span>
+            <span class="ub-text">
+              <b>{{ uname }}</b>
+              <small class="{% if not writable %}ro{% endif %}">{{ urole_btn }}</small>
+            </span>
+            <svg class="ub-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="user-menu" id="user-menu" hidden>
+            <div class="um-head">
+              <span class="avatar{% if avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if avatar_url %}<img src="{{ avatar_url }}" alt="">{% else %}{{ (uname or '?')[0]|upper }}{% endif %}</span>
+              <div><b>{{ uname }}</b><small class="{% if not writable %}ro{% endif %}">{{ urole }}</small></div>
+            </div>
+            {% if tenant %}<div class="um-meta" style="display:flex;align-items:center;gap:8px">{% if tenant.logo_updated_at %}<img src="/api/v1/mobile/companies/{{ tenant.id }}/logo?v={{ tenant.logo_updated_at.timestamp()|int }}" alt="" style="width:22px;height:22px;border-radius:6px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none">{% endif %}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">Kompaniya: <b>{{ tenant.name }}</b>{% if biz and biz.is_kitchen %} · Oshxona{% endif %}</span></div>{% endif %}
+            <div class="um-sep"></div>
+            {% if 'home' in allowed %}
+            <a class="um-item" href="/retail-admin/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Bosh sahifa</a>
+            {% endif %}
+            <a class="um-item" href="/retail-admin/profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6"/><path d="M2.8 20.2c.7-3.6 3.2-5.7 6.2-5.7 1.3 0 2.4.3 3.4.9"/><circle cx="17.6" cy="12.6" r="2.6"/><path d="M17.6 15.2v5.6M17.6 18.4h2.2"/></svg>Profil va passkey</a>
+            <button type="button" class="um-item theme-item" onclick="toggleAdminTheme(event); userMenuClose(true);">
+              <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+              <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+              <span>Tun / kun mavzusi</span>
+            </button>
+            <a class="um-item danger" href="/retail-admin/logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Chiqish</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="content" id="main-content">
       {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
       {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+      {%- set ui_path = request.url.path.rstrip('/') -%}
+      {%- set UI_HEADS = {
+        '/retail-admin/catalog': ('Katalog boshqaruvi', 'Kategoriya va brendlar', 'Tovarlarni kategoriyalar va brendlar bo‘yicha tartibga soling, 1C kodlarini bir joyda boshqaring.', 'Har bir kategoriya yoki brend yonidagi raqam shu guruhdagi tovarlar sonini ko‘rsatadi.', 'catalog'),
+        '/retail-admin/returns': ('Sotuvdan keyin', 'Qaytarishlar', 'Mijoz qaytargan tovarlar, summalar va 1C ga yuborilish holatini kuzating.', 'Sana, filial va 1C holati bo‘yicha filtrlab, kerakli qaytarishni tez toping.', 'returns'),
+        '/retail-admin/cart-removals': ('Kassa nazorati', 'Savatdan o‘chirilganlar', 'Savatdan o‘chirilgan yoki kamaytirilgan tovarlar — kassirlar va sotuv nuqtalari kesimida.', '«Bekor qilinganlar ham» belgilansa, kassada qaytarilgan o‘chirishlar ham ko‘rinadi.', 'cart-removals'),
+        '/retail-admin/customers': ('Mijozlar bazasi', 'Mijozlar', 'Telefon, karta va balans bo‘yicha mijozlarni toping; qarzdorlarni alohida filtrlang.', 'Mijoz nomini bosing — tranzaksiyalar tarixi va balans amallari ochiladi.', 'customers'),
+        '/retail-admin/delivery-reports': ('Yetkazish nazorati', 'Fotohisobotlar', 'Kuryer yetkazgan buyurtmalar va topshirilgan joyning rasmlari — filial, kuryer va davr bo‘yicha.', 'Rasmni bosing — kattalashadi. «Kutilmoqda» — kuryer hali rasm yubormagan; bot unga eslatib turadi.', 'delivery-reports'),
+        '/retail-admin/debt-due': ('Mijozlar bazasi', 'Qarz muddatlari', 'Qarzga sotilgan va hali to‘lanmagan cheklar — qaytarish sanasi bo‘yicha: muddati o‘tganlar birinchi.', 'Muddat kassada qarzga sotuvda kiritiladi; mijoz so‘rasa shu yerda yoki sotuv sahifasida o‘zgartiriladi.', 'debt-due'),
+        '/retail-admin/customer-payments': ('Mijozlar bazasi', 'Mijoz to‘lovlari', 'Qarz to‘lovlari va boshqa balans harakatlari — kassa, kassir, usul, davr va 1C holati bo‘yicha filtrlab, saralab ko‘ring.', 'Kassadan, admin paneldan yoki 1C dan kelgan to‘lovlar bitta ro‘yxatda; Excel joriy filtr bo‘yicha hammasini yuklaydi.', 'customer-payments'),
+        '/retail-admin/analysis': ('Ombor solishtiruvi', 'Qoldiq analizi', '1C yoki Excel sanoq faylini yuklab, tizimdagi qoldiq bilan farqlarni toping.', 'Analiz hech narsani o‘zgartirmaydi — faqat solishtirish natijasini saqlaydi.', 'analysis'),
+        '/retail-admin/cashboxes': ('Kassa sozlamalari', 'Kassalar', 'Filial kassalarini yarating, tartibini boshqaring va faol holatini almashtiring.', 'Tartib raqami kassa dasturidagi ko‘rinish ketma-ketligini belgilaydi.', 'cashboxes'),
+        '/retail-admin/stations': ('Sotuv nuqtalari', 'Sotuv nuqtalari', 'Kassa stansiyalari, ochiq smenalar va hozir ishlayotgan kassirlar.', 'Qatorni bosing — nuqta bo‘yicha smenalar, hisobotlar va qurilmalar ochiladi.', 'stations'),
+        '/retail-admin/companies': ('Multi-tenant boshqaruv', 'Kompaniyalar', 'Kompaniyalar, ularning filiallari, foydalanuvchilari va xavfsizlik kalitlari.', 'Kompaniya nomi ostidagi menyuda filiallar, kalitlar va tozalash amallari bor.', 'companies'),
+        '/retail-admin/branches': ('Tuzilma', 'Filiallar', 'Filiallar, 1C kodlari va fiskal modul sozlamalarini boshqaring.', 'Filial kartasidagi menyu orqali tahrirlash, qoldiqni qaytarish yoki tozalash mumkin.', 'branches'),
+        '/retail-admin/users': ('Tizim', 'Xodimlar', 'Xodimlar, rollar, filiallar va kassa huquqlarini boshqaring.', 'Rol va filialni to‘g‘ri tanlash xodim faqat kerakli ma’lumotlarni ko‘rishini ta’minlaydi.', 'users'),
+        '/retail-admin/sync': ('Integratsiya', '1C Sinxronizatsiya', '1C navbati, xatolar va sinxronizatsiya jurnallarini kuzating.', 'Xato holatidagi yozuvni «Qayta urinish» bilan navbatga qaytarish mumkin.', 'sync'),
+        '/retail-admin/marking': ('Markirovka', 'Markirovka kodlari', 'ASL belgilar, ularning holati va sotuvga bog‘lanishini qidiring.', 'Kod yoki tovar nomi bo‘yicha qidirib, markirovka holatini tez tekshiring.', 'marking'),
+        '/retail-admin/fiscal': ('Fiskal modul', 'Fiskal cheklar', 'Chek va qaytarishlarning fiskal holati, xatolari va qayta yuborish amallari.', 'Xato cheklarni «Qayta yuborish» orqali kassa navbatiga qaytarish mumkin.', 'fiscal'),
+        '/retail-admin/sessions': ('Ish vaqti', 'Ish sessiyalari', 'Kassirlar va qurilmalar bo‘yicha ish sessiyalari tarixi.', 'Sana va foydalanuvchi bo‘yicha filtrlab, smena davomiyligini tekshiring.', 'sessions'),
+        '/retail-admin/devices': ('Qurilmalar', 'Qurilmalar', 'Mobil va desktop qurilmalar, platformalar va oxirgi faollik.', 'Qurilma nomi yoki modeli bo‘yicha qidirib, faol holatini kuzating.', 'devices'),
+        '/retail-admin/till-logs': ('Diagnostika', 'Kassa xatolari', 'Hamma kassalarning xatolar jurnali: dastur xatolari, to‘satdan yopilish, tashlab yuborilgan skan.', 'Kassa nomini bosib, faqat shu kassaning yozuvlarini ko‘ring.', 'api-logs'),
+        '/retail-admin/api-logs': ('Diagnostika', 'API loglari', 'Kiruvchi va chiquvchi API so‘rovlari, javob vaqtlari va xatolar.', 'So‘rov tafsilotini ochib, request/response va xato sababini ko‘ring.', 'api-logs'),
+        '/retail-admin/system': ('Monitoring', 'Tizim holati', 'Server, ma’lumotlar bazasi va xizmatlarning joriy holati.', 'Katta jadvallar va resurs ko‘rsatkichlari muammoni erta aniqlashga yordam beradi.', 'system'),
+        '/retail-admin/notifications': ('Aloqa', 'Bildirishnomalar', 'Foydalanuvchilarga yuborilgan bildirishnomalar va ularning auditoriyasi.', 'Kompaniya va rol bo‘yicha filtrlab, kerakli xabarni toping.', 'notifications'),
+        '/retail-admin/apps': ('Mobil ilovalar', 'Mobil ilovalar', 'Ilova versiyalari, build raqamlari va majburiy yangilanishlarni boshqaring.', 'Har bir ilova ostida versiyalar tarixi va yangi versiya qo‘shish tugmasi bor.', 'apps'),
+        '/retail-admin/desktop-updates': ('Desktop relizlar', 'Dastur yangilanishlari', 'Kassa, MXManager va MX Food uchun yangilanish fayllari va versiyalar tarixi.', 'Yangi versiya yuklashda platforma va versiya maydonlarini to‘ldiring.', 'desktop-updates'),
+        '/retail-admin/api-docs': ('Integratsiya hujjatlari', 'API hujjatlari', 'API endpointlari, 1C import turlari va amaliy qo‘llanmalar bir joyda.', 'Endpoint nomi yoki kalit so‘z bo‘yicha qidiruvdan foydalaning.', 'api-docs')
+      } -%}
+      {#- o'z sarlavhasi bor (qayta qurilgan) sahifa `{% set own_head = true %}` deydi — avtomatik sarlavha ikki marta chiqmasin -#}
+      {%- set ui_meta = None if own_head else UI_HEADS.get(ui_path) -%}
+      {%- set ui_parts = request.url.path.strip('/').split('/') -%}
+      {%- set ui_section = ui_parts[1] if ui_parts|length > 1 and ui_parts[0] == 'retail-admin' else '' -%}
+      {%- set ui_detail = ui_parts|length > 2 and ui_section in ('customers', 'users', 'analysis', 'stations', 'companies', 'branches', 'shift-reports') -%}
+      {%- set ui_back = {'customers': '/retail-admin/customers', 'users': '/retail-admin/users', 'analysis': '/retail-admin/analysis', 'stations': '/retail-admin/stations', 'companies': '/retail-admin/companies', 'branches': '/retail-admin/branches', 'shift-reports': '/retail-admin/stations'} -%}
+      {%- set ui_back_label = {'customers': 'Mijozlar', 'users': 'Xodimlar', 'analysis': 'Qoldiq analizi', 'stations': 'Sotuv nuqtalari', 'companies': 'Kompaniyalar', 'branches': 'Filiallar', 'shift-reports': 'Sotuv nuqtalari'} -%}
+      {% if ui_meta %}
+      <section class="ui-hero" aria-labelledby="ui-page-title">
+        <span class="ui-hero-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ NICONS.get(ui_meta[4], NICONS['default'])|safe }}</svg></span>
+        <div class="ui-hero-main">
+          <div class="ui-hero-kicker">{{ ui_meta[0] }}</div>
+          <h2 id="ui-page-title">{{ ui_meta[1] }}</h2>
+          <p>{{ ui_meta[2] }}</p>
+        </div>
+        <div class="ui-hero-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <div><b>Foydali maslahat</b><span>{{ ui_meta[3] }}</span></div>
+        </div>
+      </section>
+      {% elif ui_detail %}
+      <section class="ui-detail-head">
+        <a class="ui-detail-back" href="{{ ui_back.get(ui_section, '/retail-admin/' ~ ui_section) }}">← {{ ui_back_label.get(ui_section, nav_crumb.name) }}</a>
+        <div class="ui-detail-title">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ NICONS.get('stations' if ui_section == 'shift-reports' else ui_section, NICONS['default'])|safe }}</svg></span>
+          <h2>{{ self.heading()|safe }}</h2>
+        </div>
+      </section>
+      {% endif %}
       {% block content %}{% endblock %}
     </div>
-  </div>
+  </main>
 </div>
+{% if aiq_on %}{% include "retail_admin/_ai_ask.html" %}{% endif %}
+{% if vc_on %}{% include "retail_admin/_voice_control.html" %}{% endif %}
 <script>
+/* ---- Kompaniya menyusi (SUPERADMIN): qidiruv, tur filtri, klaviatura, server qidiruvi ----
+   Tanlash — mavjud yo'l bilan: `POST /retail-admin/tenants/<id>/switch` (next = shu sahifa).
+   Ro'yxat `#cm-data` dan (server `_nav_tenants`), qidiruv avval shu yerda; topilmasa
+   `/retail-admin/companies/menu.json` dan (ko'p kompaniya uchun). */
+(function(){
+  var root = document.getElementById('cm');
+  if (!root) return;
+  var btn = document.getElementById('cm-btn');
+  var pop = document.getElementById('cm-pop');
+  var list = document.getElementById('cm-list');
+  var empty = document.getElementById('cm-empty');
+  var qInput = document.getElementById('cm-q');
+  var dataEl = document.getElementById('cm-data');
+  if (!btn || !pop || !list || !dataEl) return;
+
+  var data = {items: [], current: 0};
+  try { data = JSON.parse(dataEl.textContent || '{}'); } catch (e) {}
+  var all = Array.isArray(data.items) ? data.items : [];
+  var current = Number(data.current || 0);
+  var kind = '';
+  var shown = [];
+  var sel = -1;
+  var lastFocus = null;
+
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  var KIND = {RETAIL: 'Magazin', KITCHEN: 'Oshxona', FITNESS: 'Fitnes', CLOTHING: 'Kiyim-kechak', DISTRIBUTION: 'Distribution 1C', NASIYASAVDA: 'Nasiya savdo'};
+
+  function render(items){
+    shown = items;
+    list.innerHTML = '';
+    if (!items.length){ empty.hidden = false; return; }
+    empty.hidden = true;
+    items.forEach(function(it, i){
+      var li = document.createElement('li');
+      li.className = 'cm-item' + (Number(it.id) === current ? ' on' : '') + (i === sel ? ' sel' : '');
+      li.setAttribute('role', 'option');
+      li.setAttribute('data-id', it.id);
+      li.setAttribute('aria-selected', Number(it.id) === current ? 'true' : 'false');
+      var avatar = it.logo
+        ? '<img src="/api/v1/mobile/companies/' + encodeURIComponent(it.id) + '/logo" alt="">'
+        : esc(it.initial || '?');
+      var k = esc(it.business_type || 'RETAIL');
+      li.innerHTML =
+        '<span class="cm-ava" data-kind="' + k + '">' + avatar + '</span>' +
+        '<span class="cm-body">' +
+          '<span class="cm-name">' + esc(it.name) + (Number(it.id) === current ? tick() : '') + '</span>' +
+          '<span class="cm-meta">#' + esc(it.id) + ' · ' + esc(it.db_name || '—') + '</span>' +
+        '</span>' +
+        '<span class="cm-kind" data-kind="' + k + '">' + esc(KIND[k] || 'Magazin') + '</span>';
+      li.addEventListener('click', function(){ choose(it.id); });
+      li.addEventListener('mouseenter', function(){ sel = i; paintSel(); });
+      list.appendChild(li);
+    });
+  }
+
+  function tick(){
+    return '<svg class="cm-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>';
+  }
+
+  function paintSel(){
+    var nodes = list.querySelectorAll('.cm-item');
+    for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle('sel', i === sel);
+    if (sel >= 0 && nodes[sel] && nodes[sel].scrollIntoView) nodes[sel].scrollIntoView({block: 'nearest'});
+  }
+
+  function filterLocal(q){
+    var s = (q || '').trim().toLowerCase();
+    return all.filter(function(it){
+      if (kind && it.business_type !== kind) return false;
+      if (!s) return true;
+      return String(it.name || '').toLowerCase().indexOf(s) >= 0
+          || String(it.id) === s
+          || String(it.db_name || '').toLowerCase().indexOf(s) >= 0;
+    });
+  }
+
+  function search(){
+    var q = qInput ? qInput.value : '';
+    var items = filterLocal(q);
+    sel = items.length ? 0 : -1;
+    render(items);
+    // Server qidiruvi — faqat ko'p kompaniya bo'lsa va mahalliy topilmasa
+    if (q.trim() && items.length === 0 && all.length >= 200){
+      fetch('/retail-admin/companies/menu.json?q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if (!d || !Array.isArray(d.items)) return;
+          var rows = d.items.filter(function(it){ return !kind || it.business_type === kind; });
+          sel = rows.length ? 0 : -1;
+          render(rows);
+        }).catch(function(){});
+    }
+  }
+
+  function open(){
+    if (pop.hidden === false) return;
+    lastFocus = document.activeElement;
+    pop.hidden = false;
+    root.setAttribute('data-open', '1');
+    btn.setAttribute('aria-expanded', 'true');
+    if (qInput){ qInput.value = ''; }
+    search();
+    setTimeout(function(){ if (qInput) qInput.focus(); }, 30);
+  }
+
+  function close(focusBack){
+    if (pop.hidden) return;
+    pop.hidden = true;
+    root.removeAttribute('data-open');
+    btn.setAttribute('aria-expanded', 'false');
+    if (focusBack && lastFocus && lastFocus.focus) { try { lastFocus.focus({preventScroll: true}); } catch (e) {} }
+  }
+
+  function choose(id){
+    id = Number(id);
+    if (!id) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/retail-admin/tenants/' + id + '/switch';
+    form.style.display = 'none';
+    var next = document.createElement('input');
+    next.type = 'hidden'; next.name = 'next'; next.value = location.pathname + location.search;
+    form.appendChild(next);
+    document.body.appendChild(form);
+    form.submit();
+  }
+
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    if (pop.hidden) open(); else close(false);
+  });
+
+  document.addEventListener('click', function(e){
+    if (!pop.hidden && !root.contains(e.target)) close(false);
+  });
+
+  document.addEventListener('keydown', function(e){
+    // Ctrl/Cmd+K — menyuni ochish (jump)
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')){
+      e.preventDefault();
+      if (pop.hidden) open(); else close(false);
+      return;
+    }
+    if (pop.hidden) return;
+    if (e.key === 'Escape'){ e.preventDefault(); close(true); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      if (!shown.length) return;
+      sel = e.key === 'ArrowDown' ? (sel + 1) % shown.length : (sel - 1 + shown.length) % shown.length;
+      paintSel();
+      return;
+    }
+    if (e.key === 'Enter'){
+      if (sel >= 0 && shown[sel]) { e.preventDefault(); choose(shown[sel].id); }
+      return;
+    }
+  });
+
+  if (qInput) qInput.addEventListener('input', search);
+
+  var tabs = pop.querySelectorAll('.cm-tab');
+  for (var i = 0; i < tabs.length; i++){
+    tabs[i].addEventListener('click', function(e){
+      var t = e.currentTarget;
+      kind = t.getAttribute('data-kind') || '';
+      for (var j = 0; j < tabs.length; j++){
+        tabs[j].classList.toggle('on', tabs[j] === t);
+        tabs[j].setAttribute('aria-selected', tabs[j] === t ? 'true' : 'false');
+      }
+      search();
+      if (qInput) qInput.focus();
+    });
+  }
+})();
+</script>
+<div class="sb-tip" id="sb-tip" role="tooltip" hidden></div>
+<script>
+// --- Moslashuvchan menyu (planshet / telefon / soat): «☰» yon menyuni ochadi, fon, × yoki Esc yopadi ---
+function navOpen(open){
+  var on = open === undefined ? !document.body.classList.contains('nav-open') : !!open;
+  document.body.classList.toggle('nav-open', on);
+  var t = document.querySelector('.nav-toggle'); if (t) t.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('nav-open')) navOpen(false); });
+document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.sidebar nav a')) navOpen(false); });
+window.addEventListener('resize', function(){ if (window.innerWidth >= 1024 && document.body.classList.contains('nav-open')) navOpen(false); });
+// --- Sidebar: kompyuterda yig'ish/yoyish; holat brauzerda saqlanadi ---
+function sbSet(collapsed, save){
+  var root = document.documentElement;
+  root.classList.toggle('sb-collapsed', !!collapsed);
+  var b = document.getElementById('sb-toggle');
+  if (b) {
+    b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    b.setAttribute('aria-label', collapsed ? "Sidebarni kengaytirish" : "Sidebarni yig'ish");
+    b.title = collapsed ? "Sidebarni kengaytirish" : "Sidebarni yig'ish";
+  }
+  var tip = document.getElementById('sb-tip'); if (tip) tip.hidden = true;
+  sideUserClose(false);
+  if (save) { try { localStorage.setItem('mx-admin-sidebar', collapsed ? '1' : '0'); } catch(e) {} }
+}
+function sbToggle(){ sbSet(!document.documentElement.classList.contains('sb-collapsed'), true); }
+document.addEventListener('DOMContentLoaded', function(){
+  sbSet(document.documentElement.classList.contains('sb-collapsed'), false);
+});
+// --- Tun / kun mavzusi (login va landing bilan bir xil mx-theme kaliti) ---
+function applyAdminTheme(t, save){
+  t = t === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  if (save) { try { localStorage.setItem('mx-theme', t); } catch(e) {} }
+  var meta = document.getElementById('metaTheme');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0a0f12' : '#f5f6f7');
+  var btn = document.getElementById('theme-btn');
+  if (btn) {
+    var label = t === 'dark' ? "Kunduzgi mavzu" : "Tungi mavzu";
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+}
+// Mavzu almashishi animatsiya bilan: bosilgan joydan (tugma) doira bo'lib yangi mavzu ochiladi.
+// `apply` — mavzuni haqiqatan almashtiradigan funksiya (atribut, saqlash) — animatsiyasiz ham o'sha chaqiriladi.
+var __themeRun = 0;
+function animateThemeSwitch(apply, ev, fallbackEl){
+  var root = document.documentElement, run = ++__themeRun;
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) {}
+  if (reduce) { apply(); return; }
+  function done(){ if (run === __themeRun) root.classList.remove('theme-anim', 'theme-fade'); }
+  if (typeof document.startViewTransition !== 'function') {
+    // Eski brauzer: ranglar silliq o'tadi
+    root.classList.remove('theme-anim'); root.classList.add('theme-fade');
+    apply();
+    setTimeout(done, 480);
+    return;
+  }
+  // Markaz: sichqoncha/barmoq nuqtasi; klaviaturadan bosilgan bo'lsa — tugma (yoki yuqori o'ng burchak)
+  var x = ev && ev.clientX, y = ev && ev.clientY;
+  if (!x && !y) {
+    var el = (ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect) ? ev.currentTarget : fallbackEl;
+    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    if (r && (r.width || r.height)) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+    else { x = window.innerWidth - 40; y = 30; }
+  }
+  var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  root.classList.remove('theme-fade');
+  // Mavzu har qanday holatda bir marta almashadi: brauzer o'tishni boshlay olmasa ham (yashirin tab, band sahifa)
+  var applied = false;
+  function once(){ if (applied) return; applied = true; apply(); }
+  var vt;
+  // Sinf eski ko'rinish suratga olingandan KEYIN qo'shiladi (callback ichida) — eski surat o'zgarmay qoladi
+  try { vt = document.startViewTransition(function(){ root.classList.add('theme-anim'); once(); }); }
+  catch(e) { once(); done(); return; }
+  setTimeout(function(){ if (!applied) { once(); done(); } }, 700);
+  vt.ready.then(function(){
+    root.animate(
+      {clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)']},
+      {duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)'});
+  }).catch(function(){});
+  vt.finished.then(done, done);
+}
+var __themeNext = null;   // almashish hali yo'lda bo'lsa — ketma-ket bosish shu maqsadga nisbatan hisoblanadi
+function toggleAdminTheme(ev){
+  var cur = __themeNext || document.documentElement.getAttribute('data-theme');
+  var next = cur === 'dark' ? 'light' : 'dark';
+  __themeNext = next;
+  animateThemeSwitch(function(){ applyAdminTheme(next, true); if (__themeNext === next) __themeNext = null; },
+                     ev, document.getElementById('theme-btn'));
+}
+document.addEventListener('DOMContentLoaded', function(){
+  applyAdminTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
+});
+// --- Foydalanuvchi menyusi (yuqori o'ng) ---
+function userMenuClose(focusBtn){
+  var menu = document.getElementById('user-menu'), btn = document.getElementById('user-btn');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) btn.focus();
+  }
+}
+function userMenuToggle(){
+  var menu = document.getElementById('user-menu'), btn = document.getElementById('user-btn');
+  if (!menu || !btn) return;
+  var open = menu.hidden;
+  if (open) sideUserClose(false);
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+// --- Yig'ilgan sidebardagi profil menyusi ---
+function sideUserClose(focusBtn){
+  var menu = document.getElementById('side-user-menu'), btn = document.getElementById('side-profile');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) btn.focus();
+  }
+}
+function sideUserToggle(){
+  var menu = document.getElementById('side-user-menu'), btn = document.getElementById('side-profile');
+  if (!menu || !btn) return;
+  if (!document.documentElement.classList.contains('sb-collapsed') || window.innerWidth < 1024) return;
+  var open = menu.hidden;
+  if (open) userMenuClose(false);
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.addEventListener('click', function(e){
+  var wrap = document.querySelector('.user-wrap');
+  if (wrap && !wrap.contains(e.target)) userMenuClose(false);
+});
+document.addEventListener('focusin', function(e){
+  var wrap = document.querySelector('.user-wrap');
+  if (wrap && !wrap.contains(e.target)) userMenuClose(false);
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') { userMenuClose(true); sideUserClose(true); }
+});
+document.addEventListener('click', function(e){
+  var menu = document.getElementById('side-user-menu'), btn = document.getElementById('side-profile');
+  if (menu && !menu.hidden && !menu.contains(e.target) && !(btn && btn.contains(e.target))) sideUserClose(false);
+});
+document.addEventListener('focusin', function(e){
+  var menu = document.getElementById('side-user-menu'), btn = document.getElementById('side-profile');
+  if (menu && !menu.hidden && !menu.contains(e.target) && !(btn && btn.contains(e.target))) sideUserClose(false);
+});
+window.addEventListener('resize', function(){
+  if (window.innerWidth < 1024) sideUserClose(false);
+});
+// --- Jadvallar: kenglikka sig'masa gorizontal aylanadi; telefonda har satr kartochka (ustun nomi qiymat yonida) ---
+function rtableLabels(t){
+  var rows = t.rows; if (!rows.length) return;
+  var labels = [];
+  Array.prototype.forEach.call(rows[0].cells, function(th){
+    var txt = (th.textContent || '').replace(/[\s▲▼↑↓]+/g, ' ').trim();
+    for (var i = 0; i < (th.colSpan || 1); i++) labels.push(txt);
+  });
+  for (var r = 1; r < rows.length; r++) {
+    var col = 0;
+    Array.prototype.forEach.call(rows[r].cells, function(c){
+      var span = c.colSpan || 1;
+      if (c.tagName === 'TD' && span === 1 && labels[col] && !c.hasAttribute('data-label')) c.setAttribute('data-label', labels[col]);
+      // telefondagi kartochka uchun belgilar: birinchi katak raqam (ID) — kichik sarlavha; faqat «⋯» menyusi bor katak —
+      // o'ng yuqori burchakda; qiymati «—» bo'lgan katak — yashiriladi (keraksiz qator ko'p joy olmasin)
+      if (c.tagName === 'TD' && span === 1 && !c.dataset.rt) {
+        c.dataset.rt = '1';
+        var txt = (c.textContent || '').replace(/\s+/g, ' ').trim();
+        var rich = c.querySelector('input,select,textarea,button,img,svg,a,form,.badge');
+        if (col === 0 && /^#?\d{1,9}$/.test(txt) && !c.querySelector('input,select,button')) c.classList.add('rt-id');
+        else if (c.querySelector('.rmenu') && txt.length <= 2) c.classList.add('rt-act');
+        else if (!rich && /^[—–-]?$/.test(txt)) c.classList.add('rt-nil');
+      }
+      col += span;
+    });
+  }
+}
+// --- Filtr qatori (form.toolbar) telefonda yig'iladi: qidiruv maydoni ko'rinadi, qolgan filtrlar «Filtrlar» tugmasi
+//     ostida (nechta filtr tanlangani tugmada). Kompyuterda hech narsa o'zgarmaydi; forma maydonlari o'sha-o'sha.
+function tbCollapse(root){
+  (root || document).querySelectorAll('.content form.toolbar:not([data-tb])').forEach(function(f){
+    f.setAttribute('data-tb', '1');
+    var fields = Array.prototype.filter.call(f.children, function(el){
+      if (!/^(DIV|LABEL)$/.test(el.tagName) || el.hidden) return false;
+      return !!el.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select');
+    });
+    if (fields.length < 3) return;
+    var keep = fields.filter(function(el){ return el.querySelector('input[type=search],input[name=q],input[name=search]'); })[0] || fields[0];
+    var active = 0;
+    fields.forEach(function(el){
+      if (el === keep) { el.classList.add('tb-keep'); return; }
+      el.classList.add('tb-f');
+      el.querySelectorAll('input:not([type=hidden]),select').forEach(function(i){
+        if (i.tagName === 'SELECT' ? (i.selectedIndex > 0 && i.value !== '') : (i.type === 'checkbox' || i.type === 'radio' ? false : String(i.value || '').trim() !== '')) active++;
+      });
+    });
+    Array.prototype.forEach.call(f.children, function(el){
+      if ((el.tagName === 'BUTTON' && (el.type === 'submit' || !el.getAttribute('type'))) || (el.tagName === 'A' && /tozalash|bekor|reset/i.test(el.textContent || ''))) el.classList.add('tb-sub');
+    });
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tb-more'; b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrlar' + (active ? ' <b>' + active + '</b>' : '');
+    b.addEventListener('click', function(){ var on = f.classList.toggle('tb-open'); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+    keep.insertAdjacentElement('afterend', b);
+    f.classList.add('tb-collapsible');
+  });
+}
+document.addEventListener('DOMContentLoaded', function(){ tbCollapse(); });
+// Sahifalardagi inline «min-width: Npx»: tor ekranda (<1024) «min(Npx, 100%)» — konteynerdan oshmaydi;
+// kompyuterda asl qiymat (dizayn aynan avvalgidek). Ekran o'lchami o'zgarsa qayta qo'llanadi.
+var narrowMQ = window.matchMedia('(max-width:1023px)');
+function capMinWidths(root){
+  (root || document).querySelectorAll('[style*="min-width"]').forEach(function(el){
+    var orig = el.getAttribute('data-minw');
+    if (orig === null) {
+      var m = el.style.minWidth;
+      if (!m || !/^\d+(\.\d+)?px$/.test(m)) return;
+      el.setAttribute('data-minw', m); orig = m;
+    }
+    var want = narrowMQ.matches ? 'min(' + orig + ', 100%)' : orig;
+    if (el.style.minWidth !== want) el.style.minWidth = want;
+  });
+}
+if (narrowMQ.addEventListener) narrowMQ.addEventListener('change', function(){ capMinWidths(); });
+else if (narrowMQ.addListener) narrowMQ.addListener(function(){ capMinWidths(); });
+function rtableSetup(root){
+  capMinWidths(root);
+  (root || document).querySelectorAll('.content table, dialog table').forEach(function(t){
+    if (!t.closest('.tablewrap') && !t.closest('[data-no-wrap]')) {
+      var w = document.createElement('div'); w.className = 'tablewrap'; t.parentNode.insertBefore(w, t); w.appendChild(t);
+    }
+    if (t.classList.contains('rtable')) { rtableLabels(t); return; }
+    if (t.hasAttribute('data-no-cards') || !t.rows.length) return;
+    var head = t.rows[0], cells = Array.prototype.slice.call(head.cells);
+    // faqat sarlavha qatori to'liq <th> bo'lgan, kamida 3 ustunli ma'lumot jadvallari (kalit-qiymat jadvallari o'zgarmaydi)
+    if (cells.length < 3 || cells.some(function(c){ return c.tagName !== 'TH'; })) return;
+    t.classList.add('rtable'); head.classList.add('rtable-head');
+    rtableLabels(t);
+  });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  rtableSetup();
+  // keyin JS bilan qo'shiladigan satrlar ham yorliq oladi
+  var pending = null;
+  new MutationObserver(function(){ clearTimeout(pending); pending = setTimeout(function(){ rtableSetup(); }, 60); })
+    .observe(document.body, {childList: true, subtree: true});
+});
+// --- Qator menyusi («⋯»): ekranga nisbatan joylashadi (jadval o'rami kesmaydi), pastga sig'masa yuqoriga ochiladi;
+//     tashqariga bosish / Esc / aylantirish yopadi; ↑↓ bilan yuriladi, menyudagi amal bosilgach o'zi yopiladi ---
+var rmenuOpen = null, rmenuOpenedAt = 0;
+function rmenuClose(){
+  if (!rmenuOpen) return;
+  var w = rmenuOpen; rmenuOpen = null;
+  w.classList.remove('open'); w.querySelector('.rmenu-pop').hidden = true;
+  w.querySelector('.rmenu-btn').setAttribute('aria-expanded', 'false');
+}
+function rmenuToggle(btn){
+  var wrap = btn.closest('.rmenu');
+  if (rmenuOpen === wrap) { rmenuClose(); return; }
+  rmenuClose();
+  var pop = wrap.querySelector('.rmenu-pop');
+  pop.hidden = false; wrap.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); rmenuOpen = wrap;
+  var r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  var left = Math.max(8, Math.min(r.right - pw, vw - pw - 8));
+  var top = r.bottom + 6;
+  if (top + ph > vh - 8 && r.top - ph - 6 >= 8) top = r.top - ph - 6;
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  rmenuOpenedAt = Date.now();
+}
+document.addEventListener('click', function(e){
+  if (!rmenuOpen || !e.target.closest) return;
+  var inside = e.target.closest('.rmenu') === rmenuOpen;
+  if (!inside || e.target.closest('.rmenu-item')) rmenuClose();
+});
+document.addEventListener('keydown', function(e){
+  if (!rmenuOpen) return;
+  if (e.key === 'Escape') { var b = rmenuOpen.querySelector('.rmenu-btn'); rmenuClose(); b.focus(); e.preventDefault(); return; }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  var items = Array.prototype.filter.call(rmenuOpen.querySelectorAll('.rmenu-item'), function(i){ return !i.disabled; });
+  if (!items.length) return;
+  var i = items.indexOf(document.activeElement), n = items.length;
+  items[e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n].focus(); e.preventDefault();
+});
+// tugma ekranga surilib bosilganda (scrollIntoView) kelgan aylantirish hodisasi menyuni yopmasin
+window.addEventListener('scroll', function(){ if (Date.now() - rmenuOpenedAt > 250) rmenuClose(); }, true);
+window.addEventListener('resize', function(){ rmenuClose(); });
 function openDlg(id){document.getElementById(id).showModal()}
 function openEditDlg(id, btn){
   var dlg = document.getElementById(id);
@@ -227,10 +1853,501 @@ function openEditDlg(id, btn){
     if (field.type === 'checkbox') { field.checked = btn.dataset[k] === '1'; }
     else { field.value = btn.dataset[k]; }
   });
+  if (window.mxikPickReset) mxikPickReset(form);
   dlg.showModal();
 }
+// Fonga (dialog tashqarisiga) bosilsa yopiladi. Bosish dialog ichida boshlanib tashqarida tugasa (matn belgilash) —
+// yopilmaydi; forma o'zgargan bo'lsa ham yopilmaydi (kiritilgan ma'lumot yo'qolmasin) — dialog «silkinadi», × yoki Esc yopadi.
+var dlgDownOutside = false;
+function dlgOutside(d, e){
+  if (!d || d.tagName !== 'DIALOG') return false;
+  if (!d.querySelector(':scope > .dlg-head, :scope > .dlg-body')) return true;   // eski tuzilma: avvalgidek
+  var r = d.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
+// Native OS tanlagichlar (fayl, rang, select, datalist, sana) bilan ishlash:
+// OS oynasi ochiq paytda yoki yopilgan zahoti brauzer `click` (0,0 yoki dialog chegarasidan tashqari
+// koordinata bilan) yoki `cancel`/`Esc` yuborishi mumkin — dialog o'sha paytda YOPILMASIN.
+function dlgOfFileTarget(t){
+  if (!t || !t.closest) return null;
+  var inp = (t.tagName === 'INPUT' && t.type === 'file') ? t : null;
+  var lbl = t.closest('label[for]');
+  if (lbl){
+    var f = document.getElementById(lbl.getAttribute('for'));
+    if (f && f.tagName === 'INPUT' && f.type === 'file') inp = f;
+  }
+  return inp ? inp.closest('dialog[open]') : null;
+}
+function isNativePickerEl(el){
+  if (!el || !el.tagName) return false;
+  if (el.tagName === 'SELECT') return true;
+  if (el.tagName !== 'INPUT') return false;
+  var tp = (el.type || '').toLowerCase();
+  if (/^(file|color|date|time|datetime-local|month|week)$/.test(tp)) return true;
+  return !!el.getAttribute('list');
+}
+function dlgOfNativePicker(t){
+  if (!t || !t.closest) return null;
+  var el = isNativePickerEl(t) ? t : t.closest('select');
+  if (!el){
+    var lbl = t.closest('label');
+    if (lbl){
+      var f = lbl.getAttribute('for') ? document.getElementById(lbl.getAttribute('for'))
+                                      : lbl.querySelector('input,select');
+      if (isNativePickerEl(f)) el = f;
+    }
+  }
+  return el ? el.closest('dialog[open]') : null;
+}
+function dlgMarkPicker(d){
+  if (!d) return;
+  var now = Date.now();
+  d.__filePickAt = now;
+  d.__nativePickAt = now;
+  dlgDownOutside = false;
+}
+function dlgPickerActive(d){
+  if (!d) return false;
+  var now = Date.now();
+  if (d.__picking) return true;
+  if (now - (d.__filePickAt || 0) < 900) return true;
+  if (now - (d.__nativePickAt || 0) < 900) return true;
+  return false;
+}
+document.addEventListener('pointerdown', function(e){
+  if (e.button && e.button !== 0){ dlgDownOutside = false; return; }
+  var fd = dlgOfFileTarget(e.target) || dlgOfNativePicker(e.target);
+  if (fd){ dlgMarkPicker(fd); return; }
+  var open = e.target && e.target.tagName === 'DIALOG' ? e.target : null;
+  if (open && dlgPickerActive(open)){ dlgDownOutside = false; return; }
+  dlgDownOutside = dlgOutside(e.target, e);
+}, true);
+document.addEventListener('focusin', function(e){
+  if (isNativePickerEl(e.target)){
+    var d = e.target.closest && e.target.closest('dialog[open]');
+    if (d) dlgMarkPicker(d);
+  }
+}, true);
+document.addEventListener('change', function(e){
+  var d = e.target && e.target.closest && e.target.closest('dialog[open]');
+  if (!d) return;
+  d.setAttribute('data-dirty', '1');
+  if (isNativePickerEl(e.target)) dlgMarkPicker(d);
+}, true);
+window.addEventListener('focus', function(){
+  var open = document.querySelector('dialog[open]');
+  if (!open) return;
+  if (open.__picking || Date.now() - (open.__filePickAt || 0) < 60000 || Date.now() - (open.__nativePickAt || 0) < 60000){
+    open.__picking = false;
+    dlgMarkPicker(open);
+    if (typeof mxDlgRepaint === 'function') mxDlgRepaint(open);
+  }
+});
 document.addEventListener('click', function(e){
-  if (e.target.tagName === 'DIALOG') e.target.close();
+  // dasturiy `input.click()` ham shu yerga tushadi — marker baribir qo'yiladi
+  var fd = dlgOfFileTarget(e.target) || dlgOfNativePicker(e.target);
+  if (fd){ dlgMarkPicker(fd); return; }
+  var d = e.target;
+  if (!d || d.tagName !== 'DIALOG' || !dlgDownOutside || !dlgOutside(d, e)) return;
+  // (0,0) — OS fayl/select/rang oynasidan qaytgan sintetik klik; fonga bosish emas
+  if (e.clientX === 0 && e.clientY === 0) return;
+  if (dlgPickerActive(d)){ dlgDownOutside = false; return; }
+  dlgDownOutside = false;
+  if (d.hasAttribute('data-dirty') && d.querySelector(':scope > .dlg-body form')) {
+    d.classList.remove('dlg-nudge'); void d.offsetWidth; d.classList.add('dlg-nudge');
+    setTimeout(function(){ d.classList.remove('dlg-nudge'); }, 360);
+    return;
+  }
+  d.close();
+});
+// Esc: fayl/rang/select tanlagichdan qaytgan zahoti kelgan Esc dialogni yopmasin
+document.addEventListener('cancel', function(e){
+  var d = e.target;
+  if (!d || d.tagName !== 'DIALOG') return;
+  if (dlgPickerActive(d) || (document.activeElement && isNativePickerEl(document.activeElement) && d.contains(document.activeElement))){
+    e.preventDefault();
+  }
+}, true);
+
+/* Fayl tanlagich + <dialog> — Chromium xatosi (crbug 40267118, 40915034): <dialog> ichidagi
+   <input type=file> da fayl tanlash BEKOR qilinsa `cancel` hodisasi dialogga ko'tariladi va modal
+   yopilib qoladi (yoki qayta chizilmay, bo'sh qobiq bo'lib qoladi). Yechim: tanlagichni dialogdan
+   TASHQARIDA yaratilgan vaqtinchalik input orqali ochamiz; tanlangan fayllar asl inputga ko'chiriladi
+   va `change` hodisasi yuboriladi — sahifa kodlari (kassa, galereya, rasm yuklash) o'zgarmaydi. */
+var mxFileProxy = null, mxFileTarget = null;
+function mxProxyInput(){
+  if (!mxFileProxy){
+    mxFileProxy = document.createElement('input');
+    mxFileProxy.type = 'file';
+    mxFileProxy.setAttribute('aria-hidden', 'true');
+    mxFileProxy.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(mxFileProxy);
+    mxFileProxy.addEventListener('change', function(){
+      var target = mxFileTarget, files = mxFileProxy.files || [];
+      mxFileTarget = null;
+      var dlg = target && target.closest ? target.closest('dialog') : null;
+      if (dlg){ dlg.__picking = false; dlg.__filePickAt = Date.now(); }
+      if (target && files.length){
+        try {
+          var dt = new DataTransfer();
+          for (var i = 0; i < files.length; i++) dt.items.add(files[i]);
+          target.files = dt.files;
+        } catch (err) { /* eski brauzer — fayl nomi bo'sh qolishi mumkin */ }
+        try { target.dispatchEvent(new Event('change', {bubbles: true})); }
+        catch (err) { if (target.onchange) target.onchange(); }
+        mxDlgRepaint(target);
+      }
+    });
+    mxFileProxy.addEventListener('cancel', function(){
+      var target = mxFileTarget; mxFileTarget = null;
+      var dlg = target && target.closest ? target.closest('dialog') : null;
+      if (dlg){ dlg.__picking = false; dlg.__filePickAt = Date.now(); }
+      mxDlgRepaint(target);
+    });
+  }
+  return mxFileProxy;
+}
+function mxDlgRepaint(input){
+  var d = (input && input.tagName === 'DIALOG') ? input : (input && input.closest ? input.closest('dialog') : null);
+  if (!d) return;
+  // visibility:hidden yoki body.style.transform sticky bo'limlarni va Chromium qatlamini buzmasin:
+  // faqat dialogning o'zida xavfsiz kompozit repaint + skroll sinxronizatsiyasi.
+  var body = d.querySelector ? d.querySelector('.dlg-body') : null;
+  var st = body ? body.scrollTop : 0;
+  var done = function(){
+    if (d.classList){
+      d.classList.remove('dlg-repaint'); void d.offsetWidth; d.classList.add('dlg-repaint');
+      setTimeout(function(){ d.classList.remove('dlg-repaint'); }, 160);
+    }
+    if (body) body.scrollTop = st;
+  };
+  if (window.requestAnimationFrame) requestAnimationFrame(done); else done();
+}
+function mxPickFile(input){
+  if (!input || input.tagName !== 'INPUT' || input.type !== 'file') return false;
+  var d = input.closest ? input.closest('dialog') : null;
+  if (d){ d.__picking = true; d.__filePickAt = Date.now(); }
+  var proxy = mxProxyInput();
+  proxy.value = '';
+  proxy.accept = input.accept || '';
+  proxy.multiple = !!input.multiple;
+  if (input.hasAttribute('capture')) proxy.setAttribute('capture', input.getAttribute('capture'));
+  else proxy.removeAttribute('capture');
+  mxFileTarget = input;
+  try { proxy.click(); } catch (err) {
+    mxFileTarget = null;
+    if (d) d.__picking = false;
+    return false;
+  }
+  return true;
+}
+window.mxPickFile = mxPickFile;
+// Dialog ichidagi fayl tanlagichning HAR QANDAY ochilishi (label, dasturiy `.click()`) proxy orqali
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var input = (t.tagName === 'INPUT' && t.type === 'file') ? t : null;
+  var label = t.closest('label[for]');
+  if (!input && label){
+    var f = document.getElementById(label.getAttribute('for'));
+    if (f && f.tagName === 'INPUT' && f.type === 'file') input = f;
+  }
+  if (!input || !input.closest('dialog')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  mxPickFile(input);
+}, true);
+
+// forma o'zgardi — fonga bosish uni tasodifan yopmasin
+document.addEventListener('input', function(e){ var d = e.target.closest && e.target.closest('dialog[open]'); if (d) d.setAttribute('data-dirty', '1'); }, true);
+// Telefonda klaviatura chiqqanda varaq uning ustiga ko'tariladi (visualViewport), fokusdagi maydon ko'rinib turadi
+(function(){
+  var vv = window.visualViewport; if (!vv) return;
+  function kb(){
+    var open = document.querySelector('dialog[open]');
+    var ae = document.activeElement;
+    // Pinch-zoom paytida visualViewport kichrayishi klaviatura emas — dialogni siqmasin
+    if (vv.scale && vv.scale > 1.05){ document.documentElement.style.setProperty('--vv-kb', '0px'); return; }
+    // Klaviatura faqat MATN maydonida ochiladi. Select, rasm tanlagich (file), color va checkbox — OS oynasi;
+    // o'sha paytda visualViewport o'zgarishi dialogni kichraytirib/yashirib yubormasin.
+    var editing = !!open && !!ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) &&
+                  !/^(file|checkbox|radio|button|submit|range|color|date|time|datetime-local|month|week)$/.test(ae.type || '');
+    var h = editing ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    if (h > Math.round(window.innerHeight * 0.6)) h = 0;   // orientatsiya / picker — klaviatura emas
+    h = Math.min(h, Math.max(0, window.innerHeight - 260)); // dialog doim kamida 260px ko'rinsin
+    document.documentElement.style.setProperty('--vv-kb', (h > 80 ? h : 0) + 'px');
+  }
+  vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+  window.addEventListener('resize', kb);
+  window.addEventListener('pageshow', kb);
+  document.addEventListener('visibilitychange', kb);
+  document.addEventListener('focusout', function(){ setTimeout(kb, 80); }, true);
+  document.addEventListener('focusin', function(e){
+    var d = e.target.closest && e.target.closest('dialog[open]');
+    if (!d || window.innerWidth > 640 || !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    setTimeout(function(){
+      kb();
+      var body = e.target.closest('.dlg-body'); if (!body) return;
+      var r = e.target.getBoundingClientRect(), b = body.getBoundingClientRect();
+      if (r.top < b.top + 12 || r.bottom > b.bottom - 76) body.scrollTo({top: body.scrollTop + (r.top - b.top) - b.height / 3, behavior: 'smooth'});
+    }, 300);
+  });
+  document.addEventListener('close', function(){ setTimeout(kb, 0); }, true);
+})();
+// Foydalanuvchiga ombor biriktirish: faqat tanlangan filial omborlari ko'rinadi
+function syncWarehouseBoxes(form){
+  var block = form && form.querySelector('[data-wh-block]'); if (!block) return;
+  var bsel = form.querySelector('select[name="branch_id"]'); var b = bsel ? String(bsel.value || '') : '';
+  var any = false;
+  block.querySelectorAll('.wh-row').forEach(function(row){
+    var show = !!b && String(row.dataset.branch || '') === b;
+    row.hidden = !show;
+    if (!show) { row.querySelectorAll('input').forEach(function(i){ i.checked = false; }); } else { any = true; }
+  });
+  var empty = block.querySelector('.wh-empty'); if (empty) empty.hidden = any || !b;
+  var nob = block.querySelector('.wh-nobranch'); if (nob) nob.hidden = !!b;
+}
+function setWarehouseBoxes(form, ids, def){
+  var block = form && form.querySelector('[data-wh-block]'); if (!block) return;
+  var set = String(ids || '').split(',').filter(Boolean);
+  block.querySelectorAll('input[name="warehouse_ids"]').forEach(function(cb){ cb.checked = set.indexOf(cb.value) >= 0; });
+  block.querySelectorAll('input[name="default_warehouse_id"]').forEach(function(r){ r.checked = (r.value === String(def || '')); });
+}
+function renderWarehouseRows(block, list){
+  var html = '';
+  (list || []).forEach(function(w){
+    html += '<div class="wh-row" data-branch="' + (w.branch_id == null ? '' : w.branch_id) + '">' +
+      '<label><input type="checkbox" name="warehouse_ids" value="' + w.id + '"> ' + String(w.name).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }) + '</label>' +
+      '<label class="muted" title="Sotuvda ombor yuborilmasa shu ombor"><input type="radio" name="default_warehouse_id" value="' + w.id + '"> asosiy</label></div>';
+  });
+  block.querySelector('.wh-list').innerHTML = html;
+}
+document.addEventListener('change', function(e){
+  if (e.target && e.target.name === 'branch_id') { var f = e.target.closest('form'); if (f) syncWarehouseBoxes(f); }
+  if (e.target && e.target.name === 'warehouse_ids' && !e.target.checked) {
+    var f2 = e.target.closest('form'); var r = f2 && f2.querySelector('input[name="default_warehouse_id"][value="' + e.target.value + '"]'); if (r) r.checked = false;
+  }
+  if (e.target && e.target.name === 'default_warehouse_id') {
+    var f3 = e.target.closest('form'); var cb = f3 && f3.querySelector('input[name="warehouse_ids"][value="' + e.target.value + '"]'); if (cb) cb.checked = true;
+  }
+});
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('form').forEach(function(f){ if (f.querySelector('[data-wh-block]') && !f.hasAttribute('data-wh-initialized')) syncWarehouseBoxes(f); });
+});
+// --- MXIK (IKPU) tanlagich: tovar formalarida markaziy Tasnif (mxik_codes) bo'yicha qidirib kod tanlash ---
+var mxikSeq = 0, mxikTimer = null;
+function mxikWrap(el){ return el.closest('.mxik-pick'); }
+function mxikSeeds(wrap){
+  // qidiruv uchun tayyor takliflar: tovarning shtrix-kodlari (kartada / tahrir tugmasida / yangi tovar maydonida) va nomi
+  var form = wrap.closest('form'); var codes = [];
+  var push = function(v){ v = String(v || '').trim(); if (v && codes.indexOf(v) < 0) codes.push(v); };
+  String(wrap.dataset.seedBarcodes || '').split(',').forEach(push);
+  if (form) {
+    var hb = form.querySelector('[name="barcodes"]'); if (hb) String(hb.value || '').split(',').forEach(push);
+    var b1 = form.querySelector('input[name="barcode"]'); if (b1) push(b1.value);
+  }
+  var name = form && form.querySelector('input[name="name"]');
+  return {barcodes: codes.slice(0, 3), name: name ? String(name.value || '').trim() : ''};
+}
+function mxikRenderChips(wrap){
+  var box = wrap.querySelector('.mxik-chips'); box.textContent = '';
+  var seeds = mxikSeeds(wrap);
+  var mk = function(label, q){
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'mxik-chip'; b.textContent = label;
+    b.onclick = function(){ wrap.querySelector('.mxik-q').value = q; mxikPickSearch(b, false); };
+    box.appendChild(b);
+  };
+  seeds.barcodes.forEach(function(bc){ mk('Shtrix ' + bc, bc); });
+  if (seeds.name) mk('Nomi: ' + seeds.name.slice(0, 30), seeds.name);
+}
+function mxikPickToggle(btn){
+  var wrap = mxikWrap(btn); var panel = wrap.querySelector('.mxik-panel');
+  if (!panel.hidden) { panel.hidden = true; return; }
+  panel.hidden = false; mxikRenderChips(wrap); mxikSuggest(wrap, true);
+  var q = wrap.querySelector('.mxik-q'); var seeds = mxikSeeds(wrap);
+  if (!q.value.trim()) {
+    if (seeds.barcodes.length) { q.value = seeds.barcodes[0]; mxikPickSearch(btn); }
+    else if (seeds.name) { q.value = seeds.name; mxikPickSearch(btn, false); }
+  }
+  q.focus();
+}
+function mxikPickSearch(el, fallback){
+  var wrap = mxikWrap(el); var q = wrap.querySelector('.mxik-q').value.trim();
+  var list = wrap.querySelector('.mxik-list'); var foot = wrap.querySelector('.mxik-foot');
+  if (q.length < 2) { list.textContent = ''; foot.textContent = 'Kamida 2 ta belgi yozing'; return; }
+  var seq = ++mxikSeq; foot.textContent = 'Qidirilmoqda…';
+  fetch('/retail-admin/mxik/search.json?q=' + encodeURIComponent(q) + '&limit=30', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+    .then(function(r){ if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then(function(d){
+      if (seq !== mxikSeq) return;
+      list.textContent = '';
+      if (d.error) { foot.textContent = d.error; return; }
+      var items = d.items || [];
+      if (!items.length) {
+        var seeds = mxikSeeds(wrap);
+        if (fallback !== false && /^\d+$/.test(q) && seeds.name && seeds.name !== q) {
+          // shtrix-kod Tasnif'da yo'q — tovar nomi bo'yicha davom etamiz
+          wrap.querySelector('.mxik-q').value = seeds.name; mxikPickSearch(el, false); return;
+        }
+        foot.textContent = 'Topilmadi — boshqa so\'z yoki shtrix-kod bilan urinib ko\'ring.'; return;
+      }
+      items.forEach(function(it){
+        var row = document.createElement('button'); row.type = 'button'; row.className = 'mxik-row';
+        var c = document.createElement('span'); c.className = 'mono'; c.textContent = it.code;
+        var n = document.createElement('span'); n.textContent = it.name || '';
+        var m = document.createElement('small');
+        m.textContent = [it.barcode ? 'shtrix ' + it.barcode : '', it.unit || '', it.position || ''].filter(Boolean).join(' · ');
+        row.appendChild(c); row.appendChild(n); if (m.textContent) row.appendChild(m);
+        row.onclick = function(){ mxikPickChoose(wrap, it); };
+        list.appendChild(row);
+      });
+      foot.textContent = items.length + ' ta topildi' + (items.length >= (d.limit || 30) ? ' — hammasi ko\'rsatilmadi, aniqroq yozing' : '') + '. Tanlash uchun qatorni bosing.';
+    })
+    .catch(function(){ if (seq === mxikSeq) foot.textContent = 'Qidirib bo\'lmadi (kirish muddati tugagan yoki tarmoq). Sahifani yangilab qayta urinib ko\'ring.'; });
+}
+function el(tag, attrs, text){
+  var e = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(function(k){ if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); });
+  if (text != null) e.textContent = text; return e;
+}
+// --- Takliflar: kod bo'sh bo'lsa, qidirishdan oldin tovarga eng yaqin 3 ta Tasnif kodi ---
+var mxikSuggestSeq = 0, mxikSuggestTimer = null, mxikSuggestCache = {};
+function mxikProductId(wrap){
+  var pid = wrap.dataset.productId || '';
+  if (!pid) { var f = wrap.closest('form'); var h = f && f.querySelector('[name="product_id"]'); if (h && h.value) pid = h.value; }
+  return pid;
+}
+function mxikSuggest(wrap, force){
+  var box = wrap.querySelector('.mxik-suggest'); if (!box) return;
+  var inp = wrap.querySelector('input[name="mxik_code"]');
+  if (!force && String(inp.value || '').trim()) { box.textContent = ''; box.hidden = true; return; }
+  var pid = mxikProductId(wrap), seeds = mxikSeeds(wrap), qs;
+  if (pid) qs = 'product_id=' + encodeURIComponent(pid);
+  else if (seeds.name.length >= 3 || seeds.barcodes.length) qs = 'name=' + encodeURIComponent(seeds.name) + '&barcodes=' + encodeURIComponent(seeds.barcodes.join(','));
+  else { box.textContent = ''; box.hidden = true; return; }
+  var seq = ++mxikSuggestSeq;
+  box.hidden = false; box.textContent = '';
+  box.appendChild(el('div', {class: 'muted mxik-sg-head'}, 'Tasnif takliflari qidirilmoqda…'));
+  // Bir xil so'rov 2 daqiqa brauzerda ham keshlanadi — oynani qayta ochganda darhol chiqadi
+  var now = Date.now(), hit = mxikSuggestCache[qs];
+  var req = (hit && now - hit.t < 120000) ? Promise.resolve(hit.d)
+    : fetch('/retail-admin/mxik/suggest.json?' + qs + '&limit=3', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){ if (d && !d.error) mxikSuggestCache[qs] = {t: Date.now(), d: d}; return d; });
+  req.then(function(d){
+      if (seq !== mxikSuggestSeq) return;
+      box.textContent = '';
+      var items = (d && d.items) || [];
+      if (!items.length) { box.appendChild(el('div', {class: 'muted mxik-sg-head'}, (d && d.error) ? d.error : 'Yaqin taklif topilmadi — «Tasnif ▾» orqali qidiring.')); return; }
+      box.appendChild(el('div', {class: 'muted mxik-sg-head'}, 'Eng yaqin Tasnif kodlari — tanlash uchun bosing:'));
+      items.forEach(function(it){
+        var kind = /avvalgi tanlov|shtrix-kod mos$/.test(it.why || '') ? ' mxik-sg-strong' : (/tanlangan/.test(it.why || '') ? ' mxik-sg-learned' : '');
+        var row = el('button', {type: 'button', class: 'mxik-row mxik-sg' + kind, title: it.why || ''});
+        var c = el('span', {class: 'mono'}, it.code); c.appendChild(el('span', {class: 'mxik-sg-score'}, (it.score != null ? it.score : '') + '%'));
+        var n = el('span', null, it.name || '');
+        var m = el('small', null, [it.why || '', it.barcode ? 'shtrix ' + it.barcode : '', it.unit || ''].filter(Boolean).join(' · '));
+        row.appendChild(c); row.appendChild(n); if (m.textContent) row.appendChild(m);
+        row.onclick = function(){ mxikPickChoose(wrap, it); };
+        box.appendChild(row);
+      });
+    })
+    .catch(function(){ if (seq === mxikSuggestSeq) { box.textContent = ''; box.hidden = true; } });
+}
+function mxikSuggestSoon(wrap){ clearTimeout(mxikSuggestTimer); mxikSuggestTimer = setTimeout(function(){ mxikSuggest(wrap); }, 350); }
+function mxikPickChoose(wrap, it){
+  var inp = wrap.querySelector('input[name="mxik_code"]'); inp.value = it.code;
+  var sg = wrap.querySelector('.mxik-suggest'); if (sg) { sg.textContent = ''; sg.hidden = true; }
+  wrap.querySelector('.mxik-hint').textContent = (it.name || '') + (it.unit ? ' · ' + it.unit : '');
+  wrap.querySelector('.mxik-panel').hidden = true;
+  inp.dispatchEvent(new Event('change', {bubbles: true}));
+}
+function mxikPickLookup(wrap){
+  // maydondagi kod Tasnif'da bormi — nomini ko'rsatadi (tahrir oynasi ochilganda va qo'lda yozilganda)
+  var inp = wrap.querySelector('input[name="mxik_code"]'); var hint = wrap.querySelector('.mxik-hint');
+  var code = String(inp.value || '').trim(); hint.textContent = '';
+  if (!/^\d{17}$/.test(code)) return;
+  fetch('/retail-admin/mxik/search.json?q=' + code + '&limit=3', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      if (!d || String(inp.value || '').trim() !== code) return;
+      var hit = (d.items || []).filter(function(it){ return it.code === code; })[0];
+      hint.textContent = hit ? (hit.name || '') + (hit.unit ? ' · ' + hit.unit : '') : (d.error ? '' : 'Tasnif\'da bunday kod yo\'q');
+    }).catch(function(){});
+}
+function mxikPickReset(form){
+  form.querySelectorAll('.mxik-pick').forEach(function(w){
+    w.querySelector('.mxik-panel').hidden = true; w.querySelector('.mxik-q').value = '';
+    w.querySelector('.mxik-list').textContent = ''; w.querySelector('.mxik-foot').textContent = '';
+    mxikPickLookup(w);
+    mxikSuggest(w);
+  });
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('mxik-q')) { e.preventDefault(); mxikPickSearch(e.target, false); }
+});
+// Jonli qidiruv: yozgan sari (300 ms), Enter/tugma avvalgidek ishlaydi
+var mxikLiveTimer = null;
+document.addEventListener('input', function(e){
+  if (e.target && e.target.classList && e.target.classList.contains('mxik-q')) {
+    clearTimeout(mxikLiveTimer); var t = e.target;
+    mxikLiveTimer = setTimeout(function(){ if (t.value.trim().length >= 2) mxikPickSearch(t, false); }, 300);
+  }
+});
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.mxik-pick[data-product-id]').forEach(function(w){ if (w.dataset.productId) mxikSuggest(w); });
+});
+document.addEventListener('input', function(e){
+  if (e.target && (e.target.name === 'name' || e.target.name === 'barcode')) {
+    var f = e.target.closest('form'); var w = f && f.querySelector('.mxik-pick');
+    if (w && !mxikProductId(w)) mxikSuggestSoon(w);
+  }
+  if (e.target && e.target.name === 'mxik_code' && e.target.closest('.mxik-pick')) {
+    clearTimeout(mxikTimer); var w = e.target.closest('.mxik-pick'); mxikTimer = setTimeout(function(){ mxikPickLookup(w); }, 350);
+  }
+});
+// --- Yorliqlar: <label> maydon bilan bog'lanmagan bo'lsa (for/id yo'q), ekran o'quvchi va bosish uchun bog'laymiz ---
+document.addEventListener('DOMContentLoaded', function(){
+  var seq = 0;
+  document.querySelectorAll('form label:not([for])').forEach(function(l){
+    if (l.querySelector('input,select,textarea')) return;
+    var c = l.nextElementSibling;
+    if (!c || !/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)) {
+      var p = l.parentElement;
+      c = p && p.querySelector(':scope > input, :scope > select, :scope > textarea');
+    }
+    if (!c || c.type === 'hidden') return;
+    if (!c.id) c.id = 'fld-' + (++seq) + '-' + Math.random().toString(36).slice(2, 7);
+    l.setAttribute('for', c.id);
+  });
+});
+// --- Yig'ilgan sidebarda yorliq tooltip'i ---
+document.addEventListener('DOMContentLoaded', function(){
+  var tip = document.getElementById('sb-tip');
+  if (!tip) return;
+  function hideTip(){ tip.hidden = true; }
+  function showTip(a){
+    if (!document.documentElement.classList.contains('sb-collapsed') || window.innerWidth < 1024) return;
+    var label = a.getAttribute('data-label') || '';
+    if (!label) return;
+    tip.textContent = label;
+    tip.hidden = false;
+    var r = a.getBoundingClientRect();
+    var sb = a.closest('.sidebar');
+    var railRight = sb ? sb.getBoundingClientRect().right : r.right;
+    var top = r.top + r.height / 2 - tip.offsetHeight / 2;
+    tip.style.left = Math.round(railRight + 10) + 'px';
+    tip.style.top = Math.round(Math.max(8, Math.min(top, window.innerHeight - tip.offsetHeight - 8))) + 'px';
+  }
+  document.querySelectorAll('.sidebar nav a[data-label]').forEach(function(a){
+    a.removeAttribute('title');
+    a.addEventListener('mouseenter', function(){ showTip(a); });
+    a.addEventListener('mouseleave', hideTip);
+    a.addEventListener('focus', function(){ showTip(a); });
+    a.addEventListener('blur', hideTip);
+  });
+  document.querySelectorAll('.sb-toggle').forEach(function(b){ b.addEventListener('click', hideTip); });
+  window.addEventListener('scroll', hideTip, true);
+  window.addEventListener('resize', hideTip);
 });
 </script>
 </body>

@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>MXBridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2384cc16'/%3E%3Cpath d='M9 13v-2a2 2 0 0 1 2-2h2M19 9h2a2 2 0 0 1 2 2v2M23 19v2a2 2 0 0 1-2 2h-2M13 23h-2a2 2 0 0 1-2-2v-2' stroke='%230a0e0c' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0a0e0c;--bg2:#0d1210;--surface:#121916;--surface2:#161f1b;--raised:#1b2621;--hover:#1f2b25;
+  --line:rgba(226,240,232,.075);--line2:rgba(226,240,232,.045);--line3:rgba(226,240,232,.12);
+  --ink:#eef5f1;--ink2:#bccbc3;--muted:#7f9289;--faint:#5b6c64;
+  --accent:#a3e635;--accent2:#84cc16;--accent3:#65a30d;--accent-ink:#0a0e0c;
+  --accent-soft:rgba(163,230,53,.12);--accent-line:rgba(163,230,53,.34);
+  --ok:#4ade80;--ok-soft:rgba(74,222,128,.12);--warn:#fbbf24;--warn-soft:rgba(251,191,36,.12);
+  --bad:#f87171;--bad-soft:rgba(248,113,113,.12);--info:#7dd3fc;--info-soft:rgba(125,211,252,.12);
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 1px 2px rgba(0,0,0,.35),0 12px 32px -12px rgba(0,0,0,.5);
+  --shadow-lg:0 24px 64px -16px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.4);
+  --r-sm:9px;--r:13px;--r-lg:18px;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Segoe UI Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: light){:root{
+  --bg:#f2f5f3;--bg2:#eef2ef;--surface:#ffffff;--surface2:#f7f9f8;--raised:#ffffff;--hover:#f1f5f2;
+  --line:rgba(16,28,22,.09);--line2:rgba(16,28,22,.06);--line3:rgba(16,28,22,.14);
+  --ink:#0e1713;--ink2:#3d4f46;--muted:#6a7c73;--faint:#93a29a;
+  --accent:#4d7c0f;--accent2:#3f6212;--accent3:#365314;--accent-ink:#ffffff;
+  --accent-soft:rgba(77,124,15,.09);--accent-line:rgba(77,124,15,.32);
+  --ok:#15803d;--ok-soft:rgba(21,128,61,.09);--warn:#b45309;--warn-soft:rgba(180,83,9,.09);
+  --bad:#c42727;--bad-soft:rgba(196,39,39,.08);--info:#0369a1;--info-soft:rgba(3,105,161,.08);
+  --shadow:0 1px 2px rgba(16,28,22,.05),0 8px 24px -12px rgba(16,28,22,.12);
+  --shadow-lg:0 24px 60px -18px rgba(16,28,22,.28),0 2px 6px rgba(16,28,22,.08);
+}}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",
+  Inter,Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;overflow:hidden;font-feature-settings:"cv11","ss01"}
+::selection{background:var(--accent-soft)}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}   /* .btn kabi display beradigan sinflar `hidden` ni bosib ketmasin */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,td.num,.val{font-variant-numeric:tabular-nums}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* ───────────── joylashuv */
+.app{display:grid;grid-template-columns:288px minmax(0,1fr);height:100vh}
+.side{display:flex;flex-direction:column;min-height:0;overflow-y:auto;
+  background:linear-gradient(180deg,var(--bg2),var(--bg));border-right:1px solid var(--line)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto;
+  background:radial-gradient(1200px 520px at 80% -10%,var(--accent-soft),transparent 60%),var(--bg)}
+@media (max-width:820px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;height:auto;min-height:100vh}
+  .side{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .side-terms{max-height:none!important}
+  .main{overflow:visible}
+}
+
+/* ───────────── yon panel */
+.brand{display:flex;align-items:center;gap:11px;padding:18px 18px 16px}
+.mark{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:11px;
+  background:linear-gradient(145deg,var(--accent),var(--accent3));color:var(--accent-ink);
+  box-shadow:0 6px 18px -6px var(--accent-line),inset 0 1px 0 rgba(255,255,255,.25)}
+.mark svg{width:20px;height:20px;stroke-width:2.2}
+.brand b{display:block;font-size:15px;font-weight:720;letter-spacing:-.025em;line-height:1.2}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.005em}
+.ver{margin-left:auto;font:600 10px/1 var(--mono);color:var(--faint);padding:4px 6px;border-radius:6px;
+  border:1px solid var(--line)}
+.sect{padding:0 12px 14px}
+.sect-h{display:flex;align-items:center;gap:6px;padding:0 6px 8px;font-size:10.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.sect-h .n{margin-left:auto;font-weight:650;letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.conn{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;
+  box-shadow:var(--shadow)}
+.conn-top{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.conn-top .t{min-width:0;flex:1}
+.conn-top b{display:block;font-size:13px;font-weight:680;letter-spacing:-.01em}
+.conn-top small{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.kv{display:grid;gap:7px;font-size:12px}
+.kv > div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;min-width:0}
+.kv span{color:var(--muted);white-space:nowrap;flex:none}
+.kv b{font-weight:620;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pulse{position:relative;width:10px;height:10px;flex:none;border-radius:50%;background:var(--muted)}
+.pulse.ok{background:var(--ok)} .pulse.warn{background:var(--warn)} .pulse.bad{background:var(--bad)}
+.pulse.ok::after,.pulse.warn::after{content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:2px solid currentColor;opacity:.0;animation:ring 2.4s ease-out infinite}
+.pulse.ok::after{color:var(--ok)} .pulse.warn::after{color:var(--warn)}
+@keyframes ring{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse::after,.spin{animation:none!important}}
+.side-terms{display:grid;gap:4px;max-height:42vh;overflow:auto;padding:1px}
+.term{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;cursor:pointer;
+  border:1px solid transparent;background:none;width:100%;text-align:left;transition:background .15s,border-color .15s}
+.term:hover{background:var(--hover)}
+.term.on{background:var(--surface);border-color:var(--line3);box-shadow:var(--shadow)}
+.term .ic{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2)}
+.term.on .ic{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.term .nm{min-width:0;flex:1}
+.term .nm b{display:block;font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term .nm small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-family:var(--mono)}
+.dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--faint)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 3px var(--warn-soft)}
+.add-term{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:8px;
+  padding:9px;border-radius:11px;border:1px dashed var(--line3);background:none;color:var(--ink2);
+  font-size:12.5px;font-weight:620;cursor:pointer;transition:all .15s}
+.add-term:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.side-foot{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px;
+  border-top:1px solid var(--line2)}
+
+/* ───────────── yuqori satr */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px 26px;
+  background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.4) blur(14px);
+  -webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line2)}
+.tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+  box-shadow:var(--shadow)}
+.tab{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:620;padding:7px 13px;border:0;
+  border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;
+  transition:color .15s,background .15s}
+.tab svg.i{width:15px;height:15px}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--raised);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25),inset 0 0 0 1px var(--line)}
+.top .grow{flex:1}
+.mode{font-size:11px;font-weight:650;color:var(--muted);padding:5px 9px;border-radius:999px;
+  border:1px solid var(--line);white-space:nowrap}
+.page{padding:22px 26px 48px;max-width:1180px;width:100%}
+.panel{display:none;animation:fade .22s ease}
+.panel.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page-h{display:flex;align-items:flex-end;gap:12px;margin:2px 0 16px}
+.page-h h1{margin:0;font-size:20px;font-weight:740;letter-spacing:-.03em}
+.page-h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.page-h .grow{flex:1}
+
+/* ───────────── kartalar */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;
+  box-shadow:var(--shadow)}
+.card + .card,.stack > * + *{margin-top:14px}
+.grid2 > .card{margin-top:0}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.card-h .ci{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2)}
+.card-h b{font-size:13.5px;font-weight:700;letter-spacing:-.015em}
+.card-h small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+.card-h .grow{flex:1}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:14px 0}
+.tile{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 15px;box-shadow:var(--shadow);overflow:hidden}
+.tile .l{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:620;color:var(--muted)}
+.tile .l svg.i{width:14px;height:14px}
+.tile .val{display:block;margin-top:9px;font-size:22px;font-weight:740;letter-spacing:-.03em;line-height:1.15}
+.tile .val.sm{font-size:16px;letter-spacing:-.015em}
+.tile .cap{display:block;margin-top:3px;font-size:11.5px;color:var(--muted)}
+.tile.good .val{color:var(--ok)} .tile.warn .val{color:var(--warn)} .tile.bad .val{color:var(--bad)}
+
+/* hero — tanlangan terminal */
+.hero{position:relative;display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:var(--r-lg);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--surface)) 0%,var(--surface) 60%);
+  border:1px solid var(--line3);box-shadow:var(--shadow);overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent-soft),transparent 70%);pointer-events:none}
+.hero .big-ic{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:15px;
+  background:linear-gradient(145deg,var(--accent),var(--accent3));color:var(--accent-ink);
+  box-shadow:0 10px 24px -10px var(--accent-line)}
+.hero .big-ic svg.i{width:26px;height:26px;stroke-width:1.9}
+.hero .t{min-width:0;flex:1;position:relative;z-index:1}
+.hero .t .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hero .t h2{margin:3px 0 4px;font-size:19px;font-weight:740;letter-spacing:-.025em}
+.hero .t .sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--ink2)}
+.hero .t .sub span{display:inline-flex;align-items:center;gap:5px}
+.hero .t .sub svg.i{width:13px;height:13px;color:var(--muted)}
+.serial{font:500 11.5px/1.4 var(--mono);color:var(--muted);word-break:break-all}
+.hero .act{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+
+/* eshik */
+.door{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.door .d-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;flex:none;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2);transition:all .3s}
+.door .d-ic svg.i{width:26px;height:26px}
+.door.opened .d-ic{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ok)}
+.door .d-t{flex:1;min-width:200px}
+.door .d-t b{display:block;font-size:16px;font-weight:720;letter-spacing:-.02em}
+.door .d-t span{font-size:12.5px;color:var(--muted)}
+.btn-door{min-width:190px;height:48px;font-size:14px!important;border-radius:13px!important}
+
+/* ───────────── tugmalar */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;font-weight:640;
+  padding:8px 14px;border-radius:10px;border:1px solid var(--line3);background:var(--surface2);
+  color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .05s,
+  box-shadow .15s}
+.btn:hover{background:var(--hover);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(180deg,var(--accent),var(--accent2));border-color:transparent;
+  color:var(--accent-ink);box-shadow:0 6px 18px -8px var(--accent-line),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+.btn.ghost:hover{background:var(--hover);color:var(--ink)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent);background:var(--bad-soft)}
+.btn.danger:hover{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.btn.sm{font-size:12px;padding:6px 11px;border-radius:9px}
+.btn.icon{padding:7px;width:34px;height:34px}
+.btn.ok-state{background:var(--ok)!important;color:#05130b!important;border-color:transparent!important}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;
+  animation:sp .7s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.action{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface2);cursor:pointer;text-align:left;transition:all .15s;width:100%}
+.action:hover{border-color:var(--line3);background:var(--hover)}
+.action:disabled{opacity:.45;cursor:not-allowed}
+.action .ai{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;
+  background:var(--surface);border:1px solid var(--line);color:var(--accent)}
+.action b{display:block;font-size:12.5px;font-weight:650}
+.action small{display:block;font-size:11px;color:var(--muted)}
+
+/* ───────────── nishonlar */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;
+  font-weight:650;white-space:nowrap;border:1px solid transparent}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--info-soft);color:var(--info)}
+.pill.mute{background:var(--surface2);color:var(--muted);border-color:var(--line)}
+.pill.plain::before{display:none}
+
+/* ───────────── formalar */
+.form{display:grid;gap:12px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.f{display:flex;flex-direction:column;gap:6px;grid-column:span 2;min-width:0}
+.f.w3{grid-column:span 3} .f.w1{grid-column:span 1} .f.w4{grid-column:span 4}
+@media (max-width:980px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.f,.f.w1,.f.w3,.f.w4{grid-column:span 1}}
+.f label{font-size:11.5px;font-weight:640;color:var(--ink2)}
+.f .hint{font-size:11px;color:var(--muted)}
+input,select{width:100%;font-size:13px;padding:9px 11px;border-radius:10px;border:1px solid var(--line3);
+  background:var(--bg2);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--faint)}
+input:focus,select:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note{display:flex;gap:10px;padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.5;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2)}
+.note svg.i{margin-top:1px;color:var(--accent)}
+.note.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 25%,transparent);color:var(--ink)}
+.note.bad svg.i{color:var(--bad)}
+.note.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+.note.ok svg.i{color:var(--ok)}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface2);border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:7px;font-size:12px;font-weight:620;
+  color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ───────────── jadvallar */
+.tbl-wrap{max-height:min(58vh,540px);overflow:auto;border:1px solid var(--line);border-radius:var(--r);
+  background:var(--bg2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;z-index:1;text-align:left;font-size:11px;font-weight:650;color:var(--muted);
+  padding:10px 14px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line)}
+td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--hover)}
+td.time{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.time small{display:block;font-size:11px;color:var(--muted)}
+.who b{font-weight:640} .who small{display:block;font-size:11px;color:var(--muted)}
+.means{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}
+.means svg.i{width:14px;height:14px;color:var(--muted)}
+
+/* bo'sh / yuklanish */
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 16px;text-align:center;color:var(--muted)}
+.empty .ei{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--surface2);
+  border:1px solid var(--line);color:var(--faint)}
+.empty .ei svg.i{width:22px;height:22px}
+.empty b{color:var(--ink2);font-size:13.5px;font-weight:650}
+.empty span{font-size:12.5px;max-width:420px}
+.sk{position:relative;overflow:hidden;background:var(--surface2);border-radius:8px;height:14px}
+.sk::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 6%,transparent),transparent);
+  animation:sh 1.2s infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+
+/* hafta jadvali — vaqt chizig'i */
+.week{display:grid;gap:8px}
+.wd{display:grid;grid-template-columns:110px minmax(0,1fr) 140px;align-items:center;gap:14px;font-size:12.5px}
+.wd b{font-weight:650}
+.track{position:relative;height:26px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.track .seg-bar{position:absolute;top:3px;bottom:3px;border-radius:6px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));box-shadow:0 0 0 1px rgba(0,0,0,.15) inset}
+.track .tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line2)}
+.wd .tm{font-family:var(--mono);font-size:11.5px;color:var(--ink2);text-align:right;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.scale{display:grid;grid-template-columns:110px minmax(0,1fr) 140px;gap:14px;font:500 10.5px var(--mono);color:var(--faint)}
+.scale .marks{display:flex;justify-content:space-between}
+
+/* ───────────── bildirishnoma va oynalar */
+.toasts{position:fixed;right:20px;bottom:20px;z-index:60;display:grid;gap:8px;width:min(380px,calc(100vw - 40px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:13px;background:var(--raised);
+  border:1px solid var(--line3);box-shadow:var(--shadow-lg);font-size:12.5px;animation:tin .25s ease}
+.toast svg.i{margin-top:1px}
+.toast.ok svg.i{color:var(--ok)} .toast.bad svg.i{color:var(--bad)} .toast.info svg.i{color:var(--accent)}
+.toast b{display:block;font-weight:680;margin-bottom:1px}
+.toast span{color:var(--ink2)}
+@keyframes tin{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.modal-bg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;
+  background:rgba(4,8,6,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fade .18s ease}
+.modal{width:min(440px,100%);background:var(--raised);border:1px solid var(--line3);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-lg);padding:20px 22px;animation:tin .2s ease}
+.modal.wide{width:min(860px,100%)}
+.modal h3{margin:0 0 6px;font-size:16px;font-weight:720;letter-spacing:-.02em}
+.modal p{margin:0 0 16px;font-size:13px;color:var(--ink2);line-height:1.55}
+.modal .row{justify-content:flex-end}
+.logbox{margin:0 0 14px;max-height:58vh;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--bg);
+  border:1px solid var(--line);font:11.5px/1.6 var(--mono);color:var(--ink2);white-space:pre-wrap;word-break:break-word}
+.mono{font-family:var(--mono);font-size:11.5px}
+.code{font:500 11.5px var(--mono);padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);color:var(--ink2)}
+hr.sep{border:0;border-top:1px solid var(--line2);margin:16px 0}
+.danger-zone{border-color:color-mix(in srgb,var(--bad) 22%,var(--line))}
+.dz{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line2)}
+.dz:first-of-type{border-top:0;padding-top:2px}
+.dz .t{flex:1;min-width:0} .dz b{display:block;font-size:13px;font-weight:650} .dz span{font-size:12px;color:var(--muted)}
+/* hodisa surati — terminal o'zi saqlagan (2026-12-03): ro'yxatda kichik, bosilsa kattalashadi */
+.ph{width:40px;height:40px;border-radius:10px;overflow:hidden;padding:0;border:1px solid var(--line3);
+  background:var(--surface2);display:grid;place-items:center;color:var(--faint);flex:none}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+button.ph{cursor:zoom-in;transition:transform .15s ease,box-shadow .15s ease}
+button.ph:hover{transform:scale(1.07);box-shadow:var(--shadow)}
+button.ph:focus-visible,.face:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.ph:disabled{cursor:default;transform:none;box-shadow:none}
+.ph svg.i{width:16px;height:16px}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.face{position:relative;display:block;width:100%;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  background:var(--surface);padding:0;text-align:left;cursor:zoom-in;color:var(--ink);box-shadow:var(--shadow);
+  font:inherit;transition:transform .15s ease,border-color .15s ease}
+.face:hover{transform:translateY(-2px);border-color:var(--line3)}
+.face:disabled{cursor:default;transform:none}
+.face .img{aspect-ratio:1/1;background:var(--surface2);display:grid;place-items:center;color:var(--faint)}
+.face .img svg.i{width:28px;height:28px}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face .meta{padding:9px 11px 10px;font-size:11.5px;color:var(--muted);line-height:1.45}
+.face .meta b{display:block;color:var(--ink);font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
+/* surat ustidagi belgi — har qanday (och) suratda o'qilsin */
+.face .pill{position:absolute;top:8px;left:8px;background:rgba(8,12,10,.74);color:#fff;
+  border-color:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.face .pill.bad::before{background:#f87171} .face .pill.ok::before{background:#4ade80}
+.face .pill.warn::before{background:#fbbf24}
+/* surat yuklanguncha — yengil yaltirash (terminal suratni ~1 soniyada beradi) */
+.ph.wait,.face .img.wait{position:relative;overflow:hidden}
+.ph.wait::after,.face .img.wait::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ink) 7%,transparent),transparent);
+  animation:sh 1.3s ease-in-out infinite}
+.ph.wait img,.face .img.wait img{opacity:0}
+.ph img,.face .img img{transition:opacity .25s ease}
+/* terminaldagi odamlar (2026-12-03) */
+.people-bar{display:flex;align-items:center;gap:10px;margin:-4px 0 14px}
+.people-bar input{max-width:380px}
+.people-bar .cnt{margin-left:auto;font:600 12px var(--mono);color:var(--muted);white-space:nowrap}
+.person .meta .nm{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .meta .no{display:block;font:11px var(--mono);color:var(--muted)}
+.person .tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0 5px;color:var(--ink2)}
+.person .tool{display:inline-flex;align-items:center;gap:3px;font-size:11px}
+.person .tool svg.i{width:13px;height:13px}
+.tag{font-size:10.5px;font-weight:650;padding:1px 7px;border-radius:999px;border:1px solid var(--line3);white-space:nowrap}
+.tag.own{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+.tag.manual{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent);background:var(--warn-soft)}
+.viewer .vh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.viewer .vh .t{flex:1;min-width:0}
+.viewer .vh p{margin:0;font-size:12.5px;color:var(--muted)}
+.viewer .shot{width:100%;max-height:64vh;object-fit:contain;border-radius:12px;background:#000;display:block}
+.viewer .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+@media (max-width:640px){.btn-door{width:100%}.page{padding:18px 14px 40px}.top{padding:12px 14px;flex-wrap:wrap}.tab span{display:none}
+  .wd,.scale{grid-template-columns:80px minmax(0,1fr)}.wd .tm,.scale > :last-child{display:none}}
+</style></head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <div class="brand">
+      <div class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></svg></div>
+      <div><b>MXBridge</b><small>Yuz terminali ko‘prigi</small></div>
+      <span class="ver" id="ver"></span>
+    </div>
+
+    <div class="sect">
+      <div class="sect-h">Server</div>
+      <div class="conn">
+        <div class="conn-top">
+          <span class="pulse" id="srv-pulse"></span>
+          <div class="t"><b id="srv-title">—</b><small id="srv-sub">—</small></div>
+        </div>
+        <div class="kv" id="srv-kv"></div>
+      </div>
+    </div>
+
+    <div class="sect" style="flex:1;min-height:0;display:flex;flex-direction:column">
+      <div class="sect-h">Terminallar <span class="n" id="term-count"></span></div>
+      <div class="side-terms" id="side-terms"></div>
+      <button type="button" class="add-term" id="btn-add-term">
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Terminal qo‘shish</button>
+    </div>
+
+    <div class="side-foot">
+      <button type="button" class="btn sm ghost" id="btn-logs">
+        <svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Jurnal</button>
+      <button type="button" class="btn sm ghost" id="btn-restart">
+        <svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/></svg>Qayta ulanish</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="tabs" id="tabs" role="tablist">
+        <button type="button" class="tab on" data-tab="home" role="tab"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Boshqaruv</span></button>
+        <button type="button" class="tab" data-tab="history" role="tab"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg><span>Tarix</span></button>
+        <button type="button" class="tab" data-tab="strangers" role="tab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="M18 3l3 3M21 3l-3 3"/></svg><span>Notanishlar</span></button>
+        <button type="button" class="tab" data-tab="people" role="tab"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><span>Odamlar</span></button>
+        <button type="button" class="tab" data-tab="schedule" role="tab"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Jadval</span></button>
+        <button type="button" class="tab" data-tab="setup" role="tab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>Sozlash</span></button>
+      </div>
+      <div class="grow"></div>
+      <span class="mode" id="mode" title="Ko‘prikni qaysi jarayon yuritmoqda"></span>
+      <button type="button" class="btn icon ghost" id="btn-refresh" title="Yangilash">
+        <svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg></button>
+    </div>
+
+    <div class="page">
+
+      <!-- ═════════════════════ Boshqaruv -->
+      <section class="panel on" data-panel="home">
+        <div class="hero" id="hero"></div>
+        <div class="tiles" id="tiles"></div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div class="door" id="door">
+            <div class="d-ic" id="door-ic"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            <div class="d-t"><b>Kirish eshigi</b>
+              <span id="door-sub">Masofadan ochish — qabulxonadan turib, bir bosishda.</span></div>
+            <button type="button" class="btn primary btn-door" id="btn-open-door">
+              <svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Eshikni ochish</button>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-h"><span class="ci"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M10 17h4"/></svg></span>
+              <div class="grow"><b>Qurilma</b><small>Terminal haqida ma’lumot</small></div>
+              <button type="button" class="btn sm" id="btn-check">Tekshirish</button></div>
+            <div class="kv" id="device"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="ci"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></span>
+              <div class="grow"><b>Tez amallar</b><small>Natija bir necha soniyada</small></div></div>
+            <div class="actions">
+              <button type="button" class="action" data-go="history"><span class="ai"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg></span><span><b>Kirish · chiqish</b><small>oxirgi hodisalar</small></span></button>
+              <button type="button" class="action" data-go="strangers"><span class="ai"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>Notanishlar</b><small>ro‘yxatda yo‘qlar</small></span></button>
+              <button type="button" class="action" data-go="people"><span class="ai"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7"/></svg></span><span><b>Odamlar</b><small>terminaldagi ro‘yxat</small></span></button>
+              <button type="button" class="action" data-go="schedule"><span class="ai"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg></span><span><b>Hafta jadvali</b><small>ruxsat soatlari</small></span></button>
+              <button type="button" class="action" id="btn-sync"><span class="ai"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></span><span><b>Soatni tenglash</b><small>kompyuter vaqti bilan</small></span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═════════════════════ Tarix -->
+      <section class="panel" data-panel="history">
+        <div class="page-h"><div class="grow"><h1>Kirish va chiqishlar</h1>
+          <p>Terminalning o‘z tarixi — ko‘prik o‘chiq bo‘lgan vaqt ham shu yerda.</p></div>
+          <div class="seg" id="hist-filter">
+            <button type="button" class="on" data-f="">Hammasi</button><button type="button" data-f="PASS">O‘tganlar</button>
+            <button type="button" data-f="DENIED">Rad etilgan</button><button type="button" data-f="DOOR">Eshik</button></div>
+          <select id="hist-limit" style="width:auto"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select>
+          <button type="button" class="btn sm" id="btn-load-history">Yangilash</button></div>
+        <div id="hist-out"></div>
+      </section>
+
+      <!-- ═════════════════════ Notanishlar -->
+      <section class="panel" data-panel="strangers">
+        <div class="page-h"><div class="grow"><h1>Notanish yuzlar</h1>
+          <p>Terminalda ro‘yxatga olinmagan odamlarning urinishlari.</p></div>
+          <button type="button" class="btn sm" id="btn-load-strangers">Yangilash</button></div>
+        <div id="str-out"></div>
+      </section>
+
+      <!-- ═════════════════════ Odamlar -->
+      <section class="panel" data-panel="people">
+        <div class="page-h"><div class="grow"><h1>Terminaldagi odamlar</h1>
+          <p>Terminalga yozilgan hamma odam — yuz rasmi, muddati va kirish vositalari bilan.</p></div>
+          <button type="button" class="btn sm" id="btn-load-people">Yangilash</button></div>
+        <div class="people-bar">
+          <input id="people-q" type="search" placeholder="Ism yoki raqam bo‘yicha qidirish" autocomplete="off" spellcheck="false" aria-label="Qidirish">
+          <span class="cnt" id="people-count"></span></div>
+        <div id="people-out"></div>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button type="button" class="btn sm" id="btn-people-more" hidden>Yana yuklash</button></div>
+      </section>
+
+      <!-- ═════════════════════ Jadval -->
+      <section class="panel" data-panel="schedule">
+        <div class="page-h"><div class="grow"><h1>Hafta jadvali</h1>
+          <p>Terminal qaysi kun, qaysi soatlarda kirishga ruxsat beradi.</p></div>
+          <button type="button" class="btn sm" id="btn-load-schedule">Yangilash</button></div>
+        <div class="card" id="sched-out"></div>
+      </section>
+
+      <!-- ═════════════════════ Sozlash -->
+      <section class="panel" data-panel="setup">
+        <div class="page-h"><div class="grow"><h1>Sozlash</h1>
+          <p>Terminal qo‘shish, ko‘prik ma’lumoti va xizmat amallari.</p></div></div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-h"><span class="ci"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+              <div class="grow"><b>Terminal qo‘shish</b><small>Seriya raqami qurilmaning o‘zidan avtomatik olinadi</small></div></div>
+            <div class="form">
+              <div class="f w3"><label for="f-host">Manzil (IP)</label><input id="f-host" placeholder="192.168.1.64" autocomplete="off" spellcheck="false"></div>
+              <div class="f w1"><label for="f-port">Port</label><input id="f-port" value="80" inputmode="numeric"></div>
+              <div class="f"><label for="f-dir">Yo‘nalish</label><select id="f-dir"><option value="IN">Kirish</option><option value="OUT">Chiqish</option><option value="BOTH">Kirish va chiqish (bitta terminal)</option></select></div>
+              <div class="f w3"><label for="f-user">Login</label><input id="f-user" value="admin" autocomplete="off" spellcheck="false"></div>
+              <div class="f w3"><label for="f-pass">Parol</label><input id="f-pass" type="password" autocomplete="new-password">
+                <span class="hint">Faqat shu kompyuterda, shifrlangan holda saqlanadi — serverga yuborilmaydi.</span></div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button type="button" class="btn primary" id="btn-add"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Tekshirib qo‘shish</button>
+              <button type="button" class="btn" id="btn-scan"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Tarmoqni qidirish</button>
+            </div>
+            <div id="add-note" style="margin-top:12px"></div>
+            <div id="disc" style="margin-top:12px"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-h"><span class="ci"><svg class="i" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg></span>
+              <div class="grow"><b>Ko‘prik</b><small>Shu kompyuterdagi dastur</small></div></div>
+            <div class="kv" id="bridge-kv"></div>
+          </div>
+
+          <div class="card danger-zone">
+            <div class="card-h"><span class="ci" style="color:var(--bad)"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+              <div class="grow"><b>Xizmat amallari</b><small>Tanlangan terminal uchun — ehtiyot bo‘ling</small></div></div>
+            <div class="dz"><div class="t"><b>Terminalni qayta yuklash</b><span>Taxminan 1 daqiqa terminal ishlamaydi.</span></div>
+              <button type="button" class="btn sm danger" id="btn-reboot">Qayta yuklash</button></div>
+            <div class="dz"><div class="t"><b>Terminalni ko‘prikdan olib tashlash</b><span>Qurilmaning o‘zi va undagi odamlar o‘zgarmaydi.</span></div>
+              <button type="button" class="btn sm danger" id="btn-remove">Olib tashlash</button></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var TOKEN = __TOKEN__;
+  var S = __STATE__;
+  var SEL = null;
+  var HIST = [];
+  var VIEW = {hist: [], str: [], people: []};   // kattalashtirib ko'rish ro'yxatlari (faqat surati borlar)
+  var PEOPLE = {rows: [], total: 0, more: false, q: '', busy: false};
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ───────────── yordamchilar
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  var ICONS = {
+    ok:'<path d="M5 12l5 5L20 7"/>', bad:'<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>',
+    term:'<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M10 17h4"/>',
+    face:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+    card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+    door:'<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>',
+    finger:'<path d="M12 11v4M8 8a5 5 0 0 1 8 0M6 12a6 6 0 0 1 1-4M18 12c0 4-1 6-2 8M9 20c-1-2-1-5-1-8"/>',
+    net:'<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 20h.01"/>',
+    users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+    queue:'<path d="M4 6h16M4 12h16M4 18h9"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+    copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    camera:'<path d="M3.5 8.5A2.5 2.5 0 0 1 6 6h1.7l1.5-2h5.6l1.5 2H18a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="12" cy="13" r="3.5"/>'
+  };
+  function ic(name, extra){ return '<svg class="i" viewBox="0 0 24 24"' + (extra || '') + '>' + (ICONS[name] || '') + '</svg>'; }
+  function kv(label, value){ return '<div><span>' + esc(label) + '</span><b>' + value + '</b></div>'; }
+  function spin(){ return '<span class="spin"></span>'; }
+  function cap(v){ v = String(v == null ? '' : v); return v.charAt(0).toUpperCase() + v.slice(1); }
+
+  function api(path, data){
+    var opt = {headers:{'X-Token':TOKEN}};
+    if (data !== undefined){ opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(data); }
+    return fetch(path, opt).then(function(r){
+      return r.json().catch(function(){ return {error:'Javob noto‘g‘ri'}; });
+    }).catch(function(){ return {error:'Dastur bilan aloqa uzildi — oynani qayta oching'}; });
+  }
+  function toast(kind, title, text){
+    var el = document.createElement('div');
+    el.className = 'toast ' + kind;
+    el.innerHTML = ic(kind === 'ok' ? 'ok' : (kind === 'bad' ? 'bad' : 'info')) +
+      '<div><b>' + esc(title) + '</b>' + (text ? '<span>' + esc(cap(text)) + '</span>' : '') + '</div>';
+    $('toasts').appendChild(el);
+    setTimeout(function(){ el.style.transition = 'opacity .3s'; el.style.opacity = '0'; }, kind === 'bad' ? 6500 : 3800);
+    setTimeout(function(){ el.remove(); }, kind === 'bad' ? 6900 : 4200);
+  }
+  function ask(title, text, okLabel, danger){
+    return new Promise(function(resolve){
+      var bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
+        '<div class="row"><button type="button" class="btn ghost" data-no>Bekor qilish</button>' +
+        '<button type="button" class="btn ' + (danger ? 'danger' : 'primary') + '" data-yes>' + esc(okLabel) + '</button></div></div>';
+      function done(v){ bg.remove(); document.removeEventListener('keydown', key); resolve(v); }
+      function key(e){ if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); }
+      bg.addEventListener('click', function(e){
+        if (e.target === bg || e.target.closest('[data-no]')) done(false);
+        if (e.target.closest('[data-yes]')) done(true);
+      });
+      document.addEventListener('keydown', key);
+      document.body.appendChild(bg);
+      bg.querySelector('[data-yes]').focus();
+    });
+  }
+  function busy(btn, on, label){
+    if (!btn) return;
+    if (on){ btn.dataset.html = btn.innerHTML; btn.disabled = true; btn.innerHTML = spin() + esc(label || 'Kutilmoqda…'); }
+    else { btn.disabled = false; if (btn.dataset.html) btn.innerHTML = btn.dataset.html; }
+  }
+  function ago(sec){
+    if (sec == null || isNaN(sec)) return '—';
+    sec = Math.max(0, Math.round(sec));
+    if (sec < 10) return 'hozirgina';
+    if (sec < 60) return sec + ' soniya oldin';
+    if (sec < 3600) return Math.round(sec / 60) + ' daqiqa oldin';
+    if (sec < 86400) return Math.round(sec / 3600) + ' soat oldin';
+    return Math.round(sec / 86400) + ' kun oldin';
+  }
+  function fmtTime(iso){
+    var d = new Date(iso);
+    if (isNaN(d)) return {main: esc((iso || '').replace('T', ' ').slice(0, 19)), sub: ''};
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return {main: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()),
+            sub: p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear()};
+  }
+  function shortSerial(s){ s = String(s || ''); return s.length > 18 ? '…' + s.slice(-9) : s; }
+  function current(){
+    var list = S.terminals || [];
+    return list.find(function(t){ return t.serial === SEL; }) || list[0] || null;
+  }
+
+  // ───────────── holat matnlari (bitta joyda — har joyda bir xil so'z)
+  var SERVER = {
+    connected: ['ok', 'Serverga ulangan', 'Hammasi ishlayapti'],
+    connecting: ['warn', 'Qayta ulanmoqda…', 'Aloqa bir lahza uzildi'],
+    offline: ['bad', 'Server bilan aloqa yo‘q', 'Internetni tekshiring — hodisalar navbatda saqlanadi'],
+    pending: ['warn', 'Saytda tasdiq kutilmoqda', 'Administrator ko‘prikni kompaniyaga bog‘lashi kerak'],
+    starting: ['mute', 'Ishga tushmoqda…', '']
+  };
+  function termState(t){
+    var h = (t && t.health) || {};
+    if (!t || !t.host) return ['mute', 'Sozlanmagan'];
+    if (h.state === 'online') return ['ok', 'Onlayn'];
+    if (h.state === 'auth') return ['bad', 'Parol noto‘g‘ri'];
+    if (h.state === 'offline') return ['bad', 'Javob bermayapti'];
+    return ['mute', 'Tekshirilmagan'];
+  }
+
+  // ───────────── yon panel
+  function renderSide(s){
+    var st = SERVER[s.server_state] || SERVER.starting;
+    $('srv-pulse').className = 'pulse ' + st[0];
+    $('srv-title').textContent = st[1];
+    $('srv-sub').textContent = st[2] ? st[2] : '';
+    var host = (s.server_url || '').replace(/^https?:\/\//, '');
+    $('srv-kv').innerHTML =
+      kv('Manzil', '<span class="mono">' + esc(host) + '</span>') +
+      (s.linked ? kv('Kompaniya', '#' + esc(s.company_id)) : '') +
+      kv('Navbatda', esc(s.pending_events) + ' hodisa') +
+      (s.server_since ? kv('Holat o‘zgargan', esc(ago(s.now - s.server_since))) : '');
+    $('ver').textContent = s.app_version ? 'v' + s.app_version : '';
+    var modes = {service: 'Xizmat', window: 'Oyna rejimi', browser: 'Brauzer rejimi', tray: 'Tray rejimi'};
+    $('mode').textContent = modes[s.mode] || '';
+    $('mode').hidden = !s.mode;
+    $('mode').title = s.mode === 'service' ? 'Ko‘prikni Windows xizmati yuritmoqda — oynani yopsangiz ham ishlaydi'
+      : 'Ko‘prik shu oyna bilan ishlaydi — oynani yopsangiz to‘xtaydi. Doimiy ishlashi uchun xizmat o‘rnating.';
+
+    var list = s.terminals || [];
+    $('term-count').textContent = list.length ? list.length + ' ta' : '';
+    $('side-terms').innerHTML = list.length ? list.map(function(t){
+      var on = current() && t.serial === current().serial;
+      var ts = termState(t);
+      return '<button type="button" class="term' + (on ? ' on' : '') + '" data-sel="' + esc(t.serial) + '" title="' + esc(t.serial) + '">' +
+        '<span class="ic">' + ic('term') + '</span>' +
+        '<span class="nm"><b>' + esc(t.model || 'Terminal') + (t.direction === 'OUT' ? ' · chiqish' : t.direction === 'BOTH' ? ' · kirish/chiqish' : '') + '</b>' +
+        '<small>' + esc(t.host || '—') + ' · ' + esc(shortSerial(t.serial)) + '</small></span>' +
+        '<span class="dot ' + ts[0] + '" title="' + esc(ts[1]) + '"></span></button>';
+    }).join('') : '<div class="empty" style="padding:22px 10px"><div class="ei">' + ic('term') + '</div>' +
+      '<b>Terminal yo‘q</b><span>Pastdagi tugma bilan qo‘shing</span></div>';
+  }
+
+  function dirTitle(d){
+    return d === 'OUT' ? 'Chiqish' : d === 'BOTH' ? 'Kirish va chiqish' : 'Kirish';
+  }
+
+  // ───────────── Boshqaruv
+  function renderHome(s){
+    var t = current();
+    var ts = termState(t);
+    if (!t){
+      $('hero').innerHTML = '<div class="big-ic">' + ic('face') + '</div><div class="t"><div class="k">Boshlash</div>' +
+        '<h2>Terminalni ulang</h2><div class="sub">Manzil, login va parolni kiriting — dastur qurilmani o‘zi topadi.</div></div>' +
+        '<div class="act"><button type="button" class="btn primary" data-go="setup">Terminal qo‘shish</button></div>';
+    } else {
+      $('hero').innerHTML = '<div class="big-ic">' + ic('face') + '</div><div class="t"><div class="k">Tanlangan terminal</div>' +
+        '<h2>' + esc(t.model || 'Terminal') + '</h2><div class="sub">' +
+        '<span>' + ic('pin') + esc(t.host) + (t.port && t.port !== 80 ? ':' + esc(t.port) : '') + '</span>' +
+        '<span>' + ic('door') + dirTitle(t.direction) + '</span>' +
+        (t.firmware ? '<span>' + ic('shield') + esc(t.firmware) + '</span>' : '') + '</div>' +
+        '<div class="serial" style="margin-top:6px">' + esc(t.serial) + '</div></div>' +
+        '<div class="act"><span class="pill ' + ts[0] + '">' + esc(ts[1]) + '</span></div>';
+    }
+    var h = (t && t.health) || {};
+    var stable = !s.crash_streak;
+    var tiles = [
+      ['queue', 'Navbatda', String(s.pending_events || 0), s.pending_events ? 'serverga yetkazilmagan hodisa' : 'hammasi yetkazilgan', s.pending_events > 50 ? 'warn' : ''],
+      ['users', 'Terminaldagi odamlar', h.users != null ? String(h.users) : '—', h.users != null ? 'oxirgi tekshiruv bo‘yicha' : '«Tekshirish» bosing', ''],
+      ['net', 'Terminal bilan aloqa', h.at ? ago(s.now - h.at) : '—', h.at ? (ts[1] + ' edi') : 'hali tekshirilmagan', ts[0] === 'bad' ? 'bad' : '', true],
+      ['shield', 'Barqarorlik', stable ? 'Barqaror' : (s.crash_streak + ' marta'), stable ? 'uzilishsiz ishlamoqda' : 'dastur o‘zi tiklandi', stable ? 'good' : 'warn', true]
+    ];
+    $('tiles').innerHTML = tiles.map(function(x){
+      return '<div class="tile ' + x[4] + '"><span class="l">' + ic(x[0]) + esc(x[1]) + '</span>' +
+        '<span class="val' + (x[5] ? ' sm' : '') + '">' + esc(x[2]) + '</span><span class="cap">' + esc(x[3]) + '</span></div>';
+    }).join('');
+    $('device').innerHTML = t
+      ? kv('Model', esc(t.model || '—')) + kv('Mikrodastur', esc(t.firmware || '—')) +
+        kv('Manzil', '<span class="mono">' + esc((t.host || '—') + (t.port && t.port !== 80 ? ':' + t.port : '')) + '</span>') +
+        kv('Login', esc(t.username || '—') + (t.has_password ? '' : ' <span class="pill warn plain" style="margin-left:6px">parolsiz</span>')) +
+        kv('Seriya', '<span class="mono" title="' + esc(t.serial) + '">' + esc(shortSerial(t.serial)) + '</span>') +
+        (h.error ? '<div class="note bad" style="margin-top:6px">' + ic('bad') + '<span>' + esc(cap(h.error)) + '</span></div>' : '')
+      : '<div class="empty" style="padding:18px"><span>Terminal tanlanmagan</span></div>';
+    ['btn-open-door', 'btn-check', 'btn-sync', 'btn-reboot', 'btn-remove'].forEach(function(id){ $(id).disabled = !t; });
+  }
+
+  function renderBridge(s){
+    $('bridge-kv').innerHTML =
+      kv('Ko‘prik raqami', '<span class="mono">' + esc(s.bridge_uid ? s.bridge_uid.slice(0, 12) + '…' : '—') + '</span>') +
+      kv('Server', '<span class="mono">' + esc(s.server_url || '—') + '</span>') +
+      kv('Saytdagi raqami', s.bridge_id ? '#' + esc(s.bridge_id) : '—') +
+      kv('Versiya', esc(s.app_version || '—')) +
+      (s.last_error ? '<div class="note bad" style="margin-top:6px">' + ic('bad') + '<span>Oxirgi xato: ' + esc(s.last_error) + '</span></div>' : '');
+  }
+  var doorTimer = null;
+  function resetDoor(){
+    if (doorTimer){ clearTimeout(doorTimer); doorTimer = null; }
+    var btn = $('btn-open-door');
+    $('door').classList.remove('opened'); $('door-ic').innerHTML = ic('lock');
+    btn.classList.remove('ok-state'); if (btn.dataset.idle) btn.innerHTML = btn.dataset.idle;
+    $('door-sub').textContent = 'Masofadan ochish — qabulxonadan turib, bir bosishda.';
+  }
+
+  function renderDisc(s){
+    var d = s.discovered || [];
+    $('disc').innerHTML = d.length ? '<div class="tbl-wrap"><table><thead><tr><th>Tarmoqda topilgan</th><th>Model</th><th></th></tr></thead><tbody>' +
+      d.map(function(t){
+        return '<tr><td><b class="mono">' + esc(t.host) + '</b><small style="display:block;color:var(--muted)" class="mono">' + esc(shortSerial(t.serial)) + '</small></td>' +
+          '<td>' + esc(t.model || '—') + '</td><td style="text-align:right"><button type="button" class="btn sm" data-use="' + esc(t.host) + '">Tanlash</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '';
+  }
+
+  // ───────────── tablar
+  function showTab(name){
+    document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === name); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('on', p.dataset.panel === name); });
+    if (name === 'history' && !$('hist-out').dataset.loaded) loadHistory();
+    if (name === 'strangers' && !$('str-out').dataset.loaded) loadStrangers();
+    if (name === 'people' && !$('people-out').dataset.loaded) loadPeople(true);
+    if (name === 'schedule' && !$('sched-out').dataset.loaded) loadSchedule();
+    document.querySelector('.main').scrollTop = 0;
+  }
+
+  function control(action, extra){
+    var t = current();
+    if (!t) return Promise.resolve({error: 'Avval terminal qo‘shing'});
+    return api('/api/control', Object.assign({action: action, serial: t.serial}, extra || {})).then(function(j){
+      refresh();
+      return j;
+    });
+  }
+  function skeleton(rows){
+    var r = '';
+    for (var i = 0; i < (rows || 6); i++) r += '<tr><td><div class="sk" style="width:70px"></div></td><td><div class="sk" style="width:120px"></div></td><td><div class="sk" style="width:90px"></div></td><td><div class="sk" style="width:60px"></div></td></tr>';
+    return '<div class="tbl-wrap"><table><tbody>' + r + '</tbody></table></div>';
+  }
+  function emptyBox(icon, title, text){
+    return '<div class="card"><div class="empty"><div class="ei">' + ic(icon) + '</div><b>' + esc(title) + '</b><span>' + esc(text || '') + '</span></div></div>';
+  }
+  function errorBox(text){
+    return '<div class="note bad">' + ic('bad') + '<span>' + esc(cap(text)) + '</span></div>';
+  }
+  var RESULT = {PASS: ['ok', 'O‘tdi'], DENIED: ['bad', 'Rad etildi'], DOOR: ['mute', 'Eshik'], UNKNOWN: ['warn', 'Noma’lum']};
+  var MEANS = {FACE: ['face', 'Yuz'], CARD: ['card', 'Karta'], FINGERPRINT: ['finger', 'Barmoq izi'], MULTI: ['shield', 'Ko‘p bosqich']};
+  function who(e){
+    if (!e.person) return '<span class="means">' + ic('door') + 'Eshik</span>';
+    if (!e.employee_no) return '<div class="who"><b style="color:var(--bad)">Notanish</b><small>ro‘yxatda yo‘q</small></div>';
+    var m = /^mx(\d+)$/.exec(e.employee_no);
+    return '<div class="who"><b>' + esc(e.name || (m ? 'A’zo #' + m[1] : e.employee_no)) + '</b><small class="mono">' + esc(e.employee_no) + '</small></div>';
+  }
+  // ───────────── hodisa surati (terminaldan to'g'ridan-to'g'ri, kompyuterdan chiqmaydi)
+  function picUrl(e){
+    var t = current();
+    if (!e || !e.picture || !t) return '';
+    return '/api/picture?serial=' + encodeURIComponent(t.serial) + '&p=' + encodeURIComponent(e.picture) +
+      '&t=' + encodeURIComponent(TOKEN);
+  }
+  function thumb(e, list){
+    var u = picUrl(e), i = VIEW[list].indexOf(e);
+    if (!u || i < 0) return '<span class="ph" title="Surat yo‘q">' + ic('camera') + '</span>';
+    return '<button type="button" class="ph wait" data-view="' + list + ':' + i + '" aria-label="Suratni kattalashtirish">' +
+      '<img loading="lazy" alt="" src="' + esc(u) + '"></button>';
+  }
+  function whoText(e){
+    if (!e.person) return 'Eshik';
+    if (!e.employee_no) return 'Notanish';
+    var m = /^mx(\d+)$/.exec(e.employee_no);
+    return e.name || (m ? 'A’zo #' + m[1] : e.employee_no);
+  }
+  function describeEvent(e){
+    var t = fmtTime(e.time);
+    return {title: whoText(e), sub: t.main + ' · ' + t.sub + ' · ' + esc(e.title),
+            pill: RESULT[e.result] || RESULT.UNKNOWN, url: picUrl(e)};
+  }
+  function describePerson(p){
+    var bits = [esc(p.employee_no)];
+    if (p.end) bits.push((personState(p)[0] === 'bad' ? 'tugagan: ' : 'gacha: ') + fmtDay(p.end));
+    if (p.faces) bits.push('yuz ' + p.faces);
+    if (p.fingerprints) bits.push('barmoq izi ' + p.fingerprints);
+    if (p.cards) bits.push('karta ' + p.cards);
+    bits.push(p.ours ? 'sayt a’zosi' : 'terminalga qo‘lda qo‘shilgan');
+    return {title: p.name || p.employee_no, sub: bits.join(' · '), pill: personState(p), url: picUrl({picture: p.face})};
+  }
+  function fmtDay(iso){
+    var d = new Date(iso);
+    if (isNaN(d)) return esc(String(iso || '').slice(0, 10));
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+  }
+  function personState(p){
+    var end = p.end ? new Date(p.end) : null;
+    if (!p.enabled) return ['mute', 'O‘chirilgan'];
+    if (end && !isNaN(end) && end < new Date()) return ['bad', p.ours ? 'Yopiq' : 'Muddati o‘tgan'];
+    return ['ok', 'Kira oladi'];
+  }
+  function personCard(p){
+    var u = p.face ? picUrl({picture: p.face}) : '', st = personState(p), i = VIEW.people.indexOf(p);
+    var tools = [p.faces ? '<span class="tool" title="Yuz">' + ic('face') + p.faces + '</span>' : '',
+                 p.fingerprints ? '<span class="tool" title="Barmoq izi">' + ic('finger') + p.fingerprints + '</span>' : '',
+                 p.cards ? '<span class="tool" title="Karta">' + ic('card') + p.cards + '</span>' : ''].join('');
+    return '<button type="button" class="face person"' + (u && i >= 0 ? ' data-view="people:' + i + '" aria-label="Rasmni kattalashtirish"' : ' disabled') + '>' +
+      '<div class="img' + (u ? ' wait' : '') + '">' + (u ? '<img loading="lazy" alt="" src="' + esc(u) + '">' : ic('users')) + '</div>' +
+      '<span class="pill ' + st[0] + '">' + st[1] + '</span>' +
+      '<div class="meta"><b class="nm">' + esc(p.name || '—') + '</b><span class="no">' + esc(p.employee_no) + '</span>' +
+      '<div class="tags"><span class="tag ' + (p.ours ? 'own' : 'manual') + '">' + (p.ours ? 'Sayt a’zosi' : 'Qo‘lda qo‘shilgan') + '</span>' + tools + '</div>' +
+      (p.end ? (st[0] === 'bad' ? 'Tugagan: ' : 'Gacha: ') + fmtDay(p.end) : 'Muddatsiz') + '</div></button>';
+  }
+  function renderPeople(){
+    var rows = PEOPLE.rows;
+    VIEW.people = rows.filter(function(p){ return !!p.face; });
+    $('people-count').textContent = PEOPLE.total ? rows.length + ' / ' + PEOPLE.total + ' kishi' : '';
+    $('people-out').innerHTML = rows.length ? '<div class="faces">' + rows.map(personCard).join('') + '</div>'
+      : emptyBox('users', PEOPLE.q ? 'Hech kim topilmadi' : 'Terminalda hech kim yo‘q',
+                 PEOPLE.q ? '«' + PEOPLE.q + '» bo‘yicha natija yo‘q.' : 'A’zolar saytdan yuz rasmi bilan yuboriladi.');
+    $('btn-people-more').hidden = !PEOPLE.more;
+  }
+  function loadPeople(reset){
+    if (PEOPLE.busy) return;
+    if (reset){ PEOPLE.rows = []; PEOPLE.total = 0; $('people-out').innerHTML = skeleton(4); $('btn-people-more').hidden = true; }
+    var q = PEOPLE.q, btn = reset ? $('btn-load-people') : $('btn-people-more');
+    PEOPLE.busy = true; busy(btn, true, 'Yuklanmoqda');
+    control('TERMINAL_PEOPLE', {position: PEOPLE.rows.length, limit: 30, search: q}).then(function(j){
+      busy(btn, false); PEOPLE.busy = false;
+      if (q !== PEOPLE.q){ loadPeople(true); return; }        // shu orada qidiruv o'zgardi
+      $('people-out').dataset.loaded = '1';
+      if (!j || j.error || j.ok === false){ $('people-out').innerHTML = errorBox((j && j.error) || 'Ro‘yxat o‘qilmadi'); return; }
+      PEOPLE.rows = PEOPLE.rows.concat(j.people || []);
+      PEOPLE.total = j.total || PEOPLE.rows.length;
+      PEOPLE.more = !!j.more && (j.people || []).length > 0;
+      renderPeople();
+    });
+  }
+
+  function openViewer(list, index){
+    var rows = VIEW[list] || [];
+    if (!rows.length) return;
+    var i = Math.max(0, Math.min(index, rows.length - 1)), opener = document.activeElement;
+    var bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal wide viewer" role="dialog" aria-modal="true" aria-label="Hodisa surati"></div>';
+    var box = bg.firstChild;
+    function draw(){
+      var e = rows[i], d = list === 'people' ? describePerson(e) : describeEvent(e);
+      box.innerHTML = '<div class="vh"><div class="t"><h3>' + esc(d.title) + '</h3><p>' + d.sub + '</p></div>' +
+        '<span class="pill ' + d.pill[0] + '">' + d.pill[1] + '</span>' +
+        '<button type="button" class="btn sm" data-x>Yopish</button></div>' +
+        '<img class="shot" alt="' + esc(d.title) + '" src="' + esc(d.url) + '">' +
+        '<div class="nav"><button type="button" class="btn sm" data-prev' + (rows.length < 2 ? ' disabled' : '') + '>← Oldingi</button>' +
+        '<span class="mono" style="color:var(--muted)">' + (i + 1) + ' / ' + rows.length + '</span>' +
+        '<button type="button" class="btn sm" data-next' + (rows.length < 2 ? ' disabled' : '') + '>Keyingi →</button></div>';
+      var x = box.querySelector('[data-x]'); if (x) x.focus();
+    }
+    function move(d){ i = (i + d + rows.length) % rows.length; draw(); }
+    function close(){ bg.remove(); document.removeEventListener('keydown', key); if (opener && opener.focus) opener.focus(); }
+    function key(ev){
+      if (ev.key === 'Escape') close();
+      else if (ev.key === 'ArrowLeft') move(-1);
+      else if (ev.key === 'ArrowRight') move(1);
+    }
+    bg.addEventListener('click', function(ev){
+      if (ev.target === bg || ev.target.closest('[data-x]')) return close();
+      if (ev.target.closest('[data-prev]')) return move(-1);
+      if (ev.target.closest('[data-next]')) return move(1);
+    });
+    document.addEventListener('keydown', key);
+    document.body.appendChild(bg);
+    draw();
+  }
+
+  function renderHistory(){
+    var f = ($('hist-filter').querySelector('.on') || {}).dataset;
+    var want = f ? f.f : '';
+    var rows = HIST.filter(function(e){ return !want || e.result === want; });
+    if (!HIST.length){ $('hist-out').innerHTML = emptyBox('clock', 'Hodisa yo‘q', 'Terminal tarixida hali yozuv yo‘q.'); return; }
+    if (!rows.length){ $('hist-out').innerHTML = emptyBox('search', 'Bu turda hodisa yo‘q', 'Boshqa filtrni tanlang.'); return; }
+    VIEW.hist = rows.filter(function(e){ return !!e.picture; });
+    $('hist-out').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th style="width:56px">Surat</th><th>Vaqt</th><th>Kim</th><th>Natija</th><th>Vosita</th><th>Tafsilot</th></tr></thead><tbody>' +
+      rows.map(function(e){
+        var t = fmtTime(e.time), r = RESULT[e.result] || RESULT.UNKNOWN, m = MEANS[e.kind];
+        return '<tr><td>' + (e.person ? thumb(e, 'hist') : '') + '</td><td class="time">' + t.main + '<small>' + t.sub + '</small></td><td>' + who(e) + '</td>' +
+          '<td><span class="pill ' + r[0] + '">' + r[1] + '</span></td>' +
+          '<td>' + (m ? '<span class="means">' + ic(m[0]) + m[1] + '</span>' : '<span style="color:var(--faint)">—</span>') + '</td>' +
+          '<td style="color:var(--ink2)">' + esc(e.title) + ' <span class="code" title="Terminal kodi">' + esc(e.minor) + '</span></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function loadHistory(){
+    $('hist-out').innerHTML = skeleton(8);
+    var btn = $('btn-load-history'); busy(btn, true, 'Yuklanmoqda');
+    control('TERMINAL_HISTORY', {limit: Number($('hist-limit').value || 100)}).then(function(j){
+      busy(btn, false);
+      $('hist-out').dataset.loaded = '1';
+      if (!j || j.error || j.ok === false){ $('hist-out').innerHTML = errorBox((j && j.error) || 'Tarix o‘qilmadi'); return; }
+      HIST = j.events || [];
+      renderHistory();
+    });
+  }
+  function loadStrangers(){
+    $('str-out').innerHTML = skeleton(5);
+    var btn = $('btn-load-strangers'); busy(btn, true, 'Yuklanmoqda');
+    control('TERMINAL_STRANGERS', {limit: 50}).then(function(j){
+      busy(btn, false);
+      $('str-out').dataset.loaded = '1';
+      if (!j || j.error || j.ok === false){ $('str-out').innerHTML = errorBox((j && j.error) || 'Ro‘yxat o‘qilmadi'); return; }
+      var rows = j.strangers || [];
+      VIEW.str = rows.filter(function(e){ return !!e.picture; });
+      // notanishlar — suratli kartalar: kim kelganini yuzidan ko'rish uchun
+      $('str-out').innerHTML = rows.length ? '<div class="faces">' +
+        rows.map(function(e){
+          var t = fmtTime(e.time), r = RESULT[e.result] || RESULT.UNKNOWN, u = picUrl(e), i = VIEW.str.indexOf(e);
+          return '<button type="button" class="face"' + (u ? ' data-view="str:' + i + '" aria-label="Suratni kattalashtirish"' : ' disabled') + '>' +
+            '<div class="img' + (u ? ' wait' : '') + '">' + (u ? '<img loading="lazy" alt="" src="' + esc(u) + '">' : ic('camera')) + '</div>' +
+            '<span class="pill ' + r[0] + '">' + r[1] + '</span>' +
+            '<div class="meta"><b>' + t.main + '</b>' + t.sub + ' · ' + esc(e.title) + '</div></button>';
+        }).join('') + '</div>'
+        : emptyBox('shield', 'Notanish urinish yo‘q', 'Terminal faqat ro‘yxatdagi odamlarni ko‘rgan.');
+    });
+  }
+  var DAYS = {monday: 'Dushanba', tuesday: 'Seshanba', wednesday: 'Chorshanba', thursday: 'Payshanba',
+              friday: 'Juma', saturday: 'Shanba', sunday: 'Yakshanba'};
+  function minutes(hm){ var p = String(hm || '0:0').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); }
+  function loadSchedule(){
+    $('sched-out').innerHTML = '<div class="week">' + [1, 2, 3, 4, 5, 6, 7].map(function(){ return '<div class="sk" style="height:26px"></div>'; }).join('') + '</div>';
+    var btn = $('btn-load-schedule'); busy(btn, true, 'Yuklanmoqda');
+    control('TERMINAL_SCHEDULE').then(function(j){
+      busy(btn, false);
+      $('sched-out').dataset.loaded = '1';
+      if (!j || j.error || j.ok === false){ $('sched-out').innerHTML = errorBox((j && j.error) || 'Jadval o‘qilmadi'); return; }
+      var byDay = {}, order = [];
+      (j.days || []).forEach(function(d){
+        var key = String(d.week || '').toLowerCase();
+        if (!byDay[key]){ byDay[key] = []; order.push(key); }
+        if (d.enabled) byDay[key].push([d.begin, d.end]);
+      });
+      if (!order.length){ $('sched-out').innerHTML = '<div class="empty"><div class="ei">' + ic('calendar') + '</div><b>Jadval yo‘q</b><span>Terminal jadval bermadi.</span></div>'; return; }
+      var ticks = ''; for (var h = 3; h < 24; h += 3) ticks += '<span class="tick" style="left:' + (h / 24 * 100) + '%"></span>';
+      $('sched-out').innerHTML = '<div class="scale"><span></span><span class="marks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span><span></span></div>' +
+        '<div class="week" style="margin-top:8px">' + order.map(function(k){
+          var seg = byDay[k];
+          var bars = seg.map(function(x){
+            var a = minutes(x[0]), b = minutes(x[1]) || 1440;
+            return '<span class="seg-bar" style="left:' + (a / 1440 * 100) + '%;width:' + (Math.max(4, b - a) / 1440 * 100) + '%"></span>';
+          }).join('');
+          var label = seg.length ? seg.map(function(x){ return String(x[0]).slice(0, 5) + '–' + String(x[1]).slice(0, 5); }).join(', ') : '';
+          return '<div class="wd"><b>' + esc(DAYS[k] || k) + '</b><div class="track">' + ticks + bars + '</div>' +
+            '<span class="tm">' + (label ? esc(label) : '<span class="pill mute plain">yopiq</span>') + '</span></div>';
+        }).join('') + '</div>';
+    });
+  }
+
+  // ───────────── holat
+  function refresh(){
+    return api('/api/state').then(function(s){ if (s && !s.error) render(s); });
+  }
+  function render(s){
+    S = s;
+    if (!SEL && (s.terminals || []).length) SEL = s.terminals[0].serial;
+    renderSide(s); renderHome(s); renderBridge(s); renderDisc(s);
+  }
+
+  // ───────────── tugmalar
+  $('tabs').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+  document.addEventListener('click', function(e){
+    var go = e.target.closest('[data-go]'); if (go){ showTab(go.dataset.go); if (go.dataset.go === 'setup') $('f-host').focus(); }
+    var use = e.target.closest('[data-use]');
+    if (use){ $('f-host').value = use.dataset.use || ''; $('f-pass').focus(); toast('info', 'Manzil tanlandi', 'Endi parolni kiritib «Tekshirib qo‘shish» bosing.'); }
+  });
+  $('side-terms').addEventListener('click', function(e){
+    var item = e.target.closest('[data-sel]'); if (!item) return;
+    SEL = item.dataset.sel; resetDoor(); render(S);
+    ['hist-out', 'str-out', 'sched-out', 'people-out'].forEach(function(id){ delete $(id).dataset.loaded; $(id).innerHTML = ''; });
+    HIST = []; PEOPLE.rows = []; PEOPLE.total = 0; PEOPLE.q = ''; $('people-q').value = ''; $('btn-people-more').hidden = true;
+  });
+  $('btn-add-term').addEventListener('click', function(){ showTab('setup'); $('f-host').focus(); });
+  $('btn-refresh').addEventListener('click', function(){
+    var b = $('btn-refresh'); b.disabled = true; refresh().then(function(){ b.disabled = false; });
+  });
+  $('btn-restart').addEventListener('click', function(){
+    ask('Qayta ulansinmi?', 'Ko‘prik server va terminal bilan aloqani yangidan o‘rnatadi. Bir necha soniya.', 'Qayta ulash').then(function(ok){
+      if (!ok) return;
+      api('/api/restart', {}).then(function(j){
+        if (j.error) toast('bad', 'Bajarilmadi', j.error); else toast('ok', 'Qayta ulanmoqda', 'Bir necha soniyada tayyor bo‘ladi.');
+        setTimeout(refresh, 1500);
+      });
+    });
+  });
+  $('btn-logs').addEventListener('click', function(){
+    api('/api/logs', {}).then(function(j){
+      var bg = document.createElement('div');
+      bg.className = 'modal-bg';
+      var text = (j.lines || []).join('\n') || (j.error || 'Jurnal hozircha bo‘sh.');
+      bg.innerHTML = '<div class="modal wide" role="dialog" aria-modal="true"><h3>Jurnal</h3>' +
+        '<p>Oxirgi yozuvlar. Parol va kalitlar jurnalga yozilmaydi.</p><pre class="logbox">' + esc(text) + '</pre>' +
+        '<div class="row"><button type="button" class="btn" data-copy>' + ic('copy') + 'Nusxa olish</button>' +
+        '<button type="button" class="btn primary" data-no>Yopish</button></div></div>';
+      function close(){ bg.remove(); document.removeEventListener('keydown', key); }
+      function key(e){ if (e.key === 'Escape') close(); }
+      bg.addEventListener('click', function(e){
+        if (e.target === bg || e.target.closest('[data-no]')) close();
+        if (e.target.closest('[data-copy]') && navigator.clipboard){
+          navigator.clipboard.writeText(text).then(function(){ toast('ok', 'Nusxa olindi'); }, function(){});
+        }
+      });
+      document.addEventListener('keydown', key);
+      document.body.appendChild(bg);
+      var box = bg.querySelector('.logbox'); box.scrollTop = box.scrollHeight;
+    });
+  });
+
+  $('btn-open-door').addEventListener('click', function(){
+    var t = current(); if (!t) return;
+    ask('Eshik ochilsinmi?', 'Kirish eshigi bir martaga ochiladi (' + (t.model || 'terminal') + ', ' + t.host + ').', 'Ochish').then(function(ok){
+      if (!ok) return;
+      var btn = $('btn-open-door'); busy(btn, true, 'Ochilmoqda');
+      control('OPEN_DOOR').then(function(j){
+        busy(btn, false);
+        if (!j || j.error || j.ok === false){ toast('bad', 'Eshik ochilmadi', (j && j.error) || 'Bajarilmadi'); return; }
+        $('door').classList.add('opened');
+        $('door-ic').innerHTML = ic('unlock');
+        btn.classList.add('ok-state'); btn.innerHTML = ic('ok') + 'Eshik ochildi';
+        $('door-sub').textContent = 'Ochildi — terminal bir necha soniyadan keyin o‘zi yopadi.';
+        toast('ok', 'Eshik ochildi');
+        doorTimer = setTimeout(resetDoor, 5000);
+      });
+    });
+  });
+  $('btn-check').addEventListener('click', function(){
+    var btn = $('btn-check'); busy(btn, true, 'Tekshirilmoqda');
+    control('TERMINAL_STATUS').then(function(j){
+      busy(btn, false);
+      if (!j || j.error || j.ok === false || j.info_error){ toast('bad', 'Terminal javob bermadi', (j && (j.error || j.info_error)) || ''); return; }
+      toast('ok', 'Terminal onlayn', (j.users != null ? j.users + ' odam yozilgan' : '') + (j.device_time ? ' · soati: ' + j.device_time.replace('T', ' ').slice(0, 19) : ''));
+    });
+  });
+  $('btn-sync').addEventListener('click', function(){
+    var btn = $('btn-sync'); btn.disabled = true;
+    control('SET_TIME').then(function(j){
+      btn.disabled = false;
+      if (!j || j.error || j.ok === false){ toast('bad', 'Soat tenglanmadi', (j && j.error) || ''); return; }
+      toast('ok', 'Terminal soati tenglandi', 'Kompyuter vaqti bilan bir xil.');
+    });
+  });
+  $('btn-reboot').addEventListener('click', function(){
+    ask('Terminal qayta yuklansinmi?', 'Terminal taxminan 1 daqiqa ishlamaydi — bu vaqtda hech kim yuz bilan kira olmaydi.', 'Qayta yuklash', true).then(function(ok){
+      if (!ok) return;
+      var btn = $('btn-reboot'); busy(btn, true, 'Yuborilmoqda');
+      control('TERMINAL_REBOOT').then(function(j){
+        busy(btn, false);
+        if (!j || j.error || j.ok === false){ toast('bad', 'Bajarilmadi', (j && j.error) || ''); return; }
+        toast('ok', 'Terminal qayta yuklanmoqda', 'Taxminan 1 daqiqadan keyin qaytadi.');
+      });
+    });
+  });
+  $('btn-remove').addEventListener('click', function(){
+    var t = current(); if (!t) return;
+    ask('Terminal olib tashlansinmi?', 'Ko‘prik bu terminal bilan ishlashni to‘xtatadi. Qurilmaning o‘zi va undagi odamlar o‘zgarmaydi.', 'Olib tashlash', true).then(function(ok){
+      if (!ok) return;
+      api('/api/terminals/remove', {serial: t.serial}).then(function(j){
+        if (j.error){ toast('bad', 'Bajarilmadi', j.error); return; }
+        SEL = null; toast('ok', 'Terminal olib tashlandi'); refresh();
+      });
+    });
+  });
+
+  $('hist-filter').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    $('hist-filter').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    renderHistory();
+  });
+  $('btn-load-history').addEventListener('click', loadHistory);
+  $('hist-limit').addEventListener('change', loadHistory);
+  $('btn-load-strangers').addEventListener('click', loadStrangers);
+  $('btn-load-people').addEventListener('click', function(){ loadPeople(true); });
+  $('btn-people-more').addEventListener('click', function(){ loadPeople(false); });
+  var peopleTimer = null;
+  $('people-q').addEventListener('input', function(){
+    clearTimeout(peopleTimer);
+    peopleTimer = setTimeout(function(){
+      var q = ($('people-q').value || '').trim();
+      if (q === PEOPLE.q) return;
+      PEOPLE.q = q; loadPeople(true);
+    }, 350);
+  });
+  document.addEventListener('click', function(ev){
+    var el = ev.target.closest('[data-view]');
+    if (!el) return;
+    var p = el.dataset.view.split(':');
+    openViewer(p[0], Number(p[1]) || 0);
+  });
+  document.addEventListener('load', function(ev){
+    var img = ev.target;
+    if (img && img.tagName === 'IMG' && img.parentNode && img.parentNode.classList) img.parentNode.classList.remove('wait');
+  }, true);
+  // terminal suratni allaqachon o'chirgan bo'lsa — buzuq rasm o'rniga belgi
+  document.addEventListener('error', function(ev){
+    var img = ev.target;
+    if (!img || img.tagName !== 'IMG') return;
+    var holder = img.closest('.ph, .face .img');
+    if (holder){
+      holder.classList.remove('wait');
+      img.remove();
+      holder.innerHTML = ic('camera');
+      var btn = holder.closest('button');
+      if (btn){ btn.disabled = true; btn.removeAttribute('data-view'); }
+      return;
+    }
+    if (img.classList.contains('shot')) img.replaceWith(Object.assign(document.createElement('div'), {
+      className: 'note', textContent: 'Terminal bu suratni o‘chirib yuborgan (eski hodisa).'}));
+  }, true);
+  $('btn-load-schedule').addEventListener('click', loadSchedule);
+
+  $('btn-add').addEventListener('click', function(){
+    var body = {host: ($('f-host').value || '').trim(), port: Number($('f-port').value || 80),
+                username: ($('f-user').value || '').trim(), password: $('f-pass').value || '', direction: $('f-dir').value};
+    if (!body.host){ $('add-note').innerHTML = errorBox('Terminal manzilini kiriting (masalan 192.168.1.64).'); $('f-host').focus(); return; }
+    $('add-note').innerHTML = '';
+    var btn = $('btn-add'); busy(btn, true, 'Qurilma so‘ralmoqda');
+    api('/api/terminals', body).then(function(j){
+      busy(btn, false);
+      if (j.error){ $('add-note').innerHTML = errorBox(j.error); return; }
+      $('f-pass').value = '';
+      SEL = j.serial;
+      $('add-note').innerHTML = '<div class="note ok">' + ic('ok') + '<span><b>' + esc(j.model || 'Terminal') + '</b> qo‘shildi. Seriya raqami saytga yuborildi — administrator ko‘prikni bog‘lashi mumkin.</span></div>';
+      toast('ok', 'Terminal qo‘shildi', j.model || '');
+      refresh();
+    });
+  });
+  $('btn-scan').addEventListener('click', function(){
+    var btn = $('btn-scan'); busy(btn, true, 'Qidirilmoqda');
+    api('/api/scan', {}).then(function(j){
+      busy(btn, false);
+      if (j.error){ toast('bad', 'Qidiruv bo‘lmadi', j.error); return; }
+      if (!j.found) toast('info', 'Tarmoqda terminal topilmadi', 'Bu tarmoqda qidiruv yopiq bo‘lishi mumkin — manzilni qo‘lda kiriting.');
+      else toast('ok', j.found + ' ta terminal topildi');
+      refresh();
+    });
+  });
+  [$('f-host'), $('f-pass'), $('f-user'), $('f-port')].forEach(function(el){
+    el.addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btn-add').click(); });
+  });
+
+  $('btn-open-door').dataset.idle = $('btn-open-door').innerHTML;
+  render(S);
+  setInterval(function(){ if (!document.hidden) refresh(); }, 5000);
+})();
+</script>
+</body></html>

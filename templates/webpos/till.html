@@ -1,0 +1,105 @@
+<!doctype html>
+{# VEB-KASSA — kassa dasturining («NaqdSavdoMobile», Klassik ko'rinish) brauzerdagi nusxasi (egasining talabi
+   2026-12-04: «saytda ham huddi kassa dasturini ishlata olsin; keyinchalik magazin kassirlari uchun ham»).
+   To'liq ekran (admin menyusisiz) — kassa kabi. Mantiq `static/webpos/webpos.js`, uslub `webpos.css`; server
+   yo'llari `till.api` da (fitnes zalda `apps/retail_admin/fitness_pos_api.py`). #}
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F5F4">
+{# PWA — veb-kassani ilova sifatida o'rnatish (chromesiz oyna, tez ishga tushish). Manifest va ikonkalar
+   `apps/retail_admin/pwa.py` da; `display: standalone` — o'rnatilganda manzil satri/tablar yo'q.
+   Qo'shimcha «to'liq ekran» kassir sozlamasidan (`fullscreen`: auto / qo'lda / o'chiq). #}
+{% if till.pwa %}
+<link rel="manifest" href="/retail-admin/kassa.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kassa">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="192x192" href="/retail-admin/kassa-icon-192.png">
+<link rel="apple-touch-icon" href="/retail-admin/kassa-icon-192.png">
+{% endif %}
+<title>{{ till.title }} — {{ till.company }}</title>
+<script>(function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();</script>
+<link rel="preload" href="/static/webpos/fonts/manrope-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/webpos/fonts/spacemono-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/webpos/webpos.css?v={{ till.version }}">
+</head>
+<body>
+<div class="wp" data-side="right">
+  <main class="wp-main">
+    <header class="wp-head">
+      <div class="wp-hello">
+        <h1 id="wp-hello">Salom</h1>
+        <div class="sub"><span>{{ till.title }} · {{ till.company }}</span><span class="wp-scan" title="Shtrix-kod skaneri ulangan bo‘lsa — kursor qayerda bo‘lmasin ishlaydi"><i></i>Skaner tayyor</span></div>
+      </div>
+      <div class="wp-head-gap"></div>
+      <span class="wp-link" id="wp-link"></span>
+      <nav class="wp-tools" aria-label="Asboblar">
+        <button type="button" class="wp-tool wp-tip" id="wp-grid" data-tip="Jadval ko‘rinishi" aria-label="Jadval ko‘rinishi"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button type="button" class="wp-tool wp-tip" id="wp-refresh" data-tip="Katalogni yangilash" aria-label="Katalogni yangilash"><svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button type="button" class="wp-tool wp-tip keep" id="wp-sales" data-tip="Sotuvlar (F8)" aria-label="Sotuvlar"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></button>
+        <button type="button" class="wp-tool wp-tip" id="wp-people" data-tip="Mijozlar (F4)" aria-label="Mijozlar"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></button>
+        {% if till.guests %}<button type="button" class="wp-tool wp-tip keep" id="wp-guest" data-tip="Bir martalik mijoz" aria-label="Bir martalik mijoz"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 6v2M13 11v2M13 16v2"/></svg></button>{% endif %}
+        <button type="button" class="wp-tool wp-tip" id="wp-counter" data-tip="Pul sanash" aria-label="Pul sanash"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6"/><path d="M15.1 9.6A6 6 0 1 1 9.6 15.1"/></svg></button>
+        <button type="button" class="wp-tool wp-tip" id="wp-full" data-tip="To‘liq ekran (F11)" aria-label="To‘liq ekran"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button type="button" class="wp-tool wp-tip keep" id="wp-settings" data-tip="Sozlamalar" aria-label="Sozlamalar"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+      </nav>
+      <button type="button" class="wp-avatar" id="wp-avatar" aria-label="Profil va sozlamalar">K</button>
+    </header>
+
+    <div class="wp-tabsearch">
+      <div class="wp-tabs" id="wp-tabs" role="tablist" aria-label="Mijoz tablari"></div>
+      <div class="wp-search">
+        <svg class="i ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="wp-q" type="search" placeholder="Mahsulot qidirish — nomi, kodi yoki shtrix-kodi (F2)" autocomplete="off" spellcheck="false" aria-label="Mahsulot qidirish">
+        <button type="button" class="cat" data-act="catalog"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Katalog</button>
+      </div>
+    </div>
+    <div class="wp-results" id="wp-results" hidden></div>
+
+    <section class="wp-cart" id="wp-cart" aria-label="Savat"></section>
+
+    <section class="wp-co" id="wp-co" hidden aria-label="To‘lov">
+      <div class="wp-co-handle" id="wp-co-handle" title="Balandligini o‘zgartirish"><button type="button" class="x" id="wp-co-close" aria-label="To‘lovni yopish">✕</button></div>
+      <div class="wp-co-card" id="wp-co-card"></div>
+    </section>
+  </main>
+
+  <div class="wp-drag" id="wp-drag" title="Panel kengligi" role="separator" aria-orientation="vertical"></div>
+
+  <aside class="wp-panel" aria-label="Kassa paneli">
+    <div class="wp-panel-card">
+      <button type="button" class="wp-flip" id="wp-flip" title="Panelni boshqa tomonga o‘tkazish" aria-label="Panelni boshqa tomonga o‘tkazish"><svg class="i" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></button>
+      <div class="wp-stats">
+        <div><b id="wp-units">0</b><span>Mahsulotlar</span></div>
+        <span class="div"></span>
+        <div class="tot" id="wp-total-box" title="Pul sanash">
+          <span class="gross" id="wp-gross" hidden></span><span class="disc" id="wp-disc" hidden></span>
+          <b id="wp-total">0<small>so‘m</small></b><span>Mahsulotlar summasi</span>
+        </div>
+      </div>
+      <div class="wp-station" id="wp-station"></div>
+      <div id="wp-padwrap" style="display:flex;flex-direction:column;gap:8px">
+        <div class="wp-pad-head"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.2"/><circle cx="12" cy="6" r="1.2"/><circle cx="18" cy="6" r="1.2"/><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/><circle cx="12" cy="18" r="1.2"/></svg>TEZ KIRITISH<button type="button" class="tg" id="wp-abc">ABC</button></div>
+        <div class="wp-display" id="wp-display"></div>
+        <div class="wp-keys" id="wp-keys"></div>
+        <div class="wp-apply" id="wp-apply"></div>
+      </div>
+      <div class="wp-spacer"></div>
+      <div class="wp-actions">
+        <button type="button" class="wp-cust" id="wp-cust" aria-label="Mijozlar"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg></button>
+        <button type="button" class="wp-sell" id="wp-sell" disabled>Sotish</button>
+      </div>
+    </div>
+  </aside>
+</div>
+<div class="wp-toasts" id="wp-toasts" aria-live="polite"></div>
+<script>window.WEBPOS = {{ till.config|tojson }};</script>
+{% if till.adapter %}<script src="/static/webpos/{{ till.adapter }}.js?v={{ till.version }}"></script>{% endif %}
+<script src="/static/webpos/tprints.js?v={{ till.version }}"></script>
+<script src="/static/webpos/webpos.js?v={{ till.version }}"></script>
+{% if till.pwa %}<script>window.WEBPOS_PWA = true;</script>{% endif %}
+</body>
+</html>

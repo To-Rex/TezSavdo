@@ -1,0 +1,49 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}To‘lovlar{% endblock %}
+{% block page_title %}To‘lovlar{% endblock %}
+{% block page_sub %}Mijozlardan qabul qilingan to‘lovlar{% endblock %}
+{% block content %}
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <div class="tr-seg">
+    {% for key, label in [('today','Bugun'),('week','7 kun'),('month','Shu oy'),('prev_month','O‘tgan oy')] %}
+      <a class="{% if period == key %}on{% endif %}" href="/trade/payments?period={{ key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <form class="tr-search" method="get" action="/trade/payments">
+    <input type="hidden" name="period" value="{{ period }}">
+    {{ ic('search', 15) }}<input name="q" value="{{ q }}" placeholder="Mijoz nomi yoki telefoni">
+  </form>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <span class="tr-badge accent">{{ data.count }} ta</span>
+    <span class="tr-badge ok">{{ data.total|money }} so‘m</span>
+  </div>
+</div>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Qabul qilingan to‘lovlar</h2><span class="sub">{{ data.page }} / {{ data.pages }}</span></div>
+  <div class="tr-table-wrap">
+    {% if data.rows %}
+    <table class="tr-table">
+      <thead><tr><th>Mijoz</th><th>To‘lov turi</th><th>Izoh</th><th class="num">Summa</th><th class="num">Vaqt</th></tr></thead>
+      <tbody>
+      {% for t, cname in data.rows %}
+        <tr>
+          <td><a class="nm" href="/trade/customers/{{ t.customer_id }}">{{ cname }}</a></td>
+          <td class="mut">{{ t.payment_type or '—' }}</td>
+          <td class="mut">{{ t.note or '—' }}</td>
+          <td class="num"><b>{{ t.amount|money }}</b> {{ t.currency or 'UZS' }}</td>
+          <td class="num mut">{{ t.created_at|dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="tr-empty"><b>To‘lov yo‘q</b>Bu davrda mijozlardan to‘lov qabul qilinmagan.</div>{% endif %}
+  </div>
+  <div class="tr-pager">
+    <span class="mut">{{ data.page }} / {{ data.pages }}</span><span class="sp"></span>
+    {% if data.page > 1 %}<a href="/trade/payments?period={{ period }}&q={{ q|urlencode }}&page={{ data.page - 1 }}">‹</a>{% endif %}
+    {% if data.page < data.pages %}<a href="/trade/payments?period={{ period }}&q={{ q|urlencode }}&page={{ data.page + 1 }}">›</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

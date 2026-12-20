@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MX Agent — Ovozli suhbat</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f1ea" id="vo-meta-theme">
+<script>
+(function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t);var m=document.getElementById("vo-meta-theme");if(m)m.setAttribute("content",t==="dark"?"#0b0b0c":"#f4f1ea")}catch(e){}})();
+</script>
+<link rel="stylesheet" href="/static/retail_admin/ai_voice.css?v=13">
+</head>
+<body class="vo-body">
+<main class="vo" id="vo" data-state="boot" data-mic="off">
+  <canvas class="vo-fx" id="vo-fx" aria-hidden="true"></canvas>
+  <div class="vo-grain" aria-hidden="true"></div>
+
+  <header class="vo-top">
+    <div class="vo-brand">
+      <span class="vo-mark" aria-hidden="true">M</span>
+      <span class="vo-brand-name">MX Agent</span>
+      <span class="vo-slash" aria-hidden="true">/</span>
+      <span class="vo-mode">Ovozli suhbat</span>
+    </div>
+    <div class="vo-meta">
+      <span class="vo-live"><i aria-hidden="true"></i><span id="vo-live-label">Jonli</span></span>
+      <span class="vo-sep" aria-hidden="true">·</span>
+      <span class="vo-tts" id="vo-tts-badge">{{ state.tts.label if state.tts else '' }}</span>
+    </div>
+  </header>
+
+  <section class="vo-stage" aria-label="Ovozli suhbat">
+    <div class="vo-signal" id="vo-orb" aria-hidden="true">
+      <span class="vo-baseline"></span>
+      <span class="vo-bars" id="vo-wave">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </span>
+    </div>
+
+    <div class="vo-status-row">
+      <span class="vo-status-dot" aria-hidden="true"></span>
+      <span class="vo-status" id="vo-status" role="status" aria-live="polite">Tayyorlanmoqda…</span>
+    </div>
+
+    <div class="vo-captions" id="vo-captions">
+      <div class="vo-said" id="vo-user" hidden></div>
+      <div class="vo-answer" id="vo-answer" hidden></div>
+    </div>
+
+    <div class="vo-activity" id="vo-activity" hidden></div>
+    <div class="vo-steps" id="vo-steps" aria-live="polite" hidden></div>
+
+    <div class="vo-toast" id="vo-toast" role="alert" hidden></div>
+  </section>
+
+  <footer class="vo-foot">
+    <div class="vo-controls" aria-label="Boshqaruv">
+      <button type="button" class="vo-btn vo-btn-mic" id="vo-mic" aria-pressed="false" aria-label="Mikrofonni o‘chirish" title="Mikrofonni o‘chirish">
+        <span class="vo-btn-ic" id="vo-mic-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3M8.5 21h7"/></svg>
+        </span>
+        <span class="vo-btn-label" id="vo-mic-label">Mikrofonni o‘chirish</span>
+      </button>
+      <button type="button" class="vo-btn vo-btn-end" id="vo-finish" aria-label="Suhbatni tugatish" title="Suhbatni tugatish">
+        <span class="vo-btn-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.5c4.8-3.6 11.2-3.6 16 0l.7 2.6-4.2 2-1.7-2.3a10.6 10.6 0 0 0-5.6 0l-1.7 2.3-4.2-2L4 14.5Z"/></svg>
+        </span>
+        <span class="vo-btn-label">Tugatish</span>
+      </button>
+    </div>
+    <p class="vo-note"><span id="vo-note-tts">Gapiring v2 · mahalliy</span><span class="vo-sep" aria-hidden="true">·</span><span>Ovozingiz serverda saqlanmaydi</span></p>
+  </footer>
+</main>
+<script id="vo-state" type="application/json">{{ state | tojson }}</script>
+<script src="/static/retail_admin/ai_voice.js?v=13" defer></script>
+<noscript><p class="vo-noscript">Ovozli suhbat uchun brauzerda JavaScript yoqilgan bo‘lishi kerak.</p></noscript>
+</body>
+</html>

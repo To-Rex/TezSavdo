@@ -1,0 +1,57 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C bosh sahifa — Eski Distr: sotuv (kategoriya/agentlar) + mijoz hisoboti. #}
+<section class="tr-kpis" id="dbKpis">
+  <div class="tr-kpi tone-ok"><div class="lab">Sotuv</div><div class="val" data-dbk="total_sum">—</div>
+    <div class="sub">davr summasi</div><span class="ico">{{ ic('wallet', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Soni</div><div class="val" data-dbk="total_qty">—</div>
+    <div class="sub">sotilgan miqdor</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Buyurtmalar</div><div class="val" data-dbk="orders">—</div>
+    <div class="sub">shu davrda</div><span class="ico">{{ ic('inbox', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Mijozlar</div><div class="val" data-dbk="clients">—</div>
+    <div class="sub">buyurtma berganlar</div><span class="ico">{{ ic('users', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">O‘rtacha</div><div class="val" data-dbk="average">—</div>
+    <div class="sub">buyurtma o‘rtachasi</div></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Qaytarilgan</div><div class="val" data-dbk="returned_sum">—</div>
+    <div class="sub">qaytarish summasi</div></div>
+  <div class="tr-kpi"><div class="lab">OKB</div><div class="val" data-dbk="okb">—</div>
+    <div class="sub">boshlang‘ich qarz</div></div>
+  <div class="tr-kpi tone-bad"><div class="lab">AKB</div><div class="val" data-dbk="akb">—</div>
+    <div class="sub">oxirgi qarz</div></div>
+  <div class="tr-kpi"><div class="lab">Natija</div><div class="val" data-dbk="result">—</div>
+    <div class="sub">rejaga bajarilish %</div></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C bosh sahifa</h2>
+    <span class="sub" id="dbMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-field tr-field-inline"><span>Boshlanish</span><input type="date" id="dbFrom"></label>
+      <label class="tr-field tr-field-inline"><span>Tugash</span><input type="date" id="dbTo"></label>
+      <button type="button" class="tr-btn" id="dbRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="dbBody">
+    <div class="tr-empty" id="dbLoading"><b>Yuklanmoqda…</b>1C’dan sotuv va mijoz hisoboti olinmoqda</div>
+    <div class="tr-empty" id="dbError" hidden></div>
+    <div id="dbCats"></div>
+    <div class="tr-grid-2" style="margin-top:14px">
+      <section class="tr-card">
+        <div class="tr-card-h"><h2>Agentlar sotuvi</h2><span class="sub">rejaga bajarilish</span></div>
+        <div class="tr-table-wrap"><table class="tr-table"><thead><tr>
+          <th>Agent</th><th class="num">Soni</th><th class="num">Summa</th><th class="num">Buyurtma</th>
+          <th class="num">Mijoz</th><th class="num">O‘rtacha</th>
+        </tr></thead><tbody id="dbAgents"></tbody></table></div>
+        <div class="tr-empty" id="dbAgentsEmpty" hidden><b>Ma’lumot yo‘q</b></div>
+      </section>
+      <section class="tr-card">
+        <div class="tr-card-h"><h2>Mijozlar hisoboti</h2><span class="sub">agent → qarz</span></div>
+        <div class="tr-table-wrap"><table class="tr-table"><thead><tr>
+          <th>Agent</th><th class="num">OKB</th><th class="num">AKB</th><th class="num">Natija</th>
+          <th class="num">Soni</th><th class="num">Summa</th>
+        </tr></thead><tbody id="dbRepAgents"></tbody></table></div>
+        <div class="tr-empty" id="dbRepEmpty" hidden><b>Ma’lumot yo‘q</b></div>
+      </section>
+    </div>
+  </div>
+</section>

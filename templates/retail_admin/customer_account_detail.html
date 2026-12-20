@@ -1,0 +1,148 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Hisob {{ a.phone }} — MXSell Retail{% endblock %}
+{% block heading %}Mijoz hisobi{% endblock %}
+
+{% set kind_labels = {'INDIVIDUAL': 'Jismoniy', 'CORPORATE': 'Korporativ'} %}
+{% set link_roles = {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'} %}
+
+{% block content %}
+<style>
+.btn-accept{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:var(--ok);border:1px solid var(--ok);color:#fff;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn-reject{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:transparent;border:1px solid var(--bad);color:var(--bad);border-radius:8px;cursor:pointer;white-space:nowrap}
+.ca-head{display:flex;align-items:center;gap:12px;min-width:0}
+.ca-ava{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;flex:none;overflow:hidden;background:var(--accent-soft);color:var(--accent-ink);font-size:16px;font-weight:800;letter-spacing:.02em}
+.ca-ava img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+<p><a class="btn ghost" href="/retail-admin/customers">← Mijozlar</a></p>
+
+<div class="ui-kpis">
+  {{ kpi('Telefon', a.phone, 'global hisob') }}
+  {{ kpi('Rol', a.role, 'mobil ilovadagi vazifasi', 'warn') }}
+  {{ kpi('Turi', kind_labels.get(a.kind, a.kind), 'jismoniy/korporativ', 'info') }}
+  {{ kpi('Holat', a.status, a.status == 'ACTIVE' and 'faol' or 'bloklangan', a.status == 'ACTIVE' and 'ok' or 'bad') }}
+  {{ kpi('Jinsi', gender_labels.get(a.gender, '—'), 'mijoz ilovasi profili', 'info' if a.gender else '') }}
+  {{ kpi('Yoshi', (a.age ~ ' yosh') if a.birth_date else '—', a.birth_date.strftime('%d.%m.%Y') if a.birth_date else "tug'ilgan sana ko'rsatilmagan", 'info' if a.birth_date else '') }}
+</div>
+
+<div class="card">
+  <div class="ui-section-head">
+    <div class="ca-head">
+      <span class="ca-ava" aria-hidden="true">{% if account_avatar_url %}<img src="{{ account_avatar_url }}" alt="">{% else %}{{ (a.name or a.phone or '?')[0]|upper }}{% endif %}</span>
+      <div><h2>Hisob ma'lumotlari</h2><p>Telefon orqali OTP bilan kiriladi; rol kuryer/taminotchi qilib belgilanadi.</p></div>
+    </div>
+  </div>
+  <form class="toolbar" method="post" action="/retail-admin/customer-accounts/{{ a.id }}/update">
+    <div><label>Nomi</label><span class="muted">{{ a.name or '—' }}</span></div>
+    <div><label>Rol</label>
+      <select name="role">
+        {% for r in roles %}<option value="{{ r }}" {% if a.role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select></div>
+    <div><label>Turi</label>
+      <select name="kind">
+        {% for k in kinds %}<option value="{{ k }}" {% if a.kind == k %}selected{% endif %}>{{ kind_labels[k] }}</option>{% endfor %}
+      </select></div>
+    <div><label>Holat</label>
+      <select name="status">
+        <option value="ACTIVE" {% if a.status == 'ACTIVE' %}selected{% endif %}>Faol</option>
+        <option value="BLOCKED" {% if a.status == 'BLOCKED' %}selected{% endif %}>Bloklangan</option>
+      </select></div>
+    <button type="submit">Saqlash</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Kompaniyalardagi mijozlar</h2><p>Shu telefon qaysi kompaniyalardagi qaysi mijozga bog'langan. «Kompaniyadan uzish» — faqat bog'lanishni yopadi, kompaniyadagi mijoz saqlanadi.</p></div>
+    <span class="count-pill">{{ links|length }} ta</span>
+  </div>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>Kompaniya</th><th>Mijoz ID</th><th>Mijoz nomi</th><th>Rol</th><th>Holat</th><th></th></tr>
+    {% for l in links %}
+    <tr{% if l.status != 'ACTIVE' %} style="opacity:.6"{% endif %}>
+      <td>{{ tenant_names.get(l.tenant_id) or ('#' ~ l.tenant_id) }}</td>
+      <td class="mono">{% if l.tenant_id == tenant_id %}<a href="/retail-admin/customers/{{ l.customer_id }}">#{{ l.customer_id }}</a>{% else %}#{{ l.customer_id }}{% endif %}</td>
+      <td>{{ l.customer_name or '—' }}</td>
+      <td>{% if l.role %}<span class="badge b-info">{{ link_roles.get(l.role, l.role) }}</span>{% else %}<span class="muted">mijoz</span>{% endif %}</td>
+      <td><span class="badge {{ 'b-ok' if l.status == 'ACTIVE' else 'b-mute' }}">{{ 'Faol' if l.status == 'ACTIVE' else 'Uzilgan' }}</span></td>
+      <td class="act" data-label="Amallar">
+        {% if l.status == 'ACTIVE' %}
+        <form method="post" action="/retail-admin/customer-accounts/{{ a.id }}/links/{{ l.id }}/detach"
+              data-confirm="Hisob «{{ tenant_names.get(l.tenant_id) or ('#' ~ l.tenant_id) }}» kompaniyasidan uzilsinmi?&#10;&#10;Mijoz ilovasida bu kompaniya ko‘rinmay qoladi. Kompaniyadagi mijoz (balans, sotuvlar) o‘chirilmaydi — keyin qayta biriktirish mumkin."
+              onsubmit="return confirm(this.dataset.confirm)">
+          <button type="submit" class="btn-reject">Kompaniyadan uzish</button>
+        </form>
+        {% else %}<span class="muted" style="font-size:11px">qayta biriktirish — pastda</span>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Hech qanday kompaniyaga bog'lanmagan</td></tr>
+    {% endfor %}
+  </table></div>
+  {% if available %}
+  <div class="ui-section-head" style="margin-top:16px">
+    <div><h3>Kompaniyaga biriktirish</h3><p>Kompaniyada mijoz qatori ochiladi (bo'lmasa) va hisob bog'lanadi — mijoz o'sha kompaniyada ko'rinadi.</p></div>
+  </div>
+  <form class="toolbar" method="post" action="/retail-admin/customer-accounts/{{ a.id }}/attach">
+    <div><label>Kompaniya *</label>
+      <select name="tenant_id">
+        {% for tid, tname in available %}<option value="{{ tid }}">{{ tname }}</option>{% endfor %}
+      </select></div>
+    <div><label>Mijoz nomi (ixtiyoriy)</label><input name="name" value="{{ a.name or '' }}" style="width:200px"></div>
+    <button type="submit">Biriktirish</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if a.kind == 'CORPORATE' %}
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>O‘z yetkazib beruvchilari</h2><p>Korporativ mijozning o'z yetkazib beruvchilari — kompaniya yetkazib beruvchilaridan alohida ro'yxat.</p></div>
+    <span class="count-pill">{{ suppliers|length }} ta</span>
+  </div>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>ID</th><th>Kompaniya</th><th>Nomi</th><th>Telefon</th><th>INN</th><th>Izoh</th><th></th></tr>
+    {% for s in suppliers %}
+    <tr>
+      <td>{{ s.id }}</td>
+      <td>{{ tenant_names.get(s.tenant_id) or ('#' ~ s.tenant_id) }}</td>
+      <td><b>{{ s.name }}</b></td>
+      <td class="mono">{{ s.phone or '—' }}</td>
+      <td class="mono">{{ s.inn or '—' }}</td>
+      <td>{{ s.note or '' }}</td>
+      <td class="act" data-label="Amallar">
+        <form method="post" action="/retail-admin/customer-accounts/{{ a.id }}/suppliers/{{ s.id }}/remove"
+              onsubmit="return confirm('Yetkazib beruvchini o‘chirish?')">
+          <button type="submit" class="btn-reject">O‘chirish</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">Yetkazib beruvchi yo'q</td></tr>
+    {% endfor %}
+  </table></div>
+
+  {% set active_links = links|selectattr('status', 'eq', 'ACTIVE')|list %}
+  {% if active_links %}
+  <div class="ui-section-head" style="margin-top:16px">
+    <div><h3>Yangi yetkazib beruvchi</h3></div>
+  </div>
+  <form class="toolbar" method="post" action="/retail-admin/customer-accounts/{{ a.id }}/suppliers/add">
+    <div><label>Kompaniya *</label>
+      <select name="tenant_id">
+        {% for l in active_links %}<option value="{{ l.tenant_id }}">{{ tenant_names.get(l.tenant_id) or ('#' ~ l.tenant_id) }}</option>{% endfor %}
+      </select></div>
+    <div><label>Nomi *</label><input name="name" required style="width:180px"></div>
+    <div><label>Telefon</label><input name="phone" placeholder="+998..."></div>
+    <div><label>INN</label><input name="inn" style="width:110px"></div>
+    <div><label>Izoh</label><input name="note" style="width:180px"></div>
+    <button type="submit">Qo'shish</button>
+  </form>
+  {% else %}
+  <p class="muted" style="margin-top:12px">Avval hisobni faol kompaniyaga bog'lang (mijoz kirishi orqali).</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">Yetkazib beruvchilar faqat korporativ hisobda boshqariladi — turini «Korporativ» qilib belgilang.</p>
+{% endif %}
+{% endblock %}

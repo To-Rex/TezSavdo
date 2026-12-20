@@ -1,39 +1,453 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f5f0" id="metaTheme">
+<meta name="description" content="MXSell Retail — kompaniya boshqaruv paneliga kirish sahifasi. Filiallar, ombor, kassa va hisobotlar.">
+<script>
+  (function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
 <title>MXSell Retail — Kirish</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-  background:#f7f7f5;display:flex;align-items:center;justify-content:center;min-height:100vh;color:#16181d}
-.box{background:#fff;border:1px solid #e8e8e4;border-radius:14px;padding:38px 36px;width:360px}
-.logo{font-weight:700;font-size:16px;letter-spacing:-.01em;margin-bottom:26px}
-.logo span{color:#0d7490}
-h1{margin:0 0 4px;font-size:19px;font-weight:650;letter-spacing:-.02em}
-p{margin:0 0 22px;color:#8a8f98;font-size:13px}
-label{display:block;font-size:11.5px;color:#8a8f98;margin:14px 0 5px;font-weight:500}
-input{width:100%;padding:10px 13px;border:1px solid #e8e8e4;border-radius:9px;font-size:14px;transition:border-color .12s}
-input:hover{border-color:#d0d0ca}
-input:focus{outline:none;border-color:#0d7490;box-shadow:0 0 0 3px rgba(13,116,144,.12)}
-button{width:100%;margin-top:24px;background:#16181d;color:#fff;border:none;border-radius:9px;
-  padding:12px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .12s}
-button:hover{opacity:.85}
-.err{background:#fdecea;color:#b3261e;padding:10px 13px;border-radius:8px;font-size:12.5px;margin-bottom:4px;font-weight:500}
+  @font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;
+    src:url(/static/fonts/unbounded-cyrillic-roman.woff2) format('woff2');
+    unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  @font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;
+    src:url(/static/fonts/unbounded-latin-roman.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  @font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;
+    src:url(/static/fonts/onest-cyrillic-roman.woff2) format('woff2');
+    unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  @font-face{font-family:'Onest';font-style:normal;font-weight:300 800;font-display:swap;
+    src:url(/static/fonts/onest-latin-roman.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  :root{
+    --bg:#f6f5f0; --surface:#ffffff; --surface2:#faf9f5;
+    --ink:#111416; --ink2:#33383c; --muted:#5c6469;
+    --line:#e3e0d7; --line2:#eeece5;
+    --accent:#0d7490; --accent-soft:#e2f0f3;
+    --ok:#177245; --bad:#a33a33; --bad-soft:#fbeceb;
+    --serif-display:'Unbounded',system-ui,sans-serif;
+    --sans:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#0a0f12; --surface:#12191d; --surface2:#161f24;
+    --ink:#f2f5f6; --ink2:#c4cdd1; --muted:#8d989e;
+    --line:#232c31; --line2:#1b2429;
+    --accent:#3fc0d4; --accent-soft:#0e2b32;
+    --ok:#4ade80; --bad:#f87171; --bad-soft:#2a1615;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+    transition:background .3s ease,color .3s ease}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+  .aurora span{position:absolute;width:58vw;height:58vw;border-radius:50%;filter:blur(95px);opacity:.5;
+    background:radial-gradient(circle at 40% 40%, var(--accent-soft), transparent 62%);
+    animation:drift 28s ease-in-out infinite alternate}
+  .aurora span:nth-child(1){top:-26vw;left:-15vw}
+  .aurora span:nth-child(2){bottom:-30vw;right:-18vw;animation-delay:-10s;opacity:.28}
+  @keyframes drift{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.1)}}
+  @media (prefers-reduced-motion:reduce){.aurora span{animation:none}}
+  .grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(var(--line2) 1px, transparent 1px),linear-gradient(90deg, var(--line2) 1px, transparent 1px);
+    background-size:76px 76px;
+    mask-image:radial-gradient(ellipse 85% 70% at 50% 20%, #000 20%, transparent 80%);
+    -webkit-mask-image:radial-gradient(ellipse 85% 70% at 50% 20%, #000 20%, transparent 80%)}
+
+  .page{position:relative;min-height:100vh;display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    max-width:1120px;margin:0 auto;padding:22px 26px;width:100%}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--serif-display);font-weight:600;
+    font-size:17px;letter-spacing:-.02em}
+  .brand-mark{width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--bg);
+    display:grid;place-items:center;font-family:var(--sans);font-size:11px;font-weight:800}
+  .brand b{color:var(--accent);font-weight:600}
+  .brand small{font-family:var(--sans);font-weight:500;font-size:12px;color:var(--muted);
+    margin-left:2px;letter-spacing:0}
+  .icon-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink2);display:grid;place-items:center;cursor:pointer;transition:border-color .2s,transform .2s}
+  .icon-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .icon-btn svg{width:17px;height:17px}
+  [data-theme="light"] .i-moon{display:block}[data-theme="light"] .i-sun{display:none}
+  [data-theme="dark"] .i-moon{display:none}[data-theme="dark"] .i-sun{display:block}
+  /* --- Mavzu almashishi animatsiyasi: bosilgan nuqtadan doira bo'lib ochiladi (View Transitions);
+         eski brauzerda — ranglar silliq o'tadi. Faqat almashish paytida (html.theme-anim) ishlaydi. --- */
+  html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:none !important}
+  html.theme-anim::view-transition-old(root),html.theme-anim::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  html.theme-anim::view-transition-old(root){z-index:1}
+  html.theme-anim::view-transition-new(root){z-index:2}
+  html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{
+    transition:background-color .38s ease,color .38s ease,border-color .38s ease,fill .38s ease,stroke .38s ease,box-shadow .38s ease !important}
+  @keyframes theme-ic{from{transform:rotate(-100deg) scale(.35);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+  html.theme-anim #themeBtn svg,html.theme-fade #themeBtn svg{animation:theme-ic .55s cubic-bezier(.34,1.4,.64,1) both}
+
+  main{flex:1;display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(28px,5vw,72px);
+    align-items:center;max-width:1120px;margin:0 auto;padding:clamp(20px,4vw,52px) 26px clamp(34px,5vw,64px);width:100%}
+  .info{max-width:520px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;
+    color:var(--accent);margin:0 0 18px}
+  .eyebrow:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{font-family:var(--serif-display);font-weight:500;font-size:clamp(28px,3.4vw,42px);line-height:1.12;
+    letter-spacing:-.03em;margin:0 0 14px}
+  h1 .accent{color:var(--accent)}
+  .lead{color:var(--ink2);font-size:15.5px;margin:0 0 26px;max-width:46ch}
+  .facts{display:grid;gap:0;margin:0 0 26px;border-top:1px solid var(--line)}
+  .fact{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .fact .n{font-family:var(--sans);font-size:11.5px;font-weight:800;color:var(--accent);padding-top:2px}
+  .fact b{display:block;font-size:13.8px;margin-bottom:1px}
+  .fact span{display:block;font-size:13px;color:var(--muted)}
+  .back{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink2);
+    border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px 14px}
+  .back:hover{color:var(--ink);border-color:var(--accent);text-decoration:none}
+  .back svg{width:15px;height:15px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;
+    padding:clamp(26px,3.4vw,40px);box-shadow:0 28px 70px -38px rgba(17,20,22,.4);position:relative;width:100%}
+  .card .k{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+  .card h2{font-family:var(--serif-display);font-weight:500;font-size:22px;letter-spacing:-.02em;margin:0 0 4px}
+  .card .hint{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .err{background:var(--bad-soft);color:var(--bad);padding:11px 13px;border-radius:10px;
+    font-size:13px;font-weight:600;margin:0 0 14px;border:1px solid var(--bad)}
+  label{display:block;font-size:12px;font-weight:650;color:var(--ink2);margin:13px 0 5px}
+  .field{position:relative}
+  input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface);color:var(--ink);font-size:14px;font-family:inherit}
+  input::placeholder{color:var(--muted);opacity:.75}
+  input:hover{border-color:color-mix(in srgb, var(--accent) 35%, var(--line))}
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent)}
+  .reveal{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+    border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;border-radius:8px}
+  .reveal:hover{color:var(--ink);background:var(--surface2)}
+  .reveal svg{width:17px;height:17px}
+  .submit{width:100%;margin-top:22px;background:var(--ink);color:var(--bg);border:0;border-radius:10px;
+    padding:12px 16px;font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    transition:transform .15s ease,background .15s ease,opacity .15s}
+  .submit:hover{background:var(--accent);color:#fff;transform:translateY(-1px)}
+  .submit:active{transform:none}
+  .submit svg{width:16px;height:16px}
+  /* Passkey bilan kirish (docs/PASSKEY.md) — brauzer qo'llasa ko'rinadi */
+  .pk[hidden],.err[hidden]{display:none}
+  .pk-or{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--muted);font-size:12px;font-weight:600}
+  .pk-or:before,.pk-or:after{content:"";flex:1;height:1px;background:var(--line)}
+  .pk-btn{width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+    padding:11px 16px;font-size:14.5px;font-weight:650;font-family:inherit;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    transition:border-color .15s ease,background .15s ease,transform .15s ease,color .15s}
+  .pk-btn:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+  .pk-btn:active{transform:none}
+  .pk-btn:disabled{opacity:.6;cursor:progress;transform:none}
+  .pk-btn svg{width:20px;height:20px;color:var(--accent);flex:none}
+  .pk-btn .spin{display:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);
+    border-top-color:var(--accent);animation:pkspin .8s linear infinite}
+  .pk-btn.busy .spin{display:inline-block}
+  .pk-btn.busy svg{display:none}
+  @keyframes pkspin{to{transform:rotate(360deg)}}
+  .pk-hint{margin:8px 0 0;font-size:12.2px;color:var(--muted);text-align:center}
+  .card .note{margin:14px 0 0;font-size:12.4px;color:var(--muted)}
+  .card .secure{margin:16px 0 0;padding-top:13px;border-top:1px dashed var(--line);
+    font-size:11.8px;color:var(--muted);display:flex;gap:7px;align-items:flex-start}
+  .card .secure svg{width:14px;height:14px;flex:none;margin-top:2px;color:var(--ok)}
+  footer{border-top:1px solid var(--line);background:var(--surface2)}
+  .foot{max-width:1120px;margin:0 auto;padding:16px 26px;display:flex;flex-wrap:wrap;gap:8px 18px;
+    align-items:center;font-size:12.3px;color:var(--muted)}
+  .foot .spacer{flex:1}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;gap:30px;padding-top:8px}
+    .info{max-width:none}
+    .facts{grid-template-columns:1fr}
+    .card{max-width:520px}
+  }
+  @media (max-width:420px){
+    .top{padding:16px 18px}
+    main{padding-left:18px;padding-right:18px}
+    .card{padding:24px 20px;border-radius:16px}
+    h1{font-size:clamp(24px,8vw,32px)}
+  }
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--bg);padding:9px 14px;z-index:10}
+  .skip:focus{left:12px;top:12px}
 </style>
 </head>
 <body>
-<form class="box" method="post" action="/retail-admin/login">
-  <div class="logo">MXSell <span>Retail</span></div>
-  <h1>Xush kelibsiz</h1>
-  <p>Boshqaruv paneliga kirish</p>
-  {% if err %}<div class="err">{{ err }}</div>{% endif %}
-  <label>Login (email yoki username)</label>
-  <input name="email" required autofocus autocomplete="username">
-  <label>Parol</label>
-  <input name="password" type="password" required autocomplete="current-password">
-  <button type="submit">Kirish</button>
-</form>
+<a class="skip" href="#login-form">Formaga o'tish</a>
+<div class="aurora" aria-hidden="true"><span></span><span></span></div>
+<div class="grid" aria-hidden="true"></div>
+
+<div class="page">
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">MX</span>
+      <span>MX<b>Sell</b> <small>Retail</small></span>
+    </a>
+    <button type="button" class="icon-btn" id="themeBtn" aria-label="Tun / kun mavzusi">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="info">
+      <p class="eyebrow">MXSell Retail — boshqaruv paneli</p>
+      <h1>Kompaniya boshqaruvi,<br><span class="accent">bitta joyda.</span></h1>
+      <p class="lead">Bu sahifa — kompaniya xodimlari va administratorlari uchun. Filiallar, ombor, kassa va hisobotlar shu panelda boshqariladi.</p>
+
+      <div class="facts">
+        <div class="fact">
+          <span class="n">01</span>
+          <div><b>Kim kirishi mumkin?</b><span>Kompaniya administratori, menejer, kassir va omborchi — o'z huquqlari doirasida.</span></div>
+        </div>
+        <div class="fact">
+          <span class="n">02</span>
+          <div><b>Login va parol qayerdan olinadi?</b><span>Kirish ma'lumotlarini kompaniya administratori beradi. Parolni hech kimga bermang.</span></div>
+        </div>
+        <div class="fact">
+          <span class="n">03</span>
+          <div><b>Mijozmisiz?</b><span>Bu sahifa xarid uchun emas. Xarid va chek masalalarida do'kon kassasiga murojaat qiling.</span></div>
+        </div>
+      </div>
+
+      <a class="back" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        Asosiy saytga qaytish
+      </a>
+    </section>
+
+    <section class="card" aria-labelledby="login-title">
+      <div class="k">Kirish</div>
+      <h2 id="login-title">Tizimga kirish</h2>
+      <p class="hint">Login va parolingizni kiriting.</p>
+
+      {% if err %}<div class="err" role="alert">{{ err }}</div>{% endif %}
+      <div class="err" id="pkErr" role="alert" hidden></div>
+
+      <form method="post" action="/retail-admin/login" id="login-form">
+        <label for="email">Login yoki email</label>
+        <div class="field">
+          {# `webauthn` — brauzer shu maydonda saqlangan passkey'larni ham taklif qiladi (conditional UI) #}
+          <input id="email" name="email" required autofocus autocomplete="username webauthn"
+                 autocapitalize="none" spellcheck="false" placeholder="masalan: admin">
+        </div>
+
+        <label for="password">Parol</label>
+        <div class="field">
+          <input id="password" name="password" type="password" required autocomplete="current-password"
+                 placeholder="••••••••" style="padding-right:44px">
+          <button type="button" class="reveal" id="revealBtn" aria-label="Parolni ko'rsatish" aria-pressed="false">
+            <svg id="eyeOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            <svg id="eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M4 4l16 16M2 12s3.6-6.5 10-6.5c1.6 0 3 .4 4.2 1M22 12s-3.6 6.5-10 6.5c-1.6 0-3-.4-4.2-1"/></svg>
+          </button>
+        </div>
+
+        <button type="submit" class="submit">
+          Kirish
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+
+      <div class="pk" id="pk" hidden>
+        <div class="pk-or"><span>yoki</span></div>
+        <button type="button" class="pk-btn" id="pkBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7.5" r="3.6"/><path d="M2.8 20.2c.7-3.6 3.2-5.7 6.2-5.7 1.3 0 2.4.3 3.4.9"/><circle cx="17.6" cy="12.6" r="2.6"/><path d="M17.6 15.2v5.6M17.6 18.4h2.2M17.6 20.8h1.6"/></svg>
+          <span class="spin" aria-hidden="true"></span>
+          <span>Passkey bilan kirish</span>
+        </button>
+        <p class="pk-hint">Face ID, barmoq izi, Windows Hello yoki telefoningiz orqali — parolsiz.</p>
+      </div>
+
+      <p class="note">Parolni unutdingizmi? Kompaniya administratoriga murojaat qiling.</p>
+      <p class="secure">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span>Faqat vakolatli foydalanuvchilar uchun. Ish tugagach tizimdan chiqing.</span>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <span>© 2026 MX-Soft</span>
+      <span>MXSell Retail — kassa, ombor va 1C</span>
+      <span class="spacer"></span>
+      <a href="/">Asosiy sayt</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function applyTheme(t){
+    t = t === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    var mt = document.getElementById("metaTheme");
+    if(mt) mt.setAttribute("content", t === "dark" ? "#0a0f12" : "#f6f5f0");
+    try{ localStorage.setItem("mx-theme", t); }catch(e){}
+  }
+  (function(){
+    var saved = null; try{ saved = localStorage.getItem("mx-theme"); }catch(e){}
+    var prefersDark = false;
+    try{ prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }catch(e){}
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+  })();
+  // Mavzu almashishi animatsiya bilan: bosilgan joydan (tugma) doira bo'lib yangi mavzu ochiladi.
+  // `apply` — mavzuni haqiqatan almashtiradigan funksiya (atribut, saqlash) — animatsiyasiz ham o'sha chaqiriladi.
+  var __themeRun = 0;
+  function animateThemeSwitch(apply, ev, fallbackEl){
+    var root = document.documentElement, run = ++__themeRun;
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) {}
+    if (reduce) { apply(); return; }
+    function done(){ if (run === __themeRun) root.classList.remove('theme-anim', 'theme-fade'); }
+    if (typeof document.startViewTransition !== 'function') {
+      // Eski brauzer: ranglar silliq o'tadi
+      root.classList.remove('theme-anim'); root.classList.add('theme-fade');
+      apply();
+      setTimeout(done, 480);
+      return;
+    }
+    // Markaz: sichqoncha/barmoq nuqtasi; klaviaturadan bosilgan bo'lsa — tugma (yoki yuqori o'ng burchak)
+    var x = ev && ev.clientX, y = ev && ev.clientY;
+    if (!x && !y) {
+      var el = (ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect) ? ev.currentTarget : fallbackEl;
+      var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      if (r && (r.width || r.height)) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
+      else { x = window.innerWidth - 40; y = 30; }
+    }
+    var radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.classList.remove('theme-fade');
+    // Mavzu har qanday holatda bir marta almashadi: brauzer o'tishni boshlay olmasa ham (yashirin tab, band sahifa)
+    var applied = false;
+    function once(){ if (applied) return; applied = true; apply(); }
+    var vt;
+    // Sinf eski ko'rinish suratga olingandan KEYIN qo'shiladi (callback ichida) — eski surat o'zgarmay qoladi
+    try { vt = document.startViewTransition(function(){ root.classList.add('theme-anim'); once(); }); }
+    catch(e) { once(); done(); return; }
+    setTimeout(function(){ if (!applied) { once(); done(); } }, 700);
+    vt.ready.then(function(){
+      root.animate(
+        {clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)']},
+        {duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)'});
+    }).catch(function(){});
+    vt.finished.then(done, done);
+  }
+  var btn = document.getElementById("themeBtn");
+  var pendingTheme = null;   // almashish hali yo'lda bo'lsa — ketma-ket bosish shu maqsadga nisbatan hisoblanadi
+  if(btn) btn.addEventListener("click", function(ev){
+    var cur = pendingTheme || document.documentElement.getAttribute("data-theme");
+    var next = cur === "dark" ? "light" : "dark";
+    pendingTheme = next;
+    animateThemeSwitch(function(){ applyTheme(next); if(pendingTheme === next) pendingTheme = null; }, ev, btn);
+  });
+
+  var reveal = document.getElementById("revealBtn");
+  var pw = document.getElementById("password");
+  var eyeOn = document.getElementById("eyeOn");
+  var eyeOff = document.getElementById("eyeOff");
+  if(reveal && pw){
+    reveal.addEventListener("click", function(){
+      var show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      reveal.setAttribute("aria-pressed", show ? "true" : "false");
+      reveal.setAttribute("aria-label", show ? "Parolni yashirish" : "Parolni ko'rsatish");
+      if(eyeOn) eyeOn.style.display = show ? "none" : "block";
+      if(eyeOff) eyeOff.style.display = show ? "block" : "none";
+      pw.focus();
+    });
+  }
+})();
+</script>
+<script src="/static/passkey/passkey.js?v=1"></script>
+<script>
+/* Passkey bilan kirish (docs/PASSKEY.md): tugma (oyna) va login maydonidagi avtoto'ldirish (conditional UI).
+   Muvaffaqiyatda server parol bilan kirishdagi bilan BIR XIL sessiya ochadi va qayerga o'tishni aytadi. */
+(function(){
+  "use strict";
+  var P = window.MXPasskey;
+  var box = document.getElementById("pk"), btn = document.getElementById("pkBtn"), errBox = document.getElementById("pkErr");
+  if (!P || !box || !btn || !P.supported()) return;
+  box.hidden = false;
+  var ctrl = null, rearm = null, busy = false;
+
+  function showErr(text){
+    if (!errBox) return;
+    var old = document.querySelector('.err:not(#pkErr)'); if (old) old.hidden = true;
+    errBox.textContent = text || ""; errBox.hidden = !text;
+  }
+  function setBusy(on){ busy = on; btn.disabled = on; btn.classList.toggle("busy", on); }
+
+  function options(){
+    return P.post("/retail-admin/passkey/login/options", {}).then(function(r){
+      if (!r.ok) throw { server: r };
+      return P.requestOptions(r.data.publicKey);
+    });
+  }
+
+  function finish(cred, rpId){
+    return P.post("/retail-admin/passkey/login/verify", { credential: P.credentialJSON(cred) }).then(function(r){
+      if (r.ok && r.data.redirect) { window.location.assign(r.data.redirect); return true; }
+      if (r.code === "NOT_REGISTERED") P.forget(rpId, cred.id);
+      throw { server: r };
+    });
+  }
+
+  function report(e, quietAbort){
+    if (e && e.server) { showErr(e.server.message || "Passkey bilan kirib bo'lmadi."); return; }
+    var text = P.friendly(e, "login");
+    if (text && !(quietAbort && e && e.name === "NotAllowedError")) showErr(text);
+  }
+
+  // Avtoto'ldirish: login maydoni bosilganda brauzer saqlangan passkey'larni taklif qiladi
+  function armConditional(){
+    if (busy) return;
+    P.conditionalAvailable().then(function(ok){
+      if (!ok || busy) return;
+      if (ctrl) ctrl.abort();
+      var mine = ctrl = new AbortController();
+      clearTimeout(rearm);
+      // challenge 5 daqiqa yashaydi — undan oldin yangisi bilan qayta qo'yiladi
+      rearm = setTimeout(armConditional, 4 * 60 * 1000);
+      options().then(function(publicKey){
+        return navigator.credentials.get({ publicKey: publicKey, mediation: "conditional", signal: mine.signal })
+          .then(function(cred){ if (!cred) return; setBusy(true); return finish(cred, publicKey.rpId); });
+      }).catch(function(e){
+        if (mine.signal.aborted) return;
+        setBusy(false);
+        report(e, true);
+        setTimeout(armConditional, 400);
+      });
+    });
+  }
+
+  btn.addEventListener("click", function(){
+    if (busy) return;
+    showErr("");
+    if (ctrl) { ctrl.abort(); ctrl = null; }
+    clearTimeout(rearm);
+    setBusy(true);
+    var rpId = null;
+    options().then(function(publicKey){
+      rpId = publicKey.rpId;
+      return navigator.credentials.get({ publicKey: publicKey });
+    }).then(function(cred){
+      if (!cred) throw { name: "NotAllowedError" };
+      return finish(cred, rpId);
+    }).catch(function(e){
+      setBusy(false);
+      report(e, false);
+      armConditional();
+    });
+  });
+
+  armConditional();
+})();
+</script>
 </body>
 </html>

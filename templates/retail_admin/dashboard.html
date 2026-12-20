@@ -2,26 +2,342 @@
 {% block title %}Bosh sahifa — MXSell Retail{% endblock %}
 {% block heading %}Bosh sahifa{% endblock %}
 {% block content %}
-<div class="grid cols4">
-  <div class="stat"><div class="n">{{ sales_today_count }}</div><div class="l">Bugungi sotuvlar</div></div>
-  <div class="stat"><div class="n">{{ sales_today_sum|money }}</div><div class="l">Bugungi tushum (so'm)</div></div>
-  <div class="stat"><div class="n">{{ products_count }}</div><div class="l">Aktiv tovarlar</div></div>
-  <div class="stat"><div class="n">{{ customers_count }}</div><div class="l">Mijozlar</div></div>
+<style>
+.grid.dash-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.dash-stat{position:relative;min-width:0;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.dash-stat:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.stat-delta{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:7px;font-size:11px;font-weight:650;color:var(--muted)}
+.stat-delta span{font-weight:400;color:var(--muted)}
+.stat-delta.up{color:var(--ok)}
+.stat-delta.down{color:var(--bad)}
+.dash-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:16px;margin-bottom:16px}
+.dash-main > .dash-card{display:flex;flex-direction:column}
+.dash-main .donut-wrap{flex:1}
+.dash-row{margin-top:2px}
+.dash-card{min-width:0;transition:border-color .18s ease}
+.dash-card:hover{border-color:var(--line-hover)}
+.dash-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dash-head h2{margin:0;font-size:13px;font-weight:650;letter-spacing:-.005em}
+.dash-sub{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;font-weight:400}
+.dash-meta{text-align:right;min-width:0}
+.dash-meta b{display:block;font-size:16px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dash-meta b small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.dash-meta .trend{margin-top:5px}
+.dash-link{font-size:12px;color:var(--accent-ink);font-weight:600;white-space:nowrap}
+.trend{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;background:var(--line2);font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.trend em{font-style:normal;font-weight:400;color:var(--muted);margin-left:2px}
+.trend.up{background:var(--okbg);color:var(--ok)}
+.trend.down{background:var(--badbg);color:var(--bad)}
+.dash-empty{padding:24px 8px;text-align:center;color:var(--muted);font-size:12.5px;border:1px dashed var(--line);border-radius:9px;background:var(--card2)}
+.chart-box{position:relative;width:100%;height:238px;margin-top:2px}
+.chart-box canvas{display:block;width:100%!important;height:100%!important}
+.chart-foot{display:flex;align-items:center;gap:14px;margin-top:8px;color:var(--muted);font-size:10.5px}
+.chart-foot span{display:inline-flex;align-items:center;gap:6px}
+.chart-foot i{display:block;width:14px;height:2px;border-radius:2px;background:var(--accent)}
+.chart-foot i.dash{height:0;background:none;border-top:1px dashed var(--warn)}
+.donut-wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;min-height:190px}
+.donut-shell{position:relative;flex:0 0 auto;width:clamp(140px,50%,190px);aspect-ratio:1}
+.donut-shell canvas{display:block;width:100%!important;height:100%!important}
+.donut-center{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;pointer-events:none}
+.donut-center b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.donut-center span{margin-top:2px;color:var(--muted);font-size:10px}
+.donut-legend{display:grid;gap:6px;flex:1;min-width:110px;max-width:300px}
+.legend-row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:6px;font-size:12px}
+.legend-row i{display:block;width:8px;height:8px;border-radius:50%}
+.legend-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2);font-weight:550}
+.legend-row span small{display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:10px;font-weight:400;font-variant-numeric:tabular-nums}
+.legend-row b{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.top-list{display:grid;gap:14px}
+.top-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(78px,1.35fr) auto;align-items:center;gap:11px}
+.top-rank{color:var(--muted);font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.top-name{min-width:0;font-size:12.5px;font-weight:600}
+.top-name a{color:var(--ink);text-decoration:none}
+.top-name a:hover{color:var(--accent-ink);text-decoration:underline}
+.top-name small{display:block;margin-top:2px;color:var(--muted);font-size:11px;font-weight:400}
+.top-bar{height:8px;border-radius:99px;background:var(--line2);overflow:hidden}
+.top-bar i{display:block;min-width:2px;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-ink));transform-origin:left;animation:dashBar .75s cubic-bezier(.22,1,.36,1) both}
+.top-row:hover .top-bar i{filter:brightness(1.08)}
+.top-value{text-align:right;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart-box-hourly{height:216px}
+.dash-billing{display:grid;gap:5px;margin-bottom:14px}
+.dash-billing-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink2);min-width:0}
+.dash-billing-row:hover{border-color:var(--line-hover);background:var(--line2);color:var(--ink)}
+.dash-billing-row .ui-mini-avatar{width:24px;height:24px;font-size:9px}
+.dash-billing-row>span:nth-child(2){min-width:0;flex:1}
+.dash-billing-row b,.dash-billing-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-billing-row b{font-size:10.5px}
+.dash-billing-row small{font-size:9px;color:var(--muted);margin-top:1px}
+@keyframes dashBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (max-width:1100px){
+  .dash-main{grid-template-columns:minmax(0,1fr)}
+  .donut-wrap{min-height:0}
+}
+@media (max-width:640px){
+  .grid.dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-main{gap:10px;margin-bottom:10px}
+  .dash-head{gap:8px;margin-bottom:10px}
+  .dash-meta b{font-size:15px}
+  .chart-box{height:204px}
+  .chart-box-hourly{height:188px}
+  .donut-wrap{gap:10px}
+  .donut-shell{width:140px}
+  .donut-center b{font-size:12px}
+  .donut-legend{min-width:110px}
+  .legend-row{font-size:11.5px;gap:6px}
+  .top-row{grid-template-columns:22px minmax(0,1fr) auto;gap:7px 10px}
+  .top-rank{grid-row:1/3}
+  .top-bar{grid-column:2/-1;grid-row:2;height:7px}
+  .top-value{grid-column:3;grid-row:1;font-size:12px}
+}
+@media (max-width:380px){
+  .grid.dash-stats{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+
+<div class="grid cols4 dash-stats">
+  {% if 'sales' in allowed %}
+  <div class="stat dash-stat">
+    <div class="n">{{ sales_today_sum|money }}</div>
+    <div class="l">Bugungi tushum (so'm)</div>
+    {% if rev_delta is not none %}
+    <div class="stat-delta {{ 'up' if rev_delta > 0 else ('down' if rev_delta < 0 else '') }}">
+      {{ '↑' if rev_delta > 0 else ('↓' if rev_delta < 0 else '→') }} {{ rev_delta|abs }}%
+      <span>kechagiga nisbatan</span>
+    </div>
+    {% endif %}
+  </div>
+  <div class="stat dash-stat">
+    <div class="n">{{ sales_today_count }}</div>
+    <div class="l">Bugungi sotuvlar</div>
+    {% if count_delta is not none %}
+    <div class="stat-delta {{ 'up' if count_delta > 0 else ('down' if count_delta < 0 else '') }}">
+      {{ '↑' if count_delta > 0 else ('↓' if count_delta < 0 else '→') }} {{ count_delta|abs }}%
+      <span>kechagiga nisbatan</span>
+    </div>
+    {% endif %}
+  </div>
+  <div class="stat dash-stat">
+    <div class="n">{{ avg_check|money }}</div>
+    <div class="l">O'rtacha chek (so'm)</div>
+    {% if avg_delta is not none %}
+    <div class="stat-delta {{ 'up' if avg_delta > 0 else ('down' if avg_delta < 0 else '') }}">
+      {{ '↑' if avg_delta > 0 else ('↓' if avg_delta < 0 else '→') }} {{ avg_delta|abs }}%
+      <span>kechagiga nisbatan</span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if 'products' in allowed %}<div class="stat dash-stat"><div class="n">{{ products_count }}</div><div class="l">{{ biz.t.active_products }}</div></div>{% endif %}
+  {% if 'customers' in allowed %}<div class="stat dash-stat"><div class="n">{{ customers_count }}</div><div class="l">Mijozlar</div></div>{% endif %}
+  {% if 'warehouses' in allowed %}<div class="stat dash-stat"><div class="n">{{ low_stock_count }}</div><div class="l">Kam qoldiq (10 dan kam)</div></div>{% endif %}
+  {% if 'products' in allowed %}<div class="stat dash-stat"><div class="n">{{ expired_count }}</div><div class="l">Muddati o‘tgan</div></div>{% endif %}
+  {% if 'products' in allowed %}<div class="stat dash-stat"><div class="n">{{ expiring_count }}</div><div class="l">7 kunda tugaydi</div></div>{% endif %}
 </div>
 
-<div class="grid cols2" style="margin-top:18px">
-  <div class="card">
-    <h2>So'nggi 7 kun savdosi</h2>
-    <div class="chart">
-      {% for c in chart %}
-      <div class="bar" title="{{ c.label }}: {{ c.value|money }} so'm">
-        <i style="height:{{ c.pct }}%"></i><span>{{ c.label }}</span>
+{% if billing_alerts %}
+{% set phase_labels = {'due': 'Bugun', 'grace': 'Grace', 'overdue': 'Muddati o‘tgan', 'no_date': 'Sana yo‘q', 'upcoming': 'Yaqin'} %}
+<div class="card" style="border-color:var(--warnbg);background:linear-gradient(140deg,var(--card),var(--warnbg));padding:12px 14px">
+  <div class="ui-section-head" style="margin-bottom:7px"><div><h2>To‘lov eslatmalari</h2><p>Muddati yaqin yoki o‘tgan kompaniyalar · 3 kunlik grace</p></div><a class="dash-link" href="/retail-admin/companies">Barchasi →</a></div>
+  <div class="dash-billing">
+    {% for a in billing_alerts[:5] %}
+    <a class="dash-billing-row" href="/retail-admin/companies/{{ a.tenant_id }}/billing">
+      <span class="ui-mini-avatar">{{ (a.name or '?')[0]|upper }}</span>
+      <span><b>{{ a.name }}</b><small>{{ a.due_date.strftime('%d.%m.%Y') if a.due_date else 'sana yo‘q' }} · {{ a.state.label }}</small></span>
+      <span class="badge {{ 'b-bad' if a.state.phase == 'overdue' else 'b-warn' }}">{{ phase_labels.get(a.state.phase, a.state.phase) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if not (has_any(allowed, 'sales', 'products', 'customers', 'warehouses', 'sync', 'system')) %}
+<div class="card" style="margin-top:18px"><h2>Xush kelibsiz{% if user %}, {{ user.first_name or user.username }}{% endif %}</h2>
+  <p class="muted">Sizning rolingiz ({{ role_label or user.user_type.value }}) uchun ochilgan bo'limlar chap menyuda.</p></div>
+{% endif %}
+
+{% if 'sales' in allowed %}
+<div class="dash-main">
+  <div class="card dash-card">
+    <div class="dash-head">
+      <div>
+        <h2>Savdo dinamikasi</h2>
+        <span class="dash-sub">so'nggi 14 kun · tushum</span>
       </div>
+      <div class="dash-meta">
+        <b>{{ chart_total|money }} <small>so'm</small></b>
+        {% if chart_trend is not none %}
+        <span class="trend {{ 'up' if chart_trend > 0 else ('down' if chart_trend < 0 else '') }}">
+          {{ '↑' if chart_trend > 0 else ('↓' if chart_trend < 0 else '→') }} {{ chart_trend|abs }}%
+          <em>7 kunga nisbatan</em>
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    {% if chart_total %}
+    <div class="chart-box">
+      <canvas id="salesChart" role="img" aria-label="So'nggi 14 kunlik savdo tushumi">So'nggi 14 kunlik savdo tushumi</canvas>
+    </div>
+    <div class="chart-foot"><span><i></i>Tushum</span><span><i class="dash"></i>O'rtacha</span></div>
+    {% else %}
+    <div class="dash-empty">Bu davrda sotuv yo'q. Birinchi sotuvdan so'ng trend shu yerda ko'rinadi.</div>
+    {% endif %}
+  </div>
+
+  <div class="card dash-card">
+    <div class="dash-head">
+      <div>
+        <h2>To'lov turlari</h2>
+        <span class="dash-sub">so'nggi 7 kun</span>
+      </div>
+      <div class="dash-meta"><b>{{ payment_total|money }} <small>so'm</small></b></div>
+    </div>
+    {% if payment_mix %}
+    <div class="donut-wrap">
+      <div class="donut-shell">
+        <canvas id="paymentChart" role="img" aria-label="To'lov turlari ulushi">To'lov turlari ulushi</canvas>
+        <div class="donut-center"><b>{{ payment_total|money }}</b><span>so'm</span></div>
+      </div>
+      <div class="donut-legend">
+        {% for item in payment_mix %}
+        <div class="legend-row">
+          <i style="background:var(--{{ item.color }})"></i>
+          <span>{{ item.label }}<small>{{ item.value|money }}</small></span>
+          <b>{{ item.pct }}%</b>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="dash-empty">Bu davrda to'lov ma'lumoti yo'q.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid cols2 dash-row">
+  <div class="card dash-card">
+    <div class="dash-head">
+      <div>
+        <h2>Top tovarlar</h2>
+        <span class="dash-sub">so'nggi 7 kun · tushum bo'yicha</span>
+      </div>
+      <a class="dash-link" href="/retail-admin/sales">Sotuvlar →</a>
+    </div>
+    <div class="top-list">
+      {% for item in top_products %}
+      <div class="top-row">
+        <div class="top-rank">{{ "%02d"|format(loop.index) }}</div>
+        <div class="top-name">
+          {% if 'products' in allowed %}<a href="/retail-admin/products/{{ item.id }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}
+          <small>{{ item.qty|qty }} {{ item.unit }}</small>
+        </div>
+        <div class="top-bar"><i style="width:{{ item.bar }}%;animation-delay:{{ loop.index0 * 55 }}ms"></i></div>
+        <div class="top-value">{{ item.revenue|money }}</div>
+      </div>
+      {% else %}
+      <div class="dash-empty">Sotilgan tovarlar yo'q.</div>
       {% endfor %}
     </div>
   </div>
+
+  <div class="card dash-card">
+    <div class="dash-head">
+      <div>
+        <h2>Bugungi soatlar</h2>
+        <span class="dash-sub">tushum</span>
+      </div>
+      <div class="dash-meta"><b>{{ sales_today_sum|money }} <small>so'm</small></b></div>
+    </div>
+    {% if sales_today_count %}
+    <div class="chart-box chart-box-hourly">
+      <canvas id="hourlyChart" role="img" aria-label="Bugungi soatlik savdo">Bugungi soatlik savdo</canvas>
+    </div>
+    {% else %}
+    <div class="dash-empty">Bugun hali sotuv yo'q.</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if 'system' in allowed %}
+<div class="card diag" id="diag" style="margin-top:18px">
+  <div class="diag-head">
+    <h2 style="margin:0">Diagnostika</h2>
+    <span id="diag-overall" class="badge b-mute">tekshirilmoqda…</span>
+    <span id="diag-at" class="muted" style="font-size:12px"></span>
+    <span style="flex:1"></span>
+    <label style="margin:0;font-weight:400;display:flex;align-items:center;gap:6px"><input type="checkbox" id="diag-auto" checked> har 60 s</label>
+    <button type="button" class="ghost" onclick="diagLoad(true)">Yangilash</button>
+  </div>
+  <div id="diag-grid" class="diag-grid"><div class="muted">Xizmatlar tekshirilmoqda…</div></div>
+</div>
+<style>
+.diag-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.diag-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.diag-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg,#fafaf8)}
+.diag-item.s-fail{border-color:var(--bad)}.diag-item.s-warn{border-color:var(--warn)}
+.diag-item .t{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
+.diag-item .t .ms{margin-left:auto;color:var(--muted);font-weight:400;font-size:11px;white-space:nowrap}
+.diag-item .s{font-size:12.5px;margin-top:4px;color:var(--ink2)}
+.diag-item details{margin-top:6px;font-size:12px;color:var(--muted)}
+.diag-item summary{cursor:pointer}
+.diag-item .hint{margin-top:4px;font-size:12px;color:var(--warn)}
+.diag-item ul{margin:4px 0 0 16px;padding:0}
+</style>
+<script>
+// Diagnostika: sahifa ochilganda va har 60 s da /retail-admin/diagnostics.json dan (faqat o'qiydi)
+var _diagTimer = null, _diagBusy = false;
+var DIAG_BADGE = {ok: ['b-ok', 'ishlayapti'], warn: ['b-warn', 'e\u2019tibor'], fail: ['b-bad', 'xato'], off: ['b-mute', 'o\u2018chiq']};
+function diagEl(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function diagRender(d){
+  var grid = document.getElementById('diag-grid'); grid.textContent = '';
+  (d.checks || []).forEach(function(c){
+    var b = DIAG_BADGE[c.status] || DIAG_BADGE.off;
+    var item = diagEl('div', 'diag-item s-' + c.status);
+    var t = diagEl('div', 't'); t.appendChild(diagEl('span', 'badge ' + b[0], b[1])); t.appendChild(diagEl('span', '', c.title));
+    t.appendChild(diagEl('span', 'ms', (c.ms || 0) + ' ms')); item.appendChild(t);
+    item.appendChild(diagEl('div', 's', c.summary || ''));
+    if (c.hint) item.appendChild(diagEl('div', 'hint', c.hint));
+    if (c.details && c.details.length) {
+      var det = document.createElement('details'); det.appendChild(diagEl('summary', '', 'Batafsil'));
+      var ul = document.createElement('ul'); c.details.forEach(function(x){ ul.appendChild(diagEl('li', '', x)); }); det.appendChild(ul); item.appendChild(det);
+    }
+    grid.appendChild(item);
+  });
+  var ob = DIAG_BADGE[d.overall] || DIAG_BADGE.off, ov = document.getElementById('diag-overall');
+  var n = d.counts || {};
+  ov.className = 'badge ' + ob[0];
+  ov.textContent = d.overall === 'ok' ? 'hammasi ishlayapti' : ((n.fail ? n.fail + ' xato' : '') + (n.fail && n.warn ? ', ' : '') + (n.warn ? n.warn + ' e\u2019tibor' : ''));
+  document.getElementById('diag-at').textContent = (d.checked_at || '').replace('T', ' ');
+}
+async function diagLoad(manual){
+  if (_diagBusy) return; _diagBusy = true;
+  try {
+    var r = await fetch('/retail-admin/diagnostics.json', {credentials: 'same-origin'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    diagRender(await r.json());
+  } catch (e) {
+    var ov = document.getElementById('diag-overall'); ov.className = 'badge b-bad'; ov.textContent = 'diagnostika olinmadi: ' + e.message;
+  } finally { _diagBusy = false; }
+}
+function diagSchedule(){
+  clearInterval(_diagTimer);
+  if (document.getElementById('diag-auto').checked) _diagTimer = setInterval(function(){ if (!document.hidden) diagLoad(false); }, 60000);
+}
+document.getElementById('diag-auto').addEventListener('change', diagSchedule);
+diagLoad(false); diagSchedule();
+</script>
+{% endif %}
+
+<div class="grid cols2 dash-row">
+  {% if 'warehouses' in allowed %}
   <div class="card">
-    <h2>Kam qoldiq (10 dan kam)</h2>
+    <div class="dash-head">
+      <div>
+        <h2>Kam qoldiq</h2>
+        <span class="dash-sub">10 dan kam · {{ warehouses_count }} ombor</span>
+      </div>
+      <span class="badge {{ 'b-warn' if low_stock_count else 'b-mute' }}">{{ low_stock_count }}</span>
+    </div>
     <div class="tablewrap"><table>
       <tr><th>Tovar</th><th>Ombor</th><th class="num">Qoldiq</th></tr>
       {% for st, pname, wname in low_stock %}
@@ -30,17 +346,49 @@
       {% else %}<tr><td colspan="3" class="muted">Kam qoldiqli tovar yo'q 🎉</td></tr>{% endfor %}
     </table></div>
   </div>
-</div>
-<div class="grid cols2" style="margin-top:2px">
+  {% endif %}
+
+  {% if 'products' in allowed and (expired_count or expiring_count) %}
   <div class="card">
-    <h2>1C sinxronizatsiya navbati</h2>
+    <div class="dash-head">
+      <div>
+        <h2>Yaroqlilik muddati</h2>
+        <span class="dash-sub">muddati o‘tgan va 7 kun ichida tugaydiganlar</span>
+      </div>
+      <a class="dash-link" href="/retail-admin/products?expiry=expired">Barchasi →</a>
+    </div>
+    <p>
+      <a class="badge b-bad" href="/retail-admin/products?expiry=expired">Muddati o‘tgan: {{ expired_count }}</a>
+      <a class="badge b-warn" href="/retail-admin/products?expiry=soon">Tugaydi: {{ expiring_count }}</a>
+    </p>
+    <div class="tablewrap"><table>
+      <tr><th>Tovar</th><th>Tugash sanasi</th><th class="num">Holat</th></tr>
+      {% for p in (expired_products + expiring_products)[:8] %}
+      <tr>
+        <td><a href="/retail-admin/products/{{ p.id }}">{{ p.name }}</a></td>
+        <td class="muted">{{ p.end_date.strftime('%d.%m.%Y') }}</td>
+        <td class="num"><span class="badge {{ 'b-bad' if p.end_date < today else 'b-warn' }}">{{ 'o‘tgan' if p.end_date < today else (p.end_date - today).days|string + ' kun' }}</span></td>
+      </tr>
+      {% else %}<tr><td colspan="3" class="muted">Muddati yaqin tovar yo‘q 🎉</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  {% endif %}
+
+  {% if 'sync' in allowed %}
+  <div class="card">
+    <div class="dash-head">
+      <div>
+        <h2>1C sinxronizatsiya navbati</h2>
+        <span class="dash-sub">navbat va oxirgi jurnallar</span>
+      </div>
+      <a class="dash-link" href="/retail-admin/sync">Batafsil →</a>
+    </div>
     <p>
       <span class="badge b-warn">PENDING: {{ queue_counts.get('PENDING', 0) }}</span>
       <span class="badge b-info">PROCESSING: {{ queue_counts.get('PROCESSING', 0) }}</span>
       <span class="badge b-ok">DONE: {{ queue_counts.get('DONE', 0) }}</span>
       <span class="badge b-bad">FAILED: {{ queue_counts.get('FAILED', 0) }}</span>
     </p>
-    <p><a href="/retail-admin/sync">Batafsil →</a></p>
     <h2 style="margin-top:14px">So'nggi sinxronizatsiya jurnallari</h2>
     <div class="tablewrap"><table>
       <tr><th>Yo'nalish</th><th>Obyekt</th><th>Holat</th><th>Vaqt</th></tr>
@@ -54,22 +402,305 @@
       {% else %}<tr><td colspan="4" class="muted">Hozircha jurnal bo'sh</td></tr>{% endfor %}
     </table></div>
   </div>
-  <div class="card">
-    <h2>So'nggi sotuvlar</h2>
-    <div class="tablewrap"><table>
-      <tr><th>ID</th><th>POS raqami</th><th class="num">Summa</th><th>Holat</th><th>1C</th><th>Vaqt</th></tr>
-      {% for s in last_sales %}
-      <tr>
-        <td><a href="/retail-admin/sales/{{ s.id }}">#{{ s.id }}</a></td>
-        <td class="mono">{{ s.external_id }}</td>
-        <td class="num">{{ s.total_amount|money }}</td>
-        <td><span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ s.status.value }}</span></td>
-        <td>{% if s.synced_to_1c %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">kutmoqda</span>{% endif %}</td>
-        <td class="muted">{{ s.created_at.strftime('%d.%m %H:%M') }}</td>
-      </tr>
-      {% else %}<tr><td colspan="6" class="muted">Hozircha sotuv yo'q</td></tr>{% endfor %}
-    </table></div>
-    <p style="margin-top:8px"><a href="/retail-admin/sales">Barchasi →</a></p>
-  </div>
+  {% endif %}
 </div>
+
+{% if 'sales' in allowed %}
+<div class="card dash-row">
+  <div class="dash-head">
+    <div>
+      <h2>So'nggi sotuvlar</h2>
+      <span class="dash-sub">oxirgi 8 ta yozuv</span>
+    </div>
+    <a class="dash-link" href="/retail-admin/sales">Barchasi →</a>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th>ID</th><th>POS raqami</th><th>Manba</th><th class="num">Summa</th><th>Holat</th><th>1C</th><th>Vaqt</th></tr>
+    {% for s in last_sales %}
+    <tr>
+      <td><a href="/retail-admin/sales/{{ s.id }}">#{{ s.id }}</a></td>
+      <td class="mono">{{ s.external_id }}</td>
+      <td>{% if s.origin == '1C' %}<span class="badge b-info">1C</span>{% else %}<span class="badge b-mute">Kassa</span>{% endif %}</td>
+      <td class="num">{{ s.total_amount|money }}</td>
+      <td><span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ s.status.value }}</span></td>
+      <td>{% if s.synced_to_1c %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">kutmoqda</span>{% endif %}</td>
+      <td class="muted">{{ (s.sold_at or s.created_at).strftime('%d.%m %H:%M') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Hozircha sotuv yo'q</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<script type="application/json" id="dashboard-chart-data">{{ dashboard_chart_data|tojson }}</script>
+<script src="/static/vendor/chart.umd.min.js?v=4.4.9"></script>
+<script>
+(function(){
+  var node = document.getElementById('dashboard-chart-data');
+  if (!node || typeof Chart === 'undefined') return;
+  var data;
+  try { data = JSON.parse(node.textContent || '{}'); } catch (e) { return; }
+
+  var charts = [];
+  var pending = null;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function css(name, fallback) {
+    var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  }
+  function palette() {
+    return {
+      accent: css('--accent', '#0d7490'),
+      accentInk: css('--accent-ink', '#0a5c73'),
+      card: css('--card', '#ffffff'),
+      ink: css('--ink', '#14181b'),
+      muted: css('--muted', '#5c6670'),
+      line: css('--line', '#e6e9ec'),
+      line2: css('--line2', '#f0f2f4'),
+      ok: css('--ok', '#177245'),
+      warn: css('--warn', '#8a5a00'),
+      info: css('--info', '#274f9e'),
+      violet: css('--violet', '#6b4fbb'),
+      tipBg: css('--tip-bg', '#14181b'),
+      tipInk: css('--tip-ink', '#ffffff'),
+      font: getComputedStyle(document.body).fontFamily || 'system-ui, sans-serif'
+    };
+  }
+  function alpha(color, opacity) {
+    var value = (color || '').trim();
+    if (value.charAt(0) === '#') {
+      var hex = value.slice(1);
+      if (hex.length === 3) hex = hex.split('').map(function(ch){ return ch + ch; }).join('');
+      if (hex.length === 6) {
+        var n = parseInt(hex, 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + opacity + ')';
+      }
+    }
+    return value;
+  }
+  function fmt(value) {
+    return Math.round(Number(value) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+  function short(value) {
+    var n = Number(value) || 0;
+    var abs = Math.abs(n);
+    if (abs >= 1000000000) return (n / 1000000000).toFixed(1).replace(/\.0$/, '') + ' mlrd';
+    if (abs >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' mln';
+    if (abs >= 1000) return Math.round(n / 1000) + 'k';
+    return fmt(n);
+  }
+  function tooltip(p) {
+    return {
+      backgroundColor: p.tipBg,
+      titleColor: p.tipInk,
+      bodyColor: p.tipInk,
+      borderColor: p.line,
+      borderWidth: 1,
+      padding: 11,
+      cornerRadius: 10,
+      caretSize: 6,
+      displayColors: false,
+      titleFont: {size: 11, weight: '600'},
+      bodyFont: {size: 12, weight: '600'}
+    };
+  }
+  function areaGradient(color) {
+    return function(context) {
+      var chart = context.chart;
+      var area = chart.chartArea;
+      if (!area) return alpha(color, .18);
+      var gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      gradient.addColorStop(0, alpha(color, .31));
+      gradient.addColorStop(.62, alpha(color, .09));
+      gradient.addColorStop(1, alpha(color, 0));
+      return gradient;
+    };
+  }
+  function barGradient(color) {
+    return function(context) {
+      var chart = context.chart;
+      var area = chart.chartArea;
+      if (!area) return alpha(color, .72);
+      var gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      gradient.addColorStop(0, alpha(color, .95));
+      gradient.addColorStop(1, alpha(color, .32));
+      return gradient;
+    };
+  }
+  function destroy() {
+    charts.forEach(function(chart){ try { chart.destroy(); } catch (e) {} });
+    charts = [];
+  }
+  function build() {
+    destroy();
+    var p = palette();
+    Chart.defaults.font.family = p.font;
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = p.muted;
+
+    var salesCanvas = document.getElementById('salesChart');
+    if (salesCanvas && data.sales && data.sales.values && data.sales.values.length) {
+      var sales = data.sales;
+      var average = sales.values.reduce(function(a, b){ return a + b; }, 0) / sales.values.length;
+      var salesAxisLabels = sales.labels.map(function(label, index){
+        return (index % 2 === 0 || index === sales.labels.length - 1) ? label : '';
+      });
+      charts.push(new Chart(salesCanvas, {
+        type: 'line',
+        data: {
+          labels: salesAxisLabels,
+          datasets: [
+            {
+              data: sales.values,
+              borderColor: p.accent,
+              backgroundColor: areaGradient(p.accent),
+              fill: true,
+              tension: .42,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointHoverBorderWidth: 2.5,
+              pointHoverBackgroundColor: p.card,
+              pointHoverBorderColor: p.accent,
+              pointHitRadius: 18
+            },
+            {
+              data: sales.values.map(function(){ return average; }),
+              borderColor: alpha(p.warn, .5),
+              borderWidth: 1,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              fill: false,
+              tension: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {duration: reduced ? 0 : 900, easing: 'easeOutQuart'},
+          interaction: {mode: 'index', intersect: false},
+          layout: {padding: {top: 8, right: 4, left: 0, bottom: 0}},
+          plugins: {
+            legend: {display: false},
+            tooltip: Object.assign(tooltip(p), {
+              filter: function(item){ return item.datasetIndex === 0; },
+              callbacks: {
+                title: function(items){ return items.length ? sales.labels[items[0].dataIndex] : ''; },
+                label: function(item){ return fmt(item.parsed.y) + " so'm · " + fmt(sales.counts[item.dataIndex]) + ' chek'; }
+              }
+            })
+          },
+          scales: {
+            x: {
+              grid: {display: false},
+              border: {display: false},
+              ticks: {color: p.muted, font: {size: 10}, maxRotation: 0, autoSkip: false, padding: 7}
+            },
+            y: {
+              beginAtZero: true,
+              grid: {color: p.line2, drawTicks: false, lineWidth: 1},
+              border: {display: false},
+              ticks: {color: p.muted, font: {size: 10}, padding: 8, maxTicksLimit: 4, callback: function(value){ return short(value); }}
+            }
+          }
+        }
+      }));
+    }
+
+    var paymentCanvas = document.getElementById('paymentChart');
+    if (paymentCanvas && data.payments && data.payments.values && data.payments.values.length) {
+      var payments = data.payments;
+      var colorMap = {accent: p.accent, info: p.info, violet: p.violet, warn: p.warn, ok: p.ok, muted: p.muted};
+      charts.push(new Chart(paymentCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: payments.labels,
+          datasets: [{
+            data: payments.values,
+            backgroundColor: payments.colors.map(function(key){ return colorMap[key] || p.muted; }),
+            borderColor: p.card,
+            borderWidth: 3,
+            hoverOffset: 6,
+            borderRadius: 6,
+            spacing: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          animation: {duration: reduced ? 0 : 900, easing: 'easeOutQuart'},
+          layout: {padding: 2},
+          plugins: {
+            legend: {display: false},
+            tooltip: Object.assign(tooltip(p), {
+              callbacks: {
+                label: function(item){ return item.label + ': ' + fmt(item.parsed) + " so'm · " + payments.pcts[item.dataIndex] + '%'; }
+              }
+            })
+          }
+        }
+      }));
+    }
+
+    var hourlyCanvas = document.getElementById('hourlyChart');
+    if (hourlyCanvas && data.hourly && data.hourly.values && data.hourly.values.length) {
+      var hourly = data.hourly;
+      var barFill = barGradient(p.accent);
+      var hourAxisLabels = hourly.labels.map(function(label, index){
+        return (index % 3 === 0 || index === hourly.labels.length - 1) ? label : '';
+      });
+      charts.push(new Chart(hourlyCanvas, {
+        type: 'bar',
+        data: {
+          labels: hourAxisLabels,
+          datasets: [{
+            data: hourly.values,
+            backgroundColor: barFill,
+            hoverBackgroundColor: p.accentInk,
+            borderRadius: {topLeft: 7, topRight: 7},
+            borderSkipped: false,
+            maxBarThickness: 18,
+            categoryPercentage: .78,
+            barPercentage: .88
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {duration: reduced ? 0 : 800, easing: 'easeOutQuart'},
+          interaction: {mode: 'index', intersect: false},
+          layout: {padding: {top: 8, right: 2, left: 2, bottom: 0}},
+          plugins: {
+            legend: {display: false},
+            tooltip: Object.assign(tooltip(p), {
+              callbacks: {
+                title: function(items){ return items.length ? hourly.labels[items[0].dataIndex] + ':00' : ''; },
+                label: function(item){ return fmt(item.parsed.y) + " so'm · " + fmt(hourly.counts[item.dataIndex]) + ' chek'; }
+              }
+            })
+          },
+          scales: {
+            x: {
+              grid: {display: false},
+              border: {display: false},
+              ticks: {color: p.muted, font: {size: 9}, autoSkip: false, maxRotation: 0}
+            },
+            y: {display: false, beginAtZero: true, grid: {display: false}}
+          }
+        }
+      }));
+    }
+  }
+
+  build();
+  if (window.MutationObserver) {
+    new MutationObserver(function(){
+      if (pending) cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(function(){ pending = null; build(); });
+    }).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  }
+})();
+</script>
+{% endif %}
 {% endblock %}

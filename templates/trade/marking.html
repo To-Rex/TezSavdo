@@ -1,0 +1,198 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Markirovka{% endblock %}
+{% block page_title %}Markirovka{% endblock %}
+{% block page_sub %}1C hisoboti va lokal markirovka kodlari{% endblock %}
+{% block content %}
+{% set tone = {'IN_STOCK': 'ok', 'SOLD': 'info', 'RETURNED': 'warn', 'WRITTEN_OFF': ''} %}
+{% set label = {'IN_STOCK': 'Omborda', 'SOLD': 'Sotilgan', 'RETURNED': 'Qaytarilgan', 'WRITTEN_OFF': 'Hisobdan chiqarilgan'} %}
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Markirovka</h2>
+    <span class="sub">Eski Distr hisoboti + lokal kodlar</span>
+    <div class="right tr-seg" id="mkTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal kodlar</button>
+    </div>
+  </div>
+</section>
+
+<div id="mkOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_marks_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili (base_url) va login/parolni to‘ldiring — hisobot shundan keyin ochiladi.</div></section>
+  {% endif %}
+</div>
+
+<div id="mkLocalPane"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-kpis tr-mk-kpis">
+  <button type="button" class="tr-kpi" data-status="">
+    <div class="lab">Jami kod</div><div class="val" data-kpi="ALL">{{ boot.counts.ALL }}</div>
+    <div class="sub">bazadagi barcha kodlar</div><span class="ico">{{ ic('tag', 18) }}</span>
+  </button>
+  <button type="button" class="tr-kpi tone-ok" data-status="IN_STOCK">
+    <div class="lab">Omborda</div><div class="val" data-kpi="IN_STOCK">{{ boot.counts.IN_STOCK }}</div>
+    <div class="sub">sotuvga tayyor</div><span class="ico">{{ ic('box', 18) }}</span>
+  </button>
+  <button type="button" class="tr-kpi" data-status="SOLD">
+    <div class="lab">Sotilgan</div><div class="val" data-kpi="SOLD">{{ boot.counts.SOLD }}</div>
+    <div class="sub">chekka bog‘langan</div><span class="ico">{{ ic('cart', 18) }}</span>
+  </button>
+  <button type="button" class="tr-kpi tone-warn" data-status="RETURNED">
+    <div class="lab">Qaytarilgan</div><div class="val" data-kpi="RETURNED">{{ boot.counts.RETURNED }}</div>
+    <div class="sub">omborga qaytgan</div><span class="ico">{{ ic('refresh', 18) }}</span>
+  </button>
+  <button type="button" class="tr-kpi tone-bad" data-status="WRITTEN_OFF">
+    <div class="lab">Chiqarilgan</div><div class="val" data-kpi="WRITTEN_OFF">{{ boot.counts.WRITTEN_OFF }}</div>
+    <div class="sub">hisobdan chiqarilgan</div><span class="ico">{{ ic('trash', 18) }}</span>
+  </button>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Kodlar</h2>
+    <span class="sub" id="mkTotal">{{ boot.total }} ta</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}
+        <input id="mkQ" value="{{ boot.q }}" placeholder="Kod, GTIN yoki tovar nomi" autocomplete="off" aria-label="Qidirish">
+      </label>
+      <button class="tr-btn" type="button" id="mkRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+      {% if can_write %}<button class="tr-btn pri" type="button" id="mkOpenReceive">{{ ic('plus', 15) }}Kirim</button>{% endif %}
+    </div>
+  </div>
+  <div class="tr-chips tr-mk-chips" id="mkChips">
+    <button class="tr-chip{{ ' on' if not boot.status }}" type="button" data-status="">Hammasi <span class="n" data-chip="ALL">{{ boot.counts.ALL }}</span></button>
+    {% for key, name in [('IN_STOCK','Omborda'),('SOLD','Sotilgan'),('RETURNED','Qaytarilgan'),('WRITTEN_OFF','Chiqarilgan')] %}
+      <button class="tr-chip{{ ' on' if boot.status == key }}" type="button" data-status="{{ key }}">{{ name }} <span class="n" data-chip="{{ key }}">{{ boot.counts[key] }}</span></button>
+    {% endfor %}
+  </div>
+  <div class="tr-table-wrap">
+    <table class="tr-table tr-mk-table">
+      <thead><tr><th>Kod</th><th>Tovar</th><th>Ombor</th><th>Holat</th><th>Vaqt</th><th class="num"></th></tr></thead>
+      <tbody id="mkRows">
+      {% for r in boot.rows %}
+        <tr data-id="{{ r.id }}" data-code="{{ r.code }}">
+          <td><div class="mk-code-cell"><span class="mk-code" title="{{ r.code }}">{{ r.code }}</span>
+            <button class="mk-copy" type="button" data-copy="{{ r.code }}" title="Nusxalash" aria-label="Kodni nusxalash">{{ ic('tag', 13) }}</button></div></td>
+          <td><span class="nm">{{ r.product or '—' }}</span>
+            {% if r.external_id %}<small class="mut">1C: {{ r.external_id }}</small>{% endif %}
+            {% if r.gtin %}<small class="mut">GTIN {{ r.gtin }}</small>{% endif %}</td>
+          <td class="mut">{{ r.warehouse or '—' }}</td>
+          <td><span class="tr-badge {{ tone.get(r.status, '') }}">{{ label.get(r.status, r.status) }}</span>
+            {% if r.status == 'WRITTEN_OFF' and r.write_off_reason_label %}<small class="mut mk-wo-why">{{ r.write_off_reason_label }}</small>{% endif %}
+            {% if r.status == 'SOLD' and r.sale_external_id %}<small class="mut">{{ r.sale_external_id }}</small>{% endif %}</td>
+          <td class="mut mk-time">
+            {% if r.status == 'WRITTEN_OFF' %}{{ r.written_off_at|dt }}{% if r.write_off_author %}<small>{{ r.write_off_author }}</small>{% endif %}
+            {% elif r.status == 'SOLD' %}{{ r.sold_at|dt }}
+            {% elif r.received_at %}{{ r.received_at|dt }}
+            {% else %}—{% endif %}
+          </td>
+          <td class="num">
+            {% if can_write and r.status == 'IN_STOCK' %}
+              <button class="tr-btn sm" type="button" data-act="write-off" data-code="{{ r.code }}">Chiqim</button>
+            {% elif can_write and r.status == 'WRITTEN_OFF' %}
+              <button class="tr-btn sm ghost" type="button" data-act="restore" data-code="{{ r.code }}" data-id="{{ r.id }}">Tiklash</button>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="tr-empty" id="mkEmpty" {% if boot.rows %}hidden{% endif %}><b>Kod topilmadi</b>Qidiruv yoki filtrni o‘zgartirib ko‘ring.</div>
+  </div>
+  <div class="tr-pager" id="mkPager">
+    <span class="mut" id="mkPageLabel">{{ boot.page }} / {{ boot.pages }}</span><span class="sp"></span>
+    <button class="tr-btn sm" type="button" id="mkPrev" {% if boot.page <= 1 %}disabled{% endif %}>‹</button>
+    <button class="tr-btn sm" type="button" id="mkNext" {% if boot.page >= boot.pages %}disabled{% endif %}>›</button>
+  </div>
+</section>
+
+</div>{# /mkLocalPane #}
+
+{% if can_write %}
+<dialog id="mkReceive" class="tr-dlg">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b>Markirovka kirimi</b><small>DataMatrix kodlari omborga qabul qilinadi</small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-dlg-b">
+      <label class="tr-field"><span>Kodlar <b id="mkCodesN" class="mut">0</b></span>
+        <textarea id="mkCodes" rows="5" placeholder="Har bir kod yangi qatorda (yoki skaner bilan)&#10;0104780012345678215Qw3Rt9L9…"></textarea></label>
+      <div class="tr-field-row">
+        <label class="tr-field"><span>Tovar (ixtiyoriy)</span>
+          <div class="mk-pick">
+            <input id="mkProductQ" placeholder="Nomi yoki 1C kodi" autocomplete="off">
+            <div class="mk-pick-list" id="mkProductList" hidden></div>
+          </div>
+          <small class="mut" id="mkProductSel" hidden></small>
+        </label>
+        <label class="tr-field"><span>Ombor</span>
+          <select id="mkWarehouse"><option value="">— tanlanmagan —</option>
+            {% for w in boot.warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="tr-field"><span>GTIN (ixtiyoriy)</span><input id="mkGtin" inputmode="numeric" maxlength="50" placeholder="04780012345678"></label>
+      <div class="tr-dlg-msg" id="mkMsg" hidden></div>
+    </div>
+    <div class="tr-dlg-a">
+      <button type="button" class="tr-btn" data-close>Bekor qilish</button>
+      <button type="button" class="tr-btn pri" id="mkReceiveGo">Qabul qilish</button>
+    </div>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog id="mkAct" class="tr-dlg">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b id="mkActTitle">Hisobdan chiqarish</b><small id="mkActSub">Kod omborga qaytmaydi</small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-dlg-b">
+      <div class="mk-act-code"><span class="mk-code" id="mkActCode"></span></div>
+      <div id="mkActFields">
+        <label class="tr-field"><span>Sabab *</span>
+          <select id="mkActReason">
+            {% for r in boot.reasons %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}
+          </select></label>
+        <label class="tr-field"><span>Izoh (ixtiyoriy)</span><input id="mkActNote" maxlength="255" placeholder="masalan: 3 dona singan"></label>
+      </div>
+      <div class="tr-dlg-msg" id="mkActMsg" hidden></div>
+    </div>
+    <div class="tr-dlg-a">
+      <button type="button" class="tr-btn" data-close>Bekor qilish</button>
+      <button type="button" class="tr-btn pri" id="mkActGo">Tasdiqlash</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="tr-toast" id="mkToast" aria-live="polite"></div>
+<script>
+(function () {
+  var tabs = document.getElementById('mkTabs');
+  if (!tabs) return;
+  var panes = { onec: 'mkOnecPane', local: 'mkLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.__MK_BOOT = {{ boot|tojson }};
+  window.MK_CAN_WRITE = {{ 'true' if can_write else 'false' }};
+  window.MK_ONEC_READY = {{ 'true' if onec_ready else 'false' }};
+</script>
+<script src="/static/trade/marking.js?v=1"></script>
+{% if onec_ready %}
+<script src="/static/trade/marks_1c.js?v=1"></script>
+{% endif %}
+{% endblock %}

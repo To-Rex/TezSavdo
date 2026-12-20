@@ -1,0 +1,69 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Qurilmalar{% endblock %}
+{% block page_title %}Qurilmalar{% endblock %}
+{% block page_sub %}{{ data.rows|length }} ta qurilma · {{ data.online }} onlayn{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Qurilmalar</h2><span class="sub">1C faollashtirish va lokal qurilmalar</span>
+    <div class="right tr-seg" id="dvTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal</button>
+    </div>
+  </div>
+</section>
+<div id="dvOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_devices_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+<div id="dvLocalPane"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Qurilmalar</h2><span class="sub">kassa, MXManager, mobil</span></div>
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>Qurilma</th><th>Egasi</th><th>Platforma</th><th>Versiya</th><th>Oxirgi aloqa</th><th>Holat</th></tr></thead>
+      <tbody>
+      {% for d, u in data.rows %}
+        <tr>
+          <td><span class="nm">{{ d.name }}</span><small class="mut" style="display:block">{{ d.model or d.device_uuid }}</small></td>
+          <td>{{ ((u.first_name or '') ~ ' ' ~ (u.last_name or ''))|trim or (u.username if u else '—') }}</td>
+          <td class="mut">{{ d.platform or '—' }}{% if d.os_version %} · {{ d.os_version }}{% endif %}</td>
+          <td class="mono">{{ d.app_version or '—' }}</td>
+          <td class="mut">{{ d.last_seen|dt }}</td>
+          <td>{% if d.last_seen and (today.strftime('%Y-%m-%d') == d.last_seen.strftime('%Y-%m-%d')) %}
+                <span class="tr-badge ok"><span class="tr-dot on"></span> Faol</span>
+              {% else %}<span class="tr-badge">Nofaol</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6"><div class="tr-empty"><b>Qurilma yo‘q</b>Kassa yoki MXManager ulanganda shu yerda ko‘rinadi.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if onec_ready %}<script>window.DV_ONEC_READY = true; window.DV_CAN_WRITE = {{ 'true' if can_write else 'false' }};</script>
+<script src="/static/trade/devices_1c.js?v=1"></script>{% endif %}
+
+<script>
+(function () {
+  var tabs = document.getElementById('dvTabs');
+  if (!tabs) return;
+  var panes = { onec: 'dvOnecPane', local: 'dvLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}

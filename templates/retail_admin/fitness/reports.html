@@ -1,0 +1,103 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Hisobotlar — Fitnes{% endblock %}
+{% block heading %}Hisobotlar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" style="margin:0">
+      <div><label>Dan</label>
+        <input type="date" name="date_from" value="{{ dfrom.isoformat() }}"></div>
+      <div><label>Gacha</label>
+        <input type="date" name="date_to" value="{{ dto.isoformat() }}"></div>
+      <button type="submit" class="btn">{{ ico('reports') }}&nbsp;Ko‘rsatish</button>
+      <div class="muted" style="margin-left:auto;align-self:center;font-size:12px">
+        {{ dfrom.strftime('%d.%m.%Y') }} — {{ dto.strftime('%d.%m.%Y') }}
+      </div>
+    </form>
+  </div>
+
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))">
+    <div class="ft-tile t-info"><span class="lbl">Yalpi tushum</span><span class="num">{{ "{:,.0f}".format(totals.income) }}</span><span class="cap">to‘langan pul</span></div>
+    <div class="ft-tile t-warn"><span class="lbl">Qaytarish</span><span class="num">{{ "{:,.0f}".format(totals.refunds) }}</span><span class="cap">bir marta ayiriladi</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Sof tushum</span><span class="num">{{ "{:,.0f}".format(totals.net_income) }}</span><span class="cap">tushum − qaytarish</span></div>
+    <div class="ft-tile t-warn"><span class="lbl">Xarajat</span><span class="num">{{ "{:,.0f}".format(totals.expenses) }}</span><span class="cap">davr</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Sof foyda</span><span class="num">{{ "{:,.0f}".format(totals.net_profit) }}</span><span class="cap">faqat direktor</span></div>
+    <div class="ft-tile t-info"><span class="lbl">Tashriflar</span><span class="num">{{ checkins }}</span><span class="cap">check-in</span></div>
+    <div class="ft-tile t-info"><span class="lbl">Yangi a'zolar</span><span class="num">{{ new_members }}</span><span class="cap">davr</span></div>
+    <div class="ft-tile t-info"><span class="lbl">O‘rtacha chek</span><span class="num">{{ "{:,.0f}".format(avg_check) }}</span><span class="cap">so'm</span></div>
+    <a class="ft-tile t-ok" href="/retail-admin/fitness/guests"><span class="lbl">Bir martalik mijozlar</span><span class="num">{{ guest_stats.count }}</span>
+      <span class="cap">{{ "{:,.0f}".format(guest_stats.total) }} so'm{% for code, label in guest_labels.items() if guest_stats.by_type.get(code) %} · {{ label|lower }} {{ "{:,.0f}".format(guest_stats.by_type.get(code)) }}{% endfor %}</span></a>
+  </div>
+
+  <div class="ft-split">
+    <div class="ft-card">
+      {{ card_head('calendar', 'Kunlik taqsimot') }}
+      <div class="ft-table-wrap">
+      <table class="ft-t stack">
+        <thead><tr><th>Sana</th><th class="ft-num">Tushum</th><th class="ft-num">Xarajat</th></tr></thead>
+        <tbody>
+        {% for d in by_day %}
+        <tr><td data-l="Sana" class="nowrap">{{ d.date.strftime('%d.%m') }}</td>
+          <td data-l="Tushum" class="ft-num">{{ "{:,.0f}".format(d.income) }}</td>
+          <td data-l="Xarajat" class="ft-num">{{ "{:,.0f}".format(d.expenses) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="ft-page">
+      <div class="ft-card">
+        {{ card_head('chart', 'Xarajat kategoriyasi') }}
+        {% if by_cat %}
+        <div class="ft-list">
+        {% for c in by_cat %}
+          <div class="ft-row"><span class="k">{{ expense_categories.get(c.category, c.category) }}</span>
+            <span class="v">{{ "{:,.0f}".format(c.amount) }}</span></div>
+        {% endfor %}
+        </div>
+        {% else %}{{ empty('Xarajat yo‘q', '', true) }}{% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('checkin', 'Kirish usuli bo‘yicha', checkins ~ ' tashrif') }}
+        {% if by_method %}
+        <div class="ft-list">
+        {% for m in by_method %}
+          <div class="ft-row"><span class="k">{{ method_labels.get(m.method, m.method) }}</span>
+            <span class="v">{{ m.count }}</span></div>
+        {% endfor %}
+        </div>
+        {% else %}{{ empty('Tashrif yo‘q', '', true) }}{% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('warning', 'Muddati tugayotganlar', expiring|length ~ ' ta') }}
+        {% if expiring %}
+        <div class="ft-list">
+        {% for s, d in expiring %}
+          <div class="ft-row"><span class="k" style="color:var(--ink2)">{{ names.get(s.customer_id, '—') }}</span>{{ chip(d ~ ' kun', 'y') }}</div>
+        {% endfor %}
+        </div>
+        {% else %}{{ empty('Yo‘q', '', true) }}{% endif %}
+      </div>
+
+      <div class="ft-card">
+        {{ card_head('warning', 'Qarzdorlar', debtors|length ~ ' ta') }}
+        {% if debtors %}
+        <div class="ft-list">
+        {% for s, d in debtors %}
+          <div class="ft-row"><span class="k" style="color:var(--ink2)">{{ names.get(s.customer_id, '—') }}</span>
+            <span class="v" style="color:var(--bad)">{{ "{:,.0f}".format(d) }}</span></div>
+        {% endfor %}
+        </div>
+        {% else %}{{ empty('Yo‘q', '', true) }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

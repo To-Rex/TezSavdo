@@ -1,0 +1,198 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
+{% from "retail_admin/_mxik_pick.html" import mxik_pick %}
+{% block title %}Tovar kodlari — MXSell Retail{% endblock %}
+{% block heading %}Fiskal cheklar — tovar kodlari{% endblock %}
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+.fc-table td{vertical-align:top}
+.fc-name{display:block;font-weight:700;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.fc-name a{color:var(--ink);text-decoration:none}
+.fc-name a:hover{color:var(--accent-ink);text-decoration:underline}
+.fc-sub{display:block;margin-top:4px;color:var(--muted);font-size:11.5px;line-height:1.5}
+.fc-code{font:12.5px/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:650;color:var(--ink)}
+.fc-ref{display:block;margin-top:4px;font-size:12px;line-height:1.45;color:var(--ink2);max-width:260px}
+.fc-ref.no{color:var(--bad);font-weight:600}
+.fc-issues{display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:260px}
+.fc-issues .badge{white-space:normal;text-align:left;line-height:1.35;border-radius:8px}
+.fc-issues details{font-size:11.5px;color:var(--muted)}
+.fc-issues details div{margin-top:4px;line-height:1.45;word-break:break-word;color:var(--ink2)}
+.fc-why{font-size:11.5px;line-height:1.5;color:var(--ink2);max-width:260px}
+.fc-cell{min-width:0}
+.fc-count{font-size:18px;font-weight:780;letter-spacing:-.02em;color:var(--bad);font-variant-numeric:tabular-nums}
+.fc-fix{display:flex;flex-direction:column;gap:8px;min-width:260px;max-width:350px}
+.fc-fix form{margin:0}
+button.fc-tip{display:block;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card2);cursor:pointer;
+  color:var(--ink);font:inherit;font-weight:500;line-height:1.4;text-align:left;transition:border-color .15s,background .15s}
+button.fc-tip:hover,button.fc-tip:focus-visible{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:var(--okbg);color:var(--ink);opacity:1}
+.fc-tip-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fc-tip .fc-code{color:var(--accent-ink)}
+.fc-tip .fc-score{flex:none;padding:1px 7px;border-radius:999px;background:var(--line2);color:var(--muted);font-size:10.5px;font-weight:700}
+.fc-tip span{display:block;font-size:12px;margin-top:3px}
+.fc-tip small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.fc-tip-k{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fc-fix details{font-size:12px}
+.fc-fix details form{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+.fc-pkg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fc-pkg input{flex:1 1 120px;min-width:0}
+.fc-mark{font-size:12px}
+.fc-check{margin:-4px 0 var(--mk-gap);color:var(--muted);font-size:12px;line-height:1.55}
+.fc-check b{color:var(--ink2);font-weight:650}
+@media (max-width:640px){.fc-cell,.fc-issues,.fc-fix{text-align:left;max-width:none;min-width:0;flex:1}.fc-ref{max-width:none}}
+</style>
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>Tovar kodlari</h2>
+      <p>Fiskal modul chekni tovarning IKPU guruhiga qarab tekshiradi: kod markirovkali guruhda bo‘lsa markirovka so‘raydi, alkogol yoki tamaki guruhida bo‘lsa naqd to‘lovni taqiqlaydi. Bu yerda — modul shunday rad etgan va katalogda kodi shubhali turgan tovarlar, to‘g‘ri kod uchun takliflar bilan. Kodni shu yerdan almashtirsangiz, kassalar keyingi katalog yangilanishida oladi.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): hamma topilgan tovar — muammo, taklif va tafsilot bilan">{{ ico('excel') }}Excel</a>
+    </div>
+  </header>
+  {% include "retail_admin/_fiscal_tabs.html" %}
+
+  {% if not products %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('ok') }}</span>
+    <div class="nz-health-t"><b>Tovar kodlarida muammo topilmadi</b>
+      <p>Oxirgi {{ days }} kunda modul kod sababli chek rad etmagan, katalog tekshiruvi ham xato topmadi.</p></div>
+  </section>
+  {% elif receipts %}
+  <section class="nz-health t-bad" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{{ products }} ta tovarning kodini tuzatish kerak</b>
+      <p>Shu tovarlar sababli oxirgi {{ days }} kunda {{ receipts }} ta chek rad etilgan. Har qatorda to‘g‘ri kod uchun taklif bor — bir bosishda almashtiriladi.</p></div>
+  </section>
+  {% else %}
+  <section class="nz-health t-warn" role="status">
+    <span class="nz-health-ic">{{ ico('code') }}</span>
+    <div class="nz-health-t"><b>{{ products }} ta tovarning kodi shubhali</b>
+      <p>Modul hali rad etmagan, lekin katalog tekshiruvi kodni noto‘g‘ri deb topdi — shu tovar sotilganda chek rad etilishi mumkin.</p></div>
+  </section>
+  {% endif %}
+
+  <div class="mk-strip nz-c3">
+    <div class="mk-cell is-warn{{ ' hot' if products }}"><span class="k"><i class="mk-dot"></i>Tovarlar</span><span class="v">{{ products }}</span><small>kodi tekshirilishi kerak</small></div>
+    <div class="mk-cell is-bad{{ ' hot' if receipts }}"><span class="k"><i class="mk-dot"></i>Rad etilgan cheklar</span><span class="v">{{ receipts }}</span><small>oxirgi {{ days }} kunda, shu tovarlar sababli</small></div>
+    <div class="mk-cell is-info"><span class="k"><i class="mk-dot"></i>1C dan keladi</span><span class="v">{{ from_1c }}</span><small>kodni 1C da ham tuzatish kerak</small></div>
+  </div>
+
+  {% if checked %}
+  <p class="fc-check">Katalog tekshirildi: <b>{{ checked.checked }}</b> ta faol tovar, <b>{{ checked.codes }}</b> xil IKPU.
+    {% if checked.tasnif_ready %}Tasnif ma'lumotnomasida shulardan <b>{{ checked.in_tasnif }}</b> tasi topildi.
+    {% elif checked.codes %}Tasnif ma'lumotnomasi to‘liq yuklanmagan (kodlarning {{ checked.in_tasnif }} tasi topildi) — «Tasnifda yo‘q» tekshiruvi o‘tkazilmadi.{% endif %}
+    Har ochilganda qayta tekshiriladi.</p>
+  {% endif %}
+
+  {% if from_1c %}<div class="nz-note t-warn">{{ ico('info') }}<span><b>1C dan kelgan tovarlar.</b> 1C tovarni qayta yuborganda o‘z IKPU va o‘ram kodini ustidan yozadi. Shuning uchun bu yerda tuzatilgan kodni 1C da ham tuzating — aks holda keyingi yuklashda eski kod qaytadi (jadvalda «1C» belgisi bor tovarlar).</span></div>{% endif %}
+
+  {% if products %}
+  <div class="nz-chips" aria-label="Muammo turi">
+    <span class="nz-chips-k">Muammo</span>
+    <a href="?{{ qs(issue='', page=1) }}" class="{{ '' if issue else 'on' }}">Hammasi <b>{{ products }}</b></a>
+    {% for k, title in issues.items() %}{% if counts.get(k) %}
+    <a href="?{{ qs(issue=('' if issue == k else k), page=1) }}" class="{{ 'on' if issue == k else '' }}" title="{{ hints.get(k, '') }}">{{ title }} <b>{{ counts[k] }}</b></a>
+    {% endif %}{% endfor %}
+    {% if suspects %}<a href="?{{ qs(sure=('' if sure else '1'), page=1) }}" class="{{ 'on' if sure else '' }}" title="Faqat qo‘shni tovarlardan farqi bilan topilgan (shubhali) {{ suspects }} ta tovar yashiriladi — modul yoki Tasnif aytgan xatolar qoladi">Faqat aniq xatolar</a>{% endif %}
+  </div>
+  {% if issue and hints.get(issue) %}<div class="nz-note t-info">{{ ico('info') }}<span><b>{{ issues[issue] }}.</b> {{ hints[issue] }}</span></div>{% endif %}
+  {% endif %}
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/fiscal/codes">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Tovar nomi, IKPU, shtrix-kod…" aria-label="Qidirish"></label>
+      <label class="mk-pick" title="Rad javoblari qaysi davrdan olinadi">Davr
+        <select name="days" onchange="this.form.submit()">
+          {% for d in day_choices %}<option value="{{ d }}" {{ 'selected' if days == d else '' }}>oxirgi {{ d }} kun</option>{% endfor %}
+        </select></label>
+      {% if issue %}<input type="hidden" name="issue" value="{{ issue }}">{% endif %}
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if q or issue %}<a class="mk-clear" href="/retail-admin/fiscal/codes?days={{ days }}">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ total }} ta tovar</span>
+    </form>
+    <div class="tablewrap"><table class="fc-table">
+      <tr><th>Tovar</th><th>Hozirgi kod</th><th>Muammo</th><th>Rad etilgan cheklar</th><th>Tuzatish</th></tr>
+      {% for r in rows %}
+      {% set p = r.p %}{% set f = r.f %}
+      <tr>
+        <td><div class="fc-cell">
+          <span class="fc-name"><a href="/retail-admin/products/{{ p.id }}">{{ p.name }}</a></span>
+          <span class="fc-sub">{% if f.barcodes %}{{ f.barcodes[:2]|join(', ') }}{% if f.barcodes|length > 2 %} +{{ f.barcodes|length - 2 }}{% endif %} · {% endif %}{{ p.unit or 'dona' }}
+            {% if p.is_weighted %} · <span class="badge b-info">tortma</span>{% endif %}
+            {% if p.is_marked %} · <span class="badge b-mute">markirovkali</span>{% endif %}
+            {% if p.external_id %} · <span class="badge b-mute" title="Tovar 1C dan keladi ({{ p.external_id }}) — kodni 1C da ham tuzating">1C</span>{% endif %}</span>
+        </div></td>
+        <td><div class="fc-cell">
+          {% if p.mxik_code %}<span class="fc-code">{{ p.mxik_code }}</span>
+            {% if r.ref %}<span class="fc-ref" title="Tasnifdagi rasmiy nomi">{{ r.ref.name }}{% if r.ref.strict_unit or r.ref.recommended_unit %} · {{ r.ref.strict_unit or r.ref.recommended_unit }}{% endif %}</span>
+            {% elif tasnif_total %}<span class="fc-ref no">Tasnif ma'lumotnomasida bunday kod yo‘q</span>{% endif %}
+          {% else %}<span class="muted">IKPU yo‘q</span>{% endif %}
+          <span class="fc-sub">O‘ram kodi: {% if p.package_code %}<span class="mono">{{ p.package_code }}</span>{% else %}—{% endif %}</span>
+        </div></td>
+        <td>
+          <div class="fc-issues">
+            {% for key, title, n in r.issues %}
+            <span class="badge {{ 'b-info' if key == 'SOLD' else ('b-mute' if key in suspect else ('b-warn' if n == 0 else 'b-bad')) }}" title="{{ hints.get(key, '') }}">{% if key in suspect %}shubha · {% endif %}{{ title }}{% if n %} · {{ n }}{% endif %}</span>
+            {% endfor %}
+            {% for text in r.details %}<span class="fc-why">{{ text }}</span>{% endfor %}
+            {% if f.sample %}<details><summary>modul javobi</summary><div>{{ f.sample }}</div></details>{% endif %}
+          </div>
+        </td>
+        <td><div class="fc-cell">{% if f.receipts %}<span class="fc-count">{{ f.receipts }}</span>
+          {% if f.last_at %}<span class="fc-sub">oxirgisi {{ f.last_at.strftime('%d.%m.%Y %H:%M') }}</span>{% endif %}
+          {% else %}<span class="muted" title="Modul hali rad etmagan — katalogdan topilgan">hali yo‘q</span>{% endif %}</div></td>
+        <td>
+          <div class="fc-fix">
+          {% if not mxik_writable %}<span class="muted">Kodni tovarlar bo‘limida yozuvchi yoki omborchi tuzatadi</span>
+          {% else %}
+            {% if f.needs_ikpu %}
+              {% if r.tips %}<span class="fc-tip-k">Taklif — bosing, kod almashadi</span>{% endif %}
+              {% for t in r.tips %}
+              <form method="post" action="/retail-admin/fiscal/codes/{{ p.id }}" onsubmit="return confirm({{ ('«' ~ p.name ~ '» tovarining IKPU kodi ' ~ t.code ~ ' ga almashtirilsinmi?')|tojson|forceescape }})">
+                <input type="hidden" name="mxik_code" value="{{ t.code }}"><input type="hidden" name="next" value="{{ back }}">
+                <button type="submit" class="fc-tip" title="{{ t.why }}">
+                  <span class="fc-tip-top"><b class="fc-code">{{ t.code }}</b><small class="fc-score">{% if t.score is not none %}{{ t.score }}%{% else %}tekshiruvdan{% endif %}</small></span>
+                  <span>{{ t.name }}</span><small>{{ t.why }}{% if t.unit %} · {{ t.unit }}{% endif %}</small>
+                </button>
+              </form>
+              {% else %}<span class="muted" style="font-size:11.6px">Tasnifdan yaqin taklif topilmadi — qo‘lda tanlang.</span>
+              {% endfor %}
+              <details><summary>Boshqa kod tanlash (Tasnifdan qidirish)</summary>
+                <form method="post" action="/retail-admin/fiscal/codes/{{ p.id }}">
+                  <input type="hidden" name="next" value="{{ back }}">
+                  {{ mxik_pick(value=p.mxik_code or '', label='IKPU (MXIK) kodi', seed_barcodes=f.barcodes|join(','), ref=r.ref, style='width:100%', product_id=p.id) }}
+                  <button type="submit">Saqlash</button>
+                </form>
+              </details>
+              {# Kod to'g'ri, tovar haqiqatan markirovkali bo'lsa (energetik, suv, texnika…) — IKPU emas, belgi kerak #}
+              {% if 'UNMARKED' in f.issues and not p.is_weighted and not p.is_marked and products_writable %}
+              <form method="post" action="/retail-admin/fiscal/codes/{{ p.id }}" onsubmit="return confirm({{ ('«' ~ p.name ~ '» markirovkali tovar deb belgilansinmi? Kassa uni sotishda markirovka kodini so‘raydi.')|tojson|forceescape }})">
+                <input type="hidden" name="next" value="{{ back }}"><input type="hidden" name="mark" value="1">
+                <button type="submit" class="ghost fc-mark" title="IKPU to‘g‘ri bo‘lsa: tovar kartasiga «Markirovkali» belgisi qo‘yiladi — kassa sotishda kodini skanerlashni so‘raydi">Kod to‘g‘ri — tovar markirovkali</button>
+              </form>
+              {% endif %}
+            {% endif %}
+            {% if f.needs_package %}
+              <form method="post" action="/retail-admin/fiscal/codes/{{ p.id }}" class="fc-pkg">
+                <input type="hidden" name="next" value="{{ back }}"><input type="hidden" name="package_set" value="1">
+                <input name="package_code" value="" placeholder="tasnifdagi o‘ram kodi" inputmode="numeric" autocomplete="off">
+                <button type="submit" class="ghost" title="Maydon bo‘sh bo‘lsa — noto‘g‘ri kod o‘chiriladi va kassa to‘g‘risini fiskal moduldan o‘zi so‘rab oladi">Saqlash / tozalash</button>
+              </form>
+            {% endif %}
+            {% if not f.needs_ikpu and not f.needs_package %}<span class="muted" style="font-size:11.6px">Kod xatosi emas — yetkazib beruvchi bilan aniqlashtiriladi.
+              <a href="/retail-admin/fiscal/sold-codes?q={{ p.name|urlencode }}&amp;date_from={{ sold_since }}">Kodlar ro‘yxati →</a></span>{% endif %}
+          {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% else %}{{ none_row(5, 'Kodi shubhali tovar topilmadi', ('Filtrni tozalab ko‘ring.' if (q or issue) else 'Katalogdagi hamma tovar kodi tartibda.'), ('search' if (q or issue) else 'ok')) }}{% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
+</div>
+{% endblock %}

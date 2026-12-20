@@ -1,0 +1,287 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_ui.html" import hint %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip %}
+{% block title %}Sozlamalar — Fitnes{% endblock %}
+{% block heading %}Fitnes sozlamalari{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# Qayta qurildi (egasining talabi 2026-12-05: «aniqroq, qulayroq va chiroyli»): har guruh — o'z kartasi; har maydonda
+   oddiy tildagi izoh, birlik (kun / soat / %), ruxsat etilgan oraliq va standart qiymat; «Saqlash» pastda yopishib
+   turadi va saqlanmagan o'zgarishni ko'rsatadi; Direktor PIN — yon ustunda. Maydon nomlari, forma yo'llari va
+   PIN formalari avvalgidek (server `fitness_pages.fitness_settings_save` / `…override-pin*`). #}
+{% set choices = choices or {} %}
+{% set defaults = defaults or {} %}
+{# (langar, nav nomi, karta sarlavhasi, ikonka, izoh, kalitlar) #}
+{% set groups = [
+  ('abonement', 'Abonement', 'Abonement va ogohlantirish', 'calendar',
+   'A’zo qachon «Tugayotgan» ro‘yxatiga tushadi — shuncha kun yoki tashrif qolganda (qaysi biri oldin bo‘lsa).',
+   ['expiring_days', 'expiring_visits']),
+  ('qarz', 'Chegirma va qarz', 'Chegirma va qarz', 'percent',
+   'Kassadagi chegirma chegarasi va qarzi bor a’zoning zalga kirishi.',
+   ['reception_discount_limit', 'debt_term_days', 'debt_allow_percent']),
+  ('muzlatish', 'Muzlatish', 'Muzlatish', 'freeze',
+   'Abonementni vaqtincha to‘xtatish chegaralari — bir martada va jami.',
+   ['freeze_min_days', 'freeze_max_days', 'freeze_total_days']),
+  ('checkin', 'Check-in', 'Check-in', 'checkin',
+   'Zalga kirish va chiqishni hisoblash qoidalari.',
+   ['repeat_visit_hours', 'auto_checkout_hours', 'first_visit_wait_days']),
+  ('terminal', 'Yuz terminali', 'Yuz terminali', 'camera',
+   'Bu qiymatlar faqat terminal ishlaganda amal qiladi.',
+   ['face_keep_days', 'face_event_days', 'passage_gap_minutes', 'event_photo_mode', 'event_photo_days']),
+] %}
+{# kalit → (yorliq, birlik, izoh) — yorliq bo'lmasa serverdagi `labels` #}
+{% set meta = {
+  'expiring_days': ('Tugashiga qolgan kun', 'kun', 'Abonement tugashiga shuncha kun qolganda a’zo «Tugayotgan» ro‘yxatiga tushadi.'),
+  'expiring_visits': ('Qolgan tashrif', 'tashrif', 'Yoki tashrifli abonementda shuncha tashrif qolganda.'),
+  'reception_discount_limit': ('Kassadagi eng katta chegirma', '%', 'Kassa (POS) sotuvida kassir bera oladigan chegirma. Administrator cheklanmaydi; abonement chegirmasiga ta’sir qilmaydi.'),
+  'debt_term_days': ('Qarz muddati', 'kun', 'Qarzni to‘lash uchun beriladigan kunlar.'),
+  'debt_allow_percent': ('Qarz bilan kirish chegarasi', '%', 'Qarz abonement narxining shu foizidan oshsa, check-in qizil — kirish yopiladi.'),
+  'freeze_min_days': ('Bir martada — eng kami', 'kun', 'Bitta muzlatish bundan qisqa bo‘lmaydi.'),
+  'freeze_max_days': ('Bir martada — eng ko‘pi', 'kun', 'Bitta muzlatish bundan uzun bo‘lmaydi.'),
+  'freeze_total_days': ('Jami muzlatish', 'kun', 'Bitta abonement bo‘yicha muzlatilgan kunlar jami shundan oshmaydi.'),
+  'repeat_visit_hours': ('Takroriy kirish oralig‘i', 'soat', 'Shu vaqt ichida qayta kirsa — tashrif qayta ayirilmaydi.'),
+  'auto_checkout_hours': ('Avtomatik chiqish', 'soat', 'Chiqish belgilanmasa, tashrif shuncha soatdan keyin o‘zi yopiladi.'),
+  'first_visit_wait_days': ('Birinchi tashrifni kutish', 'kun', '«Birinchi tashrifdan» boshlanadigan abonement: a’zo shu muddatda kelmasa, kirish yopiladi.'),
+  'face_keep_days': ('Yopiq a’zo terminalda turadi', 'kun', 'Kira olmaydigan a’zo (abonementi tugagan va h.k.) terminalda shuncha kun turadi, keyin o‘chiriladi.'),
+  'face_event_days': ('Hodisalar jurnali saqlanadi', 'kun', 'Terminal o‘tishlari jurnali shuncha kundan keyin tozalanadi.'),
+  'passage_gap_minutes': ('Takroriy skaner oralig‘i', 'daqiqa', 'Kirish-chiqish terminalida shu vaqt ichidagi qayta skaner hisobga olinmaydi.'),
+  'event_photo_mode': ('Hodisa suratlari', '', 'Notanish yuz — shaxsiy ma’lumot: suratlarni faqat administrator va menejer ko‘radi.'),
+  'event_photo_days': ('Suratlar saqlanadi', 'kun', 'Hodisa suratlari shuncha kundan keyin o‘chiriladi.'),
+} %}
+{% set photo_notes = {0: 'Surat saqlanmaydi', 1: 'Standart — begona yuz va kira olmaganlar', 2: 'Har bir kirish va chiqish'} %}
+
+<style>
+/* ---- Fitnes sozlamalari: guruh kartalari + yopishqoq saqlash paneli + yon ustunda PIN ---- */
+.fs-top{display:flex;flex-direction:column;gap:12px}
+.fs-top p{margin:0;max-width:760px;font-size:13px;line-height:1.6;color:var(--ink2)}
+.fs-nav{display:flex;flex-wrap:wrap;gap:6px}
+.fs-nav a{display:inline-flex;align-items:center;gap:7px;height:var(--ft-ctl-sm);padding:0 12px;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--ink2);font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap;
+  transition:border-color .15s ease,color .15s ease,background .15s ease}
+.fs-nav a:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--ft-tint);color:var(--ink)}
+.fs-nav a svg.ft-ic{width:14px;height:14px;color:var(--muted)}
+.fs-nav a i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.fs-nav a i.off{background:var(--bad)}
+
+.fs-layout{display:grid;gap:var(--ft-gap);align-items:start;grid-template-columns:minmax(0,1fr) minmax(290px,340px)}
+.fs-main,.fs-side{display:flex;flex-direction:column;gap:var(--ft-gap);min-width:0}
+.fs-main{margin:0}
+.fs-side{position:sticky;top:78px}
+@media (max-width:1080px){ .fs-layout{grid-template-columns:minmax(0,1fr)} .fs-side{position:static} }
+
+.fs-sec{scroll-margin-top:84px}
+.fs-sec-h{display:flex;align-items:flex-start;gap:12px;margin:0 0 var(--ft-pad)}
+.fs-sec-ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--ft-r-sm);background:var(--accent-soft);color:var(--accent-ink)}
+.fs-sec-ic svg.ft-ic{width:18px;height:18px}
+.fs-sec-h h2{margin:1px 0 0;font-size:14.5px;font-weight:750;letter-spacing:-.015em;color:var(--ink)}
+.fs-sec-h p{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.fs-sec-h p a{color:var(--accent-ink);font-weight:650}
+
+.fs-grid{display:grid;gap:var(--ft-gap-lg);grid-template-columns:repeat(3,minmax(0,1fr))}
+/* ustunlar soni KARTA kengligidan (`.ft-card` — container): keng — 3, o'rta — 2, tor — 1 */
+@container ftcard (max-width:700px){ .fs-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@container ftcard (max-width:440px){ .fs-grid{grid-template-columns:minmax(0,1fr)} }
+.fs-f{display:flex;flex-direction:column;min-width:0}
+.fs-f.full{grid-column:1/-1}
+.fs-f > label,.fs-opts legend{display:block;margin:0 0 7px;padding:0;font-size:12.5px;font-weight:700;letter-spacing:-.005em;color:var(--ink)}
+/* son + birlik bitta ramkada */
+.fs-in{display:flex;align-items:stretch;height:var(--ft-ctl);border:1px solid var(--line);border-radius:var(--ft-r-sm);background:var(--card);overflow:hidden;
+  transition:border-color .15s ease,box-shadow .15s ease}
+.fs-in:hover{border-color:var(--line-hover)}
+.fs-in:focus-within{border-color:var(--accent);box-shadow:var(--ft-ring)}
+.fs .fs-in input{flex:1;width:auto;min-width:0;height:100%;min-height:0;padding:0 12px;border:0;border-radius:0;background:none;box-shadow:none;
+  font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.fs-in input:disabled{color:var(--ink2)}
+.fs-unit{display:grid;place-items:center;flex:none;min-width:52px;padding:0 12px;border-left:1px solid var(--line2);background:var(--card2);
+  color:var(--muted);font-size:12px;font-weight:650}
+.fs .fs-text{width:100%;height:var(--ft-ctl);border-radius:var(--ft-r-sm);font-size:13.5px}
+.fs-help{display:block;margin-top:7px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.fs-meta{display:block;margin-top:3px;font-size:11px;font-weight:650;color:var(--ink2);font-variant-numeric:tabular-nums}
+/* tanlov kartochkalari (radio — `select` o'rnida, nom va qiymat bir xil) */
+.fs-opts{min-width:0;margin:0;padding:0;border:0}
+.fs-opt-row{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.fs-opt{position:relative;display:flex;align-items:flex-start;gap:10px;min-width:0;margin:0;padding:11px 12px;border:1px solid var(--line);
+  border-radius:var(--ft-r-sm);background:var(--card);cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.fs-opt:hover{border-color:var(--line-hover)}
+.fs-opt input{flex:none;margin:2px 0 0}
+.fs-opt b{display:block;font-size:12.5px;font-weight:700;color:var(--ink)}
+.fs-opt small{display:block;margin-top:2px;font-size:11px;line-height:1.4;color:var(--muted)}
+.fs-opt:has(input:checked){border-color:var(--accent);background:var(--ft-tint)}
+.fs-opt:has(input:focus-visible){box-shadow:var(--ft-ring)}
+.fs-opts:disabled .fs-opt{cursor:default}
+
+/* saqlash paneli — forma oxirida, ekranda pastga yopishadi */
+.fs-bar{position:sticky;bottom:var(--ft-gap);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;
+  padding:10px 10px 10px var(--ft-pad);border:1px solid var(--line);border-radius:var(--ft-r);
+  background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--ft-lift)}
+.fs-bar-st{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;color:var(--muted)}
+.fs-bar-st::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.fs-bar.dirty{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.fs-bar.dirty .fs-bar-st{color:var(--ink);font-weight:650}
+.fs-bar.dirty .fs-bar-st::before{background:var(--warn)}
+.fs-bar .btn{display:inline-flex;align-items:center;gap:6px;height:var(--ft-ctl);padding:0 20px}
+.fs-ro{display:flex;align-items:center;gap:8px;margin:0;padding:12px var(--ft-pad);border:1px dashed var(--line-hover);border-radius:var(--ft-r);
+  font-size:12.5px;color:var(--muted)}
+
+/* Direktor PIN */
+.fs-pin{scroll-margin-top:84px}
+.fs-pin > h2.ft-title{margin-bottom:6px}
+.fs-pin > h2.ft-title .ft-chip{margin-left:auto}
+.fs-pin-sub{margin:0 0 14px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.fs-facts{display:grid;gap:9px;margin:0 0 16px;padding:0;list-style:none}
+.fs-facts li{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;color:var(--ink2)}
+.fs-facts li svg.ft-ic{margin-top:2px;color:var(--accent-ink)}
+.fs-warn{display:flex;align-items:flex-start;gap:9px;margin:0 0 14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--bad) 28%,var(--line));
+  border-radius:var(--ft-r-sm);background:var(--badbg);color:var(--bad);font-size:12.5px;font-weight:650;line-height:1.5}
+.fs-warn svg.ft-ic{margin-top:2px}
+.fs-pin .ft-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* bitta ustunli ekranda karta keng — izoh chapda, forma o'ngda */
+@container ftcard (min-width:620px){
+  .fs-pin-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ft-gap-lg);align-items:start}
+  .fs-pin-body .fs-facts{margin-bottom:0}
+}
+.fs-pin .ft-form button{width:100%;height:var(--ft-ctl)}
+.fs-pin-clear{margin:10px 0 0}
+.fs-pin-clear .btn{width:100%;height:var(--ft-ctl);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.fs-side .ui-hint{margin:0}
+@media (max-width:640px){
+  .fs-bar{flex-wrap:nowrap;padding:8px 8px 8px 12px}
+  .fs-bar-st{flex:1 1 auto;font-size:11.5px;line-height:1.35}
+  .fs-bar .btn{flex:none;padding:0 16px}
+  .fs-bar:not(.dirty) .fs-bar-st{display:none}       /* telefonda: o'zgarish bo'lmasa faqat tugma */
+  .fs-bar:not(.dirty) .btn{flex:1 1 auto;justify-content:center}
+  .fs-unit{min-width:46px;padding:0 10px}
+}
+</style>
+
+<div class="ft-page fs">
+  <div class="fs-top">
+    <p>Zal qoidalari: abonement ogohlantirishi, chegirma va qarz, muzlatish, check-in va yuz terminali.
+      Qiymatni o‘zgartiring va pastdagi <b>«Saqlash»</b> tugmasini bosing.</p>
+    <nav class="fs-nav" aria-label="Sozlama bo‘limlari">
+      {% for gid, short, title, icon, note, keys in groups %}<a href="#{{ gid }}">{{ ico(icon, 14) }}{{ short }}</a>{% endfor %}
+      <a href="#klub">{{ ico('receipt', 14) }}Klub va chek</a>
+      <a href="#pin">{{ ico('shield', 14) }}Direktor PIN<i class="{{ '' if pin_set else 'off' }}" title="{{ 'PIN o‘rnatilgan' if pin_set else 'PIN o‘rnatilmagan' }}"></i></a>
+    </nav>
+  </div>
+
+  <div class="fs-layout">
+    <form class="fs-main" id="fs-form" method="post" action="/retail-admin/fitness/settings">
+      {% for gid, short, title, icon, note, keys in groups %}
+      <section class="ft-card fs-sec" id="{{ gid }}" aria-labelledby="{{ gid }}-h">
+        <header class="fs-sec-h">
+          <span class="fs-sec-ic">{{ ico(icon) }}</span>
+          <div><h2 id="{{ gid }}-h">{{ title }}</h2>
+            <p>{{ note }}{% if gid == 'terminal' %} Terminalni yoqish / o‘chirish va sozlash — <a href="/retail-admin/fitness/terminals">«Terminallar»</a> sahifasida.{% endif %}</p></div>
+        </header>
+        <div class="fs-grid">
+          {% for key in keys %}
+          {% set m = meta.get(key, (labels[key], '', '')) %}
+          {% if key in choices %}
+          <fieldset class="fs-f fs-opts full" {% if not writable %}disabled{% endif %}>
+            <legend>{{ m[0] }}</legend>
+            <div class="fs-opt-row">
+              {% for value, ctitle in choices[key].items() %}
+              <label class="fs-opt"><input type="radio" name="{{ key }}" value="{{ value }}" {% if values[key] == value %}checked{% endif %}>
+                <span><b>{{ ctitle }}</b>{% if photo_notes.get(value) and key == 'event_photo_mode' %}<small>{{ photo_notes[value] }}</small>{% endif %}</span></label>
+              {% endfor %}
+            </div>
+            {% if m[2] %}<small class="fs-help">{{ m[2] }}</small>{% endif %}
+          </fieldset>
+          {% else %}
+          <div class="fs-f">
+            <label for="s-{{ key }}">{{ m[0] }}</label>
+            <div class="fs-in">
+              <input id="s-{{ key }}" name="{{ key }}" type="number" inputmode="numeric"
+                     min="{{ limits[key][0] }}" max="{{ limits[key][1] }}" aria-describedby="h-{{ key }}"
+                     value="{{ values[key] }}" {% if not writable %}disabled{% endif %}>
+              {% if m[1] %}<span class="fs-unit" aria-hidden="true">{{ m[1] }}</span>{% endif %}
+            </div>
+            <small class="fs-help" id="h-{{ key }}">{{ m[2] }}
+              <span class="fs-meta">{{ limits[key][0]|int }}–{{ limits[key][1]|int }} {{ m[1] }}{% if key in defaults %} · standart {{ defaults[key] }}{% endif %}</span></small>
+          </div>
+          {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+
+      <section class="ft-card fs-sec" id="klub" aria-labelledby="klub-h">
+        <header class="fs-sec-h">
+          <span class="fs-sec-ic">{{ ico('receipt') }}</span>
+          <div><h2 id="klub-h">Klub va chek</h2><p>Kassa chekida chiqadigan matnlar.</p></div>
+        </header>
+        <div class="fs-grid">
+          <div class="fs-f"><label for="s-club">Klub nomi</label>
+            <input class="fs-text" id="s-club" name="club_name" value="{{ club_name }}" placeholder="masalan: Olimp Fitnes" {% if not writable %}disabled{% endif %}>
+            <small class="fs-help">Chek tepasida. Bo‘sh qolsa — kompaniya nomi.</small></div>
+          <div class="fs-f full"><label for="s-disc">Chek izohi</label>
+            <input class="fs-text" id="s-disc" name="receipt_disclaimer" value="{{ disclaimer }}" placeholder="masalan: Abonement pullari qaytarilmaydi" {% if not writable %}disabled{% endif %}>
+            <small class="fs-help">Chek oxirida chiqadigan qisqa matn.</small></div>
+        </div>
+      </section>
+
+      {% if writable %}
+      <div class="fs-bar" id="fs-bar">
+        <span class="fs-bar-st" id="fs-bar-st" aria-live="polite">Hamma qiymatlar saqlangan</span>
+        <button class="btn" type="submit">{{ ico('save') }}Saqlash</button>
+      </div>
+      {% else %}
+      <p class="fs-ro">{{ ico('lock') }}Faqat ko‘rish — sozlamalarni o‘zgartirish huquqingiz yo‘q.</p>
+      {% endif %}
+    </form>
+
+    <aside class="fs-side">
+      <div class="ft-card fs-pin" id="pin">
+        <h2 class="ft-title"><span class="ft-ico">{{ ico('shield') }}</span>Direktor PIN
+          {{ chip('O‘rnatilgan', 'g') if pin_set else chip('Yo‘q', 'r') }}</h2>
+        <p class="fs-pin-sub">Check-in bloklangan a’zoni kiritish (override) uchun.</p>
+        <div class="fs-pin-body"><div>
+        {% if not pin_set %}<p class="fs-warn">{{ ico('warning') }}<span>Hozir PIN o‘rnatilmagan — override butunlay yopiq.</span></p>{% endif %}
+        <ul class="fs-facts">
+          <li>{{ ico('user') }}<span>Kassir bloklangan a’zoni faqat shu PIN va majburiy sabab bilan kiritadi.</span></li>
+          <li>{{ ico('lock') }}<span>PIN <b>xesh bilan</b> saqlanadi — hech qayerda ochiq ko‘rinmaydi.</span></li>
+          <li>{{ ico('clock') }}<span>5 xato urinishdan keyin 15 daqiqaga qulflanadi.</span></li>
+        </ul>
+        </div><div>
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/settings/override-pin" class="ft-form">
+          <div><label for="pin-new">Yangi PIN (4–12 raqam)</label><input id="pin-new" name="pin" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="12"></div>
+          <div><label for="pin-confirm">Tasdiqlash</label><input id="pin-confirm" name="pin_confirm" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="12"></div>
+          <div class="full"><button type="submit" class="btn">{{ "PIN ni o‘zgartirish" if pin_set else "PIN o‘rnatish" }}</button></div>
+        </form>
+        {% if pin_set %}
+        <form class="fs-pin-clear" method="post" action="/retail-admin/fitness/settings/override-pin/clear"
+              onsubmit="return confirm('PIN ochirilsinmi? Override butunlay yopiladi.')">
+          <button class="btn danger" type="submit">{{ ico('trash') }}PIN ni o‘chirish</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p class="ft-hint" style="margin:0">PIN ni faqat administrator o‘zgartiradi.</p>
+        {% endif %}
+        </div></div>
+      </div>
+      {{ hint("Bu sozlamalar check-in baholash, chegirma chegarasi, muzlatish, qarz va «tugayotgan» ko‘rsatkichlariga ta’sir qiladi. Standart qiymatlar FUNKSIONALLIK §16 bilan bir xil.") }}
+    </aside>
+  </div>
+</div>
+
+{% if writable %}
+<script>
+/* Saqlanmagan o'zgarish belgisi — forma qiymati sahifa ochilgandagisidan farq qilsa */
+(function(){
+  var f = document.getElementById('fs-form'), bar = document.getElementById('fs-bar'), st = document.getElementById('fs-bar-st');
+  if (!f || !bar || !st) return;
+  var snap = function(){ return new URLSearchParams(new FormData(f)).toString(); };
+  var first = snap();
+  var check = function(){
+    var dirty = snap() !== first;
+    bar.classList.toggle('dirty', dirty);
+    st.textContent = dirty ? 'Saqlanmagan o‘zgarishlar bor' : 'Hamma qiymatlar saqlangan';
+  };
+  f.addEventListener('input', check); f.addEventListener('change', check);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -6,8 +6,9 @@
 # mijoz asboblari (pg_dump/pg_restore — admin paneldagi zaxira nusxa uchun;
 # build GitHub'da bo'lgani uchun pgdg'dan bemalol o'rnatiladi).
 # --- Mahalliy ovoz tanish (tinyasr) ---------------------------------------------------------
-# MX Agent'ning ovozli savoli serverning O'ZIDA tanilsin: `scripts/tinyasr/build.sh` Rust kutubxonasini
-# umumiy kutubxona (ctypes uchun) qilib yig'adi; model (o'zbek, ~37 MB) shu yerda yuklanadi.
+# MX Agent'ning ovozli savoli serverning O'ZIDA tanilsin: Rust kutubxonasi statik `.a` beradi, shuning
+# uchun `scripts/tinyasr/shim.c` uni umumiy kutubxonaga (ctypes uchun) o'raydi; model (o'zbek, ~37 MB)
+# shu yerda yuklanadi.
 #
 # DEPLOY BUZILMAYDI: `build.sh` biror sabab bilan yiqilsa (tarmoq, cargo) 0 bilan chiqadi va papka bo'sh
 # qoladi — ilova avvalgidek bulutli provayderga murojaat qiladi (`apps/ai_chat/tinyasr.py`).
@@ -30,14 +31,6 @@ COPY scripts/tinyasr /opt/tinyasr-src
 # REF — aniq commit: build takrorlanuvchi bo'lsin. Model: MODEL=uz (models/<nom>.tzf.gz).
 RUN OUT=/opt/tinyasr REF=bd8e59900de75a18ce1dc0041d6afb703a53c117 MODEL=uz \
     bash /opt/tinyasr-src/build.sh || echo "tinyasr: yig'ilmadi — bulutli provayder ishlaydi"
-
-# --- React frontend: repoda dist yo'q (CI qurmaydi), FastAPI uni frontend/dist/client dan beradi ---
-FROM node:22-slim AS web
-WORKDIR /frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY frontend .
-RUN npm run build
 
 FROM python:3.10-slim
 
@@ -72,7 +65,6 @@ COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable \
  && mkdir -p backups media apps/activity/data
-COPY --from=web /frontend/dist frontend/dist
 
 # Mahalliy o'zbekcha matn → ovoz: Gapiring v2 Large (int8, 346 MB) modeli image ichida oldindan yuklanadi.
 # Yuklab bo'lmasa build BUZILMAYDI: ilova brauzer ovoziga qaytadi (`apps/ai_chat/gapiring_tts.py`).

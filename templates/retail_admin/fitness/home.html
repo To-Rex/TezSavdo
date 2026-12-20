@@ -1,0 +1,120 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Fitnes zal — {{ tenant.name if tenant else 'MXSell' }}{% endblock %}
+{% block heading %}Fitnes zal{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# BOSH SAHIFA — resepshn paneli (2026-12-04, egasining talabi: «osonroq, premium, qulay»).
+   Tepada: smena holati, katta qidiruv (check-in) va uchta asosiy amal. Pastda: kunlik raqamlar, «Hozir zalda»,
+   e'tibor talab qiladigan a'zolar. Har qator bosiladi — a'zo kartasi ochiladi. #}
+{% set greet = 'Xayrli tong' if now.hour < 12 else ('Xayrli kun' if now.hour < 18 else 'Xayrli kech') %}
+{% set fmt = "{:,.0f}" %}
+
+<div class="ft-page">
+
+  <section class="ft-hero" aria-label="Resepshn">
+    <div class="ft-hero-top">
+      <div>
+        <h1>{{ greet }}{% if user and user.first_name %}, {{ user.first_name }}{% endif %}</h1>
+        <p>{{ now.strftime('%d.%m.%Y') }} · {{ tenant.name if tenant else '' }} · zalda hozir <b>{{ inside|length + guests_inside|length }}</b> kishi</p>
+      </div>
+      {% if shift %}
+      <a class="ft-hero-shift on" href="/retail-admin/fitness/cashbox" title="Smena ochgan: {{ shift.opened_by_name or '—' }}"><i></i>Smena ochiq · {{ shift.opened_at.strftime('%H:%M') }} dan</a>
+      {% else %}
+      <a class="ft-hero-shift off" href="/retail-admin/fitness/cashbox"><i></i>Smena yopiq — ochish</a>
+      {% endif %}
+    </div>
+    <form class="ft-hero-search" method="get" action="/retail-admin/fitness/checkin" role="search">
+      <div class="box">{{ ico('search') }}<input name="term" placeholder="A'zoni toping — karta, telefon yoki ism" autocomplete="off" autofocus aria-label="A'zoni qidirish"></div>
+      <button type="submit">{{ ico('checkin') }} Tekshirish</button>
+    </form>
+    <div class="ft-hero-acts">
+      <a class="ft-hero-act is-primary" href="/retail-admin/fitness/checkin"><span class="qic">{{ ico('checkin') }}</span><span><b>Check-in</b><small>a'zoni kiritish</small></span></a>
+      <a class="ft-hero-act" href="/retail-admin/fitness/guests"><span class="qic">{{ ico('ticket') }}</span><span><b>Bir martalik mijoz</b><small>{{ 'kunlik tashrif · ' ~ fmt.format(guest_prices[0].price) ~ " so'm" if guest_prices else 'narxini kiriting' }}</small></span></a>
+      <a class="ft-hero-act" href="/retail-admin/fitness/pos"><span class="qic">{{ ico('cart') }}</span><span><b>Kassa</b><small>tovar sotish · to'liq ekran</small></span></a>
+    </div>
+  </section>
+
+  {% if pending_requests %}
+  <a class="ft-card ft-accent" href="/retail-admin/fitness/requests"
+     style="--c:var(--warn);flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;text-decoration:none;color:inherit">
+    <span class="ft-banner-ic" style="background:var(--warnbg);color:var(--warn)">{{ ico('ticket', 16) }}</span>
+    <span style="min-width:0">
+      <b style="display:block;font-size:13px;letter-spacing:-.01em">Ilovadan {{ pending_requests }} ta yangi so'rov</b>
+      <span class="muted" style="display:block;font-size:11.5px;margin-top:2px">A'zolar ilovada tarif tanlab yuborgan — sotish yoki rad etish</span>
+    </span>
+    <span class="ft-btn ft-btn-sm ft-btn-primary" style="margin-left:auto">{{ ico('arrow') }}&nbsp;Ko'rish</span>
+  </a>
+  {% endif %}
+
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
+    <div class="ft-tile t-ok"><span class="lbl">Hozir zalda</span><span class="num">{{ inside|length + guests_inside|length }}</span>
+      <span class="cap">{{ inside|length }} a'zo · {{ guests_inside|length }} mehmon</span></div>
+    <div class="ft-tile t-info"><span class="lbl">Bugungi tashrif</span><span class="num">{{ visits_today|length + guest_stats.count }}</span>
+      <span class="cap">{{ visits_today|length }} a'zo · {{ guest_stats.count }} bir martalik</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Bugungi tushum</span><span class="num">{{ fmt.format(paid_today) }}</span>
+      <span class="cap">so'm{% if guest_stats.total %} · shundan mehmon {{ fmt.format(guest_stats.total) }}{% endif %}</span></div>
+    <a class="ft-tile t-n" href="/retail-admin/fitness/members"><span class="lbl">Faol abonement</span><span class="num">{{ active_subs }}</span>
+      <span class="cap">{{ members_total }} a'zodan</span></a>
+  </div>
+
+  <div class="ft-split">
+    <div class="ft-card">
+      {{ card_head('members', 'Hozir zalda', (inside|length + guests_inside|length) ~ ' kishi') }}
+      {% if inside or guests_inside %}
+      <div class="ft-inside">
+        {% for v in inside %}
+        {% set nm = inside_names.get(v.customer_id, '—') %}
+        <a href="/retail-admin/fitness/members/{{ v.customer_id }}">
+          <span class="av">{{ (nm or '?')[:1]|upper }}</span>
+          <span><b>{{ nm }}</b><small>{{ {'FACE': 'yuz bilan', 'CARD': 'karta bilan', 'MANUAL': 'qo‘lda'}.get(v.method, v.method|lower) }}{% if v.result.value == 'YELLOW' %} · qarz bor{% endif %}</small></span>
+          <span class="t">{{ v.checked_in_at.strftime('%H:%M') }}</span>
+        </a>
+        {% endfor %}
+        {% for g in guests_inside %}
+        <a href="/retail-admin/fitness/guests">
+          <span class="av guest">{{ ico('ticket', 14) }}</span>
+          <span><b>{{ g.name or 'Mehmon' }}</b><small>bir martalik · {{ g.price_name }}</small></span>
+          <span class="t">{{ g.visited_at.strftime('%H:%M') }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+        {{ empty("Zal bo'sh", "Hozircha hech kim kirmagan yoki hammasi chiqib ketgan", true) }}
+      {% endif %}
+    </div>
+
+    <div class="ft-card">
+      {{ card_head('warning', 'Diqqat talab qiladi') }}
+      <div class="ft-attn">
+        <section>
+          <h4 class="ft-attn-h"><span class="ft-attn-dot is-warn"></span>Tugayotganlar<span class="ft-attn-cnt">{{ expiring|length }}</span></h4>
+          {% if expiring %}
+            <div class="ft-list">
+            {% for cid, name in expiring.items() %}
+              <a class="ft-row link" href="/retail-admin/fitness/members/{{ cid }}" style="text-decoration:none;color:inherit"><span class="k">{{ name }}</span>{{ chip('tugayapti', 'y', false) }}</a>
+            {% endfor %}
+            </div>
+          {% else %}<p class="ft-hint" style="margin:0">Yaqin kunlarda tugaydigan abonement yo'q.</p>{% endif %}
+        </section>
+        <section>
+          <h4 class="ft-attn-h"><span class="ft-attn-dot is-bad"></span>Qarzdorlar<span class="ft-attn-cnt">{{ debtors|length }}</span></h4>
+          {% if debtors %}
+            <div class="ft-list">
+            {% for cid, name in debtors.items() %}
+              <a class="ft-row link" href="/retail-admin/fitness/members/{{ cid }}" style="text-decoration:none;color:inherit"><span class="k">{{ name }}</span>{{ chip('qarz', 'r', false) }}</a>
+            {% endfor %}
+            </div>
+          {% else %}<p class="ft-hint" style="margin:0">Qarzdor a'zo yo'q.</p>{% endif %}
+        </section>
+      </div>
+      <div class="ft-actions">
+        <a class="ft-btn" href="/retail-admin/fitness/members">{{ ico('members', 13) }} A'zolar</a>
+        <a class="ft-btn" href="/retail-admin/fitness/reports">{{ ico('reports', 13) }} Hisobotlar</a>
+        <a class="ft-btn" href="/retail-admin/fitness/schedule">{{ ico('dumbbell', 13) }} Dars jadvali</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

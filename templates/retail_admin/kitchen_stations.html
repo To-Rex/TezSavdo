@@ -1,0 +1,127 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Oshxona bo'limlari — MXSell Oshxona{% endblock %}
+{% block heading %}Oshxona bo'limlari va taom sozlamalari{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi("Bo'limlar", stations|length, 'tanlangan filialda') }}
+  {{ kpi('Oshpazlar', cooks|length, 'filialda (COOK)', 'info') }}
+  {{ kpi('Sozlangan taomlar', rows|selectattr('s')|list|length, 'bo‘lim / qadam / limit', 'ok') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/stations">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="spacer"></div>
+    {% if writable and bid %}<button type="button" onclick="openDlg('dlg-new-station')">+ Bo'lim</button>{% endif %}
+  </form>
+  {{ hint("Bo'lim — oshxonaning ish joyi (Grill, Salat, Bar …). Taom bo'limga yo'naltirilsa, buyurtmadagi shu taom o'sha bo'lim ekraniga (va printeriga) tushadi. Bo'lim yaratish — egasi (ADMIN/CEO); a'zolar va taom sozlamalari — menejer ham.") }}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Bo'limlar</h2>
+  {% if stations %}
+  <div class="tablewrap"><table>
+    <tr><th>Nomi</th><th>Holat</th><th>Oshpazlar</th><th>Versiya</th><th></th></tr>
+    {% for s in stations %}
+    <tr>
+      <td><b>{{ s.name }}</b></td>
+      <td>{% if s.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
+      <td>{% for m in members_by.get(s.id, []) %}<span class="badge b-info">{{ m.name }}</span> {% else %}<span class="muted">biriktirilmagan</span>{% endfor %}</td>
+      <td class="muted">v{{ s.version }} · a'zolar v{{ s.members_version }}</td>
+      <td class="act">{% if writable %}{% call rmenu(s.name) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit-station', this)"
+          data-action="/retail-admin/kitchen/stations/{{ s.id }}/update" data-name="{{ s.name }}" data-expected_version="{{ s.version }}"
+          data-is_active="{{ '1' if s.is_active else '0' }}">{{ ic('edit') }}Tahrirlash</button>
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openMembers({{ s.id }}, '{{ s.name|e }}', {{ s.members_version }}, {{ members_by.get(s.id, [])|map(attribute='id')|list|tojson }})">{{ ic('users') }}Oshpazlar</button>
+        <form method="post" action="/retail-admin/kitchen/stations/{{ s.id }}/update"><input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ s.version }}"><input type="hidden" name="is_active" value="{{ '0' if s.is_active else '1' }}"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if s.is_active else "Yoqish" }}</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty("Bo'lim yo'q", "Avval bo'lim yarating (Grill, Salat, Bar …), keyin oshpazlarni biriktiring va taomlarni yo'naltiring.", true) }}
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/stations">
+    <input type="hidden" name="branch" value="{{ bid or '' }}">
+    <h2 style="margin:0">Taom sozlamalari</h2>
+    <div class="spacer"></div>
+    <div><label>Taom qidirish</label><input name="q" value="{{ q }}" placeholder="nomi bo'yicha…"></div>
+    <button type="submit" class="ghost">Qidirish</button>
+    {% if q %}<a class="btn ghost" href="/retail-admin/kitchen/stations{{ qs }}">Faqat sozlanganlar</a>{% endif %}
+  </form>
+  <p class="muted" style="margin:8px 0 0">Qadam — qancha miqdorda buyurtma qilinadi (1 — butun porsiya, 0.5 — yarim). <b>FINITE</b> — kunlik porsiya cheklangan (kirim orqali hisob yuritiladi, tugasa buyurtma qabul qilinmaydi); <b>ON_DEMAND</b> — limit yo'q. «Stokka qaytadi» — ochilmagan ichimlik kabi taom qaytarilsa porsiya qayta hisobga olinadi.{% if not q %} Qidiruv orqali yangi taom qo'shing.{% endif %}</p>
+  {% if rows %}
+  <div class="tablewrap"><table>
+    <tr><th>Taom</th><th>Bo'lim</th><th class="num">Qadam</th><th>Rejim</th><th>Stokka qaytadi</th><th></th></tr>
+    {% for r in rows %}{% set s = r.s %}
+    <tr>
+      <form method="post" action="/retail-admin/kitchen/stations/products/{{ r.p.id }}/settings">
+      <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="expected_version" value="{{ s.version if s else 0 }}">
+      <td><b>{{ r.p.name }}</b>{% if not s %} <span class="badge b-mute">sozlanmagan</span>{% endif %}</td>
+      <td><select name="station_id" {% if not writable %}disabled{% endif %}><option value="">— bo'limsiz —</option>
+        {% for st in stations %}<option value="{{ st.id }}" {% if s and s.station_id == st.id %}selected{% endif %}>{{ st.name }}</option>{% endfor %}</select></td>
+      <td class="num"><input name="qty_step" value="{{ (s.qty_step|qty) if s else '1' }}" style="width:90px;text-align:right" {% if not writable %}disabled{% endif %}></td>
+      <td><select name="availability_mode" {% if not writable %}disabled{% endif %}>
+        <option value="ON_DEMAND" {% if not s or s.availability_mode == 'ON_DEMAND' %}selected{% endif %}>ON_DEMAND — cheksiz</option>
+        <option value="FINITE" {% if s and s.availability_mode == 'FINITE' %}selected{% endif %}>FINITE — kunlik porsiya</option></select></td>
+      <td><input type="checkbox" name="returnable_to_stock" value="1" style="width:auto" {% if s and s.returnable_to_stock %}checked{% endif %} {% if not writable %}disabled{% endif %}></td>
+      <td class="act">{% if writable %}<button type="submit" class="ghost">Saqlash</button>{% endif %}</td>
+      </form>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p class="muted" style="margin:10px 0 0">{% if q %}«{{ q }}» bo'yicha taom topilmadi.{% else %}Hali sozlangan taom yo'q — qidiruv orqali taomni topib bo'lim va qadamini bering.{% endif %}</p>
+  {% endif %}
+</div>
+
+{% if writable %}
+<dialog id="dlg-new-station">
+  <div class="dlg-head"><h3>Yangi bo'lim</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/stations/create">
+    <input type="hidden" name="branch" value="{{ bid }}">
+    <div><label>Nomi *</label><input name="name" required placeholder="Grill"></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Yaratish</button></div>
+  </form></div>
+</dialog>
+<dialog id="dlg-edit-station">
+  <div class="dlg-head"><h3>Bo'limni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version"><input type="hidden" name="is_active">
+    <div><label>Nomi *</label><input name="name" required></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+<dialog id="dlg-members">
+  <div class="dlg-head"><h3>Oshpazlar — <span id="members-title"></span></h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="" id="members-form">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version">
+    {% if cooks %}
+    <div style="display:grid;gap:6px">
+      {% for c in cooks %}<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="user_ids" value="{{ c.id }}" style="width:auto"> {{ cook_names.get(c.id) }} <span class="muted">{{ c.username }}</span></label>{% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Bu filialda COOK (oshpaz) turidagi xodim yo'q — «Xodimlar» bo'limida oshpaz yarating va filialga biriktiring.</p>
+    {% endif %}
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+<script>
+function openMembers(id, name, version, selected){
+  var dlg = document.getElementById('dlg-members'), form = document.getElementById('members-form');
+  form.action = '/retail-admin/kitchen/stations/' + id + '/members';
+  form.querySelector('[name=expected_version]').value = version;
+  document.getElementById('members-title').textContent = name;
+  form.querySelectorAll('input[name=user_ids]').forEach(function(cb){ cb.checked = selected.indexOf(parseInt(cb.value, 10)) >= 0; });
+  dlg.showModal();
+}
+</script>
+{% endif %}
+{% endblock %}

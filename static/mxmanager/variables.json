@@ -1,0 +1,583 @@
+{
+ "variables": [
+  {
+   "key": "name",
+   "uz": "Tovar nomi",
+   "en": "Product name",
+   "sample": "Kolbasa Doktorskaya"
+  },
+  {
+   "key": "price",
+   "uz": "Narx (3 xonadan ajratilgan)",
+   "en": "Price (thousands grouped)",
+   "sample": "89 990"
+  },
+  {
+   "key": "price_raw",
+   "uz": "Narx (raqam)",
+   "en": "Price (raw number)",
+   "sample": "89990"
+  },
+  {
+   "key": "price_main",
+   "uz": "Narxning bosh qismi (oxirgi 3 xonasiz)",
+   "en": "Price without the last three digits",
+   "sample": "89 "
+  },
+  {
+   "key": "price_tail",
+   "uz": "Narxning oxirgi 3 xonasi",
+   "en": "Last three digits of the price",
+   "sample": "990"
+  },
+  {
+   "key": "qty_label",
+   "uz": "Narx qaysi miqdor uchun: 1 kg, shablonda «Narx miqdori» bo'lsa 100 g / 10 dona",
+   "en": "What the price is for: 1 kg, or the template's «Price per» (100 g / 10 pcs)",
+   "sample": "1 kg"
+  },
+  {
+   "key": "unit_price",
+   "uz": "1 birlik narxi (1 kg / 1 dona) — shablon miqdori qanday bo'lsa ham",
+   "en": "Price of one unit (1 kg / 1 piece) whatever the template's amount",
+   "sample": "89 990"
+  },
+  {
+   "key": "unit_price_raw",
+   "uz": "1 birlik narxi (raqam)",
+   "en": "Price of one unit (raw number)",
+   "sample": "89990"
+  },
+  {
+   "key": "rounding_price",
+   "uz": "Yaxlitlangan narx — 500 / 1 000 so'mgacha: 16 385 → 16 000, 16 585 → 16 500, 16 812 → 17 000",
+   "en": "Rounded price — to 500 / 1 000: 16 385 → 16 000, 16 585 → 16 500, 16 812 → 17 000",
+   "sample": "90 000"
+  },
+  {
+   "key": "rounding_price_raw",
+   "uz": "Yaxlitlangan narx (raqam)",
+   "en": "Rounded price (raw number)",
+   "sample": "90000"
+  },
+  {
+   "key": "rounding_price_main",
+   "uz": "Yaxlitlangan narxning bosh qismi (oxirgi 3 xonasiz)",
+   "en": "Rounded price without the last three digits",
+   "sample": "90 "
+  },
+  {
+   "key": "rounding_price_tail",
+   "uz": "Yaxlitlangan narxning oxirgi 3 xonasi",
+   "en": "Last three digits of the rounded price",
+   "sample": "000"
+  },
+  {
+   "key": "rounding_old_price",
+   "uz": "Yaxlitlangan eski narx (chegirma bo'lmasa bo'sh)",
+   "en": "Rounded old price (empty without a discount)",
+   "sample": "100 000"
+  },
+  {
+   "key": "rounding_old_price_raw",
+   "uz": "Yaxlitlangan eski narx (raqam)",
+   "en": "Rounded old price (raw number)",
+   "sample": "100000"
+  },
+  {
+   "key": "old_price",
+   "uz": "Eski narx — chegirmagacha (chegirma bo'lmasa bo'sh)",
+   "en": "Old price before the discount (empty without one)",
+   "sample": "99 990"
+  },
+  {
+   "key": "old_price_raw",
+   "uz": "Eski narx (raqam)",
+   "en": "Old price (raw number)",
+   "sample": "99990"
+  },
+  {
+   "key": "discount_text",
+   "uz": "Chegirma matni (−10%)",
+   "en": "Discount text (−10%)",
+   "sample": "−10%"
+  },
+  {
+   "key": "discount_percent",
+   "uz": "Chegirma foizi (raqam)",
+   "en": "Discount percent (number)",
+   "sample": "10"
+  },
+  {
+   "key": "saving",
+   "uz": "Tejaladigan summa",
+   "en": "Amount saved",
+   "sample": "10 000"
+  },
+  {
+   "key": "promotion",
+   "uz": "Aksiya nomi",
+   "en": "Promotion name",
+   "sample": "Kuz aksiyasi"
+  },
+  {
+   "key": "has_discount",
+   "uz": "Chegirma bor (1 / bo'sh) — element sharti uchun",
+   "en": "Has a discount (1 / empty) — for element conditions",
+   "sample": "1"
+  },
+  {
+   "key": "promo_badge",
+   "uz": "Aksiya belgisi: −10% / 2+1 / savat qoidasi (aksiya bo'lmasa bo'sh)",
+   "en": "Promotion badge: −10% / 2+1 / cart rule (empty without one)",
+   "sample": "−10%"
+  },
+  {
+   "key": "promo_rule",
+   "uz": "Aksiya qoidasi bir qatorda",
+   "en": "Promotion rule in one line",
+   "sample": "−10%"
+  },
+  {
+   "key": "promo_kind",
+   "uz": "Aksiya turi (Chegirma / 2+1 / Savat aksiyasi / To'plam narxi)",
+   "en": "Promotion kind",
+   "sample": "Chegirma"
+  },
+  {
+   "key": "promo_name",
+   "uz": "Aksiya nomi (har qanday turi)",
+   "en": "Promotion name (any kind)",
+   "sample": "Kuz aksiyasi"
+  },
+  {
+   "key": "promo_until",
+   "uz": "Aksiya tugash sanasi",
+   "en": "Promotion end date",
+   "sample": "31.10.2026"
+  },
+  {
+   "key": "promo_count",
+   "uz": "Amal qilayotgan aksiyalar soni",
+   "en": "Running promotions",
+   "sample": "1"
+  },
+  {
+   "key": "has_promo",
+   "uz": "Aksiya bor (1 / bo'sh) — har qanday turi, element sharti uchun",
+   "en": "Has a promotion (1 / empty) — any kind, for element conditions",
+   "sample": "1"
+  },
+  {
+   "key": "has_tiers",
+   "uz": "Pog'onali narx bor (1 / bo'sh) — element sharti uchun",
+   "en": "Has a tiered price (1 / empty) — for element conditions",
+   "sample": "1"
+  },
+  {
+   "key": "tiers_text",
+   "uz": "Pog'onali narx bir qatorda (1 kg → 12 000 · 3 kg → 8 000)",
+   "en": "Tiered price in one line",
+   "sample": "1 kg → 12 000 · 3 kg → 8 000"
+  },
+  {
+   "key": "tiers_count",
+   "uz": "Pog'onalar soni",
+   "en": "Tier count",
+   "sample": "3"
+  },
+  {
+   "key": "tier_qty",
+   "uz": "Oxirgi pog'ona miqdori (eng katta)",
+   "en": "Last tier quantity (the biggest)",
+   "sample": "3 kg"
+  },
+  {
+   "key": "tier_price",
+   "uz": "Oxirgi pog'onaning bir dona narxi",
+   "en": "Last tier's one-unit price",
+   "sample": "8 000"
+  },
+  {
+   "key": "tiers_lines",
+   "uz": "Pog'onalar har qatorda (ko'p qatorli matn elementi uchun)",
+   "en": "Tiers one per line (for a multi-line text element)",
+   "sample": "1 kg → 12 000\n3 kg → 8 000"
+  },
+  {
+   "key": "tier1_qty",
+   "uz": "1-pog'ona miqdori",
+   "en": "Rung 1 quantity",
+   "sample": "1 kg"
+  },
+  {
+   "key": "tier1_price",
+   "uz": "1-pog'ona narxi (bir dona)",
+   "en": "Rung 1 price (one unit)",
+   "sample": "12 000"
+  },
+  {
+   "key": "tier1_line",
+   "uz": "1-pog'ona bir qatorda (ajratgich sozlanadi)",
+   "en": "Rung 1 as one line (separator is configurable)",
+   "sample": "1 kg → 12 000"
+  },
+  {
+   "key": "tier2_qty",
+   "uz": "2-pog'ona miqdori",
+   "en": "Rung 2 quantity",
+   "sample": "2 kg"
+  },
+  {
+   "key": "tier2_price",
+   "uz": "2-pog'ona narxi",
+   "en": "Rung 2 price",
+   "sample": "10 000"
+  },
+  {
+   "key": "tier2_line",
+   "uz": "2-pog'ona bir qatorda",
+   "en": "Rung 2 as one line",
+   "sample": "2 kg → 10 000"
+  },
+  {
+   "key": "tier3_qty",
+   "uz": "3-pog'ona miqdori",
+   "en": "Rung 3 quantity",
+   "sample": "3 kg"
+  },
+  {
+   "key": "tier3_price",
+   "uz": "3-pog'ona narxi",
+   "en": "Rung 3 price",
+   "sample": "8 000"
+  },
+  {
+   "key": "tier3_line",
+   "uz": "3-pog'ona bir qatorda",
+   "en": "Rung 3 as one line",
+   "sample": "3 kg → 8 000"
+  },
+  {
+   "key": "tier4_qty",
+   "uz": "4-pog'ona miqdori (ko'proq pog'ona ham shu tartibda: tier5_qty …)",
+   "en": "Rung 4 quantity (more rungs follow the same pattern: tier5_qty …)",
+   "sample": "10 kg"
+  },
+  {
+   "key": "tier4_price",
+   "uz": "4-pog'ona narxi",
+   "en": "Rung 4 price",
+   "sample": "5 000"
+  },
+  {
+   "key": "tier4_line",
+   "uz": "4-pog'ona bir qatorda",
+   "en": "Rung 4 as one line",
+   "sample": "10 kg → 5 000"
+  },
+  {
+   "key": "currency_label",
+   "uz": "Valyuta (so'm)",
+   "en": "Currency label",
+   "sample": "so'm"
+  },
+  {
+   "key": "currency",
+   "uz": "Valyuta kodi",
+   "en": "Currency code",
+   "sample": "UZS"
+  },
+  {
+   "key": "barcode",
+   "uz": "Shtrix-kod",
+   "en": "Barcode",
+   "sample": "4780012345678"
+  },
+  {
+   "key": "barcodes",
+   "uz": "Barcha shtrix-kodlar",
+   "en": "All barcodes",
+   "sample": "4780012345678, 4780012345685"
+  },
+  {
+   "key": "code",
+   "uz": "Kod (1C kodi / artikul)",
+   "en": "Code (1C code / SKU)",
+   "sample": "76315"
+  },
+  {
+   "key": "external_id",
+   "uz": "1C kodi",
+   "en": "1C code",
+   "sample": "76315"
+  },
+  {
+   "key": "sku",
+   "uz": "Artikul",
+   "en": "SKU",
+   "sample": "KD-01"
+  },
+  {
+   "key": "id",
+   "uz": "MXSell id",
+   "en": "MXSell id",
+   "sample": "1"
+  },
+  {
+   "key": "unit",
+   "uz": "O'lchov birligi",
+   "en": "Unit",
+   "sample": "kg"
+  },
+  {
+   "key": "plu",
+   "uz": "Tarozi sloti (PLU)",
+   "en": "Scale slot (PLU)",
+   "sample": "1234"
+  },
+  {
+   "key": "mxik",
+   "uz": "MXIK kodi",
+   "en": "MXIK code",
+   "sample": "01602001001000000"
+  },
+  {
+   "key": "gtin",
+   "uz": "GTIN",
+   "en": "GTIN",
+   "sample": ""
+  },
+  {
+   "key": "weighted",
+   "uz": "Tarozili (1 / bo'sh)",
+   "en": "Weighed (1 / empty)",
+   "sample": "1"
+  },
+  {
+   "key": "category",
+   "uz": "Kategoriya nomi",
+   "en": "Category name",
+   "sample": "Kolbasa mahsulotlari"
+  },
+  {
+   "key": "category_path",
+   "uz": "Kategoriya ota kategoriyalari bilan (Go'sht / Kolbasa)",
+   "en": "Category with its parents (Meat / Sausage)",
+   "sample": "Go'sht mahsulotlari / Kolbasa mahsulotlari"
+  },
+  {
+   "key": "brand",
+   "uz": "Brend (ishlab chiqaruvchi)",
+   "en": "Brand (manufacturer)",
+   "sample": "Rozmetov"
+  },
+  {
+   "key": "expiry_date",
+   "uz": "Yaroqlilik muddati — tugash sanasi (sana kiritilmagan bo'lsa bo'sh)",
+   "en": "Expiry date (empty when the product has none)",
+   "sample": "25.12.2026"
+  },
+  {
+   "key": "production_date",
+   "uz": "Ishlab chiqarilgan sana",
+   "en": "Production date",
+   "sample": "25.11.2026"
+  },
+  {
+   "key": "days_left",
+   "uz": "Muddat tugashiga qolgan kun (0 — oxirgi kun, manfiy — o'tgan)",
+   "en": "Days until it expires (0 — the last day, negative — expired)",
+   "sample": "38"
+  },
+  {
+   "key": "shelf_life_days",
+   "uz": "Saqlash muddati, kun (ishlab chiqarilgandan tugashgacha)",
+   "en": "Shelf life in days (production → expiry)",
+   "sample": "30"
+  },
+  {
+   "key": "expired",
+   "uz": "Muddati o'tgan (1 / bo'sh)",
+   "en": "Expired (1 / empty)",
+   "sample": ""
+  },
+  {
+   "key": "has_expiry",
+   "uz": "Yaroqlilik sanasi bor (1 / bo'sh)",
+   "en": "Has an expiry date (1 / empty)",
+   "sample": "1"
+  },
+  {
+   "key": "stock",
+   "uz": "Qoldiq — ko'rinadigan omborlar bo'yicha jami (oxirgi yangilanishdagi)",
+   "en": "Stock — every visible warehouse summed (as of the last sync)",
+   "sample": "12"
+  },
+  {
+   "key": "stock_text",
+   "uz": "Qoldiq o'lchov birligi bilan",
+   "en": "Stock with its unit",
+   "sample": "12 kg"
+  },
+  {
+   "key": "in_stock",
+   "uz": "Qoldiq bor (1 / bo'sh)",
+   "en": "In stock (1 / empty)",
+   "sample": "1"
+  },
+  {
+   "key": "vat_rate",
+   "uz": "QQS stavkasi, foiz",
+   "en": "VAT rate, percent",
+   "sample": "12"
+  },
+  {
+   "key": "vat_text",
+   "uz": "QQS matni (QQS 12% / QQSsiz)",
+   "en": "VAT text (QQS 12% / QQSsiz)",
+   "sample": "QQS 12%"
+  },
+  {
+   "key": "vat_amount",
+   "uz": "Narx ichidagi QQS summasi",
+   "en": "VAT amount inside the price",
+   "sample": "9 641.79"
+  },
+  {
+   "key": "vat_amount_raw",
+   "uz": "QQS summasi (raqam)",
+   "en": "VAT amount (raw number)",
+   "sample": "9641.79"
+  },
+  {
+   "key": "price_without_vat",
+   "uz": "QQSsiz narx",
+   "en": "Price without VAT",
+   "sample": "80 348.21"
+  },
+  {
+   "key": "price_without_vat_raw",
+   "uz": "QQSsiz narx (raqam)",
+   "en": "Price without VAT (raw number)",
+   "sample": "80348.21"
+  },
+  {
+   "key": "package_code",
+   "uz": "Qadoq (o'ram) kodi — fiskal",
+   "en": "Fiscal package code",
+   "sample": "1500284"
+  },
+  {
+   "key": "tags",
+   "uz": "Tovar yorliqlari, vergul bilan (admin panelda kiritiladi)",
+   "en": "Product tags, comma-separated (set in the admin panel)",
+   "sample": "Muzlatilgan, Yangi"
+  },
+  {
+   "key": "tag",
+   "uz": "Birinchi yorliq",
+   "en": "The first tag",
+   "sample": "Muzlatilgan"
+  },
+  {
+   "key": "tag2",
+   "uz": "Ikkinchi yorliq",
+   "en": "The second tag",
+   "sample": "Yangi"
+  },
+  {
+   "key": "tag3",
+   "uz": "Uchinchi yorliq",
+   "en": "The third tag",
+   "sample": ""
+  },
+  {
+   "key": "has_tags",
+   "uz": "Yorlig'i bor (1 / bo'sh)",
+   "en": "Has a tag (1 / empty)",
+   "sample": "1"
+  },
+  {
+   "key": "image_url",
+   "uz": "Tovar rasmi manzili (kichik) — rasm elementida «Tovar rasmi» tanlansa o'zi chiziladi",
+   "en": "Product picture address (small) — an image element set to «Product picture» draws it",
+   "sample": ""
+  },
+  {
+   "key": "image_large_url",
+   "uz": "Tovar rasmi manzili (katta)",
+   "en": "Product picture address (large)",
+   "sample": ""
+  },
+  {
+   "key": "has_image",
+   "uz": "Tovar rasmi bor (1 / bo'sh)",
+   "en": "Has a picture (1 / empty)",
+   "sample": ""
+  },
+  {
+   "key": "text",
+   "uz": "Nom + narx bir qatorda",
+   "en": "Name + price in one line",
+   "sample": "Kolbasa  89 990 so'm"
+  },
+  {
+   "key": "quantity",
+   "uz": "Yuborilgan soni (Kelganlar)",
+   "en": "Sent count (Incoming)",
+   "sample": "3"
+  },
+  {
+   "key": "weight",
+   "uz": "Og'irlik, kg (Kelganlar)",
+   "en": "Weight, kg (Incoming)",
+   "sample": "0.5"
+  },
+  {
+   "key": "weight_grams",
+   "uz": "Og'irlik, gramm (Kelganlar)",
+   "en": "Weight, grams (Incoming)",
+   "sample": "500"
+  },
+  {
+   "key": "sent_name",
+   "uz": "Kassada yozilgan nom (Kelganlar)",
+   "en": "Name as sent from the till",
+   "sample": "Kolbasa"
+  },
+  {
+   "key": "date",
+   "uz": "Sana (chop etish kuni)",
+   "en": "Date (print day)",
+   "sample": "14.09.2026"
+  },
+  {
+   "key": "time",
+   "uz": "Vaqt",
+   "en": "Time",
+   "sample": "12:30"
+  },
+  {
+   "key": "datetime",
+   "uz": "Sana va vaqt",
+   "en": "Date and time",
+   "sample": "14.09.2026 12:30"
+  },
+  {
+   "key": "counter",
+   "uz": "Hisoblagich (nusxa raqami)",
+   "en": "Counter (copy number)",
+   "sample": "1"
+  }
+ ],
+ "builtins": [
+  "date",
+  "time",
+  "datetime",
+  "year",
+  "month",
+  "day",
+  "counter"
+ ]
+}

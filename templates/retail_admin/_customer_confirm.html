@@ -1,0 +1,102 @@
+{# «Do'konda tasdiqlash» kartasi — «Telegram bot (mijoz)» va «Alohida mobil ilova» sahifalarida bir xil.
+   Qoida kompaniyaniki va ikkala kanal uchun umumiy (`apps/customer/signup_confirm.py`); forma alohida yo'lga ketadi
+   (`action`), sahifaning o'z sozlamalar formasiga aralashmaydi. Ma'lumot: `customer_confirm_pages.context`.
+   Ko'rinish — `_services_kit.html` (sx-*) va `_marketing.html` (mk-*): ikkala sahifa ularni ulaydi. #}
+{% from "retail_admin/_services_kit.html" import sx_icon %}
+{% macro confirm_card(action, writable, here, signup_on=true) %}
+<style>
+.cc-branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:8px}
+.sx .cc-branch{display:flex;gap:10px;align-items:center;min-width:0;margin:0;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);
+  cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.cc-branch:hover{border-color:var(--line-hover)}
+.cc-branch:has(input:checked){border-color:var(--ink);background:var(--card2);color:var(--ink)}
+.cc-branch:has(input:disabled){cursor:default}
+.cc-branch input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--ink)}
+.cc-branch span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-form:has(.cc-main input:checked) .cc-branches{opacity:.5}
+.cc-sub{margin:0;font-size:12.5px;font-weight:650;color:var(--ink2)}
+.cc-sub small{display:block;margin-top:2px;font-weight:400;color:var(--muted);font-size:12px;line-height:1.45}
+.cc-head-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cc-wait{margin-top:var(--mk-gap)}
+.cc-wait-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:14px var(--mk-pad);border-bottom:1px solid var(--line)}
+.cc-wait-h b{font-size:14px;font-weight:750;color:var(--ink)}
+.cc-wait-h span{font-size:12.5px;color:var(--muted)}
+.cc-act{text-align:right;white-space:nowrap}
+.cc-ok{margin:0;display:inline-flex}
+.cc-ok button{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);
+  color:var(--on-ink);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cc-ok button:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.cc-ok-note{margin:8px var(--mk-pad) 12px;font-size:12px;line-height:1.45;color:var(--muted)}
+</style>
+<section id="tasdiqlash">
+  <div class="mk-sec-head">
+    <div><h3>Do‘konda tasdiqlash</h3>
+      <p>Yangi mijoz darhol ro‘yxatdan o‘tmaydi: do‘konda kassirga QR kodini ko‘rsatadi, kassa skanerlagach mijoz ochiladi (1C sozlangan bo‘lsa 1C da ham). Pastdagi ro‘yxatdan <b>«Tasdiqlash»</b> bilan ham tasdiqlash mumkin. Qoida Telegram bot va alohida mobil ilova uchun umumiy.</p></div>
+    <div class="cc-head-tags">
+      {% if confirm.everyone %}<span class="mk-state running">hamma uchun yoqilgan</span>
+      {% elif confirm.branches %}<span class="mk-state upcoming">{{ confirm.branches|length }} ta filialda</span>
+      {% else %}<span class="mk-state">o‘chiq</span>{% endif %}
+      {% if confirm_counts.total %}<span class="mk-state paused">{{ confirm_counts.total }} ta tasdiq kutmoqda</span>{% endif %}
+    </div>
+  </div>
+  {% if not signup_on and confirm.any %}
+  <div class="sx-alert">{{ sx_icon('alert') }}<span>«Yangi mijozni ro‘yxatdan o‘tkazish» {{ here }} o‘chirilgan — yangi odam umuman qabul qilinmaydi, tasdiqlash qoidasi shu kanalda ishlamaydi.</span></div>
+  {% endif %}
+  <ol class="sx-how" aria-label="Tasdiqlash qanday ishlaydi">
+    <li><span class="mk-n">1</span><span>Odam {{ here }} raqamini tasdiqlaydi — <b>hali ulanmaydi</b> (yangi odamga mijoz ham ochilmaydi), unga QR kod va «do‘konda kassirga ko‘rsating» yo‘riqnomasi chiqadi.</span></li>
+    <li><span class="mk-n">2</span><span>Kassir kassada <b>mijoz QR kodini skanerlaydi</b> (kassadagi «QR bilan biriktirish») — ro‘yxatdagi mijozga ulanadi, yo‘q bo‘lsa shu paytda ochiladi (1C sozlangan bo‘lsa avval 1C da).</span></li>
+    <li><span class="mk-n">3</span><span>Mijozga <b>«tasdiqlandi»</b> xabari boradi va do‘kon ochiladi. <b>Har ulanishda</b> — ro‘yxatda bor mijoz ham, botdan chiqib / uzilib qayta ulanayotgan ham tasdiqlanadi; faol ulanishlar qayta so‘ralmaydi.</span></li>
+  </ol>
+  <div class="sx-panel">
+    <form method="post" action="{{ action }}" class="cc-form sx-form">
+      <label class="mk-switch cc-main"><span><b>Hamma yangi mijoz do‘konda tasdiqlansin</b><small>Qaysi havola yoki do‘kon orqali kelganidan qat’i nazar — har bir yangi ulanish (yangi odam ham, ro‘yxatdagi mijoz ham). O‘chiq bo‘lsa — faqat pastda belgilangan filiallar orqali (yoki filialsiz) kelganlar tasdiqlanadi; hech biri belgilanmasa avvalgidek darhol ulanadi.</small></span>
+        <span class="mk-tg"><input type="checkbox" name="everyone" {% if confirm.everyone %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+      <div>
+        <p class="cc-sub">Faqat ayrim filiallarda <small>Filial havolasi / QR si yoki ilovada tanlangan do‘kon bilan kelgan, shuningdek filialsiz (oddiy havola) kelgan odam</small></p>
+      </div>
+      {% if confirm_branches %}
+      <div class="cc-branches">
+        {% for b in confirm_branches %}
+        <label class="cc-branch"><input type="checkbox" name="branches" value="{{ b.id }}" {% if b.on %}checked{% endif %} {% if not writable %}disabled{% endif %}>
+          <span title="{{ b.name }}">{{ b.name }}{% if b.blocked %} <small class="muted">(bloklangan)</small>{% endif %}</span></label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted" style="font-size:12.5px;margin:0">Filiallar yo‘q.</p>
+      {% endif %}
+      {% if writable %}<div class="sx-foot"><button type="submit">Saqlash</button><span class="muted">Qoida darhol kuchga kiradi.</span></div>{% endif %}
+    </form>
+  </div>
+  {% if confirm_requests %}
+  <div class="sx-panel flush cc-wait">
+    <div class="cc-wait-h"><b>Tasdiq kutayotganlar</b><span>· {{ confirm_counts.total }} ta — kassada QR skanerlangach yoki shu yerdagi «Tasdiqlash» bilan ro‘yxatdan chiqadi</span></div>
+    <div class="tablewrap"><table class="sx-table">
+      <tr><th>Kim</th><th>Telefon</th><th>Qayerdan</th><th>Filial</th><th>So‘ralgan</th><th>Oxirgi faollik</th>
+        {% if writable %}<th class="cc-act">Amal</th>{% endif %}</tr>
+      {% for r in confirm_requests %}
+      <tr>
+        <td><b>{{ r.name or '—' }}</b></td>
+        <td>{{ r.phone }}</td>
+        <td><span class="sx-tag {{ 'info' if r.source == 'BOT' else '' }}">{{ confirm_sources.get(r.source, r.source) }}</span></td>
+        <td class="muted">{{ confirm_branch_names.get(r.branch_id, '—') if r.branch_id else '—' }}</td>
+        <td class="muted">{{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '—' }}</td>
+        <td class="muted">{{ r.seen_at.strftime('%d.%m %H:%M') if r.seen_at else '—' }}</td>
+        {% if writable %}
+        <td class="cc-act">
+          {# Admin tasdiqlashi — kassa QR skanerining o'rnini bosadi (egasining talabi 2026-12-10) #}
+          {% set sec = 'customer-app' if '/customer-app/' in action else 'customer-bot' %}
+          <form method="post" class="cc-ok" action="/retail-admin/{{ sec }}/signup-request/{{ r.id }}/confirm">
+            <input type="hidden" name="next" value="{{ request.url.path }}">
+            <button type="submit" title="Mijozni shu yerda ochish va do‘konni ochish (kassa QR skanerisiz)">Tasdiqlash</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% if confirm_counts.total > confirm_requests|length %}<p class="sx-note">Oxirgi {{ confirm_requests|length }} tasi ko‘rsatildi.</p>{% endif %}
+    {% if writable %}<p class="cc-ok-note">«Tasdiqlash» — kassa QR skanerining o‘rnini bosadi: mijoz shu yerda ochiladi (1C sozlangan bo‘lsa 1C da ham), do‘kon darhol ochiladi va botga «tasdiqlandi» xabari boradi.</p>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endmacro %}

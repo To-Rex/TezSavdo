@@ -1,0 +1,125 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import hint %}
+{% block title %}Buyurtma {{ o.id }} — MXSell Oshxona{% endblock %}
+{% block heading %}<a href="/retail-admin/kitchen/orders{% if o.status.value != 'OPEN' %}?status={{ o.status.value }}{% endif %}" class="muted" style="text-decoration:none">Buyurtmalar</a> › #{{ o.id }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">Buyurtma #{{ o.id }}</h2>
+    {% if v2 %}
+      <span class="badge b-info" title="Ofitsiant ilovasi (kitchen v2)">v2</span>
+      <span class="badge {{ 'b-ok' if order.financial_status == 'PAID' else ('b-mute' if order.financial_status == 'CANCELLED' else 'b-warn') }}">hisob: {{ fin_labels.get(order.financial_status, order.financial_status) }}</span>
+      <span class="badge {{ 'b-ok' if order.kitchen_status == 'COMPLETED' else ('b-mute' if order.kitchen_status in ('CANCELLED','PENDING') else 'b-info') }}">oshxona: {{ kit_labels.get(order.kitchen_status, order.kitchen_status) }}</span>
+      <span class="badge {{ 'b-warn' if order.occupancy_status == 'OCCUPIED' else 'b-mute' }}">joy: {{ occ_labels.get(order.occupancy_status, order.occupancy_status) }}</span>
+      {% if o.status.value != 'OPEN' %}<span class="badge b-mute">{{ status_labels.get(o.status.value, o.status.value) }}</span>{% endif %}
+    {% elif o.status.value == 'OPEN' %}<span class="badge b-warn">ochiq</span>{% elif o.status.value == 'CLOSED' %}<span class="badge b-ok">yopilgan</span>{% else %}<span class="badge b-mute">bekor qilingan</span>{% endif %}
+    {% if o.table_name %}<span class="badge b-info">{{ o.table_name }} · {{ o.hall_name }}</span>{% else %}<span class="badge b-mute">stolsiz (olib ketish)</span>{% endif %}
+    <span class="muted">{{ o.external_id }}</span>
+    <div class="spacer"></div>
+    {% if o.sale_id %}<a class="btn" href="/retail-admin/sales/{{ o.sale_id }}">Sotuv {{ o.sale_external_id or o.sale_id }}</a>{% endif %}
+    {% if writable and o.status.value == 'OPEN' and not v2 %}
+    <form method="post" action="/retail-admin/kitchen/orders/{{ o.id }}/cancel" onsubmit="return confirm('Buyurtma sotuvsiz bekor qilinsinmi? Stol bo\'shaydi, taomlar tarixda qoladi.')" style="display:flex;gap:6px;align-items:center">
+      <input name="reason" placeholder="Sabab (ixtiyoriy)" style="min-width:180px">
+      <button type="submit" class="ghost" style="color:#b91c1c">Bekor qilish</button>
+    </form>
+    {% endif %}
+    {% if writable and o.status.value == 'OPEN' and v2 %}
+    <form method="post" action="/retail-admin/kitchen/orders/{{ o.id }}/release" onsubmit="return confirm('Mijoz ketdi — joy bo\'shatilib buyurtma yakunlansinmi? To\'lanmagan hisob rad etiladi. Hisob to\'langan bo\'lsa, hali tayyorlanayotgan taomlar «berildi» deb yopiladi.')">
+      <button type="submit" class="ghost">Joyni bo'shatish (mijoz ketdi)</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="grid cols4" style="margin-top:12px">
+    <div class="stat"><div class="n">{{ o.total_amount|money }}</div><div class="l">Hisob (so'm){% if o.discount_amount %} · chegirma {{ o.discount_amount|money }}{% endif %}{% if v2 and order.debt_amount %} · qarz {{ order.debt_amount|money }}{% endif %}</div></div>
+    <div class="stat"><div class="n">{{ o['items']|selectattr('status.value', 'ne', 'CANCELLED')|list|length }}</div><div class="l">Taom qatorlari{% if cancelled_items %} · {{ cancelled_items }} bekor{% endif %}</div></div>
+    <div class="stat"><div class="n">{{ pending }}</div><div class="l">Hali berilmagan</div></div>
+    <div class="stat"><div class="n">{{ o.guests or '—' }}</div><div class="l">Mehmonlar</div></div>
+  </div>
+  <p class="muted" style="margin:10px 0 0">
+    Ochilgan {{ o.opened_at.strftime('%d.%m.%Y %H:%M') }}{% if o.waiter_name %} · ofitsiant <b>{{ o.waiter_name }}</b>{% endif %}
+    {% if o.branch_id %} · filial {{ branch_names.get(o.branch_id, o.branch_id) }}{% endif %}
+    {% if o.customer_name %} · mijoz <b>{{ o.customer_name }}</b>{% endif %}
+    {% if v2 and order.paid_at %} · to'langan {{ order.paid_at.strftime('%d.%m.%Y %H:%M') }}{% if order.debt_due_date %} (qarz muddati {{ order.debt_due_date.strftime('%d.%m.%Y') }}){% endif %}{% endif %}
+    {% if o.closed_at %} · {{ 'yopilgan' if o.status.value == 'CLOSED' else 'bekor qilingan' }} {{ o.closed_at.strftime('%d.%m.%Y %H:%M') }}{% if o.closed_by_name %} ({{ o.closed_by_name }}){% endif %}{% endif %}
+    {% if o.cancel_reason %} · sabab: {{ o.cancel_reason }}{% endif %}
+    {% if o.note %} · izoh: {{ o.note }}{% endif %}
+  </p>
+  {% if v2 %}{{ hint("V2 buyurtma ofitsiant/oshpaz/kassir ilovasidan boshqariladi: taom yuborish, tayyorlash, berish, hisob yopish — API orqali. Admin panel ko'radi va mijoz ketgach joyni bo'shatadi (hisob to'langan yoki bo'sh bo'lsa).") }}{% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Taomlar</h2>
+  <div class="tablewrap"><table>
+    {% if v2 %}
+    <tr><th>#</th><th>Taom</th><th>Bo'lim</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Summa</th><th class="num" title="Kutilmoqda">Kutadi</th><th class="num" title="Tayyorlanmoqda">Tayyorl.</th><th class="num">Tayyor</th><th class="num">Berildi</th><th class="num">Bekor</th><th class="num">Qaytdi</th><th>Yuborish</th><th>Izoh</th></tr>
+    {% for it in order['items']|sort(attribute='id') %}
+    <tr {% if it.cancelled_qty and it.cancelled_qty >= it.quantity %}style="opacity:.55;text-decoration:line-through"{% endif %}>
+      <td>{{ it.id }}</td><td><b>{{ it.product_name }}</b></td>
+      <td class="muted">{{ station_names.get(it.station_id, "—") if it.station_id else "—" }}</td>
+      <td class="num">{{ it.quantity|qty }}</td><td class="num">{{ it.price|money }}</td><td class="num"><b>{{ it.amount|money }}</b></td>
+      <td class="num">{{ it.waiting_qty|qty if it.waiting_qty else '' }}</td><td class="num">{{ it.preparing_qty|qty if it.preparing_qty else '' }}</td>
+      <td class="num">{{ it.ready_qty|qty if it.ready_qty else '' }}</td><td class="num">{{ it.handed_qty|qty if it.handed_qty else '' }}</td>
+      <td class="num">{{ it.cancelled_qty|qty if it.cancelled_qty else '' }}</td><td class="num">{{ it.returned_qty|qty if it.returned_qty else '' }}</td>
+      <td class="muted">{{ it.course }}</td><td class="muted">{{ it.note or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="14" class="muted">Taom yuborilmagan</td></tr>{% endfor %}
+    {% else %}
+    <tr><th>#</th><th>Taom</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th><th>Holat</th><th>Yuborish</th><th>Qo'shilgan</th><th>Tayyor</th><th>Berildi</th><th>Izoh</th></tr>
+    {% for it in o['items'] %}
+    <tr {% if it.status.value == 'CANCELLED' %}style="opacity:.55;text-decoration:line-through"{% endif %}>
+      <td>{{ it.id }}</td>
+      <td><b>{{ it.product_name }}</b>{% if it.product_external_id %} <span class="muted">{{ it.product_external_id }}</span>{% endif %}</td>
+      <td class="num">{{ it.quantity|qty }}</td>
+      <td class="num">{{ it.price|money }}</td>
+      <td class="num">{{ it.discount|money if it.discount else '' }}</td>
+      <td class="num"><b>{{ it.amount|money }}</b></td>
+      <td>{% set s = it.status.value %}<span class="badge {{ 'b-ok' if s == 'SERVED' else ('b-warn' if s in ('COOKING', 'READY') else ('b-mute' if s == 'CANCELLED' else 'b-info')) }}">{{ item_labels.get(s, s) }}</span></td>
+      <td class="muted">{{ it.course }}</td>
+      <td class="muted">{{ it.created_at.strftime('%H:%M') }}</td>
+      <td class="muted">{{ it.ready_at.strftime('%H:%M') if it.ready_at else '—' }}</td>
+      <td class="muted">{{ it.served_at.strftime('%H:%M') if it.served_at else '—' }}</td>
+      <td class="muted">{{ it.note or '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="12" class="muted">Taom qo'shilmagan</td></tr>
+    {% endfor %}
+    {% endif %}
+  </table></div>
+</div>
+
+{% if v2 %}
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Oshxona ticketlari <span class="count-pill">{{ tickets|length }}</span></h2>
+  {% if tickets %}
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Yuborish</th><th>Bo'lim</th><th>Oshpaz</th><th>Holat</th><th>Taomlar</th><th>Yaratilgan</th></tr>
+    {% for x in tickets %}{% set t = x.t %}
+    <tr>
+      <td>{{ t.id }}</td><td class="muted">{{ t.course }}</td><td>{{ x.station }}</td><td>{{ x.cook }}</td>
+      <td><span class="badge {{ 'b-ok' if t.status == 'COMPLETED' else ('b-warn' if t.status == 'READY' else 'b-info') }}">{{ {'PENDING': 'tayyorlanmoqda', 'READY': 'tayyor', 'COMPLETED': 'tugadi'}.get(t.status, t.status) }}</span></td>
+      <td class="muted">{% for i in x['items'] %}{{ i.product_name }} × {{ i.quantity|qty }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td class="muted">{{ fmt_local(t.created_at) }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Ticket yo'q — taom hali yuborilmagan.</p>{% endif %}
+</div>
+{% if returns %}
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Qaytarishlar <span class="count-pill">{{ returns|length }}</span></h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Vaqt</th><th class="num">Summa</th><th class="num">Qarzdan</th><th class="num">Pul bilan</th><th class="num">Hisobdan kamaydi</th><th>Sabab</th><th>Sotuv qaytarishi</th></tr>
+    {% for r in returns %}
+    <tr>
+      <td>{{ r.id }}</td><td class="muted">{{ fmt_local(r.created_at) }}</td>
+      <td class="num"><b>{{ r.total_amount|money }}</b></td><td class="num">{{ r.debt_reduced|money if r.debt_reduced else '' }}</td>
+      <td class="num">{{ r.refunded|money if r.refunded else '' }}</td><td class="num">{{ r.unpaid_bill_reduction|money if r.unpaid_bill_reduction else '' }}</td>
+      <td class="muted">{{ r.reason }}</td>
+      <td>{% if r.sale_return_id %}<a href="/retail-admin/returns/{{ r.sale_return_id }}">#{{ r.sale_return_id }}</a>{% else %}<span class="muted">to'lovgacha</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

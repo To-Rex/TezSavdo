@@ -16,6 +16,7 @@ from apps.user.models import User
 from apps.user.di import get_current_user_by_token
 from apps.user.schemas import UserResponse
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/working-sessions",
@@ -114,6 +115,8 @@ async def get_user_working_sessions(
     user_id: int,
     app: str | None = None,
     is_testing: bool | None = None,
+    skip: int = 0,
+    limit: int = 1000,
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
@@ -128,7 +131,7 @@ async def get_user_working_sessions(
 
     if is_testing is not None:
         query = query.where(WorkingSession.is_testing == is_testing)
-    query = query.order_by(WorkingSession.session.desc())
+    query = query.order_by(WorkingSession.session.desc()).offset(max(0, skip)).limit(clamp_limit(limit))
 
     result = await session.execute(query)
     return result.scalars().all()

@@ -1,0 +1,57 @@
+{#- «API loglari» qatorlari — sahifa ham, «Jonli» rejim ham (`?part=rows`) shu qismni chizadi. Tanalar bu yerda YO'Q
+    (ro'yxat yengil bo'lsin) — «Ko'rish» ularni `/api-logs/entry/{id}` dan alohida yuklaydi. -#}
+{% for r in rows %}
+{%- set code = r.status_code -%}
+{%- set bad = r.error or (code is not none and code >= 400) -%}
+<tr class="al-row{{ ' is-bad' if bad }}{{ ' is-slow' if (r.duration_ms or 0) >= 1000 }}" data-open="{{ r.id or '' }}">
+  <td class="al-time" data-l="Vaqt">{{ r._time }}</td>
+  <td data-l="Manba">
+    {% if r.direction == 'out' %}<span class="al-src out">bizdan → 1C</span>
+    {% elif r.source == '1c' %}<span class="al-src onec">1C → bizga</span>
+    {% elif r.source == 'desktop' %}<span class="al-src till">kassa</span>
+    {% elif r.source == 'mobile' %}<span class="al-src mob">mobil ilova</span>
+    {% elif r.source == 'web' %}<span class="al-src web">brauzer</span>
+    {% else %}<span class="al-src">boshqa</span>{% endif %}
+  </td>
+  <td class="al-req" data-l="So‘rov">
+    <div class="al-line"><span class="al-m m-{{ (r.method or '')|lower }}">{{ r.method }}</span><span class="al-path" title="{{ r.path }}{% if r.query %}?{{ r.query }}{% endif %}">{{ r.path }}{% if r.query %}<span class="al-q">?{{ r.query }}</span>{% endif %}</span></div>
+    {% if r.summary %}<div class="al-sum{{ ' bad' if bad }}">{{ r.summary }}</div>{% endif %}
+    {% if r.tenant is not none or r.note %}<div class="al-meta">
+      {% if r.tenant is not none %}<a href="?{{ qs(tenant=r.tenant, part=None) }}" title="Faqat shu kompaniya loglari">{{ r._tenant }}</a>{% endif %}
+      {% if r.note %}<span>{{ r.note }}</span>{% endif %}
+    </div>{% endif %}
+  </td>
+  <td data-l="Holat">
+    {% if r.error %}<span class="al-st s5">xato</span>
+    {% elif code is none %}<span class="al-st">—</span>
+    {% elif code >= 500 %}<span class="al-st s5">{{ code }}</span>
+    {% elif code >= 400 %}<span class="al-st s4">{{ code }}</span>
+    {% elif code >= 300 %}<span class="al-st s3">{{ code }}</span>
+    {% else %}<span class="al-st s2">{{ code }}</span>{% endif %}
+  </td>
+  <td class="al-dur" data-l="Davomiylik">
+    {%- set ms = r.duration_ms or 0 -%}
+    <span class="al-ms{{ ' slow' if ms >= 1000 else (' mid' if ms >= 300 else '') }}">{{ '%.0f'|format(ms) if ms >= 10 else ms }} ms</span>
+    <i class="al-bar" style="--w:{{ [100, (ms / 20)|round(0, 'ceil')|int]|min }}%"></i>
+  </td>
+  <td class="al-act">
+    <button type="button" class="al-open" onclick="showLog(this)"
+      data-time="{{ r._time }}"
+      data-method="{{ r.method }}"
+      data-url="{{ r.path }}{% if r.query %}?{{ r.query }}{% endif %}"
+      data-status="{{ r.status_code if r.status_code is not none else '—' }}"
+      data-duration="{{ r.duration_ms }}"
+      data-client="{{ r.client or '' }}"
+      data-tenant="{{ r._tenant }}"
+      data-source="{{ 'bizdan → 1C' if r.direction == 'out' else {'1c': '1C → bizga', 'desktop': 'kassa dasturi', 'mobile': 'mobil ilova', 'web': 'brauzer'}.get(r.source, 'boshqa') }}"
+      data-note="{{ r.note or '' }}"
+      data-error="{{ r.error or '' }}"
+      data-summary="{{ r.summary or '' }}"
+      data-headers="{{ r._headers_text }}"
+      data-id="{{ r.id or '' }}"
+    >Ko'rish</button>
+  </td>
+</tr>
+{% else %}
+<tr class="al-none"><td colspan="6">Log yo‘q — yoki filtrga mos so‘rov topilmadi.</td></tr>
+{% endfor %}

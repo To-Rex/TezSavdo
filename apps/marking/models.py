@@ -2,7 +2,7 @@ import enum as python_enum
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Boolean, DateTime
+from sqlalchemy import Boolean, DateTime, Integer
 from sqlalchemy import Enum as SQLAlchemyEnum
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
@@ -41,6 +41,12 @@ class MarkingCode(Base):
     )
     received_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     sold_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    # Hisobdan chiqarish izi (tashqi savdo paneli «Markirovka chiqim»): kim, qachon, nima sababdan.
+    written_off_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
+    written_off_by: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    write_off_reason: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    write_off_note: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     # ASL Belgisi integratsiyasi keyinroq qo'shiladi — hozircha holat saqlanadi
     asl_synced: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

@@ -1,0 +1,74 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% from "trade/_macros.html" import sale_badge %}
+{% block title %}Sotuvlar{% endblock %}
+{% block page_title %}Sotuvlar{% endblock %}
+{% block page_sub %}Mahalliy kassa sotuvlari va 1C kesimi{% endblock %}
+{% block content %}
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <div class="tr-seg">
+    {% for key, label in [('today','Bugun'),('week','7 kun'),('month','Shu oy'),('prev_month','O‘tgan oy')] %}
+      <a class="{% if period == key %}on{% endif %}" href="/trade/sales?period={{ key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <form class="tr-search" method="get" action="/trade/sales">
+    <input type="hidden" name="period" value="{{ period }}">
+    {{ ic('search', 15) }}
+    <input name="q" value="{{ q }}" placeholder="Chek raqami yoki izoh">
+  </form>
+  <div class="right" style="margin-left:auto;display:flex;gap:8px">
+    <span class="tr-badge accent">{{ data.count }} ta chek</span>
+    <span class="tr-badge ok">{{ data.total|money }} so‘m</span>
+  </div>
+</div>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Kassa sotuvlari</h2><span class="sub">{{ data.page }} / {{ data.pages }}</span></div>
+  <div class="tr-table-wrap">
+    {% if data.rows %}
+    <table class="tr-table">
+      <thead><tr><th>Chek</th><th>Mijoz</th><th>Holat</th><th class="num">Qarz</th><th class="num">Summa</th><th class="num">Vaqt</th></tr></thead>
+      <tbody>
+      {% for s, cname in data.rows %}
+        <tr>
+          <td class="mono"><a class="nm" href="/retail-admin/sales/{{ s.id }}">{{ s.external_id }}</a></td>
+          <td>{{ cname or '—' }}</td>
+          <td>{{ sale_badge(s.status.value if s.status else '') }}</td>
+          <td class="num">{% if s.debt_amount %}{{ s.debt_amount|money }}{% else %}—{% endif %}</td>
+          <td class="num"><b>{{ s.total_amount|money }}</b></td>
+          <td class="num mut">{{ s.created_at|dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="tr-empty"><b>Sotuv topilmadi</b>Davr yoki qidiruvni o‘zgartirib ko‘ring.</div>{% endif %}
+  </div>
+  <div class="tr-pager">
+    <span class="mut">{{ data.page }} / {{ data.pages }}</span><span class="sp"></span>
+    {% if data.page > 1 %}<a href="/trade/sales?period={{ period }}&q={{ q|urlencode }}&page={{ data.page - 1 }}">‹</a>{% endif %}
+    {% if data.page < data.pages %}<a href="/trade/sales?period={{ period }}&q={{ q|urlencode }}&page={{ data.page + 1 }}">›</a>{% endif %}
+  </div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>1C sotuv kesimi</h2><span class="sub">kategoriya bo‘yicha</span></div>
+  {% if onec_rows %}
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>Kategoriya</th><th class="num">Miqdor</th><th class="num">Summa</th></tr></thead>
+      <tbody>
+      {% for r in onec_rows %}
+        <tr><td class="nm">{{ r.get('category_name') or r.get('name') or '—' }}</td>
+            <td class="num">{{ r.get('qty')|qty }}</td>
+            <td class="num">{{ r.get('summa')|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tr-card-b">
+    <div class="tr-notice info">{{ ic('inbox', 15) }} {{ onec_error or '1C sozlanmagan yoki bu filial uchun ma’lumot yo‘q. Lokal sotuvlar yuqorida ko‘rsatilgan.' }}</div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

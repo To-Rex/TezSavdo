@@ -1,0 +1,167 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% block title %}Umumiy Telegram bot — MXSell Retail{% endblock %}
+{% block heading %}Umumiy Telegram bot{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+{% set has_token = bot and bot.token_enc %}
+{% set running = has_token and bot.status == 'RUNNING' %}
+{% set enabled = companies|selectattr('status', 'equalto', 'RUNNING')|list %}
+
+<div class="mk sx">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar · SUPERADMIN</span>
+    <h2>Umumiy Telegram bot</h2>
+    <p>Bitta kuryer boti hamma kompaniya uchun: kompaniya o‘z «Telegram bot» sahifasida uni bir tugma bilan yoqadi, kuryerlari kod bilan ulanadi, xabarda kompaniya nomi chiqadi.</p>
+  </div>
+  <div class="mk-actions">
+    <span class="sx-live {{ '' if running else ('warn' if has_token else 'off') }}">{{ 'Bot ishlayapti' if running else ('Bot to‘xtatilgan' if has_token else 'Sozlanmagan') }}</span>
+    <a class="mk-btn ghost" href="/retail-admin/telegram">← Kompaniya boti</a>
+  </div>
+</header>
+
+{% if live and not live.ok %}
+<div class="sx-alert bad">{{ sx_icon('alert') }}<span><b>Telegram bot javob bermayapti.</b> {{ live.error }}. Token to‘g‘riligini tekshiring.</span></div>
+{% elif live and live.last_error %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Telegram xato qaytardi:</b> {{ live.last_error }}</span></div>
+{% elif running and bot.mode == 'POLLING' and not polling_alive %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Bot hozir «uyquda».</b> Server qayta ishga tushganda o‘zi tiklanadi; kutmaslik uchun to‘xtatib, qayta ishga tushiring.</span></div>
+{% endif %}
+
+<div class="mk-strip sx-nums" style="--n:4" aria-label="Umumiy bot raqamlari">
+  <div class="mk-cell {{ 'is-running' if running else ('is-paused' if has_token else 'is-ended') }}"><span class="k"><i class="mk-dot"></i>Bot</span><span class="v sm">{{ ('@' ~ bot.bot_username) if bot and bot.bot_username else 'ulanmagan' }}</span></div>
+  <div class="mk-cell is-running"><span class="k"><i class="mk-dot"></i>Yoqgan kompaniyalar</span><span class="v">{{ enabled|length }}<small>/ {{ companies|length }}</small></span></div>
+  <div class="mk-cell is-upcoming"><span class="k"><i class="mk-dot"></i>Ulangan kuryerlar</span><span class="v">{{ companies|sum(attribute='links') }}</span></div>
+  <div class="mk-cell {{ 'is-paused' if bot and bot.last_error else 'is-ended' }}"><span class="k"><i class="mk-dot"></i>Oxirgi hodisa</span><span class="v sm">{{ bot.last_event_at.strftime('%d.%m %H:%M') if bot and bot.last_event_at else '—' }}</span></div>
+</div>
+
+{# ================= Bot ================= #}
+<section id="bot">
+  <div class="mk-sec-head"><div><h3>Bot</h3><p>Token, holat va rejim. Token shifrlangan holda saqlanadi va sahifada ko‘rsatilmaydi.</p></div></div>
+  <div class="sx-panel">
+    <div class="sx-ident">
+      <span class="sx-ava {{ '' if running else 'off' }}">{{ sx_icon('send') }}</span>
+      <div class="sx-ident-main">
+        {% if running %}
+        <h4 class="sx-ident-name">Umumiy bot ishlayapti — @{{ bot.bot_username }} <span class="mk-state running">ishlayapti</span></h4>
+        <p>{{ 'Webhook' if bot.mode == 'WEBHOOK' else 'Polling' }} rejimida{% if bot.mode == 'POLLING' %} ({{ 'faol' if polling_alive else 'uyquda' }}){% endif %}. Uni yoqgan kompaniyalarning kuryerlari kod bilan shu botga ulanadi; buyurtma xabarida kompaniya nomi chiqadi.</p>
+        {% elif has_token %}
+        <h4 class="sx-ident-name">Umumiy bot to‘xtatilgan <span class="mk-state paused">to‘xtatilgan</span></h4>
+        <p>Token saqlangan (@{{ bot.bot_username }}), bot ishga tushirilmagan — uni yoqgan kompaniyalarga takliflar bormaydi. «Ishga tushirish» ni bosing.</p>
+        {% else %}
+        <h4 class="sx-ident-name">Umumiy bot hali sozlanmagan</h4>
+        <p>@BotFather'da bot yaratib tokenini kiriting — shundan keyin kompaniyalar o‘z «Telegram bot» sahifasida bir tugma bilan uni yoqa oladi.</p>
+        {% endif %}
+      </div>
+      <div class="sx-ident-acts">
+        {% if has_token %}
+          <button type="button" class="mk-btn ghost" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}Tokenni almashtirish</button>
+          {% if bot.status == 'RUNNING' %}
+          <form method="post" action="/retail-admin/telegram/global/stop" onsubmit="return confirm('Umumiy bot to‘xtatilsinmi? Uni yoqgan HAMMA kompaniyalarga takliflar bormaydi.')"><button type="submit" class="mk-btn ghost sx-danger">To‘xtatish</button></form>
+          {% else %}
+          <button type="button" class="mk-btn" onclick="openDlg('dlg-start')">{{ sx_icon('play') }}Ishga tushirish</button>
+          {% endif %}
+        {% else %}
+          <button type="button" class="mk-btn" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}Token kiritish</button>
+        {% endif %}
+      </div>
+    </div>
+    {% if bot %}
+    <div class="sx-facts">
+      <div class="sx-fact"><span class="l">Bot</span><span class="v">{{ bot.bot_name or '—' }}{% if bot.bot_username %} <small>· @{{ bot.bot_username }}</small>{% endif %}</span></div>
+      <div class="sx-fact"><span class="l">Rejim</span><span class="v">{{ 'Webhook' if bot.mode == 'WEBHOOK' else 'Polling' }}{% if running and bot.mode == 'POLLING' %} <small>· {{ 'faol' if polling_alive else 'uyqu' }}</small>{% endif %}</span></div>
+      <div class="sx-fact"><span class="l">Ishga tushgan</span><span class="v">{{ bot.started_at.strftime('%d.%m.%Y %H:%M') if bot.started_at else '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Oxirgi xato</span><span class="v {{ 'bad' if bot.last_error else 'ok' }}">{{ bot.last_error or 'xato yo‘q' }}</span></div>
+    </div>
+    <details class="sx-tech">
+      <summary>Texnik ma’lumot <small>webhook, Telegram javobi</small></summary>
+      <div class="in">
+        {% if live %}
+        <p class="sx-tech-line">{% if live.ok %}<span class="sx-tag ok">Telegram: javob berdi</span> @{{ live.username }}{% if live.webhook_url %} · webhook o‘rnatilgan{% if live.pending %} · kutilayotgan yangilanish <b>{{ live.pending }}</b>{% endif %}{% else %} · polling (webhook yo‘q){% endif %}{% if live.last_error %} · <span style="color:var(--bad)">Telegram xatosi: {{ live.last_error }}</span>{% endif %}{% else %}<span class="sx-tag bad">Telegram javob bermadi</span> {{ live.error }}{% endif %}</p>
+        {% endif %}
+        <div class="sx-facts">
+          <div class="sx-fact"><span class="l">Oxirgi hodisa</span><span class="v">{{ bot.last_event_at.strftime('%d.%m.%Y %H:%M') if bot.last_event_at else '—' }}</span></div>
+          {% if bot.mode == 'WEBHOOK' and bot.webhook_url %}<div class="sx-fact wide"><span class="l">Webhook manzili</span><span class="v"><span class="sx-code">{{ bot.webhook_url }}</span></span></div>{% endif %}
+        </div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= Kompaniyalar ================= #}
+<section id="kompaniyalar">
+  <div class="mk-sec-head"><div><h3>Umumiy botni tanlagan kompaniyalar <span class="muted">· {{ companies|length }} ta</span></h3><p>Har kompaniyaning holati, ulangan kuryerlari va oxirgi xatosi.</p></div></div>
+  <div class="sx-panel flush">
+    {% if companies %}
+    <div class="tablewrap"><table class="sx-table">
+      <tr><th>Kompaniya</th><th>Holat</th><th class="num">Kuryerlar</th><th>Yoqilgan</th><th>Oxirgi hodisa</th><th>Oxirgi xato</th></tr>
+      {% for c in companies %}
+      <tr>
+        <td><b>{{ c.name }}</b> <span class="muted">#{{ c.tenant_id }}</span></td>
+        <td><span class="sx-st {{ 'ok' if c.status == 'RUNNING' else '' }}">{{ 'yoqilgan' if c.status == 'RUNNING' else 'o‘chirilgan' }}</span></td>
+        <td class="num">{{ c.links }}</td>
+        <td class="muted">{{ c.started_at.strftime('%d.%m %H:%M') if c.started_at else '—' }}</td>
+        <td class="muted">{{ c.last_event_at.strftime('%d.%m %H:%M') if c.last_event_at else '—' }}</td>
+        <td class="muted" {% if c.last_error %}style="color:var(--bad)"{% endif %}>{{ c.last_error or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('users') }}</span>
+      <h4>Hali hech bir kompaniya umumiy botni tanlamagan</h4>
+      <p>Kompaniya admini o‘z «Telegram bot» sahifasida «Umumiy botni yoqish» ni bosgach shu yerda ko‘rinadi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Umumiy bot qanday ishlaydi</h3></div></div>
+  <div class="sx-faq">
+    <details><summary>Kompaniyalar qanday ulanadi?</summary>
+      <p>Kompaniya o‘z «Telegram bot» sahifasida «Umumiy botni yoqish» ni bosadi, kuryerlariga kod beradi; kuryer shu botga <span class="sx-code">/start KOD</span> yuboradi va kod qaysi kompaniyaniki bo‘lsa o‘shanga ulanadi. Bir kuryer bir nechta kompaniyada ishlashi mumkin — xabarda kompaniya nomi chiqadi.</p></details>
+    <details><summary>Nimaga tegmaydi?</summary>
+      <p>O‘z botini ulagan kompaniyalarga umumiy bot ta’sir qilmaydi. Token almashtirilsa kompaniyalar va kuryer bog‘lanishlari saqlanadi — faqat qayta ishga tushirish kerak.</p></details>
+    <details><summary>Webhook va polling nima?</summary>
+      <p><b>Webhook</b> — Telegram serverga o‘zi yuboradi (ommaviy HTTPS kerak, tavsiya). <b>Polling</b> — server o‘zi so‘rab turadi, har qanday serverda ishlaydi.</p></details>
+  </div>
+</section>
+</div>
+
+<dialog id="dlg-token">
+  <div class="dlg-head"><div><h3>{{ 'Umumiy bot tokenini almashtirish' if has_token else 'Umumiy bot tokeni' }}</h3><p>Token — botning «kaliti». Uni Telegram'dagi @BotFather beradi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/telegram/global/token">
+    <div><label>Token (@BotFather) *</label><input name="token" required placeholder="123456789:AAH…" autocomplete="off" spellcheck="false">
+      <small class="muted" style="display:block;margin-top:6px">Token shifrlangan holda saqlanadi. Almashtirilsa bot to‘xtaydi — qayta ishga tushiring; kompaniyalar va kuryer bog‘lanishlari saqlanadi.</small></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash va tekshirish</button></div>
+  </form></div>
+</dialog>
+{% if bot %}
+<dialog id="dlg-start">
+  <div class="dlg-head"><div><h3>Umumiy botni ishga tushirish</h3><p>Bot xabarlarni qanday olishini tanlang — bilmasangiz birinchisini qoldiring.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/telegram/global/start" id="tgg-start-form">
+    <div class="sx-modes" role="radiogroup" aria-label="Rejim">
+      <label class="sx-mode"><input type="radio" name="mode" value="WEBHOOK" {% if bot.mode != 'POLLING' %}checked{% endif %}>
+        <span><b>Webhook <span class="sx-tag info">tavsiya</span></b><small>Telegram serverga o‘zi yuboradi — tez ishlaydi. Server internetdan HTTPS orqali ko‘rinishi kerak.</small></span><span class="tick" aria-hidden="true"></span></label>
+      <label class="sx-mode"><input type="radio" name="mode" value="POLLING" {% if bot.mode == 'POLLING' %}checked{% endif %}>
+        <span><b>Polling</b><small>Server o‘zi so‘rab turadi — har qanday serverda ishlaydi.</small></span><span class="tick" aria-hidden="true"></span></label>
+    </div>
+    <div id="wh-row" {% if bot.mode == 'POLLING' %}hidden{% endif %}><label>Server manzili (HTTPS)</label><input name="public_base" value="{{ public_base }}" placeholder="https://market.mxsoft.uz">
+      <small class="muted" style="display:block;margin-top:6px;overflow-wrap:anywhere">Webhook: <span class="sx-code">{{ webhook_preview }}</span></small></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Ishga tushirish</button></div>
+  </form></div>
+</dialog>
+<script>
+(function(){
+  var sf = document.getElementById('tgg-start-form');
+  if (sf) sf.querySelectorAll('input[name="mode"]').forEach(function(r){ r.addEventListener('change', function(){
+    document.getElementById('wh-row').hidden = sf.querySelector('input[name="mode"]:checked').value !== 'WEBHOOK'; }); });
+})();
+</script>
+{% endif %}
+{% endblock %}

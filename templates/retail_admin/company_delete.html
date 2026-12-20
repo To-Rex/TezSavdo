@@ -1,0 +1,67 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Kompaniyani o'chirish — {{ company.name }}{% endblock %}
+{% block heading %}Kompaniyani o'chirish: {{ company.name }}{% endblock %}
+{% block content %}
+<div class="card" style="border-color:#e5484d">
+  <h2 style="color:#b3261e">Diqqat — kompaniya bazasi bilan butunlay o'chiriladi, qaytarib bo'lmaydi</h2>
+  <p class="muted">«Tozalash» dan farqi: bu yerda kompaniyaning <b>bazasi serverdan o'chadi</b> — tovarlar, sotuvlar,
+    foydalanuvchilar, mijozlar, omborlar, 1C jurnali, hammasi. Kompaniya ro'yxatdan chiqadi, uning login/parollari
+    bilan kirib bo'lmaydi, kassa va 1C so'rovlari rad etiladi. Boshqa kompaniyalarga <b>hech qanday ta'sir yo'q</b>.</p>
+
+  <div class="grid cols2" style="margin-top:12px">
+    <div>
+      <h3>Nima o'chadi</h3>
+      <table class="compact">
+        <tr><td>Kompaniya</td><td><b>{{ company.name }}</b> (id {{ company.id }}{% if company.inn %}, INN {{ company.inn }}{% endif %})</td></tr>
+        <tr><td>Baza</td><td class="mono">{{ db_name }}{% if size_mb is not none %} — {{ size_mb }} MB{% endif %}</td></tr>
+        <tr><td>Filiallar</td><td class="num">{{ branches }}</td></tr>
+        {% for t in tables %}{% if preview.counts.get(t) %}<tr><td>{{ labels.get(t, t) }}</td><td class="num">{{ preview.counts[t] }}</td></tr>{% endif %}{% endfor %}
+        <tr><td>Markaziy login indeksi</td><td>shu kompaniya foydalanuvchilarining yozuvlari — loginlar bo'shaydi</td></tr>
+        <tr><td>Kesh va jonli kanal</td><td>sessiyalar, shtrix-kod keshi, hodisalar oqimi</td></tr>
+      </table>
+      {% if preview.pending_sync %}
+      <p style="color:#b3261e;margin-top:10px">⚠ {{ preview.pending_sync }} ta sotuv/qaytarish hali 1C ga yuborilmagan — o'chirilsa ular 1C ga <b>hech qachon yetib bormaydi</b>.</p>
+      {% endif %}
+    </div>
+    <div>
+      <h3>Nima qoladi</h3>
+      <ul class="muted" style="margin:6px 0 0 18px;line-height:1.7">
+        <li>Boshqa kompaniyalar — bazalari, foydalanuvchilari, hamma ma'lumoti;</li>
+        <li>markaziy Tasnif (MXIK) ma'lumotnomasi, dastur versiyalari, SUPERADMIN hisoblari;</li>
+        <li>markaziy ro'yxatda «o'chirilgan» belgisi bilan yozuv — kim va qachon o'chirgani; id qayta ishlatilmaydi;</li>
+        <li>zaxira nusxa fayli (quyida).</li>
+      </ul>
+      <h3 style="margin-top:14px">Zaxira</h3>
+      {% if backup_ok %}
+      <p class="muted">O'chirishdan oldin bazaning to'liq nusxasi olinadi: <span class="mono">backups/company_{{ company.id }}_before_delete_&lt;vaqt&gt;.dump</span> (MinIO'ga ham). Nusxa olinmasa o'chirish boshlanmaydi. Qayta tiklash — «Zaxira nusxalar» bo'limidan.</p>
+      {% else %}
+      <p style="color:#b3261e">Serverda pg_dump yo'q — nusxa olinmaydi. O'chirilgan bazani qaytarib bo'lmaydi.</p>
+      {% endif %}
+      {% if selected_here %}
+      <p class="muted">Hozir admin panelda aynan shu kompaniya tanlangan: o'chirilgach tanlov bekor bo'lib, Kompaniya tanlash sahifasiga qaytasiz.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post" action="/retail-admin/companies/{{ company.id }}/delete" id="delete-form" style="margin-top:16px"
+        onsubmit="return confirm('«{{ company.name }}» kompaniyasi bazasi bilan butunlay o\'chirilsinmi? Bu amalni qaytarib bo\'lmaydi.')">
+    <div class="inline" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+      <div><label>Tasdiqlash uchun kompaniya nomini aynan yozing</label>
+        <input name="confirm_name" id="confirm-name" autocomplete="off" required placeholder="{{ company.name }}" style="width:280px"></div>
+      <div><label>SUPERADMIN paroli</label>
+        <input name="password" id="confirm-pass" type="password" autocomplete="current-password" required style="width:220px"></div>
+      <div><button type="submit" class="danger" id="delete-btn" disabled>Bazasi bilan o'chirish</button>
+        <a class="btn ghost" href="/retail-admin/companies">Bekor qilish</a></div>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:8px">Tugma nom aynan mos kelganda va parol kiritilganda yonadi.</p>
+  </form>
+</div>
+<script>
+(function(){
+  var name = {{ company.name|tojson }};
+  var n = document.getElementById('confirm-name'), p = document.getElementById('confirm-pass'), b = document.getElementById('delete-btn');
+  function sync(){ b.disabled = !(n.value.trim() === name.trim() && p.value.length > 0); }
+  n.addEventListener('input', sync); p.addEventListener('input', sync); sync();
+})();
+</script>
+{% endblock %}

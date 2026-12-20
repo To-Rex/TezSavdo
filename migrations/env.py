@@ -26,10 +26,15 @@ if os.path.isdir(_versions_dir):
 # access to the values within the .ini file in use.
 config = context.config
 
-# Override sqlalchemy.url from environment (keep +asyncpg for async engine)
-db_url = os.getenv("DATABASE_URL", "")
-if db_url:
-    config.set_main_option("sqlalchemy.url", db_url)
+# Manzil: dasturdan berilgan bo'lsa (tenant bazalari — config/tenancy.py
+# har baza uchun sqlalchemy.url ni o'rnatadi) shu; aks holda env dan
+# (CONTROL_DATABASE_URL yoki DATABASE_URL — CLI `alembic upgrade` uchun).
+if not (config.get_main_option("sqlalchemy.url") or "").strip():
+    db_url = os.getenv("CONTROL_DATABASE_URL", "") or os.getenv("DATABASE_URL", "")
+    if db_url:
+        if db_url.startswith("postgresql://"):
+            db_url = "postgresql+asyncpg://" + db_url[len("postgresql://"):]
+        config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging (do NOT disable existing loggers).
 if config.config_file_name is not None:
@@ -66,10 +71,19 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     """Run migrations in 'online' mode with async engine."""
+    # Migratsiya kassalar navbatida osilib qolmasin: jadval band bo'lsa,
+    # qulfni cheksiz kutish o'rniga tez xato beradi (ishning o'z davomiyligi
+    # cheklanmaydi — faqat QULF KUTISH vaqti). Ulanish darajasida beriladi,
+    # chunki migratsiya ichida `SET` qilish tranzaksiyani ochib yuboradi.
+    lock_timeout = os.getenv("MIGRATION_LOCK_TIMEOUT", "5s").strip()
+    connect_args = {}
+    if lock_timeout and lock_timeout not in ("0", "none", "off"):
+        connect_args = {"server_settings": {"lock_timeout": lock_timeout}}
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args,
     )
 
     async with connectable.connect() as connection:

@@ -1,0 +1,11 @@
+{# MX Agent bo'limlari: suhbat, rejalar; boshqaruvchilar uchun — xarajatlar va tekshiruv. #}
+<nav class="tabs" aria-label="MX Agent bo‘limlari">
+  <a href="/retail-admin/ai">Suhbat</a>
+  <a href="/retail-admin/ai/schedules" class="{{ 'on' if tab == 'schedules' else '' }}">Rejalar</a>
+  <a href="/retail-admin/ai/memory" class="{{ 'on' if tab == 'memory' else '' }}">Xotiram</a>
+  {% if manager %}
+  <a href="/retail-admin/ai/usage" class="{{ 'on' if tab == 'usage' else '' }}">Xarajatlar</a>
+  <a href="/retail-admin/ai/audit" class="{{ 'on' if tab == 'audit' else '' }}">Tekshiruv</a>
+  {% endif %}
+  {% if mcp_allowed is defined and mcp_allowed(user) %}<a href="/retail-admin/ai/mcp" class="{{ 'on' if tab == 'mcp' else '' }}">MCP</a>{% endif %}
+</nav>

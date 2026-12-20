@@ -1,0 +1,141 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Foto hisobotlar{% endblock %}
+{% block page_title %}Foto hisobotlar{% endblock %}
+{% block page_sub %}Agentlardan kelgan foto hisobotlar{% endblock %}
+{% block content %}
+{% set tone = {'DONE': 'ok', 'PENDING': 'warn', 'NONE': ''} %}
+{% set label = {'DONE': 'Fotohisobot bor', 'PENDING': 'Kutilmoqda', 'NONE': 'So‘ralmagan'} %}
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Foto hisobotlar</h2>
+    <span class="sub">Agentlardan kelgan foto hisobotlar</span>
+    <div class="right tr-seg" id="phTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="courier"{% if not onec_ready %} class="on"{% endif %}>Kuryer rasmlari</button>
+    </div>
+  </div>
+</section>
+
+<div id="phOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_fotoreport_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+
+<div id="phCourierPane"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-kpis">
+  <div class="tr-kpi"><div class="lab">Yetkazilgan</div><div class="val" data-kpi="delivered">{{ boot.kpis.delivered }}</div>
+    <div class="sub">tanlangan davrda</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Fotohisobotli</div><div class="val" data-kpi="with_report">{{ boot.kpis.with_report }}</div>
+    <div class="sub">rasm yuborilgan</div><span class="ico">{{ ic('camera', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Kutilmoqda</div><div class="val" data-kpi="pending">{{ boot.kpis.pending }}</div>
+    <div class="sub">rasm kutilayotgan</div><span class="ico">{{ ic('clock', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Qamrov</div><div class="val" data-kpi="coverage">{% if boot.kpis.coverage is none %}—{% else %}{{ boot.kpis.coverage }}%{% endif %}</div>
+    <div class="sub"><span data-kpi="photos">{{ boot.kpis.photos }}</span> ta rasm</div><span class="ico">{{ ic('chart', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Buyurtmalar</h2>
+    <span class="sub" id="phTotal">{{ boot.total }} ta</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}
+        <input id="phQ" value="{{ boot.q }}" placeholder="Buyurtma #, mijoz, manzil, kuryer" autocomplete="off" aria-label="Qidirish">
+      </label>
+      {% if boot.couriers %}
+      <select id="phCourier" class="tr-select" aria-label="Kuryer">
+        <option value="">Barcha kuryerlar</option>
+        {% for c in boot.couriers %}<option value="{{ c.id }}" {% if boot.courier == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <button class="tr-btn" type="button" id="phRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-chips">
+    <button class="tr-chip{{ ' on' if not boot.status }}" type="button" data-status="">Barchasi <span class="n" data-chip="ALL">{{ boot.kpis.delivered }}</span></button>
+    {% for key, name in [('DONE','Fotohisobot bor'),('PENDING','Kutilmoqda'),('NONE','So‘ralmagan')] %}
+      <button class="tr-chip{{ ' on' if boot.status == key }}" type="button" data-status="{{ key }}">{{ name }} <span class="n" data-chip="{{ key }}">{{ boot.counts[key] }}</span></button>
+    {% endfor %}
+  </div>
+  <div class="tr-chips tr-ph-periods" id="phPeriod">
+    {% for p in boot.periods %}
+      <button class="tr-chip{{ ' on' if p.key == boot.period }}" type="button" data-period="{{ p.key }}">{{ p.label }}</button>
+    {% endfor %}
+  </div>
+  <div class="tr-card-b flush">
+    <div class="tr-ph-grid" id="phGrid">
+      {% for r in boot.rows %}
+        <article class="tr-ph-card" data-id="{{ r.id }}">
+          <div class="tr-ph-thumbs">
+            {% for p in r.photos[:4] %}
+              <img src="{{ p.thumb_url }}" alt="" loading="lazy">
+            {% else %}
+              <div class="tr-ph-none">{{ ic('camera', 20) }}<span>Rasm yo‘q</span></div>
+            {% endfor %}
+            {% if r.photos|length > 4 %}<span class="tr-ph-more">+{{ r.photos|length - 4 }}</span>{% endif %}
+          </div>
+          <div class="tr-ph-body">
+            <div class="tr-ph-top"><b>#{{ r.id }}{% if r.client %} · {{ r.client }}{% endif %}</b>
+              <span class="tr-badge {{ tone.get(r.status, '') }}">{{ label.get(r.status, r.status) }}</span></div>
+            <div class="tr-ph-addr">{{ r.address or 'Manzil ko‘rsatilmagan' }}</div>
+            <div class="tr-ph-meta">{{ ic('user', 13) }} {{ r.courier or '—' }} · {{ ic('clock', 13) }} {{ r.delivered_at|dt }} · {{ r.photo_count }} rasm</div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    <div class="tr-empty" id="phEmpty" {% if boot.rows %}hidden{% endif %}><b>Buyurtma topilmadi</b>Davr yoki filtrni o‘zgartirib ko‘ring.</div>
+    <div class="tr-ph-foot">
+      <button class="tr-btn" type="button" id="phMore" {% if boot.page >= boot.pages %}hidden{% endif %}>Ko‘proq yuklash</button>
+    </div>
+  </div>
+</section>
+
+</div>{# /phCourierPane #}
+
+<dialog id="phViewer" class="tr-dlg tr-ph-viewer">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b id="phvTitle">Fotohisobot</b><small id="phvSub"></small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-phv-stage">
+      <button class="tr-phv-nav" type="button" id="phvPrev" aria-label="Oldingi">‹</button>
+      <img id="phvImg" alt="Fotohisobot">
+      <button class="tr-phv-nav" type="button" id="phvNext" aria-label="Keyingi">›</button>
+    </div>
+    <div class="tr-phv-foot"><span id="phvCount" class="mut"></span><span class="sp"></span>
+      <span id="phvCap" class="mut"></span></div>
+  </div>
+</dialog>
+
+<div class="tr-toast" id="phToast" aria-live="polite"></div>
+<script>
+(function () {
+  var tabs = document.getElementById('phTabs');
+  if (!tabs) return;
+  var panes = { onec: 'phOnecPane', courier: 'phCourierPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.__PH_BOOT = {{ boot|tojson }};
+  window.PH_ONEC_READY = {{ 'true' if onec_ready else 'false' }};
+</script>
+<script src="/static/trade/photo_reports.js?v=1"></script>
+{% if onec_ready %}
+<script src="/static/trade/fotoreport_1c.js?v=1"></script>
+{% endif %}
+{% endblock %}

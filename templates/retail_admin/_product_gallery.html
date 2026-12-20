@@ -1,0 +1,294 @@
+{# Tovar galereyasi — bitta tovarga bir nechta rasm. «Tovarlar» ro'yxatidagi rasm dialogi va tovar kartasi uchun
+   umumiy qism: sahifaga BIR MARTA qo'shiladi (include "retail_admin/_product_gallery.html"), keyin
+
+       MXGallery.mount(element, {id: <tovar id>, onChange: function(state, info){ … }})
+
+   Yo'llar — apps/retail_admin/product_gallery_pages.py (JSON, sahifa qayta yuklanmaydi). Birinchi rasm — asosiy
+   (kassa, ilova, katalog shuni ko'rsatadi); tartib sudrab yoki ‹ › tugmalari bilan o'zgartiriladi. #}
+<style>
+.pg{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
+.pg-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.pg-head b{font-size:12.5px}
+.pg-count{padding:1px 8px;border-radius:999px;background:var(--line2);color:var(--ink2);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.pg-count.full{background:var(--warnbg);color:var(--warn)}
+.pg-msg{flex:1;min-width:140px;font-size:11.5px;color:var(--muted);text-align:right}
+.pg-msg.ok{color:var(--ok)}.pg-msg.err{color:#b91c1c;text-align:left;flex-basis:100%}
+.pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.pg-item{position:relative;margin:0;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in;transition:box-shadow .15s,transform .15s,opacity .15s}
+.pg-item img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pg-item.main{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pg-item[draggable=true]{cursor:grab}
+.pg-item.drag{opacity:.35}
+.pg-item.over{box-shadow:0 0 0 2px var(--accent);transform:scale(1.03)}
+.pg-item.pending{cursor:progress}.pg-item.pending img{opacity:.45;filter:grayscale(.3)}
+.pg-item.pending::after{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:pg-spin .8s linear infinite}
+@keyframes pg-spin{to{transform:rotate(360deg)}}
+.pg-badge{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.01em;pointer-events:none}
+.pg-acts{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2px;padding:14px 3px 4px;background:linear-gradient(transparent,rgba(15,23,42,.72));opacity:0;transition:opacity .15s}
+.pg-item:hover .pg-acts,.pg-item:focus-within .pg-acts{opacity:1}
+@media (hover:none){.pg-acts{opacity:1}}
+.pg-acts button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:rgba(255,255,255,.94);color:#1f2937;cursor:pointer;font:inherit}
+.pg-acts button:hover{background:#fff;color:var(--accent-ink)}
+.pg-acts button.del:hover{color:#b91c1c}
+.pg-acts button[disabled]{opacity:.35;cursor:default}
+.pg-acts svg{width:13px;height:13px}
+.pg-add{display:grid;place-items:center;align-content:center;gap:4px;aspect-ratio:1;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);font-size:10.5px;font-weight:650;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+.pg-add:hover,.pg.drop .pg-add{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.pg-add svg{width:22px;height:22px}
+.pg-add input{display:none}
+.pg.busy .pg-grid{pointer-events:none}.pg.busy .pg-item:not(.pending){opacity:.6}
+.pg-hint{margin:8px 0 0;font-size:10.5px;line-height:1.45;color:var(--muted)}
+.pg-empty{grid-column:1/-1;padding:10px 12px;border-radius:10px;background:var(--card2);color:var(--muted);font-size:11.5px}
+/* Kattalashtirib ko'rish */
+.pg-view{width:min(920px,96vw);max-width:96vw;max-height:94vh;padding:0;border:0;border-radius:16px;background:#0b1220;color:#fff;overflow:hidden}
+.pg-view::backdrop{background:rgba(2,6,23,.72)}
+.pg-view-body{position:relative;display:flex;align-items:center;justify-content:center;height:min(78vh,720px);background:#0b1220}
+.pg-view-body img{max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;display:block}
+.pg-view-bar{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:12px;background:#111a2e}
+.pg-view-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.pg-view-bar span{color:#94a3b8;font-variant-numeric:tabular-nums}
+.pg-view-bar a{color:#cbd5e1;text-decoration:none}.pg-view-bar a:hover{color:#fff}
+.pg-view button{display:grid;place-items:center;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font:inherit}
+.pg-view button:hover{background:rgba(255,255,255,.24)}
+.pg-view .nav{position:absolute;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;font-size:22px;line-height:1;background:rgba(15,23,42,.62);box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+.pg-view .nav:hover{background:rgba(15,23,42,.86)}
+.pg-view .nav.prev{left:12px}.pg-view .nav.next{right:12px}
+.pg-view .x{width:28px;height:28px;border-radius:8px;font-size:17px;line-height:1}
+</style>
+<dialog id="pg-view" class="pg-view dlg-center" aria-label="Tovar rasmi">
+  <div class="pg-view-bar"><b id="pg-view-name"></b><span id="pg-view-n"></span><a id="pg-view-open" href="#" target="_blank" rel="noopener">Yangi oynada</a><button type="button" class="x" id="pg-view-x" aria-label="Yopish">×</button></div>
+  <div class="pg-view-body"><img id="pg-view-img" alt=""><button type="button" class="nav prev" id="pg-view-prev" aria-label="Oldingi rasm">‹</button><button type="button" class="nav next" id="pg-view-next" aria-label="Keyingi rasm">›</button></div>
+</dialog>
+<script>
+(function(){
+  if (window.MXGallery) return;
+  var ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff';
+  var MAX_BYTES = 10 * 1024 * 1024;
+  var ICONS = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    left: '<path d="m14.5 6-6 6 6 6"/>', right: '<path d="m9.5 6 6 6-6 6"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>'
+  };
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function svg(name){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+  function btn(act, icon, title, cls){ var b = el('button', cls || ''); b.type = 'button'; b.setAttribute('data-act', act); b.title = title; b.setAttribute('aria-label', title); b.innerHTML = svg(icon); return b; }
+  function call(url, body){
+    return fetch(url, {method: body ? 'POST' : 'GET', body: body || undefined, credentials: 'same-origin',
+                       headers: {'Accept': 'application/json', 'X-Requested-With': 'fetch'}})
+      .then(function(r){
+        var json = (r.headers.get('content-type') || '').indexOf('application/json') === 0;
+        if (!json) return {ok: false, error: r.status === 413 ? 'Fayl juda katta — server qabul qilmadi' : 'Javob o‘qilmadi — sessiya tugagan bo‘lishi mumkin, sahifani yangilang'};
+        return r.json();
+      })
+      .catch(function(){ return {ok: false, error: 'Server bilan aloqa yo‘q — internetni tekshirib qayta urinib ko‘ring'}; });
+  }
+  function form(pairs){ var f = new FormData(); (pairs || []).forEach(function(kv){ f.append(kv[0], kv[1]); }); return f; }
+
+  // ---------------------------------------------------------------- kattalashtirib ko'rish
+  var view = {items: [], i: 0, name: ''};
+  function showView(){
+    var dlg = document.getElementById('pg-view'), it = view.items[view.i];
+    if (!dlg || !it) return;
+    document.getElementById('pg-view-img').src = it.image_url || it.thumb_url || '';
+    document.getElementById('pg-view-name').textContent = view.name + (it.main ? ' · asosiy rasm' : '');
+    document.getElementById('pg-view-n').textContent = (view.i + 1) + ' / ' + view.items.length;
+    document.getElementById('pg-view-open').href = it.image_url || '#';
+    var many = view.items.length > 1;
+    document.getElementById('pg-view-prev').hidden = !many; document.getElementById('pg-view-next').hidden = !many;
+    if (!dlg.open) dlg.showModal();
+  }
+  function stepView(d){ if (view.items.length) { view.i = (view.i + d + view.items.length) % view.items.length; showView(); } }
+  function wireView(){
+    var dlg = document.getElementById('pg-view'); if (!dlg || dlg.__wired) return; dlg.__wired = true;
+    document.getElementById('pg-view-prev').onclick = function(){ stepView(-1); };
+    document.getElementById('pg-view-next').onclick = function(){ stepView(1); };
+    document.getElementById('pg-view-x').onclick = function(){ dlg.close(); };
+    dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', function(e){ if (e.key === 'ArrowLeft') stepView(-1); else if (e.key === 'ArrowRight') stepView(1); });
+  }
+
+  // ---------------------------------------------------------------- galereya
+  function mount(root, opts){
+    opts = opts || {};
+    var G = {id: opts.id, state: null, pending: [], busy: false, drag: null, onChange: opts.onChange || function(){}};
+    var box = el('div', 'pg');
+    var head = el('div', 'pg-head'), title = el('b', '', 'Rasmlar'), count = el('span', 'pg-count'), msg = el('span', 'pg-msg');
+    msg.setAttribute('role', 'status');
+    head.appendChild(title); head.appendChild(count); head.appendChild(msg);
+    var grid = el('div', 'pg-grid'), hint = el('p', 'pg-hint');
+    box.appendChild(head); box.appendChild(grid); box.appendChild(hint);
+    root.textContent = ''; root.appendChild(box);
+    wireView();
+
+    function say(text, kind){ msg.textContent = text || ''; msg.className = 'pg-msg' + (kind ? ' ' + kind : ''); }
+    function busy(on){ G.busy = on; box.classList.toggle('busy', !!on); }
+    function mainKey(state){ var first = state && state.items && state.items[0]; return first && first.main ? first.thumb_url : ''; }
+    function take(data, done){
+      // Server javobi: yangi holat (yoki xato). Asosiy rasm almashgan bo'lsa sahifa ham bilib oladi.
+      if (!data || !data.ok) { say((data && data.error) || 'Amal bajarilmadi', 'err'); if (G.state) render(); return false; }
+      var before = mainKey(G.state);
+      G.state = data;
+      render();
+      if (done !== false) say(data.message || '', 'ok');
+      try { G.onChange(data, {mainChanged: before !== mainKey(data)}); } catch (e) { /* sahifa hodisasi galereyani buzmasin */ }
+      return true;
+    }
+    function load(){
+      grid.textContent = ''; grid.appendChild(el('div', 'pg-empty', 'Rasmlar yuklanmoqda…'));
+      call('/retail-admin/products/' + G.id + '/gallery').then(function(data){
+        if (!data.ok) { grid.textContent = ''; grid.appendChild(el('div', 'pg-empty', data.error || 'Rasmlar ro‘yxati olinmadi')); return; }
+        G.state = data; render();
+      });
+    }
+    function post(path, pairs){
+      if (G.busy) return Promise.resolve(false);
+      busy(true); say('Saqlanmoqda…');
+      return call('/retail-admin/products/' + G.id + '/gallery' + path, form(pairs)).then(function(data){ busy(false); return take(data); });
+    }
+    function order(ids){ return post('/order', [['ids', ids.join(',')]]); }
+    function ids(){ return (G.state ? G.state.items : []).map(function(it){ return it.id; }); }
+    function move(id, delta){
+      var list = ids(), i = list.indexOf(id), j = i + delta;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      list.splice(i, 1); list.splice(j, 0, id); order(list);
+    }
+
+    function upload(fileList){
+      var st = G.state; if (!st || !st.writable || G.busy) return;
+      var files = [], skipped = [];
+      Array.prototype.forEach.call(fileList || [], function(f){
+        if (!f || (f.type && f.type.indexOf('image/') !== 0)) { skipped.push((f && f.name || 'fayl') + ': rasm emas'); return; }
+        if (f.size > MAX_BYTES) { skipped.push(f.name + ': 10 MB dan katta'); return; }
+        files.push(f);
+      });
+      var room = st.max - st.count;
+      if (files.length > room) { skipped.push('chegara ' + st.max + ' ta rasm — ' + (files.length - Math.max(room, 0)) + ' ta fayl qo‘shilmadi'); files = files.slice(0, Math.max(room, 0)); }
+      if (!files.length) { say(skipped.join('; ') || 'Rasm fayli tanlanmadi', 'err'); return; }
+      G.pending = files.map(function(f){ return {name: f.name, url: (window.URL && URL.createObjectURL) ? URL.createObjectURL(f) : ''}; });
+      busy(true); render();
+      var added = 0, errors = skipped.slice(), i = 0;
+      function next(){
+        if (i >= files.length) {
+          busy(false);
+          G.pending.forEach(function(p){ if (p.url && window.URL) URL.revokeObjectURL(p.url); });
+          G.pending = []; render();
+          if (errors.length) say((added ? added + ' ta rasm qo‘shildi · ' : '') + 'qo‘shilmadi: ' + errors.join('; '), 'err');
+          else say(added + ' ta rasm qo‘shildi', 'ok');
+          return;
+        }
+        var f = files[i]; i += 1;
+        say('Yuklanmoqda: ' + i + ' / ' + files.length + '…');
+        call('/retail-admin/products/' + G.id + '/gallery', form([['files', f]])).then(function(data){
+          if (data && data.ok) { added += 1; G.pending.shift(); take(data, false); }
+          else { errors.push((data && data.error || 'yuklanmadi').replace(/^Rasm: /, '')); G.pending.shift(); render(); }
+          next();
+        });
+      }
+      next();
+    }
+
+    function tile(it, index, total, writable){
+      var fig = el('figure', 'pg-item' + (it.main ? ' main' : ''));
+      fig.setAttribute('data-id', it.id);
+      fig.title = (it.main ? 'Asosiy rasm' : 'Qo‘shimcha rasm') + (it.width ? ' · ' + it.width + '×' + it.height : '') + (it.size_kb ? ' · ' + it.size_kb + ' KB' : '') +
+                  (it.uploaded_by ? ' · ' + it.uploaded_by : '');
+      var img = el('img'); img.src = it.thumb_url || ''; img.alt = ''; img.loading = 'lazy'; fig.appendChild(img);
+      if (it.main) fig.appendChild(el('span', 'pg-badge', 'Asosiy'));
+      if (writable) {
+        var acts = el('div', 'pg-acts');
+        if (total > 1) { var l = btn('left', 'left', 'Oldinga surish'); l.disabled = index === 0; acts.appendChild(l); }
+        if (!it.main) acts.appendChild(btn('main', 'star', 'Asosiy qilish'));
+        acts.appendChild(btn('del', 'trash', 'Olib tashlash', 'del'));
+        if (total > 1) { var r = btn('right', 'right', 'Keyinga surish'); r.disabled = index === total - 1; acts.appendChild(r); }
+        fig.appendChild(acts);
+        if (total > 1) fig.draggable = true;
+      }
+      return fig;
+    }
+    function render(){
+      var st = G.state; if (!st) return;
+      var total = st.items.length, writable = !!st.writable;
+      count.textContent = st.count + ' / ' + st.max; count.className = 'pg-count' + (st.can_add ? '' : ' full');
+      grid.textContent = '';
+      st.items.forEach(function(it, i){ grid.appendChild(tile(it, i, total, writable)); });
+      G.pending.forEach(function(p){ var fig = el('figure', 'pg-item pending'); fig.title = p.name; var im = el('img'); im.src = p.url; im.alt = ''; fig.appendChild(im); grid.appendChild(fig); });
+      if (writable && st.can_add && !G.pending.length) {
+        var add = el('label', 'pg-add'); add.title = 'Bir nechta faylni birdan tanlash mumkin';
+        add.innerHTML = svg('plus') + '<span>Rasm qo‘shish</span>';
+        var input = el('input'); input.type = 'file'; input.multiple = true; input.accept = ACCEPT;
+        input.onchange = function(){ upload(input.files); input.value = ''; };
+        add.appendChild(input); grid.appendChild(add);
+      }
+      if (!total && !G.pending.length && !writable) grid.appendChild(el('div', 'pg-empty', 'Tovarda rasm yo‘q'));
+      hint.textContent = !writable ? (total > 1 ? 'Birinchi rasm — asosiy: kassa, mijoz ilovasi va katalogda shu ko‘rinadi.' : '')
+        : !st.can_add ? 'Chegaraga yetdi: bitta tovarga ' + st.max + ' ta rasm. Yangisini qo‘shish uchun keraksizini olib tashlang.'
+        : 'Bir nechta faylni birdan tanlang, shu yerga sudrab tashlang yoki Ctrl+V bilan qo‘ying. Birinchi rasm — asosiy (kassa, mijoz ilovasi va katalogda shu ko‘rinadi); tartibni sudrab yoki ‹ › bilan o‘zgartiring.';
+      hint.hidden = !hint.textContent;
+    }
+
+    grid.addEventListener('click', function(e){
+      var fig = e.target.closest ? e.target.closest('.pg-item') : null;
+      if (!fig || fig.classList.contains('pending') || !G.state) return;
+      var id = parseInt(fig.getAttribute('data-id'), 10), b = e.target.closest('button[data-act]');
+      if (!b) {                                          // rasmning o'ziga bosildi — kattalashtirib ko'rish
+        view.items = G.state.items; view.name = G.state.name || ''; view.i = Math.max(0, ids().indexOf(id)); showView(); return;
+      }
+      var act = b.getAttribute('data-act');
+      if (act === 'left') move(id, -1);
+      else if (act === 'right') move(id, 1);
+      else if (act === 'main') post('/' + id + '/main', []);
+      else if (act === 'del') {
+        var last = G.state.items.length === 1;
+        var q = id === 0 ? (last ? 'Tovar rasmi olib tashlansinmi?' : 'Asosiy rasm olib tashlansinmi? Keyingi rasm asosiy bo‘ladi.') : 'Bu rasm olib tashlansinmi?';
+        if (window.confirm(q)) post('/' + id + '/delete', []);
+      }
+    });
+    // Tartib: sudrab qo'yish
+    grid.addEventListener('dragstart', function(e){
+      var fig = e.target.closest ? e.target.closest('.pg-item') : null;
+      if (!fig || !fig.draggable || G.busy) return;
+      G.drag = parseInt(fig.getAttribute('data-id'), 10); fig.classList.add('drag');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(G.drag)); } catch (err) { /* eski brauzer */ }
+    });
+    grid.addEventListener('dragend', function(){ G.drag = null; Array.prototype.forEach.call(grid.querySelectorAll('.drag,.over'), function(n){ n.classList.remove('drag', 'over'); }); });
+    function hasFiles(e){ var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+    box.addEventListener('dragover', function(e){
+      if (G.drag != null) {
+        var fig = e.target.closest ? e.target.closest('.pg-item') : null;
+        Array.prototype.forEach.call(grid.querySelectorAll('.over'), function(n){ if (n !== fig) n.classList.remove('over'); });
+        if (fig && parseInt(fig.getAttribute('data-id'), 10) !== G.drag) { fig.classList.add('over'); e.preventDefault(); }
+      } else if (hasFiles(e) && G.state && G.state.writable) { box.classList.add('drop'); e.preventDefault(); }
+    });
+    box.addEventListener('dragleave', function(e){ if (e.target === box || !box.contains(e.relatedTarget)) box.classList.remove('drop'); });
+    box.addEventListener('drop', function(e){
+      box.classList.remove('drop');
+      if (G.drag != null) {
+        var fig = e.target.closest ? e.target.closest('.pg-item') : null;
+        var to = fig ? parseInt(fig.getAttribute('data-id'), 10) : null, from = G.drag;
+        G.drag = null;
+        if (to == null || to === from) return;
+        e.preventDefault();
+        var list = ids(), fromAt = list.indexOf(from), toAt = list.indexOf(to);
+        if (fromAt < 0 || toAt < 0) return;
+        list.splice(fromAt, 1); list.splice(toAt, 0, from);      // sudralgan rasm bosilgan rasm o'rniga tushadi
+        order(list);
+      } else if (hasFiles(e)) { e.preventDefault(); upload(e.dataTransfer.files); }
+    });
+    // Ctrl+V: buferdagi rasm (galereya yoki uning dialogi ichida turganda)
+    var scope = root.closest ? (root.closest('dialog') || box) : box;
+    if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+    if (scope.__pgPaste) scope.removeEventListener('paste', scope.__pgPaste);      // dialog qayta ochilganda eskisi qolmasin
+    scope.__pgPaste = function(e){
+      if (!box.isConnected) return;
+      var files = e.clipboardData && e.clipboardData.files;
+      if (files && files.length && G.state && G.state.writable) { e.preventDefault(); upload(files); }
+    };
+    scope.addEventListener('paste', scope.__pgPaste);
+
+    load();
+    return {reload: load, state: function(){ return G.state; }};
+  }
+  window.MXGallery = {mount: mount};
+})();
+</script>

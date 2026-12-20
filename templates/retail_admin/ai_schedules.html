@@ -1,0 +1,157 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Agent — Rejalar{% endblock %}
+{% block heading %}MX Agent — Rejalar{% endblock %}
+{% block content %}
+<style>
+.as-lead{margin:0 0 12px;color:var(--muted);font-size:12.5px;line-height:1.55;max-width:860px}
+.as-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.as-item.off{opacity:.62}
+.as-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.as-ic svg{width:17px;height:17px}
+.as-main{flex:1;min-width:0}
+.as-main b{display:block;font-size:13.5px}
+.as-main p{margin:3px 0 0;color:var(--ink2);font-size:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.as-meta{display:flex;gap:6px 12px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:11px;align-items:center}
+.as-acts{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+.as-acts form{display:inline}
+.as-acts button,.as-acts .btn{height:30px;padding:0 10px;font-size:11.5px;display:inline-flex;align-items:center}
+.as-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.as-form .wide{grid-column:1/-1}
+.as-form label{display:block;margin-bottom:4px;color:var(--muted);font-size:11px;font-weight:600}
+.as-form input,.as-form select,.as-form textarea{width:100%;font-size:12.5px;padding:8px 10px}
+.as-form input,.as-form select{height:36px;padding:0 10px}
+.as-form textarea{min-height:84px;resize:vertical;font-family:inherit;line-height:1.5}
+.as-form textarea.mono{min-height:64px}
+.as-form .hint{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.as-kind{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.as-kind a{padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink2);text-decoration:none;background:var(--card)}
+.as-kind a.on{background:var(--accent);color:var(--on-ink)}
+.as-pre{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.as-pre button{height:28px;padding:0 10px;font-size:11.5px}
+@media (max-width:760px){.as-item{flex-wrap:wrap}.as-acts{max-width:none;justify-content:flex-start}.as-form{grid-template-columns:minmax(0,1fr)}}
+</style>
+{% include "retail_admin/_ai_tabs.html" %}
+
+<p class="as-lead">Yordamchi belgilangan vaqtda o‘zi ishlaydi: <b>rejali hisobot</b> — topshiriq jadval bo‘yicha bajariladi; <b>kuzatuv</b> — arzon tekshiruv (bitta son) muntazam bajariladi va faqat son o‘zgarganda yordamchi sababini tahlil qiladi. Reja sizning rolingiz doirasida va <b>faqat o‘qish</b> rejimida ishlaydi — hech narsani o‘zgartirmaydi. Natija «Suhbat» bo‘limidagi suhbatlaringizga tushadi, istasangiz Telegramga ham keladi.</p>
+
+{% for i in items %}
+{% set r = i.row %}
+<div class="as-item {{ '' if r.is_active else 'off' }}">
+  <span class="as-ic" aria-hidden="true">
+    {% if r.kind == 'MONITOR' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>{% endif %}
+  </span>
+  <div class="as-main">
+    <b>{{ r.title }}</b>
+    <p>{{ r.prompt }}</p>
+    <div class="as-meta">
+      <span class="badge">{{ 'Kuzatuv' if r.kind == 'MONITOR' else 'Hisobot' }}</span>
+      <span>{{ i.when }}</span>
+      {% if r.is_active and r.next_run_at %}<span>keyingisi: {{ r.next_run_at.strftime('%d.%m %H:%M') }}</span>{% elif not r.is_active %}<span class="badge b-warn">to‘xtatilgan</span>{% endif %}
+      {% if r.last_run_at %}<span>oxirgi: {{ r.last_run_at.strftime('%d.%m %H:%M') }}</span><span class="badge {{ i.status[1] }}">{{ i.status[0] }}</span>{% endif %}
+      {% if r.kind == 'MONITOR' and r.last_value is not none %}<span>o‘lchov: {{ '%g'|format(r.last_value) }}</span>{% endif %}
+      {% if r.telegram_chat_id %}<span>Telegram</span>{% endif %}
+      {% if manager and not i.mine %}<span>egasi: {{ r.username or ('#' ~ r.user_id) }}</span>{% endif %}
+    </div>
+    {% if i.note and r.last_status in ('ERROR', 'OK') and i.note != 'Bajarildi' %}<div class="as-meta" style="color:{{ 'var(--bad)' if r.last_status == 'ERROR' else 'var(--muted)' }}">{{ i.note }}</div>{% endif %}
+  </div>
+  <div class="as-acts">
+    {% if r.last_chat_id and i.mine %}<a class="btn ghost" href="/retail-admin/ai?chat={{ r.last_chat_id }}">Natija</a>{% endif %}
+    <form method="post" action="/retail-admin/ai/schedules/{{ r.id }}/run"><button type="submit" class="ghost" title="Hozir bir marta bajarish">Hozir</button></form>
+    <a class="btn ghost" href="?edit={{ r.id }}#form">Tahrirlash</a>
+    <form method="post" action="/retail-admin/ai/schedules/{{ r.id }}/toggle"><button type="submit" class="ghost">{{ 'To‘xtatish' if r.is_active else 'Yoqish' }}</button></form>
+    <form method="post" action="/retail-admin/ai/schedules/{{ r.id }}/delete" onsubmit="return confirm('Reja o‘chirilsinmi?')"><button type="submit" class="ghost">O‘chirish</button></form>
+  </div>
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">Hali reja yo‘q. Pastdagi forma bilan birinchisini yarating.</p></div>
+{% endfor %}
+
+<div class="card" id="form">
+  <h2 style="margin:0 0 12px;font-size:14px">{{ 'Rejani tahrirlash: ' ~ edit.title if edit else 'Yangi reja' }}</h2>
+  {% if not edit %}
+  <div class="as-kind">
+    <a href="?kind=REPORT#form" class="{{ 'on' if kind == 'REPORT' else '' }}">Rejali hisobot</a>
+    <a href="?kind=MONITOR#form" class="{{ 'on' if kind == 'MONITOR' else '' }}">Kuzatuv</a>
+  </div>
+  {% endif %}
+  <form method="post" action="/retail-admin/ai/schedules/save" class="as-form">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <div class="wide"><label for="sf-title">Nomi</label><input id="sf-title" name="title" maxlength="160" required value="{{ edit.title if edit else '' }}" placeholder="{{ 'Masalan: 1C sinxron xatolari' if kind == 'MONITOR' else 'Masalan: Kunlik sotuv hisoboti' }}"></div>
+
+    {% if kind == 'MONITOR' %}
+    {% if show_sql %}
+    <div class="wide">
+      <label for="sf-sql">Tekshiruv — bitta son qaytaradigan SELECT</label>
+      {% if presets %}<div class="as-pre">{% for p in presets %}<button type="button" class="ghost" data-preset="{{ loop.index0 }}">{{ p.title }}</button>{% endfor %}</div>{% endif %}
+      <textarea id="sf-sql" name="check_sql" class="mono" required placeholder="SELECT count(*) FROM …">{{ edit.check_sql if edit else '' }}</textarea>
+      <p class="hint">Son noldan katta va avvalgi tekshiruvdagidan farqli bo‘lsa yordamchi ishga tushadi. <span class="mono">{since}</span> — oxirgi tekshiruv vaqti. Tekshiruvning o‘zi AI ishlatmaydi (bepul).
+        <button type="button" class="ghost" id="sf-try" style="height:26px;padding:0 9px;font-size:11px">Sinab ko‘rish</button> <span id="sf-try-out"></span></p>
+    </div>
+    {% else %}
+    <div class="wide">
+      <label for="sf-preset">Nimani kuzatish</label>
+      <select id="sf-preset" name="preset" required>
+        {% if edit and not current_preset %}<option value="keep" selected>Joriy tekshiruv (o‘zgarmaydi)</option>{% elif not edit %}<option value="">— tanlang —</option>{% endif %}
+        {% for p in presets %}<option value="{{ p.key }}" {{ 'selected' if p.key == current_preset else '' }}>{{ p.title }}</option>{% endfor %}
+      </select>
+      <p class="hint">Tekshiruv muntazam bajariladi; ko‘rsatkich noldan katta va avvalgidan farqli bo‘lsa yordamchi ishga tushadi. Tekshiruvning o‘zi AI ishlatmaydi (bepul). Boshqa turdagi kuzatuv kerak bo‘lsa — superadmin sozlab beradi.
+        <button type="button" class="ghost" id="sf-try" style="height:26px;padding:0 9px;font-size:11px">Sinab ko‘rish</button> <span id="sf-try-out"></span></p>
+    </div>
+    {% endif %}
+    <div><label for="sf-int">Qanchalik tez-tez tekshirilsin</label>
+      <select id="sf-int" name="interval_minutes">{% for m in intervals %}<option value="{{ m }}" {{ 'selected' if (edit.interval_minutes if edit else 60) == m else '' }}>{{ 'har ' ~ m ~ ' daqiqada' if m < 60 else ('har ' ~ (m // 60) ~ ' soatda' if m < 1440 else 'kuniga bir marta') }}</option>{% endfor %}</select></div>
+    <div></div>
+    {% else %}
+    <div><label for="sf-freq">Jadval</label>
+      <select id="sf-freq" name="frequency">{% for key, label in frequencies.items() %}<option value="{{ key }}" {{ 'selected' if (edit.frequency if edit else 'DAILY') == key else '' }}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="sf-time">Soat</label><input id="sf-time" name="at_time" type="time" value="{{ edit.at_time if edit else '09:00' }}"></div>
+    <div id="sf-wd"><label for="sf-weekday">Hafta kuni</label>
+      <select id="sf-weekday" name="weekday">{% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if (edit.weekday if edit else 0) == loop.index0 else '' }}>{{ d }}</option>{% endfor %}</select></div>
+    <div id="sf-md"><label for="sf-monthday">Oy kuni (1–28)</label><input id="sf-monthday" name="monthday" type="number" min="1" max="28" value="{{ edit.monthday if edit else 1 }}"></div>
+    {% endif %}
+
+    <div class="wide"><label for="sf-prompt">{{ 'Son o‘zgarganda yordamchiga topshiriq' if kind == 'MONITOR' else 'Yordamchiga topshiriq' }}</label>
+      {% if prompts and kind != 'MONITOR' %}<div class="as-pre">{% for p in prompts[:8] %}<button type="button" class="ghost" data-prompt="{{ loop.index0 }}">{{ p.title }}</button>{% endfor %}</div>{% endif %}
+      <textarea id="sf-prompt" name="prompt" required maxlength="6000" placeholder="{{ 'Masalan: yangi xatolarni ko‘rib chiq, sababini va nima qilish kerakligini yoz' if kind == 'MONITOR' else 'Masalan: kechagi sotuvlar — jami summa, cheklar soni, filiallar kesimida va eng ko‘p sotilgan 10 ta tovar' }}">{{ edit.prompt if edit else '' }}</textarea></div>
+
+    <div><label for="sf-prov">AI provayder</label>
+      <select id="sf-prov" name="provider_id"><option value="">Standart provayder</option>{% for p in providers %}<option value="{{ p.id }}" {{ 'selected' if edit and edit.provider_id == p.id else '' }}>{{ p.title }} · {{ p.model }}</option>{% endfor %}</select>
+      <p class="hint">Rejali ishlar uchun arzonroq model yetarli.</p></div>
+    <div><label for="sf-tg">Telegram chat ID (ixtiyoriy)</label><input id="sf-tg" name="telegram_chat_id" inputmode="numeric" value="{{ edit.telegram_chat_id if edit and edit.telegram_chat_id else '' }}" placeholder="masalan 123456789">
+      <p class="hint">Kompaniya Telegram botiga <span class="mono">/id</span> deb yozing — bot chat ID ni aytadi. Bo‘sh qolsa natija faqat suhbatlarga tushadi.</p></div>
+
+    <div class="wide" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="submit">{{ 'Saqlash' if edit else 'Reja yaratish' }}</button>
+      {% if edit %}<a class="btn ghost" href="/retail-admin/ai/schedules">Bekor qilish</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<script type="application/json" id="as-data">{{ {'presets': presets, 'prompts': prompts[:8]}|tojson }}</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('as-data').textContent), $ = function(id){ return document.getElementById(id); };
+  document.querySelectorAll('[data-preset]').forEach(function(b){ b.addEventListener('click', function(){
+    var p = D.presets[Number(b.dataset.preset)]; $('sf-sql').value = p.sql; $('sf-prompt').value = p.prompt; if (!$('sf-title').value) $('sf-title').value = p.title; }); });
+  var pick = $('sf-preset');
+  if (pick) pick.addEventListener('change', function(){
+    var p = D.presets.filter(function(x){ return x.key === pick.value; })[0]; if (!p) return;
+    if (!$('sf-prompt').value.trim()) $('sf-prompt').value = p.prompt; if (!$('sf-title').value.trim()) $('sf-title').value = p.title; });
+  document.querySelectorAll('[data-prompt]').forEach(function(b){ b.addEventListener('click', function(){
+    var p = D.prompts[Number(b.dataset.prompt)]; $('sf-prompt').value = p.text; if (!$('sf-title').value) $('sf-title').value = p.title; }); });
+  var freq = $('sf-freq');
+  function sync(){ if (!freq) return; $('sf-wd').hidden = freq.value !== 'WEEKLY'; $('sf-md').hidden = freq.value !== 'MONTHLY'; }
+  if (freq){ freq.addEventListener('change', sync); sync(); }
+  var tr = $('sf-try');
+  if (tr) tr.addEventListener('click', function(){
+    var out = $('sf-try-out'); out.textContent = 'Tekshirilmoqda…'; out.style.color = '';
+    fetch('/retail-admin/ai/schedules/check', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify($('sf-sql') ? {check_sql: $('sf-sql').value} : {preset: pick.value})}).then(function(r){ return r.json(); }).then(function(j){
+        out.textContent = j.error ? 'Xato: ' + j.error : 'Hozirgi qiymat: ' + j.value; out.style.color = j.error ? 'var(--bad)' : 'var(--ok)';
+      }).catch(function(){ out.textContent = 'Aloqa xatosi'; });
+  });
+})();
+</script>
+{% endblock %}

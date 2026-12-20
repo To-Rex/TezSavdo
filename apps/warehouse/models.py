@@ -1,8 +1,9 @@
 import enum as python_enum
+from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Enum as SQLAlchemyEnum
+from sqlalchemy import Boolean, DateTime, Enum as SQLAlchemyEnum
 from sqlalchemy import ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,10 +18,22 @@ class MovementType(str, python_enum.Enum):
     TRANSFER_OUT = "TRANSFER_OUT"
     ADJUSTMENT = "ADJUSTMENT"
     WRITE_OFF = "WRITE_OFF"
+    # Ta'minotchiga qaytarish (1C SUPPLIER_RETURN): tovar omborda kamayadi,
+    # lekin bu hisobdan chiqarish emas — yuk yetkazib beruvchiga qaytarildi
+    SUPPLIER_RETURN = "SUPPLIER_RETURN"
     # Bekor qilingan sotuv tovari omborga qaytdi
     SALE_CANCEL = "SALE_CANCEL"
+    # Qaytarish bekor qilindi (adashib qaytarilgan): tovar ombordan qayta chiqdi (minus)
+    RETURN_CANCEL = "RETURN_CANCEL"
     # Sotuv tahrirlandi: farq qadar (minus — qo'shimcha sotildi, plus — qaytdi)
     SALE_EDIT = "SALE_EDIT"
+    # Reviziya (1C INVENTORY_AUDIT): hisobdagi va sanalgan miqdor farqi —
+    # kamomad (minus) / ortiqcha (plus), farq 0 bo'lsa ham qator qoladi
+    INVENTORY_AUDIT = "INVENTORY_AUDIT"
+    # To'plam (sovg'a to'plami, `apps/product/bundles.py`): to'plamlar soni 1C dan o'rnatildi (yig'ildi / tuzatildi)
+    BUNDLE_ASSEMBLE = "BUNDLE_ASSEMBLE"
+    # To'plam sochib yuborildi (1C BUNDLE_BREAK): to'plam kamaydi (minus), «qo'sh» tovarlari qoldiqqa qo'shildi (plus)
+    BUNDLE_BREAK = "BUNDLE_BREAK"
 
 
 class Warehouse(Base):
@@ -36,6 +49,9 @@ class Warehouse(Base):
     company_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("companies.id"), nullable=True, index=True
     )
+
+    # Filialning asosiy ombori (filialda bittagina): kassa dasturi sukut bo'yicha shuni tanlaydi
+    is_main: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
 
     stocks: Mapped[list["Stock"]] = relationship(
         "Stock", back_populates="warehouse_rel", cascade="all, delete-orphan"
@@ -92,6 +108,13 @@ class StockMovement(Base):
     document_type: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     document_id: Mapped[Optional[str]] = mapped_column(
         String(100), nullable=True, index=True
+    )
+    # Hujjat sanasi (1C'dan, backdating): qoldiq baribir HOZIRGI holatga
+    # qo'llanadi (tovar jismonan ko'chgan), lekin hisobotlar shu sana kesimida
+    # ko'rsatiladi. `created_at` — qachon kiritilgani (audit, o'zgarmaydi);
+    # NULL — hujjat sanasi berilmagan, `created_at` bilan bir xil hisoblanadi.
+    document_date: Mapped[Optional[datetime]] = mapped_column(
+        DateTime, nullable=True, index=True
     )
     note: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 

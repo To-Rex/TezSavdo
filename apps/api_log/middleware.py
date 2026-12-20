@@ -1,100 +1,87 @@
-"""Kiruvchi so'rovlarni to'liq logga yozuvchi middleware.
+"""Kiruvchi so'rovlarni logga yozuvchi middleware.
 
 Tezlik shartlari (ataylab qat'iy):
   * log yozish **fon vazifasi** — so'rov uni kutmaydi;
-  * katta oqimlar (ZIP yuklash, baza eksporti, >1 MB javoblar, SSE) ushlanmaydi —
-    ular avvalgidek oqib o'tadi;
-  * matnli / JSON so'rov va javoblar to'liq (body_limit gacha, standart 32 KB)
-    ushlanadi, maxfiy sarlavha va maydonlar yashiriladi;
-  * xatolar (4xx/5xx va kutilmagan istisnolar) umumiy buferga ham, alohida
-    3 kunlik xatolar omboriga ham yoziladi;
+  * tana chegaradan (`API_LOG_BODY_LIMIT`, standart 16 KB) kichik bo'lsa to'liq saqlanadi;
+  * tana yozilmasa ham uning TURI va HAJMI yoziladi (`request_type/_size`, `response_type/_size`) — sahifa «-» o'rniga
+    sababini ko'rsatadi (`service.body_note`: GET, fayl yuklash, Excel, HTML sahifa, bo'sh javob …);
+  * tana katta (yoki hajmi oldindan noma'lum) bo'lsa ham tashlab yuborilmaydi: u **to'liq o'qilmaydi va xotirada
+    yig'ilmaydi** — o'z yo'lida oqib o'tayotganda faqat boshidagi chegaragacha qismi nusxalanadi va logda
+    «jami N bayt, qisqartirildi» belgisi bilan ko'rinadi. So'rov ham, javob ham (xato javoblari ham) shunday;
+  * faqat matnli tanalar (JSON, text, XML, forma) — fayl yuklash (multipart), ZIP, rasm umuman ushlanmaydi;
+  * uzoq oqimlar (SSE — `text/event-stream`) kuzatilmaydi: yozuv darhol, tanasiz yoziladi; katta HTML sahifalar
+    (admin panel) ham avvalgidek tanasiz — ularning boshi tashxisga kerak emas;
+  * texnik yo'llar (statik, docs, health, loglar sahifasining o'zi) chetlab o'tiladi;
   * o'chirilgan bo'lsa (`API_LOG_ENABLED=false`) middleware darhol chiqadi.
 """
 
-import asyncio
 import time
-import traceback
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
 
 from apps.api_log import service
+from config.tasks import spawn
 
 # Log yozilmaydigan yo'llar: shovqin va katta oqimlar
 SKIP_PREFIXES = (
-    "/static", "/docs", "/redoc", "/openapi.json", "/favicon",
+    "/static", "/docs", "/redoc", "/openapi.json", "/favicon", "/robots.txt",
     "/retail-admin/api-logs",          # sahifaning o'zi loglarni to'ldirmasin
-    "/api/v1/api-logs",                # API log endpointi o'zini loglamasin
-    "/api/v1/device-errors",           # qurilma telemetriyasi API logni to'ldirmasin
+    "/retail-admin/till-logs",         # «Jonli» rejimda har 10 soniyada yangilanadi
     "/api/v1/app/download",            # katta ZIP oqimi
     "/api/v1/database/export",         # baza dump'i
     "/health", "/metrics",
 )
-TEXTUAL = (
-    "application/json", "+json", "text/", "application/xml", "+xml",
-    "application/x-www-form-urlencoded",
-)
-# Xotirani himoya qilish uchun maksimal ushlanadigan hajm (1 MB)
-MAX_CAPTURE_BYTES = 1_048_576
+TEXTUAL = ("application/json", "text/", "application/xml", "application/x-www-form-urlencoded")
+ENDLESS = ("text/event-stream",)       # tugamaydigan oqim — kuzatilmaydi
+# Katta bo'lsa boshi ham olinmaydigan javoblar: sahifalar va ularning fayllari — API tashxisiga kerak emas,
+# har sahifa ochilishida logni to'ldirardi (kichik bo'lsa avvalgidek to'liq yoziladi)
+NO_HEAD = ("text/html", "text/css", "javascript")
 
 
-def _is_textual(headers) -> bool:
+def _textual(headers) -> bool:
     ctype = (headers.get("content-type") or "").lower()
-    if "text/event-stream" in ctype:
-        return False
-    return any(t in ctype for t in TEXTUAL)
+    return any(t in ctype for t in TEXTUAL) and not any(t in ctype for t in ENDLESS)
 
 
-def _content_length(headers) -> int | None:
-    raw_len = headers.get("content-length")
-    if raw_len is None:
-        return None
+def _length(headers) -> int | None:
+    """`Content-Length` (bor va to'g'ri bo'lsa)."""
     try:
-        return int(raw_len)
-    except ValueError:
+        value = int(headers.get("content-length"))
+    except (TypeError, ValueError):
         return None
+    return value if value >= 0 else None
 
 
-def _capturable_request(request) -> bool:
-    clen = _content_length(request.headers)
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-        if clen is not None and clen > MAX_CAPTURE_BYTES:
-            return False
-        if clen == 0:
-            return False
-        return _is_textual(request.headers) or clen is not None
-    # GET/HEAD bo'lsa ham ba'zi 1C/mobil mijozlar kichik JSON body yuborishi mumkin
-    if clen is not None and 0 < clen <= MAX_CAPTURE_BYTES and _is_textual(request.headers):
-        return True
-    return False
+def _capturable(headers) -> bool:
+    """Tana kichik va matnli — to'liq saqlanadi."""
+    size = _length(headers)
+    return _textual(headers) and size is not None and size <= service.body_limit()
 
 
-def _capturable_response(headers) -> tuple[bool, str | None]:
-    """(ushlash_mumkinmi, o'tkazib_yuborish_izohi)."""
-    if not _is_textual(headers):
-        return False, None
-    clen = _content_length(headers)
-    if clen is not None:
-        if clen > MAX_CAPTURE_BYTES:
-            return False, f"<katta javob: {clen} bayt, o'tkazib yuborildi>"
-        return True, None
-    # Content-Length bo'lmasa faqat JSON javoblarni xavfsiz o'qiymiz
-    ctype = (headers.get("content-type") or "").lower()
-    if "json" in ctype:
-        return True, None
-    return False, None
+class _Head:
+    """Oqib o'tayotgan tananing boshi: chegaragacha baytlar va jami hajm. Qolgani nusxalanmaydi."""
 
+    __slots__ = ("limit", "data", "total")
 
-def _client_ip(request) -> str | None:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        first = fwd.split(",")[0].strip()
-        if first:
-            return first
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else None
+    def __init__(self, limit: int):
+        self.limit, self.data, self.total = limit, bytearray(), 0
+
+    def feed(self, chunk) -> None:
+        if not chunk:
+            return
+        if isinstance(chunk, str):
+            chunk = chunk.encode("utf-8", errors="ignore")
+        self.total += len(chunk)
+        room = self.limit - len(self.data)
+        if room > 0:
+            self.data += chunk[:room]
+
+    def text(self, declared: int | None = None) -> str | None:
+        """Logga yoziladigan matn; hech narsa o'tmagan bo'lsa — None."""
+        if not self.total:
+            return None
+        return service.clip_body(bytes(self.data), total=max(self.total, declared or 0))
 
 
 class ApiLogMiddleware(BaseHTTPMiddleware):
@@ -104,91 +91,111 @@ class ApiLogMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         req_body = None
-        req_size = _content_length(request.headers)
-        if _capturable_request(request):
-            try:
-                raw = await request.body()
-                if raw:
-                    req_size = len(raw)
-                    req_body = raw if len(raw) <= MAX_CAPTURE_BYTES else f"<katta so'rov: {len(raw)} bayt>"
-            except Exception:
-                req_body = None
+        req_head: _Head | None = None
+        req_len = _length(request.headers)
+        if request.method in ("POST", "PUT", "PATCH") and _textual(request.headers):
+            if req_len is not None and req_len <= service.body_limit():
+                try:
+                    req_body = await request.body()
+                except Exception:
+                    req_body = None
+            else:
+                # Katta (yoki hajmi noma'lum) tana: o'zimiz o'qimaymiz — ilova o'qiyotganda boshini olib qolamiz
+                req_head = _Head(service.body_limit())
+                inner_receive = getattr(request, "_receive", None)
+                if inner_receive is not None:
+                    async def receive():
+                        message = await inner_receive()
+                        if message.get("type") == "http.request":
+                            req_head.feed(message.get("body"))
+                        return message
+                    request._receive = receive
 
-        full_url = str(request.url)
-        client = _client_ip(request)
-        user_agent = request.headers.get("user-agent")
-        req_headers = service.redact_headers(dict(request.headers))
-        source = service.classify_source(path, request.headers)
+        def request_text():
+            if req_head is not None:
+                return req_head.text(req_len)
+            return service.clip_body(req_body)
+
+        def entry(**extra) -> dict:
+            return {
+                "direction": "in",
+                "tenant": getattr(request.state, "tenant_id", None),
+                "source": service.classify_source(path, request.headers),
+                "method": request.method,
+                "path": service.redact_path(path),      # yashirin MCP manzili `/mcp/k/<kalit>` — kalit yashiriladi
+                "query": service.redact_tokens(request.url.query) or None,
+                "client": request.client.host if request.client else None,
+                "request_body": request_text(),
+                # tana logda yo'q bo'lsa sababini ko'rsatish uchun (`service.body_note`): turi va hajmi
+                "request_type": (request.headers.get("content-type") or "")[:100] or None,
+                "request_size": req_head.total if req_head is not None and req_head.total else req_len,
+                "headers": service.redact_headers(dict(request.headers)),
+                # Kim (masalan hisobot boti kaliti: BOT_DELEGATION, token_id, company_id) — autentifikatsiya yozadi
+                "actor": getattr(request.state, "api_actor", None),
+                **extra,
+            }
 
         started = time.perf_counter()
         try:
             response = await call_next(request)
         except Exception as e:
-            tb_text = traceback.format_exc()
-            asyncio.create_task(service.push({
-                "direction": "in",
-                "source": source,
-                "method": request.method,
-                "path": path,
-                "full_url": full_url,
-                "query": request.url.query or None,
-                "status_code": 500,
-                "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                "client": client,
-                "user_agent": user_agent,
-                "request_body": service.clip_body(req_body),
-                "response_body": None,
-                "headers": req_headers,
-                "response_headers": None,
-                "error": f"{type(e).__name__}: {str(e)}"[:500],
-                "traceback": tb_text[-4000:] if tb_text else None,
-            }))
+            spawn(service.push(entry(
+                status_code=500, duration_ms=round((time.perf_counter() - started) * 1000, 1),
+                response_body=None, error=str(e)[:500],
+            )))
             raise
 
-        duration_ms = (time.perf_counter() - started) * 1000
+        duration_ms = round((time.perf_counter() - started) * 1000, 1)
+        resp_len = _length(response.headers)
 
-        # Javob tanasi: matnli va 1 MB gacha bo'lsa to'liq ushlanadi
+        resp_type = (response.headers.get("content-type") or "").lower()
+        if (_textual(response.headers) and not any(t in resp_type for t in NO_HEAD)
+                and not (resp_len is not None and resp_len <= service.body_limit())):
+            # Katta (yoki hajmi noma'lum) matnli javob: mijozga o'zgarmasdan oqadi, biz boshini olamiz.
+            # Yozuv oqim tugaganda (yoki uzilganda) yoziladi — shunda javob hajmi ham ma'lum bo'ladi.
+            resp_head = _Head(service.body_limit())
+            inner_iter = response.body_iterator
+            status_code, logged = response.status_code, []
+
+            def log_once():
+                if logged:
+                    return
+                logged.append(True)
+                spawn(service.push(entry(
+                    status_code=status_code, duration_ms=duration_ms,
+                    response_body=resp_head.text(resp_len),
+                    response_size=str(resp_len if resp_len is not None else resp_head.total),
+                    response_type=resp_type[:100] or None,
+                )))
+
+            async def tee():
+                try:
+                    async for chunk in inner_iter:
+                        resp_head.feed(chunk)
+                        yield chunk
+                finally:
+                    log_once()
+
+            response.body_iterator = tee()
+            return response
+
+        # Javob tanasi kichik — to'liq nusxalanadi; matnli bo'lmasa (yoki SSE) tegilmaydi
         resp_body = None
-        resp_size = response.headers.get("content-length")
-        should_capture, skip_note = _capturable_response(response.headers)
-        if should_capture:
+        if _capturable(response.headers):
             chunks = [chunk async for chunk in response.body_iterator]
             payload = b"".join(chunks)
-            resp_size = str(len(payload))
-            if len(payload) <= MAX_CAPTURE_BYTES:
-                resp_body = payload
-            else:
-                resp_body = f"<katta javob: {len(payload)} bayt, o'tkazib yuborildi>"
+            resp_body = payload
             response = Response(
                 content=payload,
                 status_code=response.status_code,
                 headers=dict(response.headers),
                 media_type=response.media_type,
             )
-        elif skip_note:
-            resp_body = skip_note
 
-        route_obj = request.scope.get("route")
-        route_tmpl = getattr(route_obj, "path", None)
-        resp_headers = service.redact_headers(dict(response.headers))
-        asyncio.create_task(service.push({
-            "direction": "in",
-            "source": source,
-            "method": request.method,
-            "path": path,
-            "route": route_tmpl,
-            "full_url": full_url,
-            "query": request.url.query or None,
-            "status_code": response.status_code,
-            "duration_ms": round(duration_ms, 1),
-            "client": client,
-            "user_agent": user_agent,
-            "request_size": req_size,
-            "request_body": service.clip_body(req_body),
-            "response_body": service.clip_body(resp_body),
-            "response_size": resp_size,
-            "response_content_type": response.headers.get("content-type"),
-            "headers": req_headers,
-            "response_headers": resp_headers,
-        }))
+        spawn(service.push(entry(
+            status_code=response.status_code, duration_ms=duration_ms,
+            response_body=service.clip_body(resp_body),
+            response_size=response.headers.get("content-length"),
+            response_type=resp_type[:100] or None,
+        )))
         return response

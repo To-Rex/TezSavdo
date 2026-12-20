@@ -1,0 +1,427 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% block title %}MCP ulanishlari — MXSell Retail{% endblock %}
+{% block heading %}MCP ulanishlari{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+<style>
+.mcp .mk-strip{--mk-cols:4}
+.mcp .mk-cell .v.t{font-size:19px;letter-spacing:-.02em;line-height:1.15}
+.mcp-sub{font-size:12px;color:var(--muted);line-height:1.4}
+.mcp-sub.bad{color:var(--bad)}
+.mcp-sub.warn{color:var(--warn)}
+/* xabar satri (rad sabablari) */
+.mcp-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 var(--mk-gap);padding:12px 14px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));
+  border-radius:12px;background:var(--warnbg);color:var(--ink2);font-size:13px;line-height:1.55}
+.mcp-note svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--warn)}
+/* 3 qadam */
+.mcp-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mk-gap);margin:0 0 12px}
+.mcp-step{display:flex;gap:12px;align-items:flex-start;min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm)}
+.mcp-step b{display:block;font-size:14px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.mcp-step p{margin:4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.mcp-step .mk-n{background:var(--accent);color:var(--on-ink)}
+.mcp-safe{margin:0 0 var(--mk-gap)}
+/* bir martalik kalit */
+.mcp-once{scroll-margin-top:88px;margin:0 0 var(--mk-gap);border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.mcp-once-h{display:flex;gap:12px;align-items:flex-start;padding:16px var(--mk-pad);background:var(--warnbg);border-bottom:1px solid color-mix(in srgb,var(--warn) 25%,var(--line))}
+.mcp-once-h .ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--card);color:var(--warn)}
+.mcp-once-h .ic svg{width:18px;height:18px}
+.mcp-once-h h3{margin:0;font-size:16px;font-weight:750;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.mcp-once-h p{margin:4px 0 0;color:var(--ink2);font-size:12.5px;line-height:1.55}
+.mcp-once-b{padding:16px var(--mk-pad) 18px}
+.mcp-once-b > .lbl{display:block;margin:0 0 8px;font-size:12.5px;font-weight:650;color:var(--ink)}
+.mcp-seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--line2)}
+.mcp-seg label{flex:1 1 auto;margin:0;cursor:pointer}
+.mcp-seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mcp-seg span{display:flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9px;color:var(--ink2);font-size:12.5px;font-weight:650;white-space:nowrap}
+.mcp-seg label:hover span{color:var(--ink)}
+.mcp-seg input:checked + span{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.mcp-seg input:focus-visible + span{box-shadow:var(--focus)}
+.mcp-pane{display:none;margin-top:14px}
+.mcp-apps:has(input[value=desktop]:checked) .mcp-pane[data-app=desktop],
+.mcp-apps:has(input[value=code]:checked) .mcp-pane[data-app=code],
+.mcp-apps:has(input[value=cursor]:checked) .mcp-pane[data-app=cursor],
+.mcp-apps:has(input[value=other]:checked) .mcp-pane[data-app=other]{display:block}
+.mcp-pane ol{margin:0 0 12px;padding-left:20px;color:var(--ink2);font-size:13px;line-height:1.65}
+.mcp-pane ol b{color:var(--ink)}
+.mcp-snip{margin-top:10px}
+.mcp-snip .hd{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px}
+.mcp-snip .hd b{font-size:12.5px;color:var(--ink)}
+.mcp-snip .hd small{flex:1;min-width:0;color:var(--muted);font-size:11.5px}
+.mcp-snip pre{margin:0;padding:11px 13px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;color:var(--ink)}
+.mcp-snip .warn{display:flex;gap:6px;align-items:flex-start;margin-top:6px;color:var(--bad);font-size:11.5px;line-height:1.45}
+.mcp-copy{flex:none;height:32px;padding:0 12px;font-size:12px;white-space:nowrap}
+.mcp-once-f{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:14px var(--mk-pad);border-top:1px solid var(--line2);background:var(--card2)}
+.mcp-once-f span{flex:1 1 260px;color:var(--ink2);font-size:12.5px;line-height:1.5}
+/* ulanish kartalari */
+.mcp-card-b{display:grid;gap:14px;padding:18px var(--mk-pad) 16px}
+.mcp-card-t{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.mcp-card-t b{font-size:15px;font-weight:720;letter-spacing:-.015em;color:var(--ink);overflow-wrap:anywhere}
+.mcp-card-t small{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+.mcp-card.off{background:var(--card2)}
+.mcp-card.off .mcp-card-t b{color:var(--ink2)}
+.mcp-card code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--line2);color:var(--ink2)}
+.mcp-mode{display:inline-flex;align-items:center;gap:6px}
+.mcp-mode svg{width:14px;height:14px;color:var(--muted);flex:none}
+.mcp-mode.rw svg{color:var(--warn)}
+/* bekor qilinganlar — yig'ilgan */
+.mcp-gone{margin-top:12px}
+.mcp-gone > summary{display:inline-flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-height:36px;max-width:100%;box-sizing:border-box;padding:6px 14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink2);font-size:12.5px;font-weight:650;cursor:pointer;list-style:none}
+.mcp-gone > summary::-webkit-details-marker{display:none}
+.mcp-gone > summary:hover{border-color:var(--line-hover);color:var(--ink)}
+.mcp-gone > summary small{color:var(--muted);font-weight:500}
+.mcp-gone > summary svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
+.mcp-gone[open] > summary svg{transform:rotate(180deg)}
+.mcp-gone[open] > .mk-grid{margin-top:12px}
+/* jurnal */
+.mcp-log{border:1px solid var(--line);border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.mcp-log .tablewrap{margin:0;border:0;border-radius:0}
+.mcp-log td{vertical-align:top}
+.mcp-log .sum{max-width:360px;white-space:normal;overflow-wrap:anywhere;color:var(--ink2)}
+.mcp-log .err{display:block;color:var(--bad);font-size:11.5px}
+.mcp-log .tool{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.mcp-ok{display:inline-flex;align-items:center;gap:6px;font-weight:650;white-space:nowrap;color:var(--ok)}
+.mcp-ok.bad{color:var(--bad)}
+.mcp-ok::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+/* texnik tafsilotlar */
+.mcp-tech{margin-top:var(--mk-gap);border:1px solid var(--line);border-radius:var(--mk-r);background:var(--card)}
+.mcp-tech > summary{display:flex;align-items:center;gap:10px;padding:14px var(--mk-pad);cursor:pointer;list-style:none;font-size:13.5px;font-weight:650;color:var(--ink)}
+.mcp-tech > summary::-webkit-details-marker{display:none}
+.mcp-tech > summary small{color:var(--muted);font-weight:500;font-size:12px}
+.mcp-tech > summary svg{width:16px;height:16px;margin-left:auto;color:var(--muted);transition:transform .2s;flex:none}
+.mcp-tech[open] > summary svg{transform:rotate(180deg)}
+.mcp-tech[open] > summary{border-bottom:1px solid var(--line2)}
+.mcp-tech .body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px 20px;padding:16px var(--mk-pad) 18px;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.mcp-tech .body b{color:var(--ink)}
+.mcp-tech .body code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:1px 5px;border-radius:5px;background:var(--line2);overflow-wrap:anywhere}
+/* yangi ulanish oynasi */
+#mcp-dlg .mk-sec input,#mcp-dlg .mk-sec select{width:100%}
+.mcp-modes{--mk-tiles:2}
+.mcp-modes .mk-tile small{font-size:11.5px}
+.mcp-modes .rec{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--okbg);color:var(--ok);font-size:10.5px;font-weight:700}
+.mcp-modes .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mcp-status{flex:1;min-width:140px;font-size:12.5px;color:var(--muted)}
+#mcp-status.bad{color:var(--bad)}
+@media (max-width:1100px){.mcp .mk-strip{--mk-cols:4}.mcp .mk-strip > .mk-cell:first-child{grid-column:auto;flex-direction:column;align-items:flex-start;padding-top:18px;padding-bottom:18px}}
+@media (max-width:900px){.mcp-steps{grid-template-columns:1fr;gap:8px}}
+@media (max-width:640px){
+  .mcp .mk-strip{--mk-cols:2}
+  .mcp .mk-strip > .mk-cell:first-child{padding-top:14px;padding-bottom:14px}
+  .mcp .mk-cell .v.t{font-size:17px}
+  .mcp-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mcp-seg span{height:auto;min-height:36px;padding:4px 8px;font-size:12px;line-height:1.25;text-align:center;white-space:normal}
+  .mcp-log .sum{max-width:none}
+  .mcp-log{border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+  .mcp-gone > summary small{display:none}
+}
+@media (max-width:520px){.mcp-modes{--mk-tiles:1}}
+</style>
+{% include "retail_admin/_ai_tabs.html" %}
+
+{%- macro mode_chip(c) -%}
+<span class="mcp-mode{{ ' rw' if c.mode == 'READ_WRITE' }}">{% if c.mode == 'READ_WRITE' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>{% endif %}{{ c.mode_title }}</span>
+{%- endmacro -%}
+
+{%- macro conn_card(c, other=false) -%}
+<article class="mk-card mcp-card{% if not c.active %} off{% endif %}">
+  <div class="mcp-card-b">
+    <div class="mcp-card-t">
+      <div style="min-width:0"><b>{{ c.name }}</b>{% if other %}<small>Egasi: {{ c.owner }}</small>{% endif %}</div>
+      {% if not c.active %}<span class="mk-state ended">Bekor qilingan</span>
+      {% elif c.last_used_at %}<span class="mk-state running">Ishlayapti</span>
+      {% else %}<span class="mk-state upcoming" title="Kalit yaratilgan, lekin AI dasturi hali murojaat qilmagan">Hali ulanmagan</span>{% endif %}
+    </div>
+    <dl class="mk-kv">
+      <dt>AI nima qiladi</dt><dd>{{ mode_chip(c) }}</dd>
+      <dt>Kompaniya</dt><dd>{{ c.company }}{% if c.default_company and c.company_id is none %}<small>standart: {{ c.default_company }}</small>{% endif %}</dd>
+      <dt>Oxirgi faollik</dt><dd>{% if c.last_used_at %}{{ c.last_used_at }}<small>{{ c.uses }} ta so‘rov{% if c.last_client %} · {{ c.last_client }}{% endif %}{% if c.last_ip %} · {{ c.last_ip }}{% endif %}</small>{% else %}<span class="muted" style="font-weight:500">Hali so‘rov bo‘lmagan</span>{% endif %}</dd>
+      <dt>Kalit</dt><dd><code>{{ c.prefix }}</code></dd>
+      {% if not c.active %}<dt>Bekor qilindi</dt><dd>{{ c.revoked_at }}{% if c.revoked_by %}<small>{{ c.revoked_by }}</small>{% endif %}</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="mk-foot">
+    <div class="mk-chips"><span class="mk-chip" title="Yaratilgan vaqt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>{{ c.created_at }}</span></div>
+    {% if c.active %}
+    <form method="post" action="/retail-admin/ai/mcp/{{ c.id }}/revoke" data-confirm="{% if other %}{{ c.owner }} ning «{{ c.name }}» ulanishi bekor qilinsinmi?{% else %}«{{ c.name }}» ulanishi bekor qilinsinmi? Bu kalit bilan darhol kirib bo‘lmaydi (qaytarib bo‘lmaydi).{% endif %}">
+      <button type="submit" class="mk-act danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 8.5 7 7"/></svg>Bekor qilish</button></form>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro -%}
+
+{%- macro gone_list(rows, other=false) -%}
+{% if rows %}
+<details class="mcp-gone">
+  <summary>Bekor qilinganlar <span class="muted">· {{ rows|length }} ta</span><small>— bu kalitlar bilan kirib bo‘lmaydi</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="mk-grid">{% for c in rows %}{{ conn_card(c, other) }}{% endfor %}</div>
+</details>
+{% endif %}
+{%- endmacro -%}
+
+<div class="mk mcp">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">MX Agent · MCP</span>
+      <h2>Saytni o‘z AI ingizga ulang</h2>
+      <p>Claude yoki Cursor kabi AI dasturingizni MXSell ga ulasangiz, unga oddiy so‘z bilan savol berasiz — «bugun qancha sotuv bo‘ldi?» — u javobni shu saytdan o‘zi o‘qib beradi. MCP — AI dasturlarini boshqa tizimlarga ulaydigan ochiq standart. AI faqat sizning ruxsatlaringiz doirasida ishlaydi.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="/retail-admin/ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>MX Agent</a>
+      <button type="button" class="mk-btn" id="mcp-new-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Yangi ulanish</button>
+    </div>
+  </header>
+
+  {# Yangi kalit — FAQAT shu javobda (JS yoki forma POST natijasi); sahifa yangilansa qayta ko'rinmaydi #}
+  <section class="mcp-once" id="mcp-once" {% if not created %}hidden{% endif %} role="region" aria-label="Yangi ulanish kaliti">
+    <div class="mcp-once-h">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8-8"/><path d="m18 5 3 3"/><path d="m15 8 2 2"/></svg></span>
+      <div style="min-width:0">
+        <h3 id="mcp-once-title">{% if created %}«{{ created.connection.name }}» tayyor{% endif %}</h3>
+        <p><b>Kalit faqat hozir ko‘rinadi.</b> Pastdan AI dasturingizni tanlang va ko‘rsatilganini qiling. Sahifa yangilansa kalitni qayta ko‘rib bo‘lmaydi — yo‘qolsa, ulanishni bekor qilib yangisini yarating. Kalit bilan kim bo‘lsa ham sizning nomingizdan ishlaydi: uni hech kimga bermang.</p>
+      </div>
+    </div>
+    <div class="mcp-once-b mcp-apps">
+      <span class="lbl" id="mcp-app-lbl">Qaysi AI dasturini ulaysiz?</span>
+      <div class="mcp-seg" role="radiogroup" aria-labelledby="mcp-app-lbl">
+        <label><input type="radio" name="mcp-app" value="desktop" checked><span>Claude Desktop / claude.ai</span></label>
+        <label><input type="radio" name="mcp-app" value="code"><span>Claude Code</span></label>
+        <label><input type="radio" name="mcp-app" value="cursor"><span>Cursor</span></label>
+        <label><input type="radio" name="mcp-app" value="other"><span>Boshqa dastur</span></label>
+      </div>
+      <div class="mcp-pane" data-app="desktop">
+        <ol>
+          <li>Claude Desktop yoki claude.ai da <b>Sozlamalar → Connectors</b> ni oching.</li>
+          <li><b>Add custom connector</b> ni bosing, nomiga <b>MXSell</b> deb yozing.</li>
+          <li>Pastdagi manzilni nusxalab, <b>URL</b> maydoniga qo‘ying va saqlang. Boshqa hech narsa (login, OAuth) kerak emas.</li>
+        </ol>
+        <div class="mcp-snip"><div class="hd"><b>Ulanish manzili</b><small>Connectors → Add custom connector → URL</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-url">Nusxa olish</button></div>
+          <pre id="mcp-s-url">{{ created.secret_url if created else '' }}</pre>
+          <div class="warn"><span aria-hidden="true">!</span><span>Bu manzilning o‘zi sir — ichida kalit bor. Uni chatga, skrinshotga yoki boshqa joyga qo‘ymang.</span></div></div>
+      </div>
+      <div class="mcp-pane" data-app="code">
+        <ol>
+          <li>Kompyuteringizda <b>terminal</b>ni oching.</li>
+          <li>Pastdagi buyruqni qo‘yib, <b>Enter</b> ni bosing — bir marta yetarli.</li>
+          <li>Claude Code ni ochib savol bering: «MXSell da bugungi sotuvlar qancha?»</li>
+        </ol>
+        <div class="mcp-snip"><div class="hd"><b>Buyruq</b><small>terminalda bir marta</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-cc">Nusxa olish</button></div>
+          <pre id="mcp-s-cc">{{ created.claude_code if created else '' }}</pre></div>
+      </div>
+      <div class="mcp-pane" data-app="cursor">
+        <ol>
+          <li>Cursor sozlamalarida <b>MCP</b> bo‘limini oching (yoki <b>~/.cursor/mcp.json</b> faylini; faqat bitta loyiha uchun — loyihadagi <b>.cursor/mcp.json</b>).</li>
+          <li>Pastdagi matnni faylga qo‘ying va saqlang.</li>
+        </ol>
+        <div class="mcp-snip"><div class="hd"><b>mcp.json</b><small>Cursor sozlamasi</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-cursor">Nusxa olish</button></div>
+          <pre id="mcp-s-cursor">{{ created.cursor if created else '' }}</pre></div>
+      </div>
+      <div class="mcp-pane" data-app="other">
+        <ol>
+          <li>MCP ni qo‘llaydigan istalgan dasturda yangi server qo‘shing (transport — <b>Streamable HTTP</b>).</li>
+          <li>Manzil va kalitni kiriting: kalit <b>Authorization: Bearer …</b> sarlavhasida yuboriladi.</li>
+        </ol>
+        <div class="mcp-snip"><div class="hd"><b>Server manzili</b><small>Streamable HTTP</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-plain">Nusxa olish</button></div>
+          <pre id="mcp-s-plain">{{ created.url if created else (base ~ '/mcp') }}</pre></div>
+        <div class="mcp-snip"><div class="hd"><b>Kalit (token)</b><small>Authorization: Bearer …</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-token">Nusxa olish</button></div>
+          <pre id="mcp-s-token">{{ created.token if created else '' }}</pre></div>
+      </div>
+    </div>
+    <div class="mcp-once-f">
+      <span>Ulandimi? AI dasturingizdan «MXSell dagi kompaniyalarni ko‘rsat» deb so‘rang — ro‘yxat chiqsa, hammasi joyida.</span>
+      <button type="button" id="mcp-done">Tayyor — kalitni yashirish</button>
+    </div>
+  </section>
+
+  <div class="mk-strip" aria-label="MCP holati">
+    <div class="mk-cell"><span class="k">Faol ulanishlar</span><span class="v">{{ active_count }}<small>/ {{ limit }}</small></span><span class="mcp-sub">sizning kalitlaringiz</span></div>
+    {%- set errs = calls|rejectattr('ok')|list|length %}
+    <div class="mk-cell"><span class="k">So‘nggi so‘rovlar</span><span class="v">{{ calls|length }}</span><span class="mcp-sub{{ ' bad' if errs }}">{{ (errs ~ ' tasi xato') if errs else 'xatosiz' }}</span></div>
+    <div class="mk-cell"><span class="k">Yozish ruxsati</span><span class="v t">{{ 'Bor' if can_write else 'Faqat o‘qish' }}</span><span class="mcp-sub{{ ' warn' if not can_write }}">{{ 'SQL yozuv ham' if can_sql else ('panel amallari' if can_write else 'asosiy superadmin o‘chirgan') }}</span></div>
+    <div class="mk-cell"><span class="k">Ko‘rish doirasi</span><span class="v t">{{ 'Hamma ulanishlar' if is_owner else 'O‘zimniki' }}</span><span class="mcp-sub">{{ 'asosiy superadmin' if is_owner else 'faqat o‘z ulanishlaringiz' }}</span></div>
+  </div>
+
+  {% if refusals.write %}
+  <div class="mcp-note" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>
+    <span>{{ refusals.write }}. «O‘qish va yozish» rejimidagi ulanish ham hozircha faqat o‘qiydi.</span></div>
+  {% elif refusals.sql %}
+  <div class="mcp-note" role="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+    <span>Panel amallari mumkin, lekin {{ refusals.sql[0]|lower ~ refusals.sql[1:] }} — sql_write vositasi ko‘rinmaydi.</span></div>
+  {% endif %}
+
+  <section class="mcp-steps" aria-label="Qanday ulanadi — 3 qadam">
+    <div class="mcp-step"><span class="mk-n">1</span><div><b>Ulanish yarating</b><p>Nom bering va AI nima qila olishini tanlang. «Faqat o‘qish» — eng xavfsizi.</p></div></div>
+    <div class="mcp-step"><span class="mk-n">2</span><div><b>AI dasturingizga qo‘shing</b><p>Claude Desktop, claude.ai, Claude Code yoki Cursor uchun tayyor matn chiqadi — «Nusxa olish» ni bosib, dasturga qo‘yasiz.</p></div></div>
+    <div class="mcp-step"><span class="mk-n">3</span><div><b>Oddiy so‘z bilan so‘rang</b><p>«Kecha qaysi filial ko‘p sotdi?» — AI kerakli ma’lumotni o‘zi o‘qib javob beradi.</p></div></div>
+  </section>
+  <div class="mk-say mcp-safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+    <span><b>Xavfsiz:</b> AI siz ko‘ra oladigan narsadan ortig‘ini ko‘rmaydi, parol va kalitlarga tegmaydi. Har bir o‘zgarish jurnalga yoziladi va orqaga qaytariladi. Kalitni istalgan payt «Bekor qilish» bilan o‘chirasiz.</span></div>
+
+  <div class="mk-sec-head">
+    <div><h3>Mening ulanishlarim <span class="muted">· {{ mine|length }} ta</span></h3>
+      <p>Har bir AI dastur yoki kompyuter — alohida ulanish. Kalitning faqat boshi ko‘rinadi; bekor qilingan kalit bilan darhol kirib bo‘lmaydi.</p></div>
+  </div>
+  {% set live = mine|selectattr('active')|list %}
+  {% if live %}
+  <div class="mk-grid">{% for c in live %}{{ conn_card(c) }}{% endfor %}</div>
+  {% else %}
+  <div class="mk-empty">
+    <span class="mk-empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7V3M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7Z"/><path d="M12 17v4"/></svg></span>
+    <h4>Hali ulanish yo‘q</h4>
+    <p>«Yangi ulanish» ni bosing — kalit va Claude Desktop, claude.ai, Claude Code yoki Cursor uchun tayyor sozlama bir daqiqada chiqadi.</p>
+    <div class="mk-actions"><button type="button" class="mk-btn" data-mcp-new>Yangi ulanish</button></div>
+  </div>
+  {% endif %}
+  {{ gone_list(mine|rejectattr('active')|list) }}
+
+  {% if is_owner %}
+  <div class="mk-sec-head">
+    <div><h3>Boshqa superadminlar ulanishlari <span class="muted">· {{ others|length }} ta</span></h3>
+      <p>Asosiy superadmin sifatida istalganini bekor qila olasiz. Ruxsatni butunlay olish — «Superadminlar» sahifasida «MCP ulanishi».</p></div>
+  </div>
+  {% set live_o = others|selectattr('active')|list %}
+  {% if live_o %}
+  <div class="mk-grid">{% for c in live_o %}{{ conn_card(c, true) }}{% endfor %}</div>
+  {% else %}
+  <div class="mk-empty"><h4>Boshqa superadminlarda faol ulanish yo‘q</h4></div>
+  {% endif %}
+  {{ gone_list(others|rejectattr('active')|list, true) }}
+  {% endif %}
+
+  <div class="mk-sec-head">
+    <div><h3>Foydalanish jurnali <span class="muted">· {{ calls|length }} ta</span></h3>
+      <p>AI so‘nggi marta nima qildi: qaysi amal, qaysi kompaniyada, natijasi. {{ 'Hamma superadminlar.' if is_owner else 'Faqat sizning ulanishlaringiz.' }}</p></div>
+  </div>
+  {% if calls %}
+  <div class="mcp-log"><div class="tablewrap"><table>
+    <tr><th>Vaqt</th><th>Ulanish</th><th>Amal</th><th>Kompaniya</th><th>Natija</th><th>Tafsilot</th></tr>
+    {% for r in calls %}
+    <tr>
+      <td class="muted" style="white-space:nowrap">{{ r.at }}</td>
+      <td>{{ r.connection }}</td>
+      <td><span class="tool">{{ r.tool }}</span></td>
+      <td class="muted">{{ r.company }}</td>
+      <td><span class="mcp-ok{{ ' bad' if not r.ok }}">{{ 'bajarildi' if r.ok else 'xato' }}</span> <span class="muted">{{ r.duration_ms }} ms</span></td>
+      <td class="sum"><span>{{ r.summary }}{% if r.error %}<span class="err">{{ r.error }}</span>{% endif %}</span></td>
+    </tr>
+    {% endfor %}
+  </table></div></div>
+  {% else %}
+  <div class="mk-empty"><h4>Hali so‘rov yo‘q</h4><p>AI dasturi ulangach har bir so‘rovi shu yerda ko‘rinadi.</p></div>
+  {% endif %}
+
+  <details class="mcp-tech">
+    <summary>Texnik tafsilotlar <small>— dasturchilar uchun</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="body">
+      <div><b>Server.</b> Manzil <code>{{ base }}/mcp</code>, sarlavha <code>Authorization: Bearer mxmcp_live_…</code>. Transport — Streamable HTTP (protokol 2025-06-18), holatsiz. Claude Desktop / claude.ai uchun yashirin manzil <code>{{ base }}/mcp/k/…</code> — ichida kalit bor, OAuth kerak emas.</div>
+      <div><b>Claude Code.</b> <code>claude mcp add --transport http …</code> buyrug'i bir marta bajariladi. Keyin AI <code>list_companies</code>, <code>query</code> kabi vositalarni o‘zi chaqiradi.</div>
+      <div><b>Ruxsatlar.</b> AI sizning superadmin huquqlaringiz bilan ishlaydi, lekin undan ortiq emas: kirish, parollar, kalitlar, ommaviy tozalash kabi amallar umuman yo‘q. Asosiy superadmin «MCP ulanishi» yoki «MCP orqali tahrirlash» ruxsatini olsa — barcha kalitlaringiz darhol to‘xtaydi / faqat o‘qiydi. SQL yozuv — faqat «bazaga to‘g‘ridan-to‘g‘ri yozish» ruxsati bo‘lsa.</div>
+      <div><b>Jurnal.</b> Har chaqiruv yuqoridagi jurnalda, kompaniya ma’lumoti o‘qilsa — o‘sha kompaniyaning MX Agent «Tekshiruv» sahifasida ham (model «MCP»). Yozuvlar MX Agent suhbatlarida «MCP orqali bajarilgan amallar» bo‘lib turadi va u yerdan ham orqaga qaytariladi.</div>
+      <div><b>Maxfiylik.</b> Kompaniyada MX Agent maxfiylik rejimi yoqilgan bo‘lsa, MCP natijalari ham niqoblanadi. Parol / token ustunlari doim yashirin. Bazada kalitning faqat hash'i saqlanadi.</div>
+      <div><b>Batafsil.</b> <a href="/retail-admin/api-docs/guide/mcp">MCP qo‘llanmasi (docs/MCP.md)</a>.</div>
+    </div>
+  </details>
+</div>
+
+<dialog class="dlg-lg" id="mcp-dlg" aria-labelledby="mcp-dlg-title"{% if open_form and not created %} data-open="1"{% endif %}>
+  <div class="dlg-head">
+    <div><h3 id="mcp-dlg-title">Yangi MCP ulanishi</h3><p>Uch savolga javob bering — kalit va tayyor sozlamalar darhol chiqadi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body">
+    <form class="mk mk-form" id="mcp-form" method="post" action="/retail-admin/ai/mcp/create">
+      <section class="mk-sec">
+        <div class="mk-sec-h"><span class="mk-n">1</span><div><b>Ulanishga nom bering</b><small>Qaysi AI dastur va qaysi kompyuter — keyin ro‘yxatda tanib olasiz.</small></div></div>
+        <div><label for="mcp-name">Nomi</label>
+          <input id="mcp-name" name="name" maxlength="120" required autocomplete="off" placeholder="Masalan: Claude Desktop — ofis kompyuteri" value="{{ prefill.name }}"></div>
+      </section>
+      <section class="mk-sec">
+        <div class="mk-sec-h"><span class="mk-n">2</span><div><b>AI nima qila oladi?</b><small>Keyin o‘zgartirib bo‘lmaydi — kerak bo‘lsa yangi ulanish yaratasiz.</small></div></div>
+        <div class="mk-tiles mcp-modes" role="radiogroup" aria-label="Ruxsat">
+          {% for m in modes %}
+          <button type="button" class="mk-tile" role="radio" aria-checked="false" data-mode="{{ m.key }}">
+            <span class="ic">{% if m.key == 'READ_WRITE' %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>{% endif %}</span>
+            <span class="head"><b>{{ m.title }}</b>{% if m.key == 'READ' %}<span class="rec">tavsiya etiladi</span>{% endif %}</span>
+            {% if m.key == 'READ_WRITE' %}<small>Ko‘radi va o‘zgartira oladi: narx, tovar, mijoz va boshqa panel amallari. Har amal jurnalga yoziladi va orqaga qaytariladi.{% if not can_write %} Hozir sizda yozish ruxsati yo‘q — bu ulanish ham faqat o‘qiydi.{% endif %}</small>
+            {% else %}<small>Ma’lumotni ko‘radi, hisobot va tahlil tuzadi. Hech narsani o‘zgartirmaydi.</small>{% endif %}
+          </button>
+          {% endfor %}
+        </div>
+        <select id="mcp-mode" name="mode" hidden aria-hidden="true" tabindex="-1">{% for m in modes %}<option value="{{ m.key }}" {% if prefill.mode == m.key %}selected{% endif %}>{{ m.title }}</option>{% endfor %}</select>
+      </section>
+      <section class="mk-sec">
+        <div class="mk-sec-h"><span class="mk-n">3</span><div><b>Qaysi kompaniyalar?</b><small>Bitta kompaniyaga cheklash xavfsizroq.</small></div></div>
+        <div><label for="mcp-company">Kompaniyalar</label>
+          <select id="mcp-company" name="company">
+            <option value="">Hamma kompaniyalar</option>
+            {% for c in companies %}<option value="{{ c.id }}" {% if prefill.company == c.id|string %}selected{% endif %}>{{ c.name }} (#{{ c.id }})</option>{% endfor %}
+          </select></div>
+        <div id="mcp-default-wrap"><label for="mcp-default">Standart kompaniya — savolda kompaniya aytilmasa</label>
+          <select id="mcp-default" name="default_company">
+            <option value="">— tanlanmagan (AI har safar kompaniyani so‘raydi)</option>
+            {% for c in companies %}<option value="{{ c.id }}">{{ c.name }} (#{{ c.id }})</option>{% endfor %}
+          </select></div>
+      </section>
+      <div class="dlg-actions"><span id="mcp-status" role="status"></span>
+        <button type="button" class="ghost" id="mcp-cancel">Bekor qilish</button>
+        <button type="submit" id="mcp-create">Kalit yaratish</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var dlg = $('mcp-dlg'), form = $('mcp-form'), status = $('mcp-status'), mode = $('mcp-mode');
+  var tiles = form.querySelectorAll('[data-mode]');
+  function say(text, bad){ status.textContent = text || ''; status.className = bad ? 'bad' : ''; }
+  function syncDefault(){ $('mcp-default-wrap').hidden = !!$('mcp-company').value; }
+  function pickMode(v){
+    if (v) mode.value = v;
+    tiles.forEach(function(t){ var on = t.dataset.mode === mode.value; t.classList.toggle('on', on); t.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  }
+  function reset(){ form.reset(); pickMode(); syncDefault(); say(''); }
+  function openNew(){ if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+  tiles.forEach(function(t){ t.addEventListener('click', function(){ pickMode(t.dataset.mode); }); });
+  $('mcp-company').addEventListener('change', syncDefault); syncDefault(); pickMode();
+  $('mcp-new-btn').addEventListener('click', openNew);
+  document.querySelectorAll('[data-mcp-new]').forEach(function(b){ b.addEventListener('click', openNew); });
+  $('mcp-cancel').addEventListener('click', function(){ reset(); dlg.close(); });
+  $('mcp-done').addEventListener('click', function(){ location.replace('/retail-admin/ai/mcp'); });
+  if (dlg.dataset.open) openNew();
+  function copy(text, btn){
+    function ok(){ var t = btn.textContent; btn.textContent = 'Nusxalandi ✓'; setTimeout(function(){ btn.textContent = t; }, 1600); }
+    if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(ok, function(){ legacy(); }); return; }
+    legacy();
+    function legacy(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) {} document.body.removeChild(ta); }
+  }
+  document.querySelectorAll('.mcp-copy').forEach(function(b){ b.addEventListener('click', function(){ copy($(b.dataset.copy).textContent, b); }); });
+  document.querySelectorAll('form[data-confirm]').forEach(function(f){
+    f.addEventListener('submit', function(ev){ if (!confirm(f.dataset.confirm)) ev.preventDefault(); });
+  });
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var data = {name: $('mcp-name').value, mode: mode.value, company: $('mcp-company').value,
+                default_company: $('mcp-company').value ? '' : $('mcp-default').value};
+    if (data.mode === 'READ_WRITE' && !confirm('«O‘qish va yozish» — AI panel amallarini sizning nomingizdan bajara oladi. Davom etilsinmi?')) return;
+    say('Yaratilmoqda…'); $('mcp-create').disabled = true;
+    fetch(form.action, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                        body: JSON.stringify(data)})
+      .then(function(r){ return r.json().catch(function(){ return {ok: false, error: 'Xato javob'}; }); })
+      .then(function(j){
+        $('mcp-create').disabled = false;
+        if (!j.ok){ say(j.error || 'Xato', true); return; }
+        reset(); dlg.close();
+        $('mcp-once-title').textContent = '«' + j.connection.name + '» tayyor';
+        $('mcp-s-token').textContent = j.token; $('mcp-s-cc').textContent = j.claude_code; $('mcp-s-url').textContent = j.secret_url;
+        $('mcp-s-cursor').textContent = j.cursor; $('mcp-s-plain').textContent = j.url;
+        var box = $('mcp-once'); box.hidden = false; box.scrollIntoView({block: 'start', behavior: 'smooth'});
+      })
+      .catch(function(){ $('mcp-create').disabled = false; say('Aloqa xatosi', true); });
+  });
+})();
+</script>
+{% endblock %}

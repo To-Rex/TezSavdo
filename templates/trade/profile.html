@@ -1,0 +1,39 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Profil{% endblock %}
+{% block page_title %}Profil{% endblock %}
+{% block page_sub %}{{ role_label }} · {{ user.username }}{% endblock %}
+{% block content %}
+<div class="tr-profile">
+  <section class="tr-card">
+    <div class="tr-card-h"><h2>Hisob</h2></div>
+    <div class="tr-card-b">
+      <dl class="tr-kv">
+        <dt>Ism</dt><dd>{{ ((user.first_name or '') ~ ' ' ~ (user.last_name or ''))|trim or '—' }}</dd>
+        <dt>Login</dt><dd>{{ user.username }}</dd>
+        <dt>Telefon</dt><dd>{{ user.phone_number or '—' }}</dd>
+        <dt>Rol</dt><dd>{{ role_label }}</dd>
+        <dt>Kompaniya</dt><dd>{{ tenant.name if tenant else '—' }}</dd>
+        <dt>Filial</dt><dd>{{ branch.name if branch else 'Barcha filiallar' }}</dd>
+      </dl>
+    </div>
+  </section>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>Xavfsizlik va sozlama</h2></div>
+      <div class="tr-card-b" style="display:grid;gap:8px">
+        <a class="tr-btn" href="/retail-admin/profile">Profil va passkey</a>
+        {% if is_admin %}<a class="tr-btn" href="/retail-admin/">Admin panelga o‘tish</a>{% endif %}
+        <a class="tr-btn" href="/retail-admin/logout">Chiqish</a>
+      </div>
+    </section>
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>Panel haqida</h2></div>
+      <div class="tr-card-b mut" style="font-size:11.5px">
+        Distribution 1C paneli — mijozlar, buyurtmalar, sotuvlar, ombor va xodimlar GPS’i bitta joyda.
+        1C ma’lumotlari faqat o‘qish uchun olinadi; yozuv MXSell bazasi orqali.
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,242 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty %}
+{% from "retail_admin/_service_ui.html" import svc_styles, ico %}
+{% block title %}Umumiy AI provayderi — MXSell Retail{% endblock %}
+{% block heading %}Umumiy AI provayderi{% endblock %}
+{% block content %}
+{{ svc_styles() }}
+<style>
+.ash-rows{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ash-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.ash-row .nm{flex:1;min-width:0}
+.ash-row .nm b{display:block;font-size:13.5px}
+.ash-row .nm small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;word-break:break-word}
+.ash-row .acts{display:flex;gap:8px;flex-wrap:wrap}
+.ash-row.ash-pending{border-color:var(--warn);background:var(--warnbg)}
+.ash-form{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);margin-top:14px}
+.ash-form h4{grid-column:1/-1;margin:0;font-size:13.5px}
+.ash-form label{display:block;margin-bottom:4px;color:var(--muted);font-size:11px;font-weight:600}
+.ash-form input,.ash-form select{width:100%;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:12.8px;box-sizing:border-box}
+.ash-form input:focus,.ash-form select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ash-form .wide{grid-column:1/-1}
+.ash-form .row{display:flex;gap:8px;align-items:flex-end}
+.ash-form .row>div{flex:1;min-width:0}
+.ash-form .chk{display:flex;align-items:center;gap:7px;font-size:12.8px;color:var(--ink2)}
+.ash-form .chk input{width:16px;height:16px}
+.ash-form .note{grid-column:1/-1;margin:0;color:var(--muted);font-size:11.5px;line-height:1.5}
+.ash-form .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ash-form .acts span{flex:1;min-width:120px;font-size:12px}
+.ash-form .acts span.ok{color:var(--ok)}.ash-form .acts span.bad{color:var(--bad)}
+@media (max-width:760px){.ash-form{grid-template-columns:1fr}.ash-row{flex-wrap:wrap}}
+</style>
+
+<div class="ui-kpis">
+  {{ kpi('Umumiy provayder', items|length ~ ' ta', (active_count ~ ' ta ishlaydi') if items else 'hali qo‘shilmagan', 'ok' if active_count else ('warn' if items else '')) }}
+  {{ kpi('Tasdiq kutilmoqda', pending|length ~ ' ta', 'kompaniya takliflari', 'warn' if pending else '') }}
+  {{ kpi('Yoqqan kompaniyalar', enabled_count ~ ' / ' ~ (companies|length), 'umumiy provayderda ishlaydi', 'info') }}
+  {{ kpi('Chegara', limit ~ ' ta', 'platformadagi umumiy provayderlar soni', '') }}
+</div>
+
+<div class="card">
+  <div class="svc-hero">
+    <div class="ic {{ 'ok' if active_count else ('warn' if items else 'mute') }}">{{ ico('check' if active_count else ('key' if items else 'send')) }}</div>
+    <div class="txt">
+      {% if active_count %}
+        <h2>Umumiy provayder ishlayapti — {{ items|selectattr('is_active')|list|length }} ta</h2>
+        <p class="sub">Uni yoqqan kompaniyalar o‘z API kalitini kiritmasdan MX Agent'dan foydalanadi. Har kompaniyaning sarfi o‘z «Xarajatlar» sahifasida «Umumiy · …» bo‘lib ko‘rinadi; to‘lov bitta platforma akkauntidan ketadi.</p>
+      {% elif items %}
+        <h2>Umumiy provayder o‘chirilgan</h2>
+        <p class="sub">Kalit saqlangan, lekin provayder faol emas — uni yoqqan kompaniyalar suhbatida tanlanmaydi. Tahrirlab «Yoqilgan» ni belgilang.</p>
+      {% else %}
+        <h2>Umumiy provayder hali qo‘shilmagan</h2>
+        <p class="sub">Bitta kalitni kiriting — shundan keyin kompaniyalar o‘z «AI provayderlar» oynasida «Umumiy provayderni yoqish» tugmasi bilan undan foydalana oladi. Kalit kompaniya bazalariga ko‘chirilmaydi.</p>
+      {% endif %}
+    </div>
+    <div class="acts">
+      <a class="btn ghost" href="/retail-admin/ai">← MX Agent</a>
+      <button type="button" onclick="document.getElementById('ash-form').scrollIntoView({block:'center'});document.getElementById('as-title').focus()">Provayder qo‘shish</button>
+    </div>
+  </div>
+
+  <div class="ash-rows">
+    {% if items %}
+      {% for p in items %}
+      <div class="ash-row{% if p.pending %} ash-pending{% endif %}">
+        <div class="nm">
+          <b>{{ p.title }}</b>
+          <small>{{ p.kind }} · {{ p.model }}{% if p.key %} · kalit {{ p.key }}{% else %} · <span style="color:var(--bad)">kalit ochilmadi — qayta kiriting</span>{% endif %}{% if p.base_url %} · {{ p.base_url }}{% endif %}</small>
+          {% if p.source_tenant_id %}
+          <small>Manba: <b>{{ p.source_name or ('Kompaniya #' ~ p.source_tenant_id) }}</b> taklif qilgan — kalit shu kompaniya akkauntidan ketadi</small>
+          {% endif %}
+        </div>
+        {% if p.state == 'PENDING' %}<span class="badge b-warn">tasdiq kutilmoqda</span>
+        {% elif p.state == 'APPROVED' %}<span class="badge b-info">kompaniya taklifi</span>
+        {% elif p.state == 'REJECTED' %}<span class="badge b-warn">rad etilgan</span>
+        {% elif p.state == 'WITHDRAWN' %}<span class="badge">qaytarib olingan</span>{% endif %}
+        {% if p.is_default and p.live %}<span class="badge b-ok">standart</span>{% endif %}
+        {% if not p.is_active and p.state != 'PENDING' %}<span class="badge b-warn">o‘chiq</span>{% endif %}
+        <div class="acts">
+          {% if p.state == 'PENDING' %}
+          <button type="button" onclick="ashReview({{ p.id }}, true)">Tasdiqlash</button>
+          <button type="button" class="ghost" onclick="ashReview({{ p.id }}, false)" style="color:var(--bad)">Rad etish</button>
+          {% endif %}
+          {% if p.state == 'REJECTED' %}<button type="button" class="ghost" onclick="ashReview({{ p.id }}, true)">Tasdiqlash</button>{% endif %}
+          {% if p.source_tenant_id %}<button type="button" class="ghost" onclick="ashDetach({{ p.id }})" title="Kompaniya bilan aloqani uzish — u o‘z provayderini o‘chirsa ham bu yozuv o‘zgarmaydi">Mustaqil qilish</button>{% endif %}
+          <button type="button" class="ghost" onclick="ashEdit({{ p.id }})">Tahrirlash</button>
+          <button type="button" class="ghost" onclick="ashDelete({{ p.id }})" style="color:var(--bad)">O‘chirish</button>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      {{ empty("Hali umumiy provayder yo‘q", "Pastdagi forma bilan bitta kalit qo‘shing yoki kompaniya taklifini tasdiqlang — kompaniyalar uni bir tugma bilan yoqadi.", true) }}
+    {% endif %}
+  </div>
+
+  <form class="ash-form" id="ash-form" onsubmit="return false">
+    <h4 id="as-form-title">Umumiy provayder qo‘shish</h4>
+    <input type="hidden" id="as-id">
+    <div><label for="as-kind">Provayder</label><select id="as-kind"></select></div>
+    <div><label for="as-title">Nomi</label><input id="as-title" maxlength="120" autocomplete="off" placeholder="Masalan: Deploy — umumiy"></div>
+    <div class="wide"><label for="as-key">API kalit</label><input id="as-key" type="password" autocomplete="new-password" placeholder="sk-…"></div>
+    <div class="wide" id="as-url-wrap" hidden><label for="as-url">Manzil (base URL)</label><input id="as-url" placeholder="https://…/v1" autocomplete="off"></div>
+    <div class="wide row">
+      <div><label for="as-model">Model</label><input id="as-model" list="as-models" autocomplete="off"><datalist id="as-models"></datalist></div>
+      <button type="button" class="ghost" id="as-load" style="height:38px;white-space:nowrap">Modellarni yuklash</button>
+    </div>
+    <div><label for="as-pin">Narx: kirish, $ / 1 mln token</label><input id="as-pin" inputmode="decimal" autocomplete="off" placeholder="ixtiyoriy"></div>
+    <div><label for="as-pout">Narx: chiqish, $ / 1 mln token</label><input id="as-pout" inputmode="decimal" autocomplete="off" placeholder="ixtiyoriy"></div>
+    <div class="wide"><label for="as-pcache">Narx: keshdan o‘qilgan kirish, $ / 1 mln token</label><input id="as-pcache" inputmode="decimal" autocomplete="off" placeholder="ixtiyoriy"></div>
+    <label class="chk"><input type="checkbox" id="as-default"> Standart umumiy provayder</label>
+    <label class="chk"><input type="checkbox" id="as-active" checked> Yoqilgan</label>
+    <p class="note">Kalit markaziy bazada shifrlanadi va kompaniya bazalariga ko‘chirilmaydi; kompaniya uni ko‘rmaydi — faqat «yoqilgan» holatini. Narx — «Xarajatlar»dagi taxminiy summa uchun; bo‘sh qolsa ma’lum modellar uchun ichki narx olinadi. Kompaniya taklifini bu yerda tahrirlash uni <b>mustaqil</b> qiladi — manba kompaniya bilan aloqa uziladi.</p>
+    <div class="acts">
+      <span id="as-status"></span>
+      <button type="button" class="ghost" id="as-reset">Bekor qilish</button>
+      <button type="button" class="ghost" id="as-test">Sinash</button>
+      <button type="button" id="as-save">Saqlash</button>
+    </div>
+  </form>
+
+  <details class="svc-how">
+    <summary>Umumiy provayder qanday ishlaydi</summary>
+    <div class="body">
+      <div><b>Ikki manba.</b> Kalitni siz kiritishingiz mumkin (platforma kaliti) yoki kompaniya o‘z provayderini «boshqa kompaniyalar ham ishlatsin» bilan taklif qiladi — bunday taklif shu yerda <b>tasdiq kutib turadi</b> va faqat siz tasdiqlagach ishlaydi.</div>
+      <div><b>Yoqish.</b> Kompaniya o‘z «AI provayderlar» oynasida «Umumiy provayderni yoqish» ni bosadi. Shundan keyin suhbatda bu provayder ham tanlanadi; o‘z provayderi bo‘lsa — o‘zi ustun turadi.</div>
+      <div><b>Pul.</b> Kompaniya taklifida kalit o‘sha kompaniya akkauntidan ketadi — tasdiqlashdan oldin egasining roziligini oling. «Mustaqil qilish» bilan yozuvni kompaniyadan butunlay ajratish mumkin (kalit shu bazada qoladi).</div>
+      <div><b>Tegmaydi.</b> O‘chirish kompaniyaning o‘z provayderlariga va suhbatlariga tegmaydi. Provayder o‘chirilsa yoki kaliti almashsa, uni yoqqan kompaniyalar o‘z kalitlarini kiritishi kerak bo‘ladi.</div>
+      <div><b>Sarf.</b> Har kompaniyaning tokenlari o‘shaning «Xarajatlar» sahifasida «Umumiy · nom» bo‘lib yoziladi; cheklovlar ham har kompaniyada o‘zi amal qiladi.</div>
+    </div>
+  </details>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="ui-section-head"><div><h2>Umumiy provayderni yoqqan kompaniyalar</h2><p>Kim yoqqan, qachon va kim o‘chirgan.</p></div><span class="count-pill">{{ companies|length }} ta</span></div>
+  {% if companies %}
+  <div class="tablewrap" style="margin-top:8px"><table>
+    <tr><th>Kompaniya</th><th>Holat</th><th>Yoqilgan</th><th>O‘chirilgan</th><th>Kim</th></tr>
+    {% for c in companies %}
+    <tr>
+      <td><b>{{ c.name }}</b> <span class="muted">#{{ c.tenant_id }}</span></td>
+      <td><span class="badge {{ 'b-ok' if c.enabled else 'b-mute' }}">{{ 'yoqilgan' if c.enabled else 'o‘chirilgan' }}</span></td>
+      <td class="muted">{{ c.enabled_at.strftime('%d.%m %H:%M') if c.enabled_at else '—' }}</td>
+      <td class="muted">{{ c.disabled_at.strftime('%d.%m %H:%M') if c.disabled_at else '—' }}</td>
+      <td class="muted">{{ c.by or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty("Hali hech bir kompaniya umumiy provayderni yoqmagan", "Kompaniya admini o‘z «AI provayderlar» oynasida yoqqach shu yerda ko‘rinadi.", true) }}
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KINDS = {{ kinds|tojson }};
+  var ITEMS = {{ items|tojson }};
+  var BY_ID = {};
+  ITEMS.forEach(function(p){ BY_ID[p.id] = p; });
+  var $ = function(id){ return document.getElementById(id); };
+  var kindSel = $('as-kind');
+  function kindOf(key){ for (var i = 0; i < KINDS.length; i++){ if (KINDS[i].key === key) return KINDS[i]; } return null; }
+  function status(text, cls){ var s = $('as-status'); s.textContent = text || ''; s.className = cls || ''; }
+  function fillKind(){
+    var k = kindOf(kindSel.value); if (!k) return;
+    var dl = $('as-models'); dl.innerHTML = '';
+    (k.models || []).forEach(function(m){ var o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+    if (!$('as-id').value){ $('as-title').value = k.title; $('as-model').value = (k.models || [])[0] || ''; }
+    $('as-url-wrap').hidden = !(k.needs_url || !!$('as-url').value);
+  }
+  function reset(){
+    $('as-id').value = ''; $('as-key').value = ''; $('as-url').value = ''; $('as-pin').value = ''; $('as-pout').value = '';
+    $('as-pcache').value = ''; $('as-default').checked = false; $('as-active').checked = true;
+    $('as-form-title').textContent = 'Umumiy provayder qo‘shish';
+    $('as-key').placeholder = 'sk-…'; kindSel.value = KINDS.length ? KINDS[0].key : ''; fillKind(); status('');
+  }
+  window.ashEdit = function(id){
+    var p = typeof id === 'object' ? id : BY_ID[id];
+    if (!p) return;
+    $('as-id').value = p.id; kindSel.value = p.kind; $('as-title').value = p.title; $('as-key').value = '';
+    $('as-key').placeholder = p.key ? p.key + ' — o‘zgartirmaslik uchun bo‘sh qoldiring' : 'sk-…';
+    $('as-url').value = p.base_url || ''; $('as-model').value = p.model;
+    $('as-pin').value = p.price_in || ''; $('as-pout').value = p.price_out || ''; $('as-pcache').value = p.price_cache || '';
+    $('as-default').checked = !!p.is_default; $('as-active').checked = !!p.is_active;
+    $('as-form-title').textContent = 'Umumiy provayderni tahrirlash: ' + p.title;
+    var dl = $('as-models'); dl.innerHTML = ''; (p.models || []).forEach(function(m){ var o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+    fillKind(); $('as-model').value = p.model;
+    $('ash-form').scrollIntoView({block: 'center'});
+  };
+  window.ashDelete = function(id){
+    var p = BY_ID[id], title = p ? p.title : ('#' + id);
+    if (!confirm('«' + title + '» umumiy provayderi olib tashlansinmi? Uni yoqqan kompaniyalar o‘z kalitlarini kiritishi kerak bo‘ladi.')) return;
+    post('/retail-admin/ai/shared/' + id + '/delete', {}).then(function(j){ if (j.ok) location.reload(); else alert(j.error || 'Xato'); });
+  };
+  /* Kompaniya taklifi: tasdiqlash / rad etish. Tasdiqlangach u hamma kompaniya uchun bir tugma bilan yoqiladi. */
+  window.ashReview = function(id, approve){
+    var p = BY_ID[id];
+    if (approve && p && p.source_name && !confirm('«' + p.title + '» — ' + p.source_name + ' kompaniyasi taklifi tasdiqlansinmi?\n\n'
+        + 'Kalit o‘sha kompaniya akkauntidan ketadi: boshqa kompaniyalar ishlagani uchun to‘lov ham o‘shaning hisobidan bo‘ladi.')) return;
+    var url = '/retail-admin/ai/shared/' + id + '/review';
+    post(url, {approve: !!approve}).then(function(j){ if (j.ok) location.reload(); else alert(j.error || 'Xato'); });
+  };
+  /* Manbani uzish: kompaniya o‘z provayderini o‘chirsa / kalitini almashtirsa ham bu yozuv o‘zgarmaydi */
+  window.ashDetach = function(id){
+    var p = BY_ID[id], who = p && p.source_name ? p.source_name : 'manba kompaniya';
+    if (!confirm('«' + (p ? p.title : id) + '» ' + who + ' bilan aloqadan uzilsinmi?\n\n'
+        + 'Kalit shu bazada qoladi va kompaniya o‘z provayderini o‘chirsa ham ishlashda davom etadi.')) return;
+    post('/retail-admin/ai/shared/' + id + '/detach', {}).then(function(j){ if (j.ok) location.reload(); else alert(j.error || 'Xato'); });
+  };
+  function body(){
+    var d = {id: $('as-id').value || null, kind: kindSel.value, title: $('as-title').value, api_key: $('as-key').value,
+             model: $('as-model').value, is_default: $('as-default').checked, is_active: $('as-active').checked,
+             price_in: $('as-pin').value, price_out: $('as-pout').value, price_cache: $('as-pcache').value};
+    if (!$('as-url-wrap').hidden) d.base_url = $('as-url').value;
+    return d;
+  }
+  function post(url, data){
+    return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                       body: JSON.stringify(data)}).then(function(r){ return r.json().catch(function(){ return {error: 'Xato javob'}; }); });
+  }
+  function call(url, okText){
+    status('Kutilmoqda…');
+    return post(url, body()).then(function(j){
+      if (j.error || j.ok === false){ status(j.error || 'Xato', 'bad'); return null; }
+      status(okText(j), 'ok'); return j;
+    }).catch(function(){ status('Aloqa xatosi', 'bad'); return null; });
+  }
+  kindSel.addEventListener('change', fillKind);
+  $('as-reset').addEventListener('click', reset);
+  $('as-test').addEventListener('click', function(){ call('/retail-admin/ai/shared/test', function(j){ return 'Ishlayapti: ' + (j.model || '') + (j.reply ? ' — «' + j.reply + '»' : ''); }); });
+  $('as-load').addEventListener('click', function(){
+    call('/retail-admin/ai/shared/models', function(j){ return j.models.length + ' ta model topildi'; }).then(function(j){
+      if (!j) return; var dl = $('as-models'); dl.innerHTML = '';
+      j.models.forEach(function(m){ var o = document.createElement('option'); o.value = m; dl.appendChild(o); });
+      if (!$('as-model').value && j.models.length) $('as-model').value = j.models[0];
+    });
+  });
+  $('as-save').addEventListener('click', function(){ call('/retail-admin/ai/shared/save', function(){ return 'Saqlandi'; }).then(function(j){ if (j) location.reload(); }); });
+  reset();
+  {% if edit %}ashEdit({{ edit.id }});{% endif %}
+})();
+</script>
+{% endblock %}

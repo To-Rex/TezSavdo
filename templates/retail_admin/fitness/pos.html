@@ -1,0 +1,692 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/fitness/_icons.html" import ico, card_head %}
+{% block title %}Sotuv (POS) — Fitnes{% endblock %}
+{% block heading %}Kassa{% endblock %}
+{% block content %}
+{# KASSA DARAJASIDAGI POS (2026-12-04) — bitta zich ekran, sahifa qayta yuklanmaydi.
+   Chapda katalog, o'ngda savat va to'lov. Shtrix-kod, mijoz, qaytim, chek, klaviatura.
+   Offline'ga mo'ljallanmagan (server bilan ishlaydi) — fiskal/apparat printer yo'q. #}
+{% include "retail_admin/fitness/_style.html" %}
+
+<style>
+/* ---------- POS o'rami: butun ekran, panel ichida ---------- */
+/* Ikki ustun: katalog cho'ziladi, savat ANIQ kenglikda (390–440px).
+   `minmax(390px,440px)` yagona kenglikka qulab ketmasin — `clamp` bilan cheklaymiz. */
+.pos{display:grid;gap:12px;height:calc(100vh - 122px);min-height:520px;
+  grid-template-columns:minmax(0,1fr) clamp(360px,32vw,440px)}
+@media (max-width:1080px){ .pos{grid-template-columns:1fr;height:auto;min-height:0}
+  .pos-grid{max-height:46vh} }
+
+/* ---------- CHAP: katalog ---------- */
+.pos-cat{display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
+.pos-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pos-scan{position:relative;flex:1;min-width:min(220px,100%)}
+.pos-scan input{width:100%;height:44px;padding:0 40px 0 38px;font-size:15px;font-weight:600;
+  border:1.5px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink)}
+.pos-scan input:focus{outline:none;border-color:var(--accent);box-shadow:var(--ft-ring)}
+.pos-scan .sc-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);
+  pointer-events:none}
+.pos-scan .sc-k{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  padding:2px 6px;border-radius:5px;background:var(--line2);color:var(--muted);font-size:10px;font-weight:700}
+
+.pos-cats{display:flex;gap:6px;flex-wrap:wrap}
+.pos-chip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);
+  color:var(--ink2);font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap;
+  transition:border-color .12s,background .12s,color .12s}
+.pos-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
+.pos-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+
+.pos-grid{display:grid;gap:9px;overflow:auto;padding:2px 2px 8px;align-content:start;
+  grid-template-columns:repeat(auto-fill,minmax(152px,1fr));flex:1;min-height:0}
+.pos-tile{display:flex;flex-direction:column;gap:3px;min-width:0;padding:11px 12px;text-align:left;
+  border:1px solid var(--line);border-radius:11px;background:var(--card);cursor:pointer;
+  transition:border-color .13s,background .13s,transform .13s,box-shadow .13s}
+.pos-tile:hover:not(:disabled){border-color:var(--accent);background:var(--ft-tint);
+  transform:translateY(-1px);box-shadow:var(--ft-lift)}
+.pos-tile:active:not(:disabled){transform:translateY(0)}
+.pos-tile:disabled{opacity:.4;cursor:not-allowed}
+.pos-tile .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:12.5px;font-weight:700;line-height:1.3;color:var(--ink)}
+.pos-tile .pr{font-size:15px;font-weight:800;letter-spacing:-.025em;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.pos-tile .pr small{font-size:9.5px;font-weight:600;color:var(--muted)}
+.pos-tile .st{font-size:10.5px;color:var(--muted)}
+.pos-tile .st.out{color:var(--bad);font-weight:700}
+.pos-tile.in-cart{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ---------- O'NG: savat ---------- */
+.pos-cart{display:flex;flex-direction:column;min-width:0;min-height:0;
+  border:1px solid var(--line);border-radius:var(--ft-r);background:var(--card);
+  box-shadow:var(--ft-flat);overflow:hidden}
+.pos-cart-head{display:flex;align-items:center;gap:8px;padding:11px 14px;
+  border-bottom:1px solid var(--line);background:var(--card2)}
+.pos-cart-head b{font-size:13px;font-weight:750;letter-spacing:-.01em}
+.pos-cart-head .cnt{margin-left:auto;padding:1px 8px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:750}
+.pos-cart-head button{height:27px;padding:0 9px;font-size:11px;font-weight:650;border-radius:7px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink2);cursor:pointer}
+.pos-cart-head button:hover{border-color:var(--bad);color:var(--bad);background:var(--badbg)}
+
+.pos-lines{flex:1;min-height:120px;overflow:auto;padding:2px 14px}
+.pos-line{display:grid;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2);
+  grid-template-columns:minmax(0,1fr) auto auto}
+.pos-line:last-child{border-bottom:0}
+.pos-line .nm{font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos-line .un{font-size:10.5px;color:var(--muted);margin-top:1px}
+.pos-line .qty{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pos-line .qty button{width:26px;height:28px;padding:0;border:0;background:var(--card);color:var(--ink2);
+  font-size:15px;font-weight:700;line-height:1;cursor:pointer}
+.pos-line .qty button:hover{background:var(--line2);color:var(--ink)}
+.pos-line .qty input{width:42px;height:28px;padding:0;border:0;border-left:1px solid var(--line);
+  border-right:1px solid var(--line);text-align:center;font-size:12.5px;font-weight:700;
+  background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.pos-line .qty input:focus{outline:none;background:var(--accent-soft)}
+.pos-line .sum{min-width:74px;text-align:right;font-size:13px;font-weight:750;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.pos-empty{padding:34px 10px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+.pos-empty svg{width:34px;height:34px;stroke:var(--line-hover);fill:none;stroke-width:1.4;margin-bottom:8px}
+
+/* to'lov bloki */
+.pos-pay{border-top:1px solid var(--line);padding:11px 14px 13px;background:var(--card2)}
+.pos-sum{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px}
+.pos-sum span:first-child{color:var(--muted)}
+.pos-sum b{font-variant-numeric:tabular-nums;font-weight:750;color:var(--ink)}
+.pos-sum.total{padding:8px 0 6px;margin-top:2px;border-top:1px dashed var(--line)}
+.pos-sum.total span:first-child{font-size:13.5px;font-weight:700;color:var(--ink)}
+.pos-sum.total b{font-size:22px;letter-spacing:-.03em}
+.pos-sum.change b{color:var(--ok);font-size:15px}
+
+.pos-methods{display:grid;gap:6px;grid-template-columns:repeat(3,1fr);margin:9px 0 8px}
+.pos-methods button{height:38px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);
+  color:var(--ink2);font-size:12px;font-weight:700;cursor:pointer;
+  transition:border-color .12s,background .12s,color .12s}
+.pos-methods button:hover{border-color:var(--accent);color:var(--accent-ink)}
+.pos-methods button.on{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+
+.pos-amount{position:relative;margin-bottom:8px}
+.pos-amount input{width:100%;height:48px;padding:0 14px;font-size:21px;font-weight:800;
+  letter-spacing:-.02em;text-align:right;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.pos-amount input:focus{outline:none;border-color:var(--accent);box-shadow:var(--ft-ring)}
+.pos-quick{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.pos-quick button{flex:1;min-width:62px;height:30px;border:1px solid var(--line);border-radius:7px;
+  background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:650;cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.pos-quick button:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+
+.pos-go{width:100%;height:50px;border:0;border-radius:11px;background:var(--accent);color:var(--on-ink);
+  font-size:15px;font-weight:800;letter-spacing:-.01em;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  transition:filter .14s,opacity .14s}
+.pos-go:hover:not(:disabled){filter:brightness(.94)}
+.pos-go:disabled{opacity:.42;cursor:not-allowed}
+.pos-go .kbd{padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.22);
+  font-size:10px;font-weight:700;letter-spacing:.02em}
+
+/* mijoz / chegirma */
+.pos-extra{display:grid;gap:8px;margin-bottom:9px;grid-template-columns:1fr 1fr}
+.pos-field{position:relative}
+.pos-field label{display:block;font-size:10px;font-weight:750;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pos-field input{width:100%;height:34px;padding:0 10px;font-size:12.5px;border:1px solid var(--line);
+  border-radius:8px;background:var(--card);color:var(--ink)}
+.pos-field input:focus{outline:none;border-color:var(--accent);box-shadow:var(--ft-ring)}
+.pos-picked{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:8px;
+  background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:650}
+.pos-picked button{margin-left:auto;border:0;background:none;color:inherit;cursor:pointer;
+  font-size:14px;line-height:1;padding:0 2px}
+.pos-drop{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:3px;
+  border:1px solid var(--line);border-radius:9px;background:var(--card);
+  box-shadow:var(--shadow-menu);max-height:210px;overflow:auto;padding:4px}
+.pos-drop button{display:block;width:100%;text-align:left;padding:7px 9px;border:0;border-radius:6px;
+  background:none;color:var(--ink);font-size:12px;cursor:pointer}
+.pos-drop button:hover{background:var(--line2)}
+.pos-drop small{display:block;color:var(--muted);font-size:10.5px;margin-top:1px}
+
+/* chek oynasi */
+.pos-receipt{dialog{border:0}}
+.receipt{padding:18px 20px;font-family:var(--mono,ui-monospace,monospace);font-size:12px;line-height:1.6;
+  max-width:330px;margin:0 auto;color:var(--ink)}
+.receipt h3{margin:0 0 2px;font-size:14px;text-align:center;font-family:inherit}
+.receipt .sub{text-align:center;font-size:10.5px;color:var(--muted);margin-bottom:10px}
+.receipt hr{border:0;border-top:1px dashed var(--line);margin:9px 0}
+.receipt table{width:100%;border-collapse:collapse;font-size:11.5px}
+.receipt td{padding:2px 0;vertical-align:top}
+.receipt td.r{text-align:right;white-space:nowrap;padding-left:8px}
+.receipt .tot{font-weight:800;font-size:13.5px}
+.receipt .foot{text-align:center;font-size:10px;color:var(--muted);margin-top:10px}
+
+/* toast */
+.pos-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(70px);
+  z-index:90;padding:11px 18px;border-radius:11px;background:var(--ink);color:var(--on-ink);
+  font-size:12.8px;font-weight:650;box-shadow:var(--shadow-menu);opacity:0;pointer-events:none;
+  transition:transform .22s,opacity .22s;max-width:min(520px,90vw);text-align:center}
+.pos-toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.pos-toast.bad{background:var(--bad);color:var(--on-bad)}
+
+/* bugungi sotuvlar (pastda, yig'iladi) */
+.pos-today{margin-top:12px;border:1px solid var(--line);border-radius:var(--ft-r);
+  background:var(--card);box-shadow:var(--ft-flat)}
+.pos-today summary{display:flex;align-items:center;gap:9px;padding:12px 15px;cursor:pointer;
+  font-size:12.5px;font-weight:700;list-style:none;color:var(--ink)}
+.pos-today summary::-webkit-details-marker{display:none}
+.pos-today summary .sp{margin-left:auto;font-weight:650;color:var(--muted);font-size:11.5px}
+.pos-today[open] summary{border-bottom:1px solid var(--line)}
+.pos-today table{width:100%;font-size:12px;border-collapse:collapse}
+.pos-today td,.pos-today th{padding:8px 14px;text-align:left}
+.pos-today th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pos-today td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.pos-today tr+tr td{border-top:1px solid var(--line2)}
+</style>
+
+<div class="pos">
+
+  {# ================= CHAP: katalog ================= #}
+  <section class="pos-cat">
+    <div class="pos-head">
+      <div class="pos-scan">
+        <span class="sc-ic">{{ ico('search', 17) }}</span>
+        <input id="pos-scan" placeholder="Shtrix-kod skanerlang yoki nom / kod…" autocomplete="off"
+               autofocus aria-label="Qidiruv yoki shtrix-kod">
+        <kbd class="sc-k">F2</kbd>
+      </div>
+      <button type="button" class="ft-btn" id="pos-refresh" title="Katalogni yangilash">{{ ico('bolt', 14) }}</button>
+    </div>
+    <div class="pos-cats" id="pos-cats"></div>
+    <div class="pos-grid" id="pos-grid"></div>
+  </section>
+
+  {# ================= O'NG: savat ================= #}
+  <aside class="pos-cart">
+    <div class="pos-cart-head">
+      {{ ico('cart', 15) }}<b>Savat</b>
+      <span class="cnt" id="pos-count">0</span>
+      <button type="button" id="pos-clear">Tozalash</button>
+    </div>
+
+    <div class="pos-lines" id="pos-lines"></div>
+
+    <div class="pos-pay">
+      <div class="pos-sum"><span>Oraliq summa</span><b id="pos-sub">0</b></div>
+      <div class="pos-extra">
+        <div class="pos-field">
+          <label>Chegirma</label>
+          <input id="pos-disc" inputmode="numeric" value="0" aria-label="Chegirma summasi">
+        </div>
+        <div class="pos-field">
+          <label>Mijoz</label>
+          <input id="pos-cust" placeholder="ism / telefon" autocomplete="off" aria-label="Mijoz">
+          <div class="pos-drop" id="pos-cust-drop" hidden></div>
+        </div>
+      </div>
+      <div id="pos-cust-picked" hidden></div>
+
+      <div class="pos-sum total"><span>Jami</span><b id="pos-total">0</b></div>
+
+      <div class="pos-methods" id="pos-methods">
+        <button type="button" data-m="cash" class="on">Naqd</button>
+        <button type="button" data-m="terminal">Terminal</button>
+        <button type="button" data-m="p2p">P2P</button>
+      </div>
+
+      <div class="pos-amount">
+        <input id="pos-amount" inputmode="numeric" value="0" aria-label="To'lov summasi">
+      </div>
+      <div class="pos-quick" id="pos-quick"></div>
+      <div class="pos-sum change"><span>Qaytim</span><b id="pos-change">0</b></div>
+
+      <button type="button" class="pos-go" id="pos-go" disabled>
+        {{ ico('save', 17) }}<span>Sotish</span><kbd class="kbd">F9</kbd>
+      </button>
+    </div>
+  </aside>
+</div>
+
+<details class="pos-today" id="pos-today">
+  <summary>{{ ico('receipt', 15) }} Bugungi sotuvlar
+    <span class="sp"><b id="pos-today-sum">0</b> so'm · <span id="pos-today-cnt">0</span> chek</span>
+  </summary>
+  <div id="pos-today-body"></div>
+</details>
+
+<div class="pos-toast" id="pos-toast"></div>
+
+<dialog id="pos-receipt-dlg">
+  <div class="dlg-head">
+    <h3>Chek</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button>
+  </div>
+  <div class="dlg-body" style="padding:0">
+    <div class="receipt" id="pos-receipt"></div>
+    <div class="dlg-actions" style="padding:0 20px 18px">
+      <button type="button" class="ghost" onclick="this.closest('dialog').close()">Yopish</button>
+      <button type="button" onclick="window.print()">Chop etish</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var API = '/retail-admin/fitness/pos/api';
+
+  // ---------------- holat ----------------
+  var S = {
+    items: [],            // {id, name, price, stock, qty}
+    cat: '',              // tanlangan kategoriya
+    method: 'cash',       // to'lov turi
+    discount: 0,
+    amount: 0,            // to'langan summa
+    customer: null,       // {id, name, phone, debt}
+    canVoid: false,
+    busy: false
+  };
+
+  function money(v){ return Math.round(Number(v) || 0).toLocaleString('ru-RU').replace(/\u00a0/g, ' '); }
+  function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(/\s/g,'').replace(',', '.')); return isNaN(n) ? 0 : n; }
+  function $id(x){ return document.getElementById(x); }
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  var toastTimer = null;
+  function toast(text, bad){
+    var el = $id('pos-toast');
+    el.textContent = text;
+    el.className = 'pos-toast show' + (bad ? ' bad' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.className = 'pos-toast'; }, bad ? 4200 : 2200);
+  }
+
+  // ---------------- hisob ----------------
+  function subtotal(){ return S.items.reduce(function(a, it){ return a + it.price * it.qty; }, 0); }
+  function total(){ return Math.max(0, subtotal() - S.discount); }
+  function count(){ return S.items.reduce(function(a, it){ return a + it.qty; }, 0); }
+
+  function renderTotals(){
+    var sub = subtotal(), tot = total();
+    $id('pos-sub').textContent = money(sub);
+    $id('pos-total').textContent = money(tot);
+    $id('pos-count').textContent = String(count());
+    var paid = num($id('pos-amount').value);
+    var change = S.method === 'cash' ? Math.max(0, paid - tot) : 0;
+    $id('pos-change').textContent = money(change);
+
+    // To'lov tugmasi
+    var ready = S.items.length > 0 && Math.abs(paid - tot) <= 1;
+    $id('pos-go').disabled = !ready || S.busy;
+
+    // Tez tugmalar: aniq summa va yumaloqlar
+    var quick = $id('pos-quick');
+    var options = [tot];
+    [5, 10, 20, 50, 100].forEach(function(k){ var v = Math.ceil(tot / (k * 1000)) * k * 1000; if (v > tot) options.push(v); });
+    var uniq = [];
+    options.forEach(function(v){ if (uniq.indexOf(v) < 0 && v > 0) uniq.push(v); });
+    quick.innerHTML = uniq.slice(0, 5).map(function(v){
+      return '<button type="button" data-amt="' + v + '">' + money(v) + '</button>';
+    }).join('');
+  }
+
+  // ---------------- savat ----------------
+  function addItem(p){
+    var found = S.items.filter(function(x){ return x.id === p.id; })[0];
+    if (found){
+      if (found.qty + 1 > (p.stock || 0)){ toast('«' + p.name + '»: omborda ' + p.stock + ' dona', true); return; }
+      found.qty += 1;
+    } else {
+      if ((p.stock || 0) < 1){ toast('«' + p.name + '» qoldiq yo‘q', true); return; }
+      S.items.push({ id: p.id, name: p.name, price: p.price, stock: p.stock, qty: 1 });
+    }
+    renderLines(); renderTotals();
+    // yangi qator qo'shilganda summani jami bilan tenglashtiramiz (kassir uchun qulay)
+    $id('pos-amount').value = String(Math.round(total()));
+    renderTotals();
+  }
+
+  function setQty(id, qty){
+    var it = S.items.filter(function(x){ return x.id === id; })[0];
+    if (!it) return;
+    var q = Math.max(0, Math.min(num(qty), it.stock || 0));
+    if (q <= 0) S.items = S.items.filter(function(x){ return x.id !== id; });
+    else it.qty = q;
+    renderLines(); renderTotals();
+  }
+
+  function renderLines(){
+    var box = $id('pos-lines');
+    if (!S.items.length){
+      box.innerHTML = '<div class="pos-empty">'
+        + '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">'
+        + '<circle cx="9.5" cy="19.5" r="1.5"/><circle cx="18" cy="19.5" r="1.5"/>'
+        + '<path d="M2.5 3.5h2.6l2.6 11h11.1l2.2-7.5H6.3"/></svg>'
+        + '<div>Tovar tanlanmagan</div><div style="margin-top:4px;font-size:11.5px">'
+        + 'Chapdan bosing yoki shtrix-kod skanerlang</div></div>';
+      return;
+    }
+    box.innerHTML = S.items.map(function(it){
+      return '<div class="pos-line" data-id="' + it.id + '">'
+        + '<div style="min-width:0"><div class="nm">' + esc(it.name) + '</div>'
+        + '<div class="un">' + money(it.price) + ' so‘m</div></div>'
+        + '<div class="qty">'
+        + '<button type="button" data-act="dec">−</button>'
+        + '<input type="text" inputmode="decimal" value="' + it.qty + '" data-act="qty" aria-label="Miqdor">'
+        + '<button type="button" data-act="inc">+</button></div>'
+        + '<div class="sum">' + money(it.price * it.qty) + '</div></div>';
+    }).join('');
+  }
+
+  // ---------------- katalog ----------------
+  var CATALOG = [];
+  function renderCatalog(){
+    var grid = $id('pos-grid');
+    var rows = CATALOG.filter(function(p){ return !S.cat || String(p.category) === S.cat; });
+    if (!rows.length){
+      grid.innerHTML = '<div class="pos-empty" style="grid-column:1/-1">Tovar topilmadi</div>';
+      return;
+    }
+    var inCart = {};
+    S.items.forEach(function(it){ inCart[it.id] = true; });
+    grid.innerHTML = rows.map(function(p){
+      var off = (p.stock || 0) <= 0;
+      return '<button type="button" class="pos-tile' + (inCart[p.id] ? ' in-cart' : '') + '"'
+        + ' data-id="' + p.id + '"' + (off ? ' disabled' : '')
+        + ' title="' + esc(p.name) + (off ? ' — qoldiq yo‘q' : '') + '">'
+        + '<span class="nm">' + esc(p.name) + '</span>'
+        + '<span class="pr">' + money(p.price) + ' <small>so‘m</small></span>'
+        + '<span class="st' + (off ? ' out' : '') + '">'
+        + (off ? 'qoldiq yo‘q' : money(p.stock) + ' dona') + '</span></button>';
+    }).join('');
+  }
+
+  function loadCatalog(q){
+    return fetch(API + '/catalog?q=' + encodeURIComponent(q || '') + '&category=' + encodeURIComponent(S.cat),
+                 {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if (j.ok){ CATALOG = j.items || []; renderCatalog(); } });
+  }
+
+  function loadCategories(){
+    return fetch(API + '/categories', {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) return;
+        var box = $id('pos-cats');
+        box.innerHTML = '<button type="button" class="pos-chip on" data-cat="">Barchasi</button>'
+          + (j.items || []).map(function(c){
+              return '<button type="button" class="pos-chip" data-cat="' + c.id + '">' + esc(c.name) + '</button>';
+            }).join('');
+      });
+  }
+
+  // ---------------- skaner ----------------
+  var scanTimer = null;
+  function scan(code){
+    code = (code || '').trim();
+    if (!code) return;
+    // Avval katalogdan aniq moslik (tez, serverga bormaydi)
+    var hit = CATALOG.filter(function(p){ return p.barcode && p.barcode === code; })[0];
+    if (hit){ addItem(hit); $id('pos-scan').value = ''; return; }
+    fetch(API + '/lookup?barcode=' + encodeURIComponent(code),
+          {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.ok && j.item){ addItem(j.item); $id('pos-scan').value = ''; }
+        else { toast(j.error || 'Kod topilmadi', true); }
+      })
+      .catch(function(){ toast('Server bilan aloqa yo‘q', true); });
+  }
+
+  // ---------------- mijoz ----------------
+  var custTimer = null;
+  function searchCustomer(q){
+    clearTimeout(custTimer);
+    if ((q || '').trim().length < 2){ $id('pos-cust-drop').hidden = true; return; }
+    custTimer = setTimeout(function(){
+      fetch(API + '/customers?q=' + encodeURIComponent(q),
+            {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          var box = $id('pos-cust-drop');
+          if (!j.ok || !j.items || !j.items.length){ box.hidden = true; return; }
+          box.innerHTML = j.items.map(function(c){
+            return '<button type="button" data-cid="' + c.id + '" data-nm="' + esc(c.name) + '"'
+              + ' data-ph="' + esc(c.phone) + '" data-debt="' + c.debt + '">'
+              + esc(c.name) + '<small>' + esc(c.phone || '—')
+              + (c.debt > 0 ? ' · qarz ' + money(c.debt) : '') + '</small></button>';
+          }).join('');
+          box.hidden = false;
+        });
+    }, 220);
+  }
+
+  function pickCustomer(btn){
+    S.customer = { id: Number(btn.dataset.cid), name: btn.dataset.nm,
+                   phone: btn.dataset.ph, debt: num(btn.dataset.debt) };
+    $id('pos-cust').value = '';
+    $id('pos-cust-drop').hidden = true;
+    var box = $id('pos-cust-picked');
+    box.hidden = false;
+    box.className = 'pos-picked';
+    box.innerHTML = '<span>' + esc(S.customer.name)
+      + (S.customer.debt > 0 ? ' · qarz ' + money(S.customer.debt) : '') + '</span>'
+      + '<button type="button" id="pos-cust-x" aria-label="Olib tashlash">×</button>';
+    $id('pos-cust-x').addEventListener('click', function(){
+      S.customer = null; box.hidden = true; box.innerHTML = '';
+    });
+  }
+
+  // ---------------- sotuv ----------------
+  function checkout(){
+    if (S.busy || !S.items.length) return;
+    var tot = total(), paid = num($id('pos-amount').value);
+    if (Math.abs(paid - tot) > 1){
+      toast('To‘lov summasi mos emas: jami ' + money(tot) + ', to‘langan ' + money(paid), true);
+      return;
+    }
+    var fd = new FormData();
+    S.items.forEach(function(it, i){
+      fd.append('line_' + i + '_product', String(it.id));
+      fd.append('line_' + i + '_qty', String(it.qty));
+    });
+    fd.append('pay_' + S.method, String(paid));
+    if (S.discount > 0) fd.append('discount', String(S.discount));
+    if (S.customer) fd.append('customer_id', String(S.customer.id));
+
+    S.busy = true; renderTotals();
+    fetch(API + '/checkout', { method: 'POST', body: fd, credentials: 'same-origin',
+                               headers: {Accept: 'application/json'} })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        S.busy = false;
+        if (!j.ok){ toast(j.error || 'Sotuv amalga oshmadi', true); renderTotals(); return; }
+        showReceipt(j.sale);
+        resetCart();
+        loadCatalog($id('pos-scan').value);
+        loadToday();
+      })
+      .catch(function(){ S.busy = false; toast('Server bilan aloqa yo‘q', true); renderTotals(); });
+  }
+
+  function resetCart(){
+    S.items = []; S.discount = 0; S.customer = null; S.amount = 0;
+    $id('pos-disc').value = '0';
+    $id('pos-amount').value = '0';
+    $id('pos-cust-picked').hidden = true;
+    $id('pos-cust-picked').innerHTML = '';
+    renderLines(); renderTotals();
+    $id('pos-scan').focus();
+  }
+
+  function showReceipt(sale){
+    var d = new Date();
+    var html = '<h3>{{ tenant.name if tenant else "MXSell" }}</h3>'
+      + '<div class="sub">' + esc(sale.created_at || '') + ' · chek ' + esc(sale.external_id || '') + '</div>'
+      + '<hr><table>'
+      + (sale.items || []).map(function(it){
+          return '<tr><td>' + esc(it.name) + '<br><span style="color:var(--muted);font-size:10.5px">'
+            + money(it.quantity) + ' × ' + money(it.price) + '</span></td>'
+            + '<td class="r">' + money(it.total) + '</td></tr>';
+        }).join('')
+      + '</table><hr>'
+      + '<table>'
+      + (sale.discount > 0 ? '<tr><td>Chegirma</td><td class="r">−' + money(sale.discount) + '</td></tr>' : '')
+      + '<tr><td class="tot">JAMI</td><td class="r tot">' + money(sale.total) + '</td></tr>'
+      + '<tr><td>To‘landi</td><td class="r">' + money(sale.paid) + '</td></tr>'
+      + (sale.change > 0 ? '<tr><td>Qaytim</td><td class="r">' + money(sale.change) + '</td></tr>' : '')
+      + '</table><div class="foot">Xaridingiz uchun rahmat!</div>';
+    $id('pos-receipt').innerHTML = html;
+    $id('pos-receipt-dlg').showModal();
+  }
+
+  // ---------------- bugungi ----------------
+  function loadToday(){
+    return fetch(API + '/today', {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) return;
+        S.canVoid = !!j.can_void;
+        $id('pos-today-sum').textContent = money(j.stats.total);
+        $id('pos-today-cnt').textContent = String(j.stats.count);
+        var body = $id('pos-today-body');
+        if (!j.items || !j.items.length){
+          body.innerHTML = '<div class="pos-empty" style="padding:22px">Bugun sotuv yo‘q</div>';
+          return;
+        }
+        body.innerHTML = '<table><thead><tr><th>Vaqt</th><th>Chek</th>'
+          + '<th style="text-align:right">Summa</th><th></th></tr></thead><tbody>'
+          + j.items.map(function(s){
+              return '<tr><td>' + esc(s.time) + '</td>'
+                + '<td style="color:var(--muted);font-size:10.5px">' + esc(s.external_id) + '</td>'
+                + '<td class="r">' + money(s.total) + '</td>'
+                + '<td class="r">' + (S.canVoid
+                  ? '<button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-void="' + s.id + '">Bekor</button>'
+                  : '') + '</td></tr>';
+            }).join('') + '</tbody></table>';
+      });
+  }
+
+  function voidSale(id){
+    var reason = prompt('Bekor qilish sababi:');
+    if (!reason || !reason.trim()) return;
+    var fd = new FormData(); fd.append('reason', reason.trim());
+    fetch(API + '/void/' + id, { method: 'POST', body: fd, credentials: 'same-origin',
+                                 headers: {Accept: 'application/json'} })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        toast(j.ok ? 'Sotuv bekor qilindi' : (j.error || 'Bekor qilinmadi'), !j.ok);
+        if (j.ok) loadToday();
+      });
+  }
+
+  // ---------------- hodisalar ----------------
+  $id('pos-grid').addEventListener('click', function(ev){
+    var tile = ev.target.closest('.pos-tile');
+    if (!tile || tile.disabled) return;
+    var p = CATALOG.filter(function(x){ return x.id === Number(tile.dataset.id); })[0];
+    if (p) addItem(p);
+  });
+
+  $id('pos-cats').addEventListener('click', function(ev){
+    var chip = ev.target.closest('.pos-chip');
+    if (!chip) return;
+    S.cat = chip.dataset.cat || '';
+    [].forEach.call($id('pos-cats').children, function(b){ b.classList.toggle('on', b === chip); });
+    loadCatalog($id('pos-scan').value);
+  });
+
+  $id('pos-lines').addEventListener('click', function(ev){
+    var btn = ev.target.closest('button[data-act]');
+    if (!btn) return;
+    var row = btn.closest('.pos-line');
+    var it = S.items.filter(function(x){ return x.id === Number(row.dataset.id); })[0];
+    if (!it) return;
+    if (btn.dataset.act === 'inc') setQty(it.id, it.qty + 1);
+    if (btn.dataset.act === 'dec') setQty(it.id, it.qty - 1);
+  });
+
+  $id('pos-lines').addEventListener('change', function(ev){
+    var inp = ev.target.closest('input[data-act="qty"]');
+    if (!inp) return;
+    var row = inp.closest('.pos-line');
+    setQty(Number(row.dataset.id), inp.value);
+  });
+
+  $id('pos-methods').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-m]');
+    if (!b) return;
+    S.method = b.dataset.m;
+    [].forEach.call($id('pos-methods').children, function(x){ x.classList.toggle('on', x === b); });
+    if (S.method !== 'cash') $id('pos-amount').value = String(Math.round(total()));
+    renderTotals();
+  });
+
+  $id('pos-quick').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-amt]');
+    if (!b) return;
+    $id('pos-amount').value = b.dataset.amt;
+    renderTotals();
+  });
+
+  $id('pos-disc').addEventListener('input', function(){
+    var sub = subtotal();
+    S.discount = Math.max(0, Math.min(num(this.value), sub));
+    renderTotals();
+  });
+
+  $id('pos-amount').addEventListener('input', function(){
+    this.value = this.value.replace(/[^\d.,\s]/g, '');
+    renderTotals();
+  });
+
+  $id('pos-cust').addEventListener('input', function(){ searchCustomer(this.value); });
+  $id('pos-cust-drop').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-cid]');
+    if (b) pickCustomer(b);
+  });
+
+  $id('pos-scan').addEventListener('keydown', function(ev){
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    var v = this.value.trim();
+    if (!v) return;
+    // Aniq nom/kod mosligi bo'lsa — savatga; aks holda skaner sifatida
+    var hit = CATALOG.filter(function(p){
+      return String(p.id) === v || (p.barcode && p.barcode === v); })[0];
+    if (hit) { addItem(hit); this.value = ''; return; }
+    scan(v);
+  });
+
+  $id('pos-scan').addEventListener('input', function(){
+    var v = this.value;
+    clearTimeout(scanTimer);
+    // Skaner tez yozadi — 250ms jimlikdan keyin qidiruv (nom bo'yicha)
+    scanTimer = setTimeout(function(){ loadCatalog(v); }, 250);
+  });
+
+  $id('pos-clear').addEventListener('click', resetCart);
+  $id('pos-go').addEventListener('click', checkout);
+  $id('pos-refresh').addEventListener('click', function(){ loadCatalog($id('pos-scan').value); toast('Katalog yangilandi'); });
+
+  $id('pos-today-body').addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-void]');
+    if (b) voidSale(b.dataset.void);
+  });
+
+  // klaviatura: F2 — qidiruvga, F9 — sotish, Esc — skaner maydonini tozalash
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'F2'){ ev.preventDefault(); $id('pos-scan').focus(); $id('pos-scan').select(); }
+    if (ev.key === 'F9'){ ev.preventDefault(); checkout(); }
+    if (ev.key === 'Escape'){
+      $id('pos-cust-drop').hidden = true;
+    }
+  });
+
+  // ---------------- ishga tushirish ----------------
+  loadCategories();
+  loadCatalog('');
+  loadToday();
+  renderLines();
+  renderTotals();
+  $id('pos-scan').focus();
+})();
+</script>
+{% endblock %}

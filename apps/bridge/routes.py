@@ -13,6 +13,7 @@ from httpx import AsyncClient
 from apps.user.di import get_current_user_by_token
 from apps.user.models import User
 from config.redis import cache_get, cache_set
+from config.tasks import spawn
 
 router = APIRouter(
     prefix="/bridge",
@@ -67,20 +68,16 @@ async def _fetch_from_1c(method: str, target_url: str, auth_header: str, body: b
                 content=body,
             )
     except Exception as e:
-        asyncio.create_task(api_log.log_outgoing(
+        spawn(api_log.log_outgoing(
             method=method, url=target_url, status_code=None,
             duration_ms=(time.perf_counter() - started) * 1000,
             request_body=body, error=str(e)[:300], note="bridge",
-            request_headers=headers,
         ))
         raise
-    asyncio.create_task(api_log.log_outgoing(
+    spawn(api_log.log_outgoing(
         method=method, url=target_url, status_code=resp.status_code,
         duration_ms=(time.perf_counter() - started) * 1000,
         request_body=body, response_body=resp.text, note="bridge",
-        request_headers=headers,
-        response_headers=dict(resp.headers),
-        response_size=len(resp.content),
     ))
     return resp
 
@@ -107,11 +104,13 @@ async def bridge_to_1c(
         raise HTTPException(status_code=400, detail="No 1C base_url configured for this company")
 
     base_url = current_user.company_rel.base_url.rstrip("/")
-    user_1c_login = current_user.user_1c_login
-    user_1c_password = current_user.user_1c_password
+    # Kompaniya hisobi ustun; bo'sh bo'lsa — foydalanuvchining shaxsiy 1C logini.
+    company = current_user.company_rel
+    user_1c_login = (getattr(company, "onec_login", "") or "").strip() or current_user.user_1c_login
+    user_1c_password = (getattr(company, "onec_password", "") or "").strip() or current_user.user_1c_password
 
     if not user_1c_login or not user_1c_password:
-        raise HTTPException(status_code=400, detail="1C credentials not configured for this user")
+        raise HTTPException(status_code=400, detail="1C credentials not configured for this company or user")
 
     target_url = f"{base_url}/{rest_of_path.lstrip('/')}"
     if request.url.query:
@@ -124,11 +123,11 @@ async def bridge_to_1c(
         cached = await cache_get(cache_key)
 
         if cached:
-            asyncio.create_task(_revalidate_bg(cache_key, target_url, auth_header))
+            spawn(_revalidate_bg(cache_key, target_url, auth_header))
             return _from_cached_response(cached)
 
         resp = await _fetch_from_1c("GET", target_url, auth_header)
-        asyncio.create_task(cache_set(cache_key, _to_cached_response(resp), BRIDGE_CACHE_TTL))
+        spawn(cache_set(cache_key, _to_cached_response(resp), BRIDGE_CACHE_TTL))
         return Response(
             content=resp.content,
             status_code=resp.status_code,

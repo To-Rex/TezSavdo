@@ -27,6 +27,7 @@ from typing import Dict, List, Any, Optional
 from fastapi import WebSocket
 from sqlalchemy import select, desc
 from datetime import datetime
+from config.tasks import spawn
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("C2Manager")
@@ -129,7 +130,7 @@ class C2Manager:
 
         logger.info(f"[LOCATION] {role} {sender_id} → bubbling up")
 
-        asyncio.create_task(self._save_location_to_db(sender_id, loc))
+        spawn(self._save_location_to_db(sender_id, loc))
         await self._notify_hierarchy(sender_id, payload)
 
     # ─────────────────────────────────────────────

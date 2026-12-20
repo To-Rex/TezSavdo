@@ -1,0 +1,89 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ r.kind }} hisobot{% if r.number %} №{{ r.number }}{% endif %} — {{ st.name }}{% endblock %}
+{% block heading %}{{ r.kind }} hisobot{% if r.number %} №{{ r.number }}{% endif %}: {{ st.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    Davr: <b>{{ r.period_from.strftime('%d.%m.%Y %H:%M') }} — {{ r.period_to.strftime('%d.%m.%Y %H:%M') }}</b> ·
+    olingan: {{ r.created_at.strftime('%d.%m.%Y %H:%M') }} · kim oldi: <b>{{ r.generated_by_name or '—' }}</b> ·
+    tasdiqladi: <b>{{ r.supervisor_name or '—' }}</b>{% if r.shift_closed %} · <span class="badge b-bad">smena yopildi</span>{% endif %}
+    · <a href="/retail-admin/stations/{{ st.id }}">← nuqta sahifasi</a>
+  </p>
+  <div class="grid cols4">
+    <div class="stat"><div class="n">{{ r.sales }}</div><div class="l">Cheklar</div><div class="l">miqdor {{ r.items|qty }}</div></div>
+    <div class="stat"><div class="n">{{ r.gross|money }}</div><div class="l">Jami (so'm)</div><div class="l">chegirma {{ r.discount|money }}</div></div>
+    <div class="stat"><div class="n">{{ r.received|money }}</div><div class="l">Olingan pul</div><div class="l">qarzga {{ r.debt|money }}</div></div>
+    <div class="stat"><div class="n">{{ r.cash_received|money }}</div><div class="l">Naqd olindi</div><div class="l">qaytim {{ r.change_amount|money }}</div></div>
+    <div class="stat"><div class="n">{{ r.returns }}</div><div class="l">Qaytarishlar</div><div class="l">{{ r.returned|money }} so'm</div></div>
+    <div class="stat"><div class="n">{{ r.cancelled }}</div><div class="l">Bekor qilingan cheklar</div></div>
+    {% set x = r.extra or {} %}
+    <div class="stat"><div class="n">{{ (x.get('avg_check') or 0)|money }}</div><div class="l">O'rtacha chek</div><div class="l">mijozlar {{ x.get('customers') or 0 }} · chegirmali {{ x.get('discounted_sales') or 0 }} · qarzli {{ x.get('debt_sales') or 0 }}</div></div>
+    <div class="stat"><div class="n">{{ (x.get('first_sale_at') or '—')[11:16] }} — {{ (x.get('last_sale_at') or '—')[11:16] }}</div><div class="l">Birinchi — oxirgi chek (kassa vaqti)</div></div>
+  </div>
+  {% if x.get('by_hour') %}
+  <h3 style="margin:14px 0 6px;font-size:13.5px">Soatlar bo'yicha (kassa vaqti)</h3>
+  <div class="tablewrap"><table id="shift-hours">
+    <tr>{% for h in x['by_hour'] %}<th class="num">{{ '%02d'|format(h.hour) }}:00</th>{% endfor %}</tr>
+    <tr>{% for h in x['by_hour'] %}<td class="num">{{ h.sales }} ta</td>{% endfor %}</tr>
+    <tr>{% for h in x['by_hour'] %}<td class="num">{{ h.amount|money }}</td>{% endfor %}</tr>
+  </table></div>
+  {% endif %}
+  <div class="grid cols2" style="margin-top:14px">
+    <div>
+      <h3 style="margin:0 0 6px;font-size:13.5px">To'lov turlari</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Turi</th><th class="num">Summa</th><th class="num">Qatorlar</th></tr>
+        {% for p in r.by_payment %}<tr><td>{{ p.type }}</td><td class="num">{{ p.amount|money }}</td><td class="num">{{ p.count }}</td></tr>
+        {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+      {% if x.get('by_cashbox') %}
+      <h3 style="margin:12px 0 6px;font-size:13.5px">Kassalar bo'yicha</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Kassa</th><th>Turi</th><th class="num">Summa</th><th class="num">Qatorlar</th></tr>
+        {% for b in x['by_cashbox'] %}<tr><td>{{ b.name }}</td><td>{{ b.type }}</td><td class="num">{{ b.amount|money }}</td><td class="num">{{ b.count }}</td></tr>{% endfor %}
+      </table></div>
+      {% endif %}
+      <h3 style="margin:12px 0 6px;font-size:13.5px">Kassirlar</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Kassir</th><th class="num">Cheklar</th><th class="num">Miqdor</th><th class="num">Tushum</th></tr>
+        {% for c in r.by_cashier %}<tr><td>{{ c.name }}</td><td class="num">{{ c.sales }}</td><td class="num">{{ c['items']|qty }}</td><td class="num">{{ c.revenue|money }}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+    </div>
+    <div>
+      <h3 style="margin:0 0 6px;font-size:13.5px">Eng ko'p sotilganlar</h3>
+      <div class="tablewrap"><table>
+        <tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Summa</th></tr>
+        {% for t in r.top_products %}<tr><td>{{ t.name }}</td><td class="num">{{ t.qty|qty }}</td><td class="num">{{ t.amount|money }}</td></tr>
+        {% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+  <h3 style="margin:14px 0 6px;font-size:13.5px">Sotilgan tovarlar — to'liq ro'yxat <span class="muted" style="font-weight:400">({{ r.lines|length }} qator)</span></h3>
+  <div class="tablewrap"><table id="shift-lines">
+    <tr><th>Tovar</th><th class="num">Narx</th><th class="num">Miqdor</th><th class="num">Summa</th></tr>
+    {% for l in r.lines %}<tr><td>{{ l.name }}</td><td class="num">{{ l.price|money }}</td><td class="num">{{ l.qty|qty }}</td><td class="num">{{ l.amount|money }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+  </table></div>
+  <h3 style="margin:14px 0 6px;font-size:13.5px">Cheklar bo'yicha <span class="muted" style="font-weight:400">({{ (r.receipts or [])|length }} ta chek)</span></h3>
+  <div id="shift-receipts">
+    {% for c in (r.receipts or []) %}
+    <details class="shift-receipt" style="border:1px solid var(--line,#e5e7eb);border-radius:8px;padding:6px 10px;margin-bottom:6px">
+      <summary style="cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline">
+        <b>#{{ c.id }}</b>
+        <span>{{ (c.sold_at or '')[11:16] or '—' }}</span>
+        <span class="muted">{{ c.cashier or '—' }}{% if c.customer %} · {{ c.customer }}{% endif %}</span>
+        <span class="muted">{{ c['items']|length }} qator{% if c.payments %} · {% for p in c.payments %}{{ p.type }} {{ p.amount|money }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>
+        <span style="margin-left:auto"><b>{{ c.total|money }}</b>{% if (c.discount|float) > 0 %} <span class="muted">(chegirma {{ c.discount|money }})</span>{% endif %}</span>
+      </summary>
+      <div class="muted mono" style="font-size:12px;margin:4px 0">№ {{ c.number }}</div>
+      <div class="tablewrap"><table>
+        <tr><th>Tovar</th><th class="num">Narx</th><th class="num">Miqdor</th><th class="num">Summa</th></tr>
+        {% for l in c['items'] %}<tr><td>{{ l.name }}</td><td class="num">{{ l.price|money }}</td><td class="num">{{ l.qty|qty }}</td><td class="num">{{ l.amount|money }}</td></tr>
+        {% else %}<tr><td colspan="4" class="muted">—</td></tr>{% endfor %}
+      </table></div>
+    </details>
+    {% else %}<p class="muted">—</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

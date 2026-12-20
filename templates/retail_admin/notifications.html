@@ -1,92 +1,173 @@
 {% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
 {% block title %}Bildirishnomalar — MXSell Retail{% endblock %}
 {% block heading %}Bildirishnomalar{% endblock %}
-{% macro th_sort(key, label) -%}
-<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
-   class="{{ 'on' if sort == key else '' }}">{{ label }}
-  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- macro sort_chip(key, d, label) -%}
+<a class="sx-chip {{ 'on' if sort == key and dir == d }}" href="?{{ qs(sort=key, dir=d, page=none) }}">{{ label }}</a>
 {%- endmacro %}
+{%- macro who(r) -%}{{ role_labels.get(r, r) }}{%- endmacro %}
 
 {% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/notifications">
-    <div><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Sarlavha / xabar / muallif…" style="width:210px"></div>
-    {% if is_sa %}
-    <div><label>Kompaniya</label>
-      <select name="company" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="none" {% if company_filter == 'none' %}selected{% endif %}>— kompaniyasiz —</option>
-        {% for c in companies %}
-        <option value="{{ c.id }}" {% if company_filter == c.id|string %}selected{% endif %}>{{ c.name }}</option>
-        {% endfor %}
-      </select></div>
-    {% endif %}
-    <div><label>Kimga</label>
-      <select name="role" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="all" {% if role_filter == 'all' %}selected{% endif %}>Hammaga</option>
-        {% for r in roles %}
-        <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
-        {% endfor %}
-      </select></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or company_filter or role_filter %}
-      <a class="btn ghost" href="/retail-admin/notifications">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ total }} ta</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi bildirishnoma</button>{% endif %}
-  </form>
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('created','Sana') }}</th><th>{{ th_sort('title','Sarlavha') }}</th>
-        <th>Xabar</th><th>{{ th_sort('author','Muallif') }}</th><th>Kimga</th>
-        <th>Kompaniya</th>{% if writable %}<th></th>{% endif %}</tr>
-    {% for n in notifications %}
-    <tr>
-      <td class="muted">{{ n.date or n.created_at.strftime('%d.%m.%Y') }}</td>
-      <td><b>{{ n.title }}</b></td>
-      <td class="muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ n.message or '' }}">{{ (n.message or '')[:70] }}</td>
-      <td>{{ n.author or '' }}</td>
-      <td>{% if n.user_type %}<span class="badge b-info">{{ n.user_type }}</span>{% else %}<span class="badge b-mute">Barcha</span>{% endif %}</td>
-      <td>{{ company_names.get(n.company_id, '—') }}</td>
-      {% if writable %}
-      <td>
-        <form method="post" action="/retail-admin/notifications/{{ n.id }}/delete"
-              onsubmit="return confirm('Bildirishnoma o\'chirilsinmi?')">
-          <button type="submit" class="ghost">O'chirish</button>
-        </form>
-      </td>
-      {% endif %}
-    </tr>
-    {% else %}<tr><td colspan="7" class="muted">Bildirishnoma yo'q</td></tr>{% endfor %}
-  </table></div>
-  <div class="pager">
-    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
-    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.nt-list{display:grid;gap:10px}
+.nt-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:flex-start;padding:16px var(--mk-pad);border:1px solid var(--line);
+  border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm);transition:border-color .15s}
+.nt-item:hover{border-color:var(--line-hover)}
+.nt-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink)}
+.nt-ic svg{width:19px;height:19px}
+.nt-item.all .nt-ic{background:var(--line2);color:var(--ink2)}
+.nt-title{margin:1px 0 0;font-size:14.5px;font-weight:700;letter-spacing:-.01em;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.nt-msg{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--ink2);white-space:pre-line;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.nt-msg.open{display:block;-webkit-line-clamp:unset;cursor:default}
+.nt-meta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.nt-meta .sep{width:3px;height:3px;border-radius:50%;background:var(--line-hover)}
+.nt-side{display:flex;align-items:center;gap:6px}
+.nt-side form{margin:0}
+.nt-pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:var(--mk-gap)}
+.nt-pager .mk-count{padding:0 8px}
+.nt-preview{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.nt-preview .nt-ic{flex:none;width:34px;height:34px;border-radius:10px}
+.nt-preview b{display:block;font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
+.nt-preview span{display:block;margin-top:3px;font-size:12.5px;line-height:1.5;color:var(--ink2);white-space:pre-line;overflow-wrap:anywhere}
+.nt-count{display:block;margin-top:6px;text-align:right;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nt-filters .sx-chips{margin-left:auto}
+@media (max-width:1100px){ .nt-filters .sx-chips{margin-left:0} }
+@media (max-width:640px){
+  .nt-item{grid-template-columns:auto minmax(0,1fr);padding:14px 16px}
+  .nt-side{grid-column:1/-1;justify-content:flex-end;margin-top:-4px}
+}
+</style>
+{% set filtered = q or company_filter or role_filter %}
+<div class="mk sx nt-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar</span>
+    <h2>Bildirishnomalar</h2>
+    <p>Xodimlarga e’lon: sarlavha va qisqa matn. Hammaga yoki bitta rolga (masalan, faqat kassirlarga) yuboriladi — xodimlar uni o‘z ilovasida ko‘radi.</p>
   </div>
+  <div class="mk-actions">
+    <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtr bo‘yicha hamma bildirishnoma">{{ sx_icon('download') }}Excel</a>
+    {% if writable %}<button type="button" class="mk-btn" onclick="openDlg('dlg-new')">{{ sx_icon('plus') }}Yangi bildirishnoma</button>{% endif %}
+  </div>
+</header>
+
+<div class="mk-strip sx-nums" style="--n:4" aria-label="Bildirishnomalar raqamlari">
+  <div class="mk-cell is-upcoming"><span class="k"><i class="mk-dot"></i>Jami yuborilgan</span><span class="v">{{ overview.all }}</span></div>
+  <div class="mk-cell is-running"><span class="k"><i class="mk-dot"></i>Hammaga</span><span class="v">{{ overview.everyone }}</span></div>
+  <div class="mk-cell is-paused"><span class="k"><i class="mk-dot"></i>Bitta rolga</span><span class="v">{{ overview.all - overview.everyone }}</span></div>
+  <div class="mk-cell is-ended"><span class="k"><i class="mk-dot"></i>Oxirgisi</span><span class="v sm">{{ overview.last_at.strftime('%d.%m.%Y') if overview.last_at else '—' }}</span></div>
+</div>
+
+<form class="mk-filters nt-filters{{ ' open' if (company_filter or role_filter) }}" method="get" action="/retail-admin/notifications">
+  <label class="mk-search">{{ sx_icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Sarlavha, matn yoki muallif…" aria-label="Qidirish"></label>
+  <button type="button" class="mk-btn ghost mk-ftoggle" onclick="this.form.classList.toggle('open')" aria-label="Filtrlar">{{ sx_icon('tune') }}Filtrlar{% set nf = [company_filter, role_filter]|select|list|length %}{% if nf %} · {{ nf }}{% endif %}</button>
+  {% if is_sa %}
+  <label class="mk-pick{{ ' set' if company_filter }}">Kompaniya
+    <select name="company" onchange="this.form.submit()">
+      <option value="">Barchasi</option>
+      <option value="none" {% if company_filter == 'none' %}selected{% endif %}>— kompaniyasiz —</option>
+      {% for c in companies %}
+      <option value="{{ c.id }}" {% if company_filter == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select></label>
+  {% endif %}
+  <label class="mk-pick{{ ' set' if role_filter }}">Kimga
+    <select name="role" onchange="this.form.submit()">
+      <option value="">Barchasi</option>
+      <option value="all" {% if role_filter == 'all' %}selected{% endif %}>Hammaga</option>
+      {% for r in roles %}
+      <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ who(r) }}</option>
+      {% endfor %}
+    </select></label>
+  {% if sort != 'id' or dir != 'desc' %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">{% endif %}
+  <button type="submit" class="sr-only">Qo'llash</button>
+  {% if filtered %}<a class="mk-clear" href="/retail-admin/notifications">Tozalash</a>{% endif %}
+  <span class="mk-count">{{ total }} ta</span>
+  <div class="sx-chips" aria-label="Tartib">
+    {{ sort_chip('id', 'desc', 'Yangilari') }}
+    {{ sort_chip('id', 'asc', 'Eskilari') }}
+    {{ sort_chip('title', 'asc', 'Sarlavha A–Z') }}
+    {{ sort_chip('author', 'asc', 'Muallif') }}
+  </div>
+</form>
+
+{% if notifications %}
+<div class="nt-list">
+  {% for n in notifications %}
+  <article class="nt-item {{ 'all' if not n.user_type }}">
+    <span class="nt-ic">{{ sx_icon('bell') }}</span>
+    <div style="min-width:0">
+      <h4 class="nt-title">{{ n.title }}</h4>
+      {% if n.message %}<p class="nt-msg" title="Bosing — to‘liq matn" onclick="this.classList.add('open')">{{ n.message }}</p>{% endif %}
+      <div class="nt-meta">
+        {% if n.user_type %}<span class="sx-tag info">{{ who(n.user_type) }}</span>{% else %}<span class="sx-tag ok">Hammaga</span>{% endif %}
+        {% if is_sa %}<span class="sx-tag">{{ company_names.get(n.company_id, 'Hamma kompaniyalar') }}</span>{% endif %}
+        {% if n.author %}<span>{{ n.author }}</span><i class="sep"></i>{% endif %}
+        <span>{{ n.date or n.created_at.strftime('%d.%m.%Y') }}</span>
+      </div>
+    </div>
+    {% if writable %}
+    <div class="nt-side">
+      <form method="post" action="/retail-admin/notifications/{{ n.id }}/delete" onsubmit="return confirm('Bildirishnoma o\'chirilsinmi?')">
+        <button type="submit" class="mk-icon-btn danger" title="O‘chirish" aria-label="O‘chirish">{{ sx_icon('trash') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% if page > 1 or has_next %}
+<nav class="nt-pager" aria-label="Sahifalar">
+  {% if page > 1 %}<a class="mk-btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+  <span class="mk-count">{{ page }}-sahifa</span>
+  {% if has_next %}<a class="mk-btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="mk-empty">
+  <span class="mk-empty-ic">{{ sx_icon('bell') }}</span>
+  {% if filtered %}<h4>Filtrga mos bildirishnoma yo‘q</h4><p>Qidiruv so‘zini yoki filtrlarni o‘zgartirib ko‘ring.</p>
+    <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/notifications">Filtrlarni tozalash</a></div>
+  {% else %}<h4>Bildirishnoma yo'q</h4><p>Birinchi e’lonni yozing — masalan, «Ertaga inventarizatsiya: do‘kon 10:00 da ochiladi». Uni hamma xodim yoki tanlangan rol ko‘radi.</p>
+    {% if writable %}<div class="mk-actions"><button type="button" class="mk-btn" onclick="openDlg('dlg-new')">{{ sx_icon('plus') }}Yangi bildirishnoma</button></div>{% endif %}{% endif %}
+</div>
+{% endif %}
 </div>
 
 {% if writable %}
 <dialog id="dlg-new">
-  <div class="dlg-head"><h3>Yangi bildirishnoma</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-head"><div><h3>Yangi bildirishnoma</h3><p>Xodimlar uni o‘z ilovasida ko‘radi. Yuborilgandan keyin o‘zgartirib bo‘lmaydi — faqat o‘chiriladi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
   <div class="dlg-body">
-    <form method="post" action="/retail-admin/notifications/create">
-      <div><label>Sarlavha *</label><input name="title" required></div>
-      <div><label>Xabar</label><textarea name="message" rows="4" style="width:100%"></textarea></div>
-      <div class="row">
-        <div><label>Muallif</label><input name="author" value="{{ user.username }}"></div>
-        <div><label>Foydalanuvchi turi (bo'sh = barcha)</label>
-          <select name="user_type"><option value="">Barcha</option>
-            {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+    <form method="post" action="/retail-admin/notifications/create" class="mk-form">
+      <section class="mk-sec">
+        <div class="mk-sec-h"><span class="mk-n">1</span><div><b>Xabar</b><small>Qisqa sarlavha va kerak bo‘lsa matn</small></div></div>
+        <div><label for="nt-title">Sarlavha *</label><input id="nt-title" name="title" required maxlength="250" placeholder="masalan: Ertaga inventarizatsiya"></div>
+        <div><label for="nt-msg">Xabar</label><textarea id="nt-msg" name="message" rows="4" maxlength="2000" style="width:100%" placeholder="Nima, qachon, kimdan — qisqa va aniq"></textarea>
+          <span class="nt-count"><b id="nt-len">0</b> / 2000</span></div>
+      </section>
+      <section class="mk-sec">
+        <div class="mk-sec-h"><span class="mk-n">2</span><div><b>Kimga</b><small>Bo‘sh qoldirilsa — hammaga</small></div></div>
+        <div class="row">
+          <div><label for="nt-role">Foydalanuvchi turi (bo'sh = barcha)</label>
+            <select id="nt-role" name="user_type"><option value="">Barcha</option>
+              {% for r in roles %}<option value="{{ r }}">{{ who(r) }}</option>{% endfor %}
+            </select></div>
+          <div><label for="nt-author">Muallif</label><input id="nt-author" name="author" value="{{ user.username }}"></div>
+        </div>
+        {% if is_sa %}
+        <div><label for="nt-co">Kompaniya (bo'sh = barcha)</label>
+          <select id="nt-co" name="company_id"><option value="">Barcha kompaniyalar</option>
+            {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
           </select></div>
-      </div>
-      {% if is_sa %}
-      <div><label>Kompaniya (bo'sh = barcha)</label>
-        <select name="company_id"><option value="">Barcha kompaniyalar</option>
-          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-        </select></div>
-      {% endif %}
+        {% endif %}
+        <div class="nt-preview" aria-live="polite"><span class="nt-ic">{{ sx_icon('bell') }}</span>
+          <div style="min-width:0"><b id="nt-prev-title">Sarlavha</b><span id="nt-prev-msg">Xabar matni shu yerda ko‘rinadi.</span></div></div>
+      </section>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Yuborish</button>
@@ -94,5 +175,14 @@
     </form>
   </div>
 </dialog>
+<script>
+(function(){
+  var t = document.getElementById('nt-title'), m = document.getElementById('nt-msg');
+  var pt = document.getElementById('nt-prev-title'), pm = document.getElementById('nt-prev-msg'), len = document.getElementById('nt-len');
+  if (!t || !m) return;
+  function upd(){ pt.textContent = t.value.trim() || 'Sarlavha'; pm.textContent = m.value.trim() || 'Xabar matni shu yerda ko‘rinadi.'; len.textContent = m.value.length; }
+  t.addEventListener('input', upd); m.addEventListener('input', upd);
+})();
+</script>
 {% endif %}
 {% endblock %}

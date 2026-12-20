@@ -1,3 +1,4 @@
+import asyncio
 import platform
 import time
 from datetime import datetime, timezone
@@ -21,6 +22,7 @@ from apps.system_monitor.schemas import (
     SystemMonitorResponse,
 )
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/system-monitor",
@@ -28,8 +30,8 @@ router = APIRouter(
 )
 
 
-@router.get("/", response_model=SystemMonitorResponse)
-async def get_system_info():
+def _collect_system_info() -> SystemMonitorResponse:
+    """psutil o'lchovlari (cpu_percent 2×0.5 s kutadi) — alohida oqimda chaqiriladi."""
     cpu_freq = psutil.cpu_freq()
 
     cpu_info = CpuInfo(
@@ -137,8 +139,12 @@ async def get_system_info():
     )
 
 
-@router.get("/cpu", response_model=CpuInfo)
-async def get_cpu_info():
+@router.get("/", response_model=SystemMonitorResponse)
+async def get_system_info():
+    return await asyncio.to_thread(_collect_system_info)
+
+
+def _collect_cpu_info() -> CpuInfo:
     cpu_freq = psutil.cpu_freq()
     return CpuInfo(
         physical_cores=psutil.cpu_count(logical=False) or 0,
@@ -149,6 +155,11 @@ async def get_cpu_info():
         frequency_min=cpu_freq.min if cpu_freq else None,
         frequency_max=cpu_freq.max if cpu_freq else None,
     )
+
+
+@router.get("/cpu", response_model=CpuInfo)
+async def get_cpu_info():
+    return await asyncio.to_thread(_collect_cpu_info)
 
 
 @router.get("/memory", response_model=MemoryInfo)
@@ -297,8 +308,7 @@ async def get_network_info():
     return result
 
 
-@router.get("/processes", response_model=list[ProcessInfo])
-async def get_processes(limit: int = 20):
+def _collect_processes(limit: int) -> list[ProcessInfo]:
     processes = []
     for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent", "status"]):
         try:
@@ -317,3 +327,8 @@ async def get_processes(limit: int = 20):
 
     processes.sort(key=lambda p: p.cpu_percent, reverse=True)
     return processes[:limit]
+
+
+@router.get("/processes", response_model=list[ProcessInfo])
+async def get_processes(limit: int = 20):
+    return await asyncio.to_thread(_collect_processes, clamp_limit(limit))

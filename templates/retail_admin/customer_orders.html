@@ -1,0 +1,128 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Mobil buyurtmalar — MXSell Retail{% endblock %}
+{% block heading %}Mobil buyurtmalar{% endblock %}
+
+{% block content %}
+<style>
+.row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.inline-form{display:flex;align-items:center;gap:6px}
+.inline-form select{height:32px;min-height:32px;font-size:12px;max-width:170px}
+.btn-accept{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:var(--ok);border:1px solid var(--ok);color:#fff;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn-reject{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:transparent;border:1px solid var(--bad);color:var(--bad);border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn-assign{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn-status{height:32px;min-height:32px;padding:0 10px;font-size:12px;background:var(--ok);border:1px solid var(--ok);color:#fff;border-radius:8px;cursor:pointer;white-space:nowrap}
+.status-form{display:flex;align-items:center;gap:6px;margin:0}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Jami buyurtmalar', total, 'filtr bo‘yicha') }}
+  {{ kpi('Shu sahifada', orders|length, 'ko‘rsatilgan yozuv', 'info') }}
+  {{ kpi('Yangi', orders|selectattr('status', 'eq', 'NEW')|list|length, 'shu sahifada', 'warn') }}
+  {{ kpi("Yig'ilmoqda / yig'ildi", orders|selectattr('status', 'in', ['PICKING', 'PICKED'])|list|length, 'shu sahifada', 'info') }}
+  {{ kpi('Kuryerda', orders|selectattr('status', 'eq', 'COURIER')|list|length, 'shu sahifada', 'ok') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/customer-orders">
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for key, (label, _) in status_labels.items() %}
+        <option value="{{ key }}" {% if status_f == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></div>
+    {% if is_sa %}
+    <div><label>Kompaniya</label>
+      <select name="tenant" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for t in nav_tenants %}
+        <option value="{{ t.id }}" {% if scope_tid == t.id %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select></div>
+    {% endif %}
+    <button type="submit" class="ghost">Qo'llash</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Buyurtmalar ro‘yxati</h2><p>Mijoz mobil ilovasidan kelgan buyurtmalar — yig'uvchi (PICKER) kassa ilovasida yig'adi (NEW → Yig'ilmoqda → Yig'ildi), kassir qabul qiladi (sotuv + qarz, yig'ilgan miqdor bilan), kuryerga biriktiriladi. ID ustiga bosib qatorlarni ko'ring.</p></div>
+    <span class="count-pill">{{ total }} ta</span>
+  </div>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr>
+      <th>ID</th><th>Sana</th><th>Mijoz</th><th>Kompaniya</th>
+      <th class="num">Tovarlar</th><th class="num">Summa</th>
+      <th>Holat</th><th>Yig'uvchi</th><th>Kuryer</th><th>Sotuv</th><th>Amallar</th>
+    </tr>
+    {% for o in orders %}
+    {% set acc = accounts.get(o.account_id) %}
+    <tr>
+      <td><a href="/retail-admin/customer-orders/{{ o.id }}"><b>{{ o.id }}</b></a></td>
+      <td>{{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td><div class="ui-namecell"><span class="ui-mini-avatar">{{ (acc.name or acc.phone or '?')[0]|upper if acc else '?' }}</span>
+        <div><b>{{ acc.phone if acc else '—' }}</b><small>{{ acc.name if acc and acc.name else 'Mijoz' }}</small></div></div></td>
+      <td>{{ tenant_names.get(o.tenant_id) or ('#' ~ o.tenant_id) }}{% if o.branch_id and branch_names.get(o.branch_id) %}<div class="muted" style="font-size:12px">{{ branch_names.get(o.branch_id) }}</div>{% endif %}</td>
+      <td class="num">{{ item_counts.get(o.id, 0) }}</td>
+      <td class="num"><b>{{ o.total_amount|money }}</b> so‘m</td>
+      <td><span class="badge {{ status_labels[o.status][1] }}">{{ status_labels[o.status][0] }}</span></td>
+      <td>{% if o.picker_name %}{{ o.picker_name }}{% if o.picked_total is not none %}<div class="muted" style="font-size:11px">yig‘ildi: {{ o.picked_total|money }}</div>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="mono">{% if o.courier_user_id %}{{ o.courier_name or '#' ~ o.courier_user_id }} <span class="badge b-info" title="Telegram bot orqali">TG</span>{% if o.customer_confirmed_at %} <span class="badge b-ok" title="Mijoz qabul qildi">✓</span>{% endif %}{% elif o.courier_id and couriers.get(o.courier_id) %}{{ couriers[o.courier_id].phone }}{% elif o.status == 'DELIVERED' %}o‘zi olib ketdi{% else %}—{% endif %}</td>
+      <td class="mono">{{ o.sale_external_id or '—' }}</td>
+      <td class="act" data-label="Amallar">
+        <div class="row-actions">
+          {% if writable and o.status == 'PICKING' %}
+          <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/release" class="inline-form">
+            <button type="submit" class="btn-reject" title="Yig‘uvchini bo‘shatish — buyurtma yana navbatga tushadi"
+              onclick="return confirm('Yig‘uvchi bo‘shatilsinmi? Qator belgilari tozalanadi.')">Bo‘shatish</button>
+          </form>
+          {% endif %}
+          {% if writable and o.status in ('NEW', 'PICKED') %}
+          <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/accept" class="inline-form">
+            {% if branches %}
+            <select name="branch_id" title="Filial">
+              {% for b in branches %}<option value="{{ b[0] }}" {% if o.branch_id == b[0] %}selected{% endif %}>{{ b[1] }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <button type="submit" class="btn-accept" title="Qabul qilish: sotuv + qarz{% if o.status == 'PICKED' %} (yig‘ilgan miqdor bilan){% endif %}"
+              onclick="return confirm('Buyurtmani qabul qilish? Kompaniya bazasida DEBT sotuv yoziladi.')">Qabul</button>
+          </form>
+          {% endif %}
+          {% if writable and o.status in ('NEW', 'PICKING', 'PICKED') %}
+          <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/reject" class="inline-form">
+            <button type="submit" class="btn-reject" title="Bekor qilish"
+              onclick="return confirm('Buyurtmani bekor qilish?')">Bekor</button>
+          </form>
+          {% endif %}
+          {% if writable and o.status in ('ACCEPTED', 'READY', 'COURIER') %}
+          <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/status" class="status-form">
+            {% if o.status == 'ACCEPTED' %}
+            <button type="submit" name="status" value="READY" class="btn-status" title="Buyurtma tayyor — olib ketishga/jo‘natishga tayyor">Tayyor</button>
+            {% endif %}
+            <button type="submit" name="status" value="DELIVERED" class="btn-status" title="Yetkazildi; kuryer bo‘lmasa — mijoz o‘zi olib ketdi">Yetkazildi</button>
+          </form>
+          {% endif %}
+          {% if writable and o.status in ('ACCEPTED', 'READY', 'COURIER') and all_couriers %}
+          <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/assign" class="inline-form">
+            <select name="courier_account_id" title="Kuryer">
+              {% for c in all_couriers %}
+              <option value="{{ c.id }}" {% if o.courier_id == c.id %}selected{% endif %}>{{ c.phone }}{% if c.name %} ({{ c.name }}){% endif %}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn-assign" title="Kuryerga berish — holat «Kuryerda»ga o‘tadi">Kuryerda</button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="11" class="muted">Buyurtma topilmadi</td></tr>
+    {% endfor %}
+  </table></div>
+
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

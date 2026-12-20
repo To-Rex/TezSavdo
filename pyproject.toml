@@ -6,6 +6,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "alembic>=1.18.4",
+    "openpyxl>=3.1.5",
+    "markdown>=3.7",
+    "rapidfuzz>=3.9",
     "anyio>=4.13.0",
     "argon2-cffi>=25.1.0",
     "asyncpg>=0.31.0",
@@ -14,7 +17,6 @@ dependencies = [
     "httpx>=0.28.1",
     "itsdangerous>=2.2.0",
     "psutil>=7.0.0",
-    "sqladmin>=0.24.0",
     "sqlalchemy[asyncio,mypy]>=2.0.48",
     "starlette>=1.0.0",
     "wtforms>=3.1.2",
@@ -23,4 +25,9 @@ dependencies = [
     "PyJWT>=2.9.0",
     "minio>=7.2.0",
     "redis[hiredis]>=5.0.0",
+    "qrcode>=7.4",
+    "pillow>=12.3.0",
+    "anthropic>=2.8.0",
+    "webauthn>=3.0.1",
+    "gapiring>=0.2.1",
 ]

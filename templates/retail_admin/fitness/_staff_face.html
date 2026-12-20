@@ -1,0 +1,147 @@
+{# Xodimning «Yuz terminali» bloki — `MXStaffFace.mount(el, userId, {onChange})`.
+   Ikki joyda: xodim kartasi (`user_detail.html`, faqat FITNES kompaniyasida) va «Xodimlar terminalda» sahifasidagi
+   oyna. Ma'lumot `GET /retail-admin/fitness/staff/{id}` dan (`fitness_staff_pages.py`); yozish faqat ADMIN /
+   SUPERADMIN — tugmalar ham faqat ularga chiziladi (server baribir qayta tekshiradi). #}
+<style>
+.sf{display:grid;gap:16px;grid-template-columns:120px minmax(0,1fr);align-items:start}
+@media (max-width:560px){.sf{grid-template-columns:1fr}}
+.sf-photo{width:120px;height:150px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card2);
+  display:grid;place-items:center;color:var(--muted);font-size:11.5px;text-align:center;padding:0}
+.sf-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sf-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sf-switch{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.sf-switch b{display:block;font-size:13.5px}
+.sf-switch span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.sf-tg{position:relative;flex:none;width:46px;height:26px;margin-left:auto;border-radius:999px;border:0;background:var(--line);cursor:pointer;
+  transition:background .18s}
+.sf-tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.sf-tg[aria-checked="true"]{background:var(--accent)}
+.sf-tg[aria-checked="true"]::after{transform:translateX(20px)}
+.sf-tg:disabled{opacity:.5;cursor:default}
+.sf-status{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.5}
+.sf-status.ok{background:var(--okbg);color:var(--ok)}
+.sf-status.warn{background:var(--warnbg);color:var(--warn)}
+.sf-status.mute{background:var(--line2);color:var(--ink2)}
+.sf-status b{display:block;color:inherit}
+.sf-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sf-acts{display:flex;gap:7px;flex-wrap:wrap}
+.sf-today{display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.sf-today i{font-style:normal;padding:2px 8px;border-radius:999px;background:var(--line2);color:var(--ink2);font-weight:650}
+.sf-st{font-size:11.5px;color:var(--muted);min-height:16px}
+.sf-st.bad{color:var(--bad)}
+.sf-st.ok{color:var(--ok)}
+</style>
+<script>
+window.MXStaffFace = window.MXStaffFace || (function(){
+  var BASE = '/retail-admin/fitness/staff/';
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function post(url, data){
+    return fetch(url, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body: JSON.stringify(data || {})}).then(function(r){ return r.json().catch(function(){ return {error:'Xato javob'}; }); });
+  }
+  var STATE = {OPEN:'ochiq', CLOSED:'yopiq', ABSENT:'yo‘q'};
+  function chip(text, tone){ return '<span class="ft-chip ft-' + tone + '">' + esc(text) + '</span>'; }
+  function mount(el, id, opts){
+    opts = opts || {};
+    function st(text, kind){ var s = el.querySelector('.sf-st'); if (s){ s.textContent = text || ''; s.className = 'sf-st' + (kind ? ' ' + kind : ''); } }
+    function changed(){ if (opts.onChange) opts.onChange(); }
+    function load(){
+      return fetch(BASE + id, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+        .then(function(r){ return r.json(); }).then(render)
+        .catch(function(){ el.innerHTML = '<p class="ft-note muted">Yuz terminali holatini o‘qib bo‘lmadi</p>'; });
+    }
+    function render(j){
+      if (!j || j.error){ el.innerHTML = '<p class="ft-note muted">' + esc((j && j.error) || 'Topilmadi') + '</p>'; return; }
+      var tone = j.will_send ? 'ok' : (j.on_terminal ? 'warn' : 'mute');
+      var status = !j.enabled ? '<b>Yuz terminali o‘chirilgan</b>«Terminallar» sahifasida yoqilgach xodimlar ham tushadi.'
+        : j.will_send ? '<b>Terminaldan o‘tadi</b>' + (j.terminals.some(function(t){ return t.sync === 'pending'; }) ? 'Terminalga yuborilmoqda — bir necha soniya.' : 'Terminalda bor.')
+        : '<b>' + esc(j.title) + '</b>' + esc(j.hint || '');
+      var photo = j.has_photo && j.can_see_photo
+        ? '<img alt="Xodim rasmi" src="' + BASE + id + '/photo?v=' + esc(j.photo_v) + '">'
+        : (j.has_photo ? 'Rasm bor' : 'Rasm yo‘q');
+      var terms = j.terminals.length ? j.terminals.map(function(t){
+        var tn = (t.name || t.serial) + ': ' + (STATE[t.state] || t.state) + (t.sync === 'pending' ? ' · yuborilmoqda' : t.sync === 'error' ? ' · xato' : '');
+        return chip(tn, t.sync === 'error' ? 'r' : (t.state === 'OPEN' ? 'g' : 'n'));
+      }).join('') : '';
+      var today = j.today.length ? '<div class="sf-today">Bugun: ' + j.today.slice().reverse().map(function(p){
+        return '<i>' + esc(p.time) + ' ' + (p.direction === 'OUT' ? 'chiqdi' : (p.result === 'red' ? 'rad' : 'kirdi')) + '</i>'; }).join('') + '</div>' : '';
+      var m = j.can_manage, acts = '';
+      if (m){
+        if (!j.consent) acts += '<button type="button" class="ft-btn ft-btn-sm ft-btn-primary" data-sf="consent1">Rozilik olindi</button>';
+        acts += '<label class="ft-btn ft-btn-sm" style="margin:0">' + (j.has_photo ? 'Rasmni almashtirish' : 'Rasm yuklash / suratga olish') +
+                '<input type="file" accept="image/*" capture="user" hidden data-sf="file"></label>';
+        (j.capture_terminals || []).forEach(function(t){
+          acts += '<button type="button" class="ft-btn ft-btn-sm" data-sf="capture" data-serial="' + esc(t.serial) + '">Terminalda suratga olish' +
+                  ((j.capture_terminals.length > 1) ? ' — ' + esc(t.name) : '') + '</button>'; });
+        if (j.has_photo) acts += '<button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-sf="delete">Rasmni o‘chirish</button>';
+        if (j.consent) acts += '<button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-sf="consent0">Rozilikni bekor qilish</button>';
+        if (j.enabled) acts += '<button type="button" class="ft-btn ft-btn-sm" data-sf="sync">Qayta tekshirish</button>';
+      }
+      el.innerHTML =
+        '<div class="sf"><div class="sf-photo">' + photo + '</div><div class="sf-body">' +
+          '<div class="sf-switch"><div><b>Terminalga biriktirilgan</b><span>Yoqilsa xodim yuz terminalidan o‘tadi (rasm va rozilik shart). O‘chirilsa — terminaldan olib tashlanadi.</span></div>' +
+            '<button type="button" class="sf-tg" role="switch" aria-label="Terminalga biriktirish" aria-checked="' + (j.on_terminal ? 'true' : 'false') + '"' + (m ? '' : ' disabled') + ' data-sf="toggle"></button></div>' +
+          '<div class="sf-status ' + tone + '"><div>' + status + '</div></div>' +
+          '<div class="sf-chips">' + chip(j.consent ? 'Rozilik · ' + j.consent_at : 'Rozilik olinmagan', j.consent ? 'g' : 'y') +
+            chip(j.has_photo ? 'Rasm bor' : 'Rasm yo‘q', j.has_photo ? 'g' : 'y') + terms + '</div>' +
+          today +
+          (m ? '<div class="sf-acts">' + acts + '</div>' : '<p class="ft-note muted" style="margin:0">Xodimni terminalga faqat administrator biriktiradi.</p>') +
+          '<div class="sf-st"></div>' +
+          '<div class="ft-st">Terminal raqami: <b>' + esc(j.employee_no) + '</b> · Rozilik — rasm saqlashning majburiy sharti; bekor qilinsa rasm o‘chadi.</div>' +
+        '</div></div>';
+    }
+    el.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-sf]'); if (!b || b.disabled) return;
+      var act = b.dataset.sf;
+      if (act === 'toggle'){
+        var on = b.getAttribute('aria-checked') !== 'true';
+        b.disabled = true;
+        post(BASE + id + '/terminal', {on: on}).then(function(j){ if (j.error){ st(j.error, 'bad'); b.disabled = false; return; }
+          st(j.message, 'ok'); load(); changed(); });
+      } else if (act === 'consent1' || act === 'consent0'){
+        var given = act === 'consent1';
+        if (!given && !confirm('Rozilik bekor qilinsinmi? Rasm o‘chadi va xodim terminallardan olib tashlanadi.')) return;
+        post(BASE + id + '/consent', {given: given}).then(function(j){ if (j.error){ st(j.error, 'bad'); return; } load(); changed(); });
+      } else if (act === 'delete'){
+        if (!confirm('Rasm o‘chirilsinmi? Xodim terminallardan olib tashlanadi.')) return;
+        post(BASE + id + '/face/delete', {}).then(function(j){ if (j.error){ st(j.error, 'bad'); return; } load(); changed(); });
+      } else if (act === 'sync'){
+        st('Tekshirilmoqda…');
+        post(BASE + id + '/sync', {}).then(function(j){ st(j.error || j.message, j.error || !j.will_send ? 'bad' : 'ok'); setTimeout(load, 1500); });
+      } else if (act === 'capture'){
+        st('Xodim terminal kamerasiga qarab tursin — 15 soniya ichida suratga olinadi…');
+        post(BASE + id + '/capture', {serial: b.dataset.serial}).then(function(j){
+          if (j.error){ st(j.error, 'bad'); return; }
+          var tries = 0, timer = setInterval(function(){
+            tries += 1;
+            fetch('/retail-admin/fitness/terminals/commands/' + j.request_id, {credentials:'same-origin', headers:{'Accept':'application/json'}})
+              .then(function(r){ return r.json(); }).then(function(c){
+                if (!c || c.status === 'PENDING' || c.status === 'SENT'){ if (tries > 140){ clearInterval(timer); st('Javob kelmadi — ko‘prik aloqada emas', 'bad'); } return; }
+                clearInterval(timer);
+                if (c.status === 'DONE'){ st('Rasm olindi', 'ok'); load(); changed(); } else st(c.error || 'Xato', 'bad');
+              }).catch(function(){});
+          }, 1000);
+        });
+      }
+    });
+    el.addEventListener('change', function(ev){
+      var input = ev.target.closest('[data-sf="file"]'); if (!input) return;
+      var f = input.files && input.files[0]; if (!f) return;
+      if (f.size > 8 * 1024 * 1024){ st('Rasm juda katta (8 MB dan oshmasin)', 'bad'); return; }
+      var consentNeeded = !el.querySelector('[data-sf="consent0"]');
+      if (consentNeeded && !confirm('Xodimdan yuz rasmidan foydalanishga rozilik olindimi?')){ input.value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function(){
+        st('Yuklanmoqda…');
+        post(BASE + id + '/face', {image: reader.result, consent: true}).then(function(j){
+          if (j.error){ st(j.error, 'bad'); return; } st(j.message, 'ok'); load(); changed(); });
+      };
+      reader.readAsDataURL(f);
+    });
+    load();
+    return {reload: load};
+  }
+  return {mount: mount};
+})();
+</script>

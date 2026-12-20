@@ -1,0 +1,652 @@
+/* Do'kon ilovasi (Telegram Mini App) — minimalistik "jurnal" uslubi + iOS Liquid Glass navigatsiya.
+   Qog'ozga o'xshash iliq fon, deyarli qora siyoh, BITTA chuqur yashil urg'u. Yuqori panel (AppBar) va
+   pastki suzuvchi panel (BottomBar) — zamonaviy iOS Liquid Glass (shaffof refraksiya + spekulyar hoshiya).
+   Yorug'/qorong'i mavzu: html[data-scheme] (shop.js Telegram.colorScheme dan qo'yadi). */
+:root{
+  --paper:#FBFAF7; --ink:#14161A; --ink2:#3C4045; --muted:#76726B;
+  --line:#E5E1D8; --line2:#EFEBE2; --surface:#F3F0E9; --well:#F3F0E9;
+  --accent:#1D5B47; --accent-ink:#123A2D; --accent-soft:#E8F0EB;
+  --sale:#A93A2B; --ok:#2E6A4F; --warn:#8A6416; --bad:#A93A2B;
+  --on-ink:#FBFAF7;
+  --glass-bg:rgba(255,255,255,.32);
+  --glass-blur:blur(20px) saturate(215%) brightness(1.06);
+  --glass-sheen:linear-gradient(180deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.08) 46%,rgba(255,255,255,.02) 72%,rgba(255,255,255,.22) 100%);
+  --glass-rim:linear-gradient(135deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.28) 30%,rgba(255,255,255,.06) 52%,rgba(255,255,255,.34) 80%,rgba(255,255,255,.86) 100%);
+  --glass-border:rgba(255,255,255,.62);
+  --glass-line:rgba(20,22,26,.08);
+  --glass-shadow:0 12px 36px rgba(15,23,42,.12),0 3px 10px rgba(15,23,42,.06),inset 0 1.5px 1px rgba(255,255,255,.88),inset 0 -1px 1.5px rgba(255,255,255,.34);
+  --glass-pill:linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.48) 54%,rgba(255,255,255,.72) 100%);
+  --glass-pill-shadow:0 4px 16px rgba(15,23,42,.10),0 1px 3px rgba(15,23,42,.06),inset 0 1.5px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(20,22,26,.06);
+  --glass-btn:rgba(255,255,255,.36);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --r:12px; --r-s:9px;
+  --nav-h:78px; --nav-gap:12px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+html[data-scheme="dark"]{
+  --paper:#121412; --ink:#ECE9E1; --ink2:#C9C5BC; --muted:#9A968D;
+  --line:#262A26; --line2:#1E211E; --surface:#1A1D1A; --well:#1A1D1A;
+  --accent:#8CC6AE; --accent-ink:#B9DFCD; --accent-soft:#1E2A24;
+  --sale:#E4756B; --ok:#7FC6A2; --warn:#D9A441; --bad:#E4756B;
+  --on-ink:#121412;
+  --glass-bg:rgba(28,30,34,.38);
+  --glass-blur:blur(22px) saturate(200%) brightness(1.08);
+  --glass-sheen:linear-gradient(180deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.03) 48%,rgba(255,255,255,.00) 74%,rgba(255,255,255,.09) 100%);
+  --glass-rim:linear-gradient(135deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,.03) 54%,rgba(255,255,255,.14) 80%,rgba(255,255,255,.36) 100%);
+  --glass-border:rgba(255,255,255,.18);
+  --glass-line:rgba(255,255,255,.1);
+  --glass-shadow:0 14px 40px rgba(0,0,0,.52),0 3px 10px rgba(0,0,0,.32),inset 0 1px 1px rgba(255,255,255,.28),inset 0 -1px 1px rgba(255,255,255,.08);
+  --glass-pill:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.18) 100%);
+  --glass-pill-shadow:0 4px 16px rgba(0,0,0,.36),inset 0 1px 1px rgba(255,255,255,.34),inset 0 -1px 1px rgba(0,0,0,.22);
+  --glass-btn:rgba(255,255,255,.12);
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:14.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,
+  "Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;
+  font-feature-settings:"kern" 1}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+a{color:var(--accent);text-decoration:none}
+img{display:block}
+h1,h2,h3,p{margin:0}
+.hide{display:none!important}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.serif{font-family:var(--serif);letter-spacing:-.01em}
+
+/* ---------- yuklanish, bo'sh holat ---------- */
+.boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center;color:var(--muted)}
+.boot h3{color:var(--ink);font-family:var(--serif);font-size:21px;font-weight:600}
+.boot p{font-size:14px;line-height:1.5;max-width:300px}
+.spin{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wait{display:grid;place-items:center;min-height:36vh}
+.empty{padding:54px 28px 24px;text-align:center}
+.em{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.em .ic{width:26px;height:26px}
+.empty h3{font-family:var(--serif);font-size:20px;font-weight:600;margin-bottom:6px}
+.empty p{color:var(--muted);font-size:13.5px;line-height:1.5;margin-bottom:18px}
+.sk{border-radius:var(--r);background:var(--surface);animation:sk 1.1s ease-in-out infinite alternate}
+@keyframes sk{from{opacity:.55}to{opacity:1}}
+.skc .sk.sq{aspect-ratio:1/1;border-radius:var(--r)}
+.skc .sk.l1{height:12px;width:46%;margin-top:12px}
+.skc .sk.l2{height:10px;width:72%;margin-top:8px}
+
+/* ---------- raqam ulashish sahifasi (hali ulanmagan mijoz) ---------- */
+.onb{min-height:100vh;max-width:440px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;padding:28px 22px calc(28px + var(--safe-b));text-align:center}
+.onb .em{width:78px;height:78px;margin:0 auto 20px;background:var(--surface);border:0;color:var(--ink)}
+.onb .em .ic{width:34px;height:34px}
+.onb h1{font-family:var(--serif);font-size:29px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.onb>p{margin-top:10px;color:var(--muted);font-size:14.5px;line-height:1.55}
+.steps{list-style:none;margin:24px 0 0;padding:2px 16px;border:1px solid var(--line);border-radius:var(--r);counter-reset:st;text-align:left}
+.steps li{display:flex;align-items:center;gap:12px;padding:13px 0;font-size:14.5px;line-height:1.35;counter-increment:st}
+.steps li+li{box-shadow:inset 0 1px 0 var(--line)}
+.steps li::before{content:counter(st);flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--ink);color:var(--ink);display:grid;place-items:center;font-size:12px;font-weight:700}
+.steps b{font-weight:600}
+.onb-act{display:grid;gap:8px;margin-top:22px}
+.onb.conf .qrcard{margin-top:20px}
+.onb.conf .onb-note{margin-top:12px;color:var(--muted)}
+.onb .onb-note{margin-top:14px;font-size:12.5px;line-height:1.5}
+.spin.sm{width:16px;height:16px;border-width:2px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+
+/* ---------- tugmalar ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r);
+  background:var(--ink);color:var(--on-ink);font-weight:600;font-size:14.5px;text-align:center;letter-spacing:.01em;
+  transition:transform .08s ease,opacity .15s}
+.btn:active{transform:scale(.985)}
+.btn.block{display:flex;width:100%}
+.btn.soft{background:var(--accent-soft);color:var(--accent-ink)}
+.btn.plain{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 35%,var(--line))}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px;border-radius:var(--r-s)}
+.btn:disabled{opacity:.4}
+.linkbtn{color:var(--accent);font-size:13.5px;font-weight:600}
+.linkbtn.bad{color:var(--bad)}
+.stp{display:inline-flex;align-items:center;height:36px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:var(--paper)}
+.stp button{width:36px;height:36px;display:grid;place-items:center}
+.stp .ic{width:16px;height:16px}
+.stp span{min-width:34px;padding:0 2px;text-align:center;font-weight:650;font-size:13.5px;white-space:nowrap}
+
+/* ---------- yuqori panel ---------- */
+.appbar,.searchbar{position:sticky;top:0;z-index:20;background:var(--paper);transition:box-shadow .2s}
+html.scrolled .appbar,html.scrolled .searchbar{box-shadow:0 1px 0 var(--line)}
+.appbar{display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 18px}
+.appbar h1{flex:1;min-width:0;font-family:var(--serif);font-size:25px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar.inner h1{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.appbar .back{width:36px;height:36px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;transition:transform .1s}
+.appbar .back:active{transform:scale(.92)}
+.appbar .back .ic{width:18px;height:18px}
+.appbar small{color:var(--muted);font-size:13px;font-weight:500}
+.sub{padding:0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
+.sect{margin:26px 18px 10px;font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:-.01em}
+.lbl{margin:20px 18px 8px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.fine{display:flex;gap:8px;margin:14px 18px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.fine .ic{width:15px;height:15px;margin-top:1px}
+
+/* ---------- do'kon sarlavhasi va qidiruv ---------- */
+.shophead{padding:14px 18px 2px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;flex:none;border-radius:var(--r-s);object-fit:contain;background:var(--surface)}
+.logo.txt{display:grid;place-items:center;font-family:var(--serif);font-weight:600;font-size:20px;background:var(--ink);color:var(--on-ink)}
+.brand .nm{flex:1;min-width:0}
+.brand .nm b{display:block;font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.storebtn{display:inline-flex;align-items:center;gap:5px;max-width:100%;margin-top:5px;padding:2px 0;font-size:12.5px;font-weight:500;color:var(--muted)}
+.storebtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line)}
+.storebtn .ic{width:13px;height:13px}
+.storebtn .ic:last-child{opacity:.6}
+.searchbar{padding:12px 18px 6px}
+.search{position:relative}
+.search input{width:100%;height:44px;border:0;border-radius:999px;background:var(--surface);padding:0 42px 0 42px;outline:none;font-size:14.5px;-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-cancel-button{display:none}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{box-shadow:inset 0 0 0 1px var(--ink)}
+.search .lens{position:absolute;left:15px;top:50%;margin-top:-9px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+.search .clr{position:absolute;right:6px;top:50%;margin-top:-15px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.search .clr .ic{width:16px;height:16px}
+
+/* ---------- bannerlar, kategoriyalar ---------- */
+.rail{display:flex;gap:10px;overflow-x:auto;padding:4px 18px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.rail::-webkit-scrollbar,.chips::-webkit-scrollbar,.reco::-webkit-scrollbar{display:none}
+.banner{flex:none;width:132px;height:168px;border-radius:var(--r);overflow:hidden;background:var(--surface);scroll-snap-align:start}
+.banner img{width:100%;height:100%;object-fit:cover}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 18px 8px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 13px;border-radius:999px;
+  box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:550;white-space:nowrap;color:var(--ink2);background:transparent}
+.chip .ic{width:15px;height:15px}
+.chip img{width:18px;height:18px;object-fit:contain}
+.chip.on{background:var(--ink);color:var(--on-ink);box-shadow:none}
+
+/* ---------- tovar kartasi ---------- */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px;padding:8px 18px 20px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 16px}}
+.pc{min-width:0}
+/* Katalog kartasi: surat karta enini to'liq qoplaydi (cover) va bo'yi
+   bo'yicha biroz kattaroq (4:5) — har xil nisbatdagi suratlar bir xil,
+   chiroyli ko'rinadi; kesilgan qismi karta ichida qoladi. */
+.pic{position:relative;aspect-ratio:4/5;border-radius:var(--r);background:var(--well);overflow:hidden;display:grid;place-items:center}
+.pic img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+html[data-scheme="light"] .thumb img{mix-blend-mode:multiply}
+.pic.empty{background:var(--surface);color:var(--muted)}
+.pic.empty>.ic{width:30px;height:30px;opacity:.5}
+.tags{position:absolute;left:7px;top:7px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;pointer-events:none}
+.tag{padding:3px 7px;border-radius:6px;background:var(--sale);color:#fff;font-size:11px;font-weight:700;line-height:1.25;letter-spacing:.02em}
+.tag.alt{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.fav{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.fav .ic{width:19px;height:19px}
+.fav.on{color:var(--sale)}
+.fav.on .ic{fill:currentColor}
+.qty{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:flex-end}
+.qty .add{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;transition:transform .1s}
+.qty .add:active{transform:scale(.9)}
+.qty .stp{flex:1;justify-content:space-between;height:34px;background:var(--paper)}
+.pinfo{padding:9px 1px 0}
+.price{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.price b{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.price .cur{font-size:11.5px;color:var(--muted);font-weight:500}
+.price s{font-size:12px;color:var(--muted)}
+.price.sale b{color:var(--sale)}
+.price.big b{font-size:23px;font-weight:700}
+.price.big .cur{font-size:13px}
+.price.big s{font-size:14px}
+.nm{margin-top:3px;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.br{font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl{margin-top:3px;font-size:11px;line-height:1.35;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Surat o'chirilgan karta: rasm o'rniga ixcham boshqaruv qatori (sevimli + savat) */
+.pc.noimg .pinfo{padding:10px 11px 12px;border-radius:var(--r);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.pc.noimg .pc-top{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.pc.noimg .fav{position:static;top:auto;right:auto;width:28px;height:28px;background:var(--surface)}
+.pc.noimg .fav .ic{width:16px;height:16px}
+.pc.noimg .qty{position:static;left:auto;right:auto;bottom:auto;display:block}
+.pc.noimg .qty .add{width:28px;height:28px}
+.pc.noimg .qty .stp{flex:none;height:28px;background:var(--surface)}
+.pc.noimg .qty .stp button{width:28px;height:28px}
+.pc.noimg .qty .stp span{min-width:24px;font-size:12px}
+.pc.noimg .tags{position:static;left:auto;top:auto;flex-direction:row;flex-wrap:wrap;margin:0 0 3px}
+.more{padding:10px 18px 20px;text-align:center;color:var(--muted);font-size:12.5px}
+.more .spin{margin:10px auto}
+
+/* ---------- ro'yxat (guruh) ---------- */
+.group{margin:12px 18px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+.item{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 16px}
+.item+.item{box-shadow:inset 0 1px 0 var(--line)}
+.item .ico{color:var(--muted)}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-weight:550;font-size:14.5px;overflow-wrap:anywhere}
+.item .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.item .val{flex:none;color:var(--muted);font-size:13.5px;text-align:right}
+.item .chev{width:17px;height:17px;color:var(--muted);opacity:.55}
+.item .end{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+
+/* ---------- holat belgisi ---------- */
+.chipst{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);
+  font-size:11.5px;font-weight:650;white-space:nowrap;letter-spacing:.02em}
+.chipst::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-blue{color:var(--accent)} .c-amber{color:var(--warn)} .c-violet{color:var(--accent)} .c-green{color:var(--ok)} .c-red{color:var(--bad)} .c-gray{color:var(--muted)}
+
+/* ---------- savat ---------- */
+.cl{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;padding:12px 18px}
+.thumb{width:60px;height:60px;border-radius:var(--r-s);background:var(--well);overflow:hidden;display:grid;place-items:center;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:contain;padding:7%}
+.thumb.empty{background:var(--surface)}
+.thumb .ic{opacity:.5}
+.cl .nm{margin:0;font-size:14px}
+.cl .up{margin-top:2px;font-size:12px;color:var(--muted)}
+.cl .r2{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.cl .sum{font-weight:700;font-size:14.5px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 18px}
+.total span{color:var(--muted)}
+.total b{font-size:15px;font-weight:650}
+.total.big{padding-top:14px;margin-top:6px;box-shadow:inset 0 1px 0 var(--line)}
+.total.big span{color:var(--ink);font-weight:500}
+.total.big b{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.reco{display:flex;gap:12px;overflow-x:auto;padding:0 18px 4px;scrollbar-width:none}
+.reco .pc{flex:none;width:132px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 18px;padding:3px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{height:38px;border-radius:var(--r-s);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.seg button .ic{width:17px;height:17px}
+.seg button.on{background:var(--ink);color:var(--on-ink)}
+.opt{position:relative;display:flex;align-items:center;gap:12px;margin:8px 18px 0;padding:13px 14px;border-radius:var(--r);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.opt.on{box-shadow:inset 0 0 0 1.5px var(--ink);background:var(--surface)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .radio{flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.opt.on .radio{box-shadow:inset 0 0 0 5px var(--ink)}
+.opt .tx{flex:1;min-width:0}
+.opt .tx b{display:block;font-weight:600;font-size:14px}
+.opt .tx small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.fld{padding:0 18px;margin-top:12px}
+.fld label{display:block;margin:0 2px 6px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fld input,.fld textarea,.fld select{width:100%;border:0;border-radius:var(--r);background:var(--surface);padding:13px 14px;outline:none;font-size:14.5px;-webkit-appearance:none;appearance:none}
+.fld textarea{min-height:76px;resize:none}
+.fld input:focus,.fld textarea:focus,.fld select:focus,.search input:focus{box-shadow:inset 0 0 0 1px var(--ink)}
+.fld input:disabled{color:var(--muted)}
+.geo{display:flex;align-items:center;gap:10px;margin-top:8px}
+.check{display:flex;align-items:center;gap:10px;margin:14px 18px 0;font-size:13.5px}
+.check input{width:19px;height:19px;accent-color:var(--ink)}
+.pad{padding:14px 18px 0}
+
+/* ---------- buyurtmalar ---------- */
+.oc{display:block;width:calc(100% - 36px);margin:10px 18px 0;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line)}
+.oc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.oc .h b{font-size:15px;font-weight:650}
+.oc .m{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px;color:var(--muted);font-size:12.5px}
+.oc .m b{color:var(--ink);font-size:14.5px;font-weight:700;white-space:nowrap}
+.ostat{margin:8px 18px 0;padding:16px;border-radius:var(--r);border:1px solid var(--line)}
+.ostat .h{display:flex;align-items:center;gap:12px}
+.ostat .ring{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.ostat b{display:block;font-family:var(--serif);font-size:18px;font-weight:600}
+.ostat p{margin-top:3px;color:var(--muted);font-size:13px;line-height:1.45}
+.bar{display:flex;gap:4px;margin-top:14px}
+.bar i{flex:1;height:3px;border-radius:2px;background:var(--line)}
+.bar i.on{background:var(--ink)}
+.ln{display:flex;gap:10px;align-items:flex-start;padding:11px 16px}
+.ln+.ln{box-shadow:inset 0 1px 0 var(--line)}
+.ln .q{flex:none;min-width:42px;color:var(--muted);font-size:13px;white-space:nowrap}
+.ln .n{flex:1;min-width:0;font-size:14px}
+.ln .n small{display:block;margin-top:1px;color:var(--muted);font-size:12px}
+.ln .a{flex:none;font-weight:600}
+.ln.miss .n>span,.ln.miss .a{text-decoration:line-through;color:var(--muted)}
+
+/* ---------- hisobim ---------- */
+.me{display:flex;align-items:center;gap:12px;width:100%;padding:16px 18px 4px}
+.av{width:50px;height:50px;flex:none;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-family:var(--serif);font-size:19px;font-weight:600;overflow:hidden}
+.av.has-photo{padding:0;background:var(--paper)}
+.av.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ava-card{position:relative;display:flex;align-items:center;gap:14px;margin:14px 18px 0;padding:14px 16px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line)}
+.ava-big{width:64px;height:64px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface);color:var(--ink);font-family:var(--serif);font-size:25px;font-weight:600}
+.ava-big.has-photo{padding:0;background:var(--paper)}
+.ava-big img{width:100%;height:100%;object-fit:cover;display:block}
+.ava-card .tx{flex:1;min-width:0}
+.ava-card .tx b{display:block;font-size:14.5px;font-weight:600}
+.ava-card .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.4}
+.ava-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+.ava-acts label{cursor:pointer}
+.vis-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.me .tx{flex:1;min-width:0}
+.me b{display:block;font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me small{color:var(--muted);font-size:13px}
+.me .chev{width:17px;height:17px;color:var(--muted);opacity:.55}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 18px 0}
+.stat{padding:14px 15px;border-radius:var(--r);border:1px solid var(--line)}
+.stat .k{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.stat .k .ic{width:15px;height:15px;opacity:.6}
+.stat b{display:block;margin-top:8px;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.stat small{display:block;margin-top:1px;color:var(--muted);font-size:11.5px}
+.stat.bad b{color:var(--bad)} .stat.ok b{color:var(--ok)}
+.qrbtn{display:flex;align-items:center;gap:12px;width:calc(100% - 36px);margin:10px 18px 0;padding:14px 16px;border-radius:var(--r);background:var(--ink);color:var(--on-ink)}
+.qrbtn .ic{width:26px;height:26px}
+.qrbtn .tx{flex:1;min-width:0}
+.qrbtn b{display:block;font-size:14.5px;font-weight:600}
+.qrbtn small{display:block;font-size:12px;opacity:.8}
+.qrbtn .chev{width:17px;height:17px;opacity:.75}
+.hero{margin:8px 18px 0;padding:20px 18px;border-radius:var(--r);border:1px solid var(--line)}
+.hero small{color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.hero b{display:block;margin-top:6px;font-family:var(--serif);font-size:32px;font-weight:600;letter-spacing:-.02em}
+.hero p{margin-top:8px;color:var(--muted);font-size:13px;line-height:1.5}
+.qrcard{width:min(76vw,300px);margin:18px auto 0;padding:16px;border-radius:var(--r);background:#fff;border:1px solid var(--line);min-height:120px;display:grid;place-items:center}
+.qrcard svg{width:100%;height:auto;display:block}
+.center{text-align:center}
+.foot{padding:24px 18px 8px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.5}
+
+/* ---------- pastki navigatsiya: haqiqiy Apple iOS 26 Liquid Glass suzuvchi kapsula ---------- */
+#view{min-height:100vh;padding-bottom:calc(var(--nav-h) + var(--safe-b) + 28px)}
+#app.has-bar #view{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 96px)}
+.tabs{position:fixed;left:14px;right:14px;bottom:calc(10px + var(--safe-b));z-index:30;max-width:440px;margin:0 auto;
+  height:64px;padding:5px;border-radius:34px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  box-shadow:var(--glass-shadow);isolation:isolate;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .18s}
+.tabs::before,.topstack .shopbar::before,.topstack .search::before,#view>.appbar::before,.pdp-back::before,.pdp-fav::before,.pdp-cat::before,.pdp-cta::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;z-index:2;
+  background:var(--glass-rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude}
+.tabs .ind{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px) / 4);border-radius:29px;pointer-events:none;
+  background:var(--glass-pill);box-shadow:var(--glass-pill-shadow);overflow:hidden;
+  transform:translateX(calc(var(--i,0) * 100%));
+  transition:transform .42s cubic-bezier(.22,1.18,.36,1)}
+.tabs .ind::before{content:none}
+.tabs .ind::after{content:"";position:absolute;left:14%;right:14%;top:2px;height:42%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 100%)}
+html[data-scheme="dark"] .tabs .ind::after{background:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,0) 100%)}
+.tabs.morph .ind{animation:liquidMorph .38s cubic-bezier(.22,1.15,.36,1)}
+@keyframes liquidMorph{
+  0%{scale:1 1}
+  38%{scale:1.15 .9}
+  72%{scale:.97 1.03}
+  100%{scale:1 1}
+}
+.tabs button{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.015em;text-align:center;border-radius:28px;
+  transition:color .22s ease,transform .14s cubic-bezier(.22,1.2,.36,1)}
+.tabs .tl{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s}
+.tabs button:active{transform:scale(.94)}
+.tabs .ic{transition:transform .26s cubic-bezier(.22,1.25,.36,1)}
+.tabs button.on .ic{transform:scale(1.08) translateY(-1px)}
+.tabs .ti{position:relative;width:100%;height:23px;display:grid;place-items:center}
+.tabs .ic{width:21px;height:21px}
+.tabs button.on{color:var(--accent)}
+.tabs button.on .tl{font-weight:700}
+.tabs .badge{position:absolute;top:-3px;right:50%;margin-right:-23px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  background:var(--sale);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--paper)}
+.navfade{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b) + 10px);z-index:25;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--paper) 22%,transparent) 100%)}
+#app.kb .tabs,#app.kb .cartbar,#app.kb .pdp-cta{transform:translateY(200%);opacity:0;pointer-events:none}
+.cartbar{position:fixed;left:14px;right:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 10px);z-index:29;max-width:440px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-radius:26px;
+  background:var(--ink);color:var(--on-ink);font-weight:600;font-size:14.5px;
+  box-shadow:0 10px 26px rgba(15,23,42,.22);
+  transform:translateY(140%);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
+.cartbar.in{transform:none;opacity:1;pointer-events:auto}
+.cartbar .n{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:12px}
+html[data-scheme="dark"] .cartbar .n{background:rgba(0,0,0,.18)}
+.cartbar .t{flex:1}
+.cartbar b{font-weight:700}
+
+/* ---------- tovar sahifasi (PDP): alohida suzuvchi Apple Liquid Glass tugmalari ---------- */
+.pdp-top{position:sticky;top:10px;z-index:26;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0;padding:10px 14px 4px;background:none;border:0;box-shadow:none;pointer-events:none}
+.pdp-back,.pdp-fav{position:relative;pointer-events:auto;width:42px;height:42px;flex:none;border-radius:50%;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  display:grid;place-items:center;color:var(--ink);transition:transform .16s cubic-bezier(.22,1.25,.36,1)}
+.pdp-back:active,.pdp-fav:active{transform:scale(.9)}
+.pdp-back .ic{width:19px;height:19px}
+.pdp-cat{position:relative;pointer-events:auto;flex:0 1 auto;max-width:60%;min-width:0;height:38px;padding:0 16px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdp-fav.on{color:var(--sale)}
+.pdp-fav.on .ic{fill:currentColor}
+.pdp-gal-wrap{position:relative;margin:-56px 0 0}
+.pdp-gal{display:flex;height:min(56vh,480px);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;background:var(--well)}
+.pdp-gal::-webkit-scrollbar{display:none}
+/* Tovar sahifasidagi surat ham eni bo'yicha to'liq qoplaydi (cover) —
+   hoshiya va turli nisbatdagi bo'sh joylar yo'q; kichik rasmlar (thumbnail)
+   avvalgidek to'liq ko'rinadi. */
+.pdp-gal img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;object-position:center;display:block;scroll-snap-align:center;scroll-snap-stop:always;cursor:zoom-in}
+.pdp-zoom-btn{position:absolute;right:12px;bottom:12px;z-index:3;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;color:var(--ink);
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  transition:transform .14s ease}
+.pdp-zoom-btn:active{transform:scale(.9)}
+.pdp-zoom-btn .ic{width:17px;height:17px}
+.pdp-noimg{aspect-ratio:1/1;display:grid;place-items:center;color:var(--muted);background:var(--surface)}
+.pdp-noimg .ic{width:34px;height:34px;opacity:.5}
+.pdp-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.pdp-dots i{width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.22;transition:opacity .15s,transform .15s}
+.pdp-dots i.on{opacity:.9;transform:scale(1.3)}
+.pdp-thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
+.pdp-thumbs::-webkit-scrollbar{display:none}
+.pdp-thumbs button{flex:none;width:46px;height:46px;border-radius:var(--r-s);overflow:hidden;background:var(--well);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.pdp-thumbs button.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pdp-thumbs img{width:100%;height:100%;object-fit:contain;padding:6%}
+.pdp-main{padding:18px 18px 0;max-width:620px;margin:0 auto}
+.pdp-top,.pdp-thumbs{max-width:620px;margin-left:auto;margin-right:auto}
+.pdp-brand{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pdp-blogo{width:18px;height:18px;border-radius:5px;object-fit:contain;background:var(--surface);border:1px solid var(--line);padding:1px;flex:0 0 auto}
+.pdp-name{font-family:var(--serif);font-size:27px;line-height:1.16;font-weight:600;letter-spacing:-.02em}
+.pdp-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pdp-price b{font-size:28px;font-weight:700;letter-spacing:-.03em}
+.pdp-price .cur{font-size:13px;color:var(--muted);font-weight:500}
+.pdp-price s{font-size:14px;color:var(--muted)}
+.pdp-price .off{font-size:11.5px;font-weight:800;color:var(--sale);letter-spacing:.02em}
+.pdp-price .unit{font-size:12px;color:var(--muted)}
+.pdp-tags{position:static;display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;margin-top:12px}
+/* Model tanlagich — Uzum uslubida suratli kartalar (gorizontal skroll). Gradient/soya yo'q. */
+.pdp-models{display:block;margin-top:16px}
+.pdp-pick-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.pdp-pick-h>span{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pdp-pick-h>b{font-size:12.5px;font-weight:650;color:var(--ink2);text-align:right;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.pdp-models-row{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:none}
+.pdp-models-row::-webkit-scrollbar{display:none}
+.pdp-model{flex:none;padding:0;background:transparent;white-space:nowrap}
+.pdp-mtile{display:flex;align-items:center;gap:9px;height:58px;min-width:130px;max-width:230px;
+  padding:6px 12px 6px 6px;border-radius:12px;background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--line);text-align:left;color:var(--ink2)}
+.pdp-mtile .mt-img{width:44px;height:44px;flex:none;border-radius:9px;overflow:hidden;background:var(--well);
+  display:grid;place-items:center;color:var(--muted)}
+.pdp-mtile .mt-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pdp-mtile .mt-img.no .ic{width:18px;height:18px;opacity:.5}
+.pdp-mtile .mt-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pdp-mtile .mt-nm{font-size:12.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.pdp-mtile small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdp-mtile.on{box-shadow:inset 0 0 0 1.5px var(--ink);background:var(--surface)}
+.pdp-mtile.on .mt-nm{color:var(--ink)}
+.pdp-mmeta{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.pdp-mmeta span{opacity:.6}
+.pdp-sub{margin-top:14px;color:var(--ink2);font-size:13.5px;line-height:1.55}
+.pdp-full{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pdp-full>summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--accent)}
+.pdp-html{margin-top:10px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.pdp-html p{margin:0 0 10px}
+.pdp-html ul,.pdp-html ol{margin:0 0 10px;padding-left:20px}
+.pdp-html h2,.pdp-html h3,.pdp-html h4{font-family:var(--serif);font-weight:600;font-size:17px;margin:14px 0 6px;color:var(--ink)}
+.pdp-html a{color:var(--accent);text-decoration:underline}
+.pdp-html blockquote{margin:0 0 10px;padding-left:12px;border-left:2px solid var(--line);color:var(--muted)}
+.pdp-html code{font-family:ui-monospace,monospace;font-size:12.5px;background:var(--surface);padding:1px 4px;border-radius:4px}
+.pdp-boot{display:grid;place-items:center;min-height:50vh}
+/* Rang variantlari — faqat rasmi bor ranglar. Gradient/soya yo'q: ramka va rang. */
+.pdp-colors-wrap{margin-top:16px}
+.pdp-colors-wrap .pdp-colors{margin-top:0}
+.pdp-colors{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:400px){.pdp-mtile{min-width:118px}}
+.pdp-color{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 6px;border-radius:999px;
+  box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-weight:550;color:var(--ink2);background:transparent}
+.pdp-color i{width:22px;height:22px;flex:none;border-radius:50%;background:var(--sw,var(--well));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.pdp-color.on{box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}
+.pdp-color.on i{box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3.5px var(--ink)}
+.pdp-facts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.pdp-facts span{font-size:12.5px;color:var(--ink2);position:relative;padding-left:11px}
+.pdp-facts span::before{content:"";position:absolute;left:0;top:.55em;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.pdp-specs{margin-top:22px}
+.pdp-group+.pdp-group{margin-top:18px}
+.pdp-group h2{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.pdp-group dl{margin:0}
+.pdp-group .row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.pdp-group .row:last-child{border-bottom:0}
+.pdp-group dt{color:var(--muted);font-size:13px;flex:none;max-width:52%}
+.pdp-group dd{margin:0;text-align:right;font-size:13.5px;font-weight:550;color:var(--ink);overflow-wrap:anywhere}
+.pdp-specs-empty{margin-top:22px;padding:16px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.pdp-note{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:11.5px;line-height:1.5}
+.pdp-cta{position:fixed;left:14px;right:14px;bottom:calc(var(--nav-h) + var(--safe-b) + 8px);z-index:29;max-width:440px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:28px;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .18s}
+.pdp-cta .stp{flex:none;height:44px;border-radius:20px;background:var(--glass-btn);border:1px solid var(--glass-border);box-shadow:none}
+.pdp-cta .stp button{width:42px;height:44px}
+.pdp-cta .btn{flex:1;min-width:0;height:44px;min-height:44px;padding:0 14px;border-radius:20px;white-space:nowrap;font-size:14px}
+.pdp-cta .btn .sum{font-weight:700}
+#app.pdp #view{padding-bottom:calc(var(--nav-h) + var(--safe-b) + 88px)}
+.pdp-qty{padding:16px 0 0;display:flex;align-items:center;gap:10px}
+.pdp-qty input{flex:1;height:44px;border:0;border-radius:var(--r);background:var(--surface);padding:0 14px;outline:none;font-size:14.5px}
+.pdp-qty span{font-size:12px;color:var(--muted)}
+
+/* ---------- pastdan chiquvchi oyna ---------- */
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(12,14,12,.42);opacity:0;transition:opacity .2s}
+.sheet-bg.in{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:92vh;overflow:auto;background:var(--paper);
+  border-radius:18px 18px 0 0;box-shadow:0 -1px 0 var(--line);padding:8px 0 calc(18px + var(--safe-b));
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.in{transform:none}
+.grip{width:34px;height:3px;border-radius:2px;background:var(--line);margin:6px auto 12px}
+.sheet h3{margin:6px 56px 4px 20px;font-family:var(--serif);font-size:20px;font-weight:600}
+.sheet .hint{margin:0 20px 12px;color:var(--muted);font-size:13px;line-height:1.5}
+.sx{position:absolute;top:14px;right:14px;z-index:2;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center;color:var(--muted)}
+.sx .ic{width:17px;height:17px}
+.sopt{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 20px}
+.sopt+.sopt{box-shadow:inset 0 1px 0 var(--line)}
+.sopt .tx{flex:1;min-width:0;font-weight:500}
+.sopt .ic{color:var(--muted)}
+
+#toast{position:fixed;left:50%;top:14px;z-index:70;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;
+  background:var(--ink);color:var(--on-ink);font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:0;transform:translate(-50%,-160%);transition:transform .25s ease,opacity .2s;pointer-events:none}
+#toast.in{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- yuqori panel (AppBar): haqiqiy Apple iOS 26 suzuvchi Liquid Glass kapsulalari ---------- */
+.topstack{position:sticky;top:0;z-index:25;padding:10px 14px 6px;display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--paper) 55%,transparent) 0%,transparent 100%);
+  border:0;box-shadow:none;pointer-events:none}
+html.scrolled .topstack{box-shadow:none}
+.topstack .appbar,.topstack .searchbar{position:static;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.topstack .shopbar{position:relative;pointer-events:auto;min-height:56px;padding:7px 10px 7px 12px;border-radius:30px;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.topstack .searchbar{padding:0;pointer-events:auto}
+.topstack .search{position:relative;border-radius:999px;
+  background-color:var(--glass-bg);background-image:var(--glass-sheen);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.topstack .search input{background:transparent;border:0;box-shadow:none}
+.topstack .search input:focus{box-shadow:none}
+
+#view>.appbar{position:sticky;top:10px;z-index:25;margin:10px 14px 6px;min-height:58px;padding:8px 12px 8px 18px;
+  border-radius:30px;background-color:var(--glass-bg);background-image:var(--glass-sheen);
+  box-shadow:var(--glass-shadow);isolation:isolate;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+html.scrolled #view>.appbar{box-shadow:var(--glass-shadow)}
+.appbar .back{background:var(--glass-btn);border:1px solid var(--glass-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.appbar .ah{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.appbar .ah h1{flex:none;font-size:21px;line-height:1.15}
+.appbar .ah small{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shopbar{padding-bottom:6px}
+.shopbar .brand{flex:1;min-width:0}
+.abtn{position:relative;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+  background:var(--glass-btn);border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 2px 8px rgba(15,23,42,.06);
+  transition:transform .16s cubic-bezier(.22,1.25,.36,1),color .15s,background .15s}
+.abtn:hover{color:var(--ink);background:var(--glass-pill)}
+.abtn:active{transform:scale(.9)}
+.abtn .ic{width:19px;height:19px;transition:transform .15s cubic-bezier(.2,.9,.25,1)}
+.abtn:active .ic{transform:scale(.86)}
+.abtn .fcount{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
+  background:var(--ink);color:var(--on-ink);font-size:9.5px;font-weight:700;font-style:normal;display:grid;place-items:center;
+  box-shadow:0 0 0 2px var(--paper)}
+.abtn .fcount.hide{display:none}
+
+/* ---------- tovar surati kattalashtirgich (Fullscreen Lightbox + Pinch/Zoom) ---------- */
+.lb{position:fixed;inset:0;z-index:90;background:rgba(8,10,12,.94);display:flex;flex-direction:column;
+  opacity:0;transition:opacity .22s ease;touch-action:none;user-select:none;-webkit-user-select:none}
+.lb.in{opacity:1}
+.lb-top{position:absolute;top:max(12px,env(safe-area-inset-top,12px));left:14px;right:14px;z-index:4;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}
+.lb-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border-radius:999px;
+  background:rgba(32,35,40,.66);border:1px solid rgba(255,255,255,.18);color:#fff;
+  box-shadow:0 8px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+.lb-count{padding:0 10px;font-size:12.5px;font-weight:650;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.lb-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:background .12s,transform .12s}
+.lb-btn:active{transform:scale(.9);background:rgba(255,255,255,.14)}
+.lb-btn .ic{width:18px;height:18px}
+.lb-zoom-pct{min-width:44px;height:34px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:650;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.lb-stage{position:relative;flex:1;display:grid;place-items:center;overflow:hidden;touch-action:none}
+.lb-img{max-width:100vw;max-height:100vh;width:auto;height:auto;object-fit:contain;
+  transform-origin:center center;will-change:transform;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.lb-img.drag{transition:none}
+.lb-nav{position:absolute;top:50%;margin-top:-22px;z-index:3;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;color:#fff;background:rgba(32,35,40,.58);border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:transform .12s,opacity .15s}
+.lb-nav:active{transform:scale(.9)}
+.lb-nav.prev{left:12px}
+.lb-nav.next{right:12px}
+.lb-nav.off{opacity:.25;pointer-events:none}
+.lb-thumbs{position:absolute;left:14px;right:14px;bottom:max(14px,calc(10px + var(--safe-b)));z-index:4;
+  display:flex;justify-content:center;gap:8px;overflow-x:auto;padding:6px;scrollbar-width:none}
+.lb-thumbs::-webkit-scrollbar{display:none}
+.lb-thumbs button{flex:none;width:46px;height:46px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.12);
+  border:1.5px solid rgba(255,255,255,.22);opacity:.6;transition:opacity .15s,border-color .15s,transform .15s}
+.lb-thumbs button.on{opacity:1;border-color:#fff;transform:scale(1.06)}
+.lb-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.lb-hint{position:absolute;left:50%;bottom:max(72px,calc(68px + var(--safe-b)));transform:translateX(-50%);z-index:3;
+  padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);
+  font-size:11.5px;font-weight:500;white-space:nowrap;pointer-events:none;transition:opacity .35s}
+.lb-hint.fade{opacity:0}
+
+.chip .chip-ic{width:15px;height:15px;flex:0 0 auto}
+
+.catlist{display:flex;flex-direction:column;gap:12px;padding:10px 18px 28px}
+.catlist-sec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:6px 4px 0}
+.catlist-card{display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--line)}
+.catrow{display:flex;align-items:center;gap:13px;width:100%;padding:11px 14px;text-align:left;background:transparent;
+  border-bottom:1px solid var(--line);transition:background .14s ease;
+  animation:catIn .26s ease-out backwards;animation-delay:calc(var(--i,0) * 24ms)}
+.catrow:last-child{border-bottom:0}
+.catrow:active{background:var(--surface)}
+.catrow .cim{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;
+  overflow:hidden;background:var(--cc,var(--well));box-shadow:inset 0 0 0 1px var(--line)}
+.catrow .cim img{width:100%;height:100%;object-fit:contain;display:block;padding:5px}
+.catrow .cim b{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--ink);opacity:.65}
+.catrow .cim.toned b{color:#14161A;opacity:.72}
+.catrow .cim.all{background:var(--surface);color:var(--ink)}
+.catrow .cim.all .ic,.catrow .cim .cat-ic{width:23px;height:23px}
+.catrow .cim.toned .cat-ic{color:#14161A}
+.catrow .cim-icb{position:absolute;right:2px;bottom:2px;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;
+  background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.catrow .cim-icb .ic{width:12px;height:12px}
+.catrow .cinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.catrow .cn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:14.5px;line-height:1.25;font-weight:600;color:var(--ink)}
+.catrow .cs{font-size:12px;line-height:1.25;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catrow .cgo{flex:0 0 auto;color:var(--muted);display:grid;place-items:center;opacity:.65}
+.catrow .cgo .ic{width:17px;height:17px}
+@keyframes catIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#view{animation:viewIn .16s ease-out}
+@keyframes viewIn{from{opacity:.72}to{opacity:1}}
+@media (max-width:400px){.appbar{padding-left:14px;padding-right:14px}.catlist{padding-left:14px;padding-right:14px}}
+@media (max-width:360px){.tabs button{font-size:9px;letter-spacing:.01em}}

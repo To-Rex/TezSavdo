@@ -1,83 +1,462 @@
 {% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{# Xodim kartasi — qayta qurildi (egasining talabi 2026-12-05: «joylashuvi noqulay — tushunarli, oson, qulay va
+   chiroyli bo'lsin»). Tepada kim ekani (ism, login, huquq belgilari) va to'rt asosiy fakt; pastda tablar:
+   Ma'lumotlar (bo'limlarga bo'lingan bitta forma) · Panel ruxsatlari · Yuz terminali (fitnes) · Joylashuvlar.
+   Ko'rinish `_marketing.html` (mk-*) to'plamidan. Formalar, maydon nomlari, yashirin belgilar (`main_present`,
+   `sell_present`, `warehouses_present`), ombor bloki (`data-wh-block` — base.html skripti) va yo'llar avvalgidek. #}
 {% block title %}{{ t.username }} — MXSell Retail{% endblock %}
-{% block heading %}Foydalanuvchi: {{ t.username }}{% endblock %}
+{% block heading %}Xodim: {{ t.username }}{% endblock %}
+
+{% macro uic(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'user' -%}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == 'shield' -%}<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == 'cash' -%}<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><path d="M2.5 10.5h19"/><circle cx="16.5" cy="14.5" r="1.2"/><path d="M6 14.5h3"/>
+{%- elif name == 'branch' -%}<path d="M3 21h18"/><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>
+{%- elif name == 'link' -%}<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>
+{%- elif name == 'key' -%}<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3"/>
+{%- elif name == 'panel' -%}<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M3 9h6"/>
+{%- elif name == 'face' -%}<path d="M3 8V5.5A2.5 2.5 0 0 1 5.5 3H8M16 3h2.5A2.5 2.5 0 0 1 21 5.5V8M21 16v2.5a2.5 2.5 0 0 1-2.5 2.5H16M8 21H5.5A2.5 2.5 0 0 1 3 18.5V16"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/>
+{%- elif name == 'pin' -%}<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>
+{%- elif name == 'lock' -%}<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+{%- elif name == 'back' -%}<path d="M19 12H5M11 18l-6-6 6-6"/>
+{%- elif name == 'check' -%}<path d="M20 6 9 17l-5-5"/>
+{%- endif -%}</svg>
+{%- endmacro %}
+
+{% macro sec_head(icon, title, sub) -%}
+<div class="ud-sec-h"><span class="ud-ic">{{ uic(icon) }}</span><div><b>{{ title }}</b><small>{{ sub }}</small></div></div>
+{%- endmacro %}
+
 {% block content %}
-<div class="grid cols2">
-  <div class="card">
-    <h2>Ma'lumotlar {% if not editable %}<span class="badge b-mute">faqat ko'rish</span>{% endif %}</h2>
-    <form method="post" action="/retail-admin/users/{{ t.id }}/update">
-      <div style="display:grid;gap:12px">
-        <div class="dlg-body" style="padding:0">
-        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap">
-          <div style="flex:1;min-width:140px"><label>Ism</label><input name="first_name" value="{{ t.first_name or '' }}"></div>
-          <div style="flex:1;min-width:140px"><label>Familiya</label><input name="last_name" value="{{ t.last_name or '' }}"></div>
+{% include "retail_admin/_marketing.html" %}
+{# rol guruhi → rang (users.html bilan bir xil) #}
+{% set role_tones = {'SUPERADMIN': 't-admin', 'ADMIN': 't-admin',
+                     'MANAGER': 't-lead', 'CEO': 't-lead', 'SUPERVISOR': 't-lead', 'FINANCIST': 't-lead',
+                     'CASHIER': 't-cash', 'WAITER': 't-cash', 'COOK': 't-cash', 'SALESMAN': 't-cash',
+                     'WAREHOUSE': 't-stock', 'PICKER': 't-stock', 'DELIVERER': 't-stock'} %}
+{% set status_view = {'ACTIVE': ('Aktiv', 's-ok'), 'BLOCKED': ('Bloklangan', 's-bad'),
+                      'INACTIVE': ('Nofaol', 's-mute'), 'PENDING': ('Kutilmoqda', 's-warn')} %}
+{% set role = t.user_type.value %}
+{% set code = t.user_status.value if t.user_status else 'ACTIVE' %}
+{% set st = status_view.get(code, (code, 's-mute')) %}
+{% set fn = (t.first_name or '')|trim %}{% set ln = (t.last_name or '')|trim %}{% set full = (fn ~ ' ' ~ ln)|trim %}
+{% set initials = ((fn[:1] ~ ln[:1]) if (fn and ln) else (fn or ln or t.username or '?')[:2])|upper %}
+{% set bname = (branches|selectattr('id', 'equalto', t.branch_id)|map(attribute='name')|first) if t.branch_id else '' %}
+{% set is_self = t.id == user.id %}
+{% set n_set = role_sections|selectattr('3', 'in', ['ro', 'off', 'on'])|list|length %}
+{% set face_tab = biz and biz.is_fitness %}
+
+<style>
+/* ===== Xodim kartasi (mk-* ustida, faqat shu sahifa) ===== */
+.ud .ui-detail-head,main .ui-detail-head{display:none}      /* umumiy «← Xodimlar» sarlavhasi — o'rniga quyidagi bosh qism */
+.ud-id{display:flex;align-items:center;gap:18px;min-width:0}
+.ud-ava{position:relative;flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:20px;font-size:22px;font-weight:780;letter-spacing:.02em}
+.ud-dot{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;border:3px solid var(--bg);background:var(--muted)}
+.ud-dot.s-ok{background:var(--ok)}.ud-dot.s-bad{background:var(--bad)}.ud-dot.s-warn{background:var(--warn)}
+.t-admin{background:var(--accent-soft);color:var(--accent-ink)}
+.t-lead{background:var(--violetbg);color:var(--violet)}
+.t-cash{background:var(--infobg);color:var(--info)}
+.t-stock{background:var(--warnbg);color:var(--warn)}
+.t-mute{background:var(--line2);color:var(--ink2)}
+.ud-head h2{overflow-wrap:anywhere}
+.ud-head p{overflow-wrap:anywhere}
+.ud-tags{margin-top:12px}
+.ud-tags .mk-chip.c-info{border-color:transparent;background:var(--infobg);color:var(--info)}
+.ud-tags .mk-chip.c-warn{border-color:transparent;background:var(--warnbg);color:var(--warn)}
+.ud-tags .mk-chip.c-bad{border-color:transparent;background:var(--badbg);color:var(--bad)}
+/* to'rt fakt */
+.mk-strip.ud-strip{--mk-cols:4}
+.ud-strip .mk-cell{gap:6px}
+.ud-strip .mk-cell .v{max-width:100%;font-size:19px;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+.ud-strip .sub{display:block;max-width:100%;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ud-strip .s-ok{--tone:var(--ok)}.ud-strip .s-bad{--tone:var(--bad)}.ud-strip .s-warn{--tone:var(--warn)}.ud-strip .s-mute{--tone:var(--muted)}
+.ud-strip .mk-cell .k svg{width:14px;height:14px;flex:none}
+/* tablar */
+.ud-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 var(--mk-gap);padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow-sm)}
+.ud-tabs button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;height:40px;margin:0;padding:0 14px;
+  border:0;border-radius:10px;background:none;color:var(--muted);font-size:13px;font-weight:650;white-space:nowrap;transition:background .15s,color .15s}
+.ud-tabs button svg{width:16px;height:16px;flex:none}
+.ud-tabs button:hover{background:var(--line2);color:var(--ink)}
+.ud-tabs button:active{transform:none}
+.ud-tabs button[aria-selected="true"]{background:var(--ink);color:var(--on-ink)}
+.ud-tabs button:focus-visible{outline:none;box-shadow:var(--focus)}
+.ud-tabs em{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--line2);color:var(--ink2);
+  font-size:11px;font-style:normal;font-weight:750;font-variant-numeric:tabular-nums}
+.ud-tabs em.warn{background:var(--warnbg);color:var(--warn)}
+.ud-tabs button[aria-selected="true"] em{background:color-mix(in srgb,var(--on-ink) 22%,transparent);color:var(--on-ink)}
+/* forma: bo'lim = chapda sarlavha, o'ngda maydonlar */
+.ud-card{padding:0}
+.ud-fs{min-width:0;margin:0;padding:0;border:0}
+.ud-sec{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px 36px;padding:24px var(--mk-pad);border-top:1px solid var(--line2)}
+.ud-sec:first-child{border-top:0}
+.ud-sec-h{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.ud-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--line2);color:var(--ink2)}
+.ud-ic svg{width:17px;height:17px}
+.ud-sec-h b{display:block;font-size:14px;font-weight:720;letter-spacing:-.01em;color:var(--ink)}
+.ud-sec-h small{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--muted)}
+.ud-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start;min-width:0}
+.ud-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ud-grid > *{min-width:0}
+.ud-grid > .full{grid-column:1/-1}
+.ud label{margin-bottom:6px;font-size:12px;color:var(--ink2)}
+.ud .ud-grid input:not([type=checkbox]):not([type=radio]),.ud .ud-grid select,.ud-acc select{width:100%;height:40px;border-radius:10px}
+.ud .ud-grid select:disabled,.ud-acc select:disabled{opacity:.6;cursor:not-allowed}
+.ud-hint{display:block;margin-top:6px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.ud-switches{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));align-items:stretch}
+.ud .mk-switch{margin:0}
+.ud .mk-switch > span:first-child{min-width:0}
+.ud .mk-switch b{font-weight:650}
+.ud-ro{display:flex;align-items:center;gap:9px;margin:0;padding:12px var(--mk-pad);border-bottom:1px solid var(--line2);
+  border-radius:var(--mk-r) var(--mk-r) 0 0;background:var(--card2);color:var(--muted);font-size:12.5px}
+.ud-ro svg{width:15px;height:15px;flex:none}
+/* omborlar (base.html skripti: data-wh-block / .wh-row / .wh-nobranch / .wh-empty) */
+.ud .wh-block{margin:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ud .wh-block > label{margin:0;font-size:12.5px;font-weight:650;color:var(--ink)}
+.ud .wh-list{gap:6px;margin-top:10px;max-height:236px}
+.ud .wh-list:empty{display:none}
+.ud .wh-row{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ud .wh-row[hidden]{display:none}       /* boshqa filial omborlari — `.wh-row{display:flex}` `hidden` ni bosib ketmasin */
+.ud .wh-row label{margin:0;min-width:0;cursor:pointer;color:var(--ink)}
+.ud .wh-row label.muted{flex:none;display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ud .wh-row:has(input[type=checkbox]:checked){border-color:var(--accent)}
+.ud .wh-row label.muted:has(input:checked){background:var(--okbg);color:var(--ok);font-weight:650}
+.ud .wh-block p.muted{font-size:12px}
+/* saqlash paneli — forma oxirida, ekranda pastga yopishadi */
+.ud-bar{position:sticky;bottom:12px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;
+  margin:0 var(--mk-pad) var(--mk-pad);padding:10px 10px 10px 16px;border:1px solid var(--line);border-radius:14px;
+  background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 12px 30px -16px rgba(20,24,27,.35)}
+[data-theme="dark"] .ud-bar{box-shadow:0 12px 30px -16px rgba(0,0,0,.8)}
+.ud-bar-st{display:flex;align-items:center;gap:8px;min-width:0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.ud-bar-st::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--line-hover)}
+.ud-bar.dirty{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.ud-bar.dirty .ud-bar-st{color:var(--ink);font-weight:650}
+.ud-bar.dirty .ud-bar-st::before{background:var(--warn)}
+.ud-bar button{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 20px;border-radius:10px}
+.ud-bar button svg{width:16px;height:16px}
+/* boshqa tablar */
+.ud-card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:20px var(--mk-pad) 16px}
+.ud-card-h h3{margin:0;font-size:16px;font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.ud-card-h p{margin:5px 0 0;max-width:760px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.ud-body{padding:0 var(--mk-pad) var(--mk-pad)}
+.ud-acc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
+.ud-acc-i{display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,150px);align-items:center;gap:12px;min-width:0;padding:10px 10px 10px 14px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);transition:border-color .15s,background .15s}
+.ud-acc-i.is-set{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warnbg) 55%,var(--card))}
+.ud-acc-t{min-width:0}
+.ud-acc-t b{display:block;font-size:13px;font-weight:650;color:var(--ink);overflow-wrap:anywhere}
+.ud-acc-t small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+.ud-acc-t .mk-chip{margin-top:6px;height:20px;font-size:10.5px}
+.ud-acc select{height:36px}
+.ud-acc-form .ud-bar{margin:16px 0 0}
+.ud-note{margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+.ud-face{max-width:860px}
+.ud .tablewrap{margin:0}
+@media (max-width:1100px){
+  .mk-strip.ud-strip > .mk-cell:first-child{grid-column:auto;flex-direction:column;align-items:flex-start;padding-top:18px;padding-bottom:18px}
+}
+@media (max-width:900px){
+  .ud-sec{grid-template-columns:minmax(0,1fr);gap:16px}
+  .mk-strip.ud-strip{--mk-cols:2}
+}
+@media (max-width:640px){
+  .ud-id{align-items:flex-start;gap:14px}
+  .ud-head .mk-actions{order:-1;width:auto}
+  .ud-head .mk-actions .mk-btn{flex:none;height:34px;padding:0 12px}
+  .ud-ava{width:52px;height:52px;border-radius:16px;font-size:18px}
+  .mk-strip.ud-strip > .mk-cell,.mk-strip.ud-strip > .mk-cell:first-child{padding:14px 16px}
+  .ud-strip .mk-cell .v{font-size:16px}
+  .ud-tabs button{flex:1 1 40%;padding:0 10px;font-size:12.5px}
+  .ud-grid,.ud-grid.c3{grid-template-columns:minmax(0,1fr)}
+  .ud-sec{padding:20px var(--mk-pad)}
+  .ud-bar{padding:8px 8px 8px 12px}
+  .ud-bar-st{font-size:11.5px}
+  .ud-bar button{padding:0 16px}
+  .ud-acc-i{grid-template-columns:minmax(0,1fr) minmax(118px,136px);gap:10px;padding:9px 9px 9px 12px}
+  .ud-bar:not(.dirty) .ud-bar-st{display:none}       /* telefonda: o'zgarish bo'lmasa faqat tugma */
+  .ud-bar:not(.dirty) button{flex:1 1 auto;justify-content:center}
+}
+</style>
+
+<div class="mk ud">
+<header class="mk-head ud-head">
+  <div class="ud-id">
+    <span class="ud-ava {{ role_tones.get(role, 't-mute') }}" title="Holat: {{ st[0] }}">{{ initials }}<i class="ud-dot {{ st[1] }}"></i></span>
+    <div class="mk-head-main">
+      <span class="mk-kicker">Xodim{{ ' · bu siz' if is_self else '' }}</span>
+      <h2>{{ full or t.username }}</h2>
+      <p>@{{ t.username }} · #{{ t.id }} · ro‘yxatdan o‘tgan {{ t.created_at.strftime('%d.%m.%Y') }}{% if is_sa and t.company_id %} · {{ company_names.get(t.company_id, '') }}{% endif %}</p>
+      <div class="mk-chips ud-tags">
+        {% if t.is_main_cashier %}<span class="mk-chip c-info" title="Qaytarish va chekni bekor qilish huquqi">Asosiy kassir</span>{% endif %}
+        {% if t.can_discount %}<span class="mk-chip c-warn" title="Kassada chegirma qilish huquqi">Chegirma huquqi</span>{% endif %}
+        {% if not t.can_sell %}<span class="mk-chip c-bad" title="Kassada sota olmaydi — mijozlarni biriktirish qoladi">Sotish o‘chiq</span>{% endif %}
+        {% if restricted %}<span class="mk-chip c-warn" title="Admin panel bo‘limlari cheklangan (faqat panel uchun)">Panel cheklangan</span>{% endif %}
+        {% if not editable %}<span class="mk-chip">{{ uic('lock') }}faqat ko‘rish</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/users">{{ uic('back') }}Xodimlar</a></div>
+</header>
+
+<div class="mk-strip ud-strip" aria-label="Asosiy ma’lumot">
+  <div class="mk-cell"><span class="k">{{ uic('shield') }}Rol</span><span class="v">{{ role_labels.get(role, role) }}</span><small class="sub">{{ role }}</small></div>
+  <div class="mk-cell {{ st[1] }}"><span class="k"><i class="mk-dot"></i>Holat</span><span class="v">{{ st[0] }}</span><small class="sub">{{ code }} · login holati</small></div>
+  <div class="mk-cell"><span class="k">{{ uic('branch') }}Filial</span><span class="v">{{ bname or 'Biriktirilmagan' }}</span>
+    <small class="sub">{% if manager %}Manager: {{ manager.first_name or manager.username }} {{ manager.last_name or '' }}{% else %}manager biriktirilmagan{% endif %}</small></div>
+  <div class="mk-cell"><span class="k">{{ uic('cash') }}Omborlar</span><span class="v">{{ uw_selected|length if uw_selected else 'Barchasi' }}</span>
+    <small class="sub" title="{{ uw_text }}">{{ uw_text or 'filialning barcha omborlari' }}</small></div>
+</div>
+
+<div class="ud-tabs" role="tablist" aria-label="Xodim bo‘limlari">
+  <button type="button" role="tab" id="tab-info" data-tab="info" aria-controls="p-info" aria-selected="true">{{ uic('user') }}Ma’lumotlar</button>
+  <button type="button" role="tab" id="tab-access" data-tab="access" aria-controls="p-access" aria-selected="false" tabindex="-1">{{ uic('panel') }}Panel ruxsatlari{% if n_set %}<em class="warn">{{ n_set }}</em>{% endif %}</button>
+  {% if face_tab %}<button type="button" role="tab" id="tab-face" data-tab="face" aria-controls="p-face" aria-selected="false" tabindex="-1">{{ uic('face') }}Yuz terminali</button>{% endif %}
+  <button type="button" role="tab" id="tab-geo" data-tab="geo" aria-controls="p-geo" aria-selected="false" tabindex="-1">{{ uic('pin') }}Joylashuvlar<em>{{ locations|length }}</em></button>
+</div>
+
+{# ================= 1. Ma'lumotlar ================= #}
+<section class="ud-panel" id="p-info" role="tabpanel" aria-labelledby="tab-info">
+  <form class="mk-card ud-card" id="ud-form" data-dirty method="post" action="/retail-admin/users/{{ t.id }}/update">
+    {% if not editable %}<p class="ud-ro">{{ uic('lock') }}Faqat ko‘rish — bu xodimni tahrirlash huquqingiz yo‘q.</p>{% endif %}
+    <fieldset class="ud-fs" {% if not editable %}disabled{% endif %}>
+      <section class="ud-sec">
+        {{ sec_head('user', 'Shaxsiy ma’lumotlar', 'Ism-familiya ro‘yxatlar va hisobotlarda ko‘rinadi. Email — kirish logini sifatida ham ishlaydi.') }}
+        <div class="ud-grid">
+          <div><label for="u-first">Ism</label><input id="u-first" name="first_name" value="{{ t.first_name or '' }}"></div>
+          <div><label for="u-last">Familiya</label><input id="u-last" name="last_name" value="{{ t.last_name or '' }}"></div>
+          <div><label for="u-phone">Telefon</label><input id="u-phone" name="phone_number" type="tel" value="{{ t.phone_number or '' }}" placeholder="+998 90 123 45 67"></div>
+          <div><label for="u-email">Email</label><input id="u-email" name="email" type="email" value="{{ t.email or '' }}"></div>
         </div>
-        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
-          <div style="flex:1;min-width:160px"><label>Email</label><input name="email" type="email" value="{{ t.email or '' }}"></div>
-          <div style="flex:1;min-width:140px"><label>Telefon</label><input name="phone_number" value="{{ t.phone_number or '' }}"></div>
-        </div>
-        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
-          <div style="flex:1;min-width:130px"><label>Rol</label>
-            <select name="user_type" {% if t.id == user.id %}disabled{% endif %}>
-              {% for r in roles %}<option value="{{ r }}" {% if t.user_type.value == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </section>
+
+      <section class="ud-sec">
+        {{ sec_head('shield', 'Rol va holat', 'Rol xodim nima qila olishini belgilaydi. Bloklangan xodim tizimga kira olmaydi.') }}
+        <div class="ud-grid">
+          <div><label for="u-role">Rol</label>
+            <select id="u-role" name="user_type" {% if is_self %}disabled{% endif %}>
+              {% for r in roles %}<option value="{{ r }}" {% if role == r %}selected{% endif %}>{{ role_labels.get(r, r) }} · {{ r }}</option>{% endfor %}
             </select></div>
-          <div style="flex:1;min-width:130px"><label>Holat</label>
-            <select name="user_status" {% if t.id == user.id %}disabled{% endif %}>
-              {% for st in statuses %}<option value="{{ st }}" {% if t.user_status and t.user_status.value == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+          <div><label for="u-status">Holat</label>
+            <select id="u-status" name="user_status" {% if is_self %}disabled{% endif %}>
+              {% for s in statuses %}<option value="{{ s }}" {% if t.user_status and t.user_status.value == s %}selected{% endif %}>{{ status_view.get(s, (s,))[0] }} · {{ s }}</option>{% endfor %}
             </select></div>
+          {% if is_self %}<small class="ud-hint full">O‘z rolingiz va holatingizni o‘zgartirib bo‘lmaydi.</small>{% endif %}
         </div>
-        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+      </section>
+
+      <section class="ud-sec">
+        {{ sec_head('cash', 'Kassa huquqlari', 'Kassa dasturidagi imkoniyatlar. O‘zgarish kassaga darhol yetadi.') }}
+        <div class="ud-switches">
+          <label class="mk-switch"><span><b>Asosiy kassir</b><small>Qaytarish va chekni bekor qilish huquqi</small></span>
+            <span class="mk-tg"><input type="checkbox" name="is_main_cashier" value="1" {% if t.is_main_cashier %}checked{% endif %}><i></i></span></label>
+          <input type="hidden" name="main_present" value="1">
+          <label class="mk-switch"><span><b>Chegirma huquqi</b><small>Kassada satr, dona narxi va jami summaga chegirma</small></span>
+            <span class="mk-tg"><input type="checkbox" name="can_discount" value="1" {% if t.can_discount %}checked{% endif %}><i></i></span></label>
+          <label class="mk-switch"><span><b>Sotish huquqi</b><small>O‘chirilsa kassada «Sotish» yopiq — mijozlarni kompaniya / filialga biriktira oladi</small></span>
+            <span class="mk-tg"><input type="checkbox" name="can_sell" value="1" {% if t.can_sell %}checked{% endif %}><i></i></span></label>
+          <input type="hidden" name="sell_present" value="1">
+        </div>
+      </section>
+
+      <section class="ud-sec">
+        {{ sec_head('branch', 'Ish joyi', 'Filial — xodim qaysi do‘konda ishlashi; omborlar shu filialdan tanlanadi.') }}
+        <div class="ud-grid">
           {% if is_sa %}
-          <div style="flex:1;min-width:140px"><label>Kompaniya</label>
-            <select name="company_id"><option value="">—</option>
+          <div class="full"><label for="u-company">Kompaniya</label>
+            <select id="u-company" name="company_id"><option value="">—</option>
               {% for c in companies %}<option value="{{ c.id }}" {% if t.company_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
             </select></div>
           {% endif %}
-          <div style="flex:1;min-width:140px"><label>Filial</label>
-            <select name="branch_id"><option value="">—</option>
+          <div><label for="u-branch">Filial</label>
+            <select id="u-branch" name="branch_id"><option value="">—</option>
               {% for b in branches %}<option value="{{ b.id }}" {% if t.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
             </select></div>
-          <div style="flex:1;min-width:180px"><label>Manager</label>
-            <select name="manager_id"><option value="">—</option>
+          <div><label for="u-manager">Manager</label>
+            <select id="u-manager" name="manager_id"><option value="">—</option>
               {% for m in managers %}
               <option value="{{ m.id }}" {% if t.manager_id == m.id %}selected{% endif %}>
                 {{ m.first_name or m.username }} {{ m.last_name or '' }} [{{ m.user_type.value }}]{% if m.company_id %} ({{ company_names.get(m.company_id, '') }}){% endif %}
               </option>
               {% endfor %}
             </select></div>
+          <div class="wh-block full" data-wh-block>
+            <input type="hidden" name="warehouses_present" value="1">
+            <label>Omborlar (foydalanuvchi filialidan)</label>
+            <small class="ud-hint">Belgilanganlari kassada ko‘rinadi; «asosiy» — sotuvda ombor yuborilmasa shu omborga tushadi. Hech biri belgilanmasa — filialning hamma omborlari.</small>
+            <div class="wh-list">
+              {% for w in warehouses %}
+              <div class="wh-row" data-branch="{{ w.branch_id or '' }}" {% if w.branch_id != t.branch_id %}hidden{% endif %}>
+                <label><input type="checkbox" name="warehouse_ids" value="{{ w.id }}" {% if w.id in uw_selected %}checked{% endif %}> {{ w.name }}{% if w.external_id %} <span class="muted mono">{{ w.external_id }}</span>{% endif %}</label>
+                <label class="muted" title="Sotuvda ombor yuborilmasa shu ombor"><input type="radio" name="default_warehouse_id" value="{{ w.id }}" {% if w.id == uw_default_id %}checked{% endif %}> asosiy</label>
+              </div>
+              {% endfor %}
+            </div>
+            <p class="muted wh-nobranch" style="margin:8px 0 0" {% if t.branch_id %}hidden{% endif %}>Avval filialni tanlang.</p>
+            <p class="muted wh-empty" style="margin:8px 0 0" hidden>Bu filialda faol ombor yo‘q — avval «Omborlar» bo‘limida yarating.</p>
+          </div>
         </div>
-        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
-          <div style="flex:1;min-width:110px"><label>1C ID</label><input name="user_1c_id" value="{{ t.user_1c_id or '' }}"></div>
-          <div style="flex:1;min-width:130px"><label>1C login</label><input name="user_1c_login" value="{{ t.user_1c_login or '' }}"></div>
-          <div style="flex:1;min-width:130px"><label>1C parol</label><input name="user_1c_password" value="{{ t.user_1c_password or '' }}"></div>
-        </div>
-        <div style="margin-top:12px"><label>Yangi parol (bo'sh qoldirsangiz o'zgarmaydi)</label>
-          <input name="password" type="password" minlength="6" autocomplete="new-password" style="max-width:260px"></div>
-        </div>
-        {% if editable %}<div style="margin-top:4px"><button type="submit">Saqlash</button></div>{% endif %}
-      </div>
-    </form>
-    <p class="muted" style="margin-top:12px">
-      Username: <b>{{ t.username }}</b> · Ro'yxatdan o'tgan: {{ t.created_at.strftime('%d.%m.%Y') }}
-      {% if manager %}· Manager: <b>{{ manager.first_name or manager.username }} {{ manager.last_name or '' }}</b>{% endif %}
-    </p>
-  </div>
+      </section>
 
-  <div class="card">
-    <h2>Joylashuvlar tarixi (so'nggi 50)</h2>
-    <div class="tablewrap"><table>
-      <tr><th>Vaqt</th><th class="num">Kenglik</th><th class="num">Uzunlik</th><th>Qurilma</th><th>Holat</th></tr>
-      {% for l in locations %}
-      <tr>
-        <td class="muted">{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
-        <td class="num mono">{{ '%.6f'|format(l.latitude) }}</td>
-        <td class="num mono">{{ '%.6f'|format(l.longitude) }}</td>
-        <td>{{ l.device_name or '' }}</td>
-        <td>{% if l.is_active %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
-      </tr>
-      {% else %}<tr><td colspan="5" class="muted">Joylashuv ma'lumoti yo'q</td></tr>{% endfor %}
-    </table></div>
-    <p style="margin-top:10px"><a href="/retail-admin/users">← Foydalanuvchilar</a></p>
+      <section class="ud-sec">
+        {{ sec_head('link', '1C bilan bog‘lanish', 'Xodimning 1C dagi ID raqami va kirish ma’lumotlari (kassa integratsiyasi uchun).') }}
+        <div class="ud-grid c3">
+          <div><label for="u-1c-id">1C ID</label><input id="u-1c-id" name="user_1c_id" inputmode="numeric" value="{{ t.user_1c_id or '' }}"></div>
+          <div><label for="u-1c-login">1C login</label><input id="u-1c-login" name="user_1c_login" autocomplete="off" value="{{ t.user_1c_login or '' }}"></div>
+          <div><label for="u-1c-pass">1C parol</label><input id="u-1c-pass" name="user_1c_password" autocomplete="off" value="{{ t.user_1c_password or '' }}"></div>
+        </div>
+      </section>
+
+      <section class="ud-sec">
+        {{ sec_head('key', 'Parol', 'Kassa dasturi va panelga kirish paroli.') }}
+        <div class="ud-grid">
+          <div><label for="u-pass">Yangi parol</label>
+            <input id="u-pass" name="password" type="password" minlength="6" autocomplete="new-password" placeholder="kamida 6 belgi">
+            <small class="ud-hint">Bo‘sh qoldirsangiz — parol o‘zgarmaydi.</small></div>
+        </div>
+      </section>
+    </fieldset>
+    {% if editable %}
+    <div class="ud-bar">
+      <span class="ud-bar-st" aria-live="polite">Hamma ma’lumot saqlangan</span>
+      <button type="submit">{{ uic('check') }}Saqlash</button>
+    </div>
+    {% endif %}
+  </form>
+</section>
+
+{# ================= 2. Admin panel ruxsatlari ================= #}
+<section class="ud-panel" id="p-access" role="tabpanel" aria-labelledby="tab-access">
+  <div class="mk-card ud-card">
+    <div class="ud-card-h">
+      <div><h3>Admin panel ruxsatlari</h3>
+        <p>Faqat admin panelga ta’sir qiladi — API, kassa dasturi, MXManager va 1C bunga bog‘liq emas.
+          Rol bergan bo‘limlardan keraksizini yopish yoki faqat ko‘rishga tushirish mumkin; «Roldagidek» qoldirilganlar
+          rol o‘zgarsa yangi rolga ergashadi. Bosh sahifa doim ochiq.</p></div>
+      {% if n_set %}<span class="mk-state paused">{{ n_set }} ta bo‘lim cheklangan</span>{% else %}<span class="mk-state">rol bo‘yicha</span>{% endif %}
+    </div>
+    <div class="ud-body">
+    {% if role_sections %}
+    <form class="ud-acc-form" data-dirty method="post" action="/retail-admin/users/{{ t.id }}/admin-access">
+      <div class="ud-acc">
+        {% for key, name, base, cur, hidden in role_sections %}
+        <div class="ud-acc-i{{ ' is-set' if cur in ('ro', 'off', 'on') else '' }}">
+          <div class="ud-acc-t"><b>{{ name }}</b>
+            <small>Rol: {{ 'ko‘radi va o‘zgartiradi' if base == 'rw' else 'faqat ko‘radi' }}</small>
+            {% if hidden %}<span class="mk-chip" title="Bu kompaniya turida standart yopiq — shu foydalanuvchiga qo‘lda ochish mumkin">tur bo‘yicha yopiq</span>{% endif %}</div>
+          <select name="sec_{{ key }}" aria-label="{{ name }}" {% if not access_editable %}disabled{% endif %}>
+            <option value="role" {% if cur not in ('ro', 'off', 'on') %}selected{% endif %}>Roldagidek</option>
+            {% if hidden %}
+            <option value="on" {% if cur == 'on' %}selected{% endif %}>Ochiq</option>
+            {% endif %}
+            {% if base == 'rw' %}<option value="ro" {% if cur == 'ro' %}selected{% endif %}>Faqat ko'rish</option>{% endif %}
+            <option value="off" {% if cur == 'off' %}selected{% endif %}>Yopiq</option>
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+      {% if access_editable %}
+      <div class="ud-bar">
+        <span class="ud-bar-st" aria-live="polite">O‘zgarish darhol amal qiladi (foydalanuvchi sahifani yangilashi bilan).</span>
+        <button type="submit">{{ uic('check') }}Saqlash</button>
+      </div>
+      {% elif is_self %}<p class="ud-note">O‘z hisobingiz uchun o‘zgartirib bo‘lmaydi.</p>
+      {% elif role == 'SUPERADMIN' %}<p class="ud-note">SUPERADMIN cheklanmaydi.</p>{% endif %}
+    </form>
+    {% else %}<p class="ud-note" style="margin:0">Bu rol admin panelda faqat bosh sahifani ko‘radi.</p>{% endif %}
+    </div>
   </div>
+</section>
+
+{% if face_tab %}
+{# ================= 3. Yuz terminali (fitnes zal; `fitness_staff_pages.py`) ================= #}
+<section class="ud-panel" id="p-face" role="tabpanel" aria-labelledby="tab-face">
+  <div class="mk-card ud-card" id="staff-face-card">
+    <div class="ud-card-h">
+      <div><h3>Yuz terminali</h3><p>Xodimni zaldagi yuz terminaliga biriktirish — rasm va rozilik bilan.</p></div>
+      <span class="mk-chip">fitnes zal</span>
+    </div>
+    <div class="ud-body ud-face">
+      {% include "retail_admin/fitness/_style.html" %}
+      {% include "retail_admin/fitness/_staff_face.html" %}
+      <div id="staff-face" data-user="{{ t.id }}"><p class="muted">Yuklanmoqda…</p></div>
+      <script>MXStaffFace.mount(document.getElementById('staff-face'), {{ t.id }});</script>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ================= 4. Joylashuvlar ================= #}
+<section class="ud-panel" id="p-geo" role="tabpanel" aria-labelledby="tab-geo">
+  <div class="mk-card ud-card">
+    <div class="ud-card-h"><div><h3>Joylashuvlar tarixi</h3><p>Xodim qurilmasidan kelgan so‘nggi 50 ta joylashuv.</p></div></div>
+    <div class="ud-body">
+      <div class="tablewrap"><table>
+        <tr><th>Vaqt</th><th class="num">Kenglik</th><th class="num">Uzunlik</th><th>Qurilma</th><th>Holat</th></tr>
+        {% for l in locations %}
+        <tr>
+          <td class="muted">{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
+          <td class="num mono">{{ '%.6f'|format(l.latitude) }}</td>
+          <td class="num mono">{{ '%.6f'|format(l.longitude) }}</td>
+          <td>{{ l.device_name or '' }}</td>
+          <td>{% if l.is_active %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="muted">Joylashuv ma'lumoti yo'q</td></tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+</section>
 </div>
+
+<script>
+/* Tablar: manzildagi `#tab` > shu xodim uchun oxirgi tanlangan (saqlagandan keyin o'sha tab qaytadi) > birinchisi */
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ud-tabs [data-tab]'));
+  if (!tabs.length) return;
+  var KEY = 'ud-tab:' + location.pathname;
+  var has = function(n){ return tabs.some(function(b){ return b.dataset.tab === n; }); };
+  function show(n, remember){
+    tabs.forEach(function(b){
+      var on = b.dataset.tab === n, p = document.getElementById(b.getAttribute('aria-controls'));
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      if (p) p.hidden = !on;
+    });
+    if (remember) { try { sessionStorage.setItem(KEY, n); } catch (e) {} }
+  }
+  var start = (location.hash || '').slice(1);
+  if (!has(start)) { try { start = sessionStorage.getItem(KEY) || ''; } catch (e) { start = ''; } }
+  show(has(start) ? start : tabs[0].dataset.tab);
+  window.addEventListener('hashchange', function(){ var n = location.hash.slice(1); if (has(n)) show(n, true); });
+  tabs.forEach(function(b, i){
+    b.addEventListener('click', function(){ show(b.dataset.tab, true); });
+    b.addEventListener('keydown', function(e){
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var nb = tabs[(i + d + tabs.length) % tabs.length]; show(nb.dataset.tab, true); nb.focus(); e.preventDefault();
+    });
+  });
+})();
+/* Saqlanmagan o'zgarish belgisi; ruxsat bandi o'zgarsa — ajratib ko'rsatiladi.
+   Boshlang'ich holat `load` da olinadi: base.html ombor skripti DOMContentLoaded da belgilarni tozalaydi. */
+window.addEventListener('load', function(){
+  document.querySelectorAll('form[data-dirty]').forEach(function(f){
+    var bar = f.querySelector('.ud-bar'), st = bar && bar.querySelector('.ud-bar-st');
+    if (!st) return;
+    var snap = function(){ return new URLSearchParams(new FormData(f)).toString(); };
+    var first = snap(), clean = st.textContent;
+    var check = function(){
+      var dirty = snap() !== first;
+      bar.classList.toggle('dirty', dirty);
+      st.textContent = dirty ? 'Saqlanmagan o‘zgarishlar bor' : clean;
+    };
+    f.addEventListener('input', check); f.addEventListener('change', check);
+  });
+});
+document.addEventListener('change', function(e){
+  var s = e.target;
+  if (s && s.matches && s.matches('.ud-acc select')) s.closest('.ud-acc-i').classList.toggle('is-set', s.value !== 'role');
+});
+</script>
 {% endblock %}

@@ -1,0 +1,187 @@
+{# Cheksiz ro'yxat (infinite scroll) — sahifalash («Oldingi / Keyingi») o'rniga: pastga tushganda keyingi qism o'zi yuklanadi.
+   Ishlatish (ro'yxatdan KEYIN, `{% if total %}` ichida):
+     {% from "retail_admin/_infinite.html" import more %}
+     {{ more(list='#cust-table', key='customers', page=page, has_next=has_next, page_from=page_from, page_to=page_to,
+             total=total, per_page=per_page, qs=qs) }}
+   Server (route): `?part=rows&page=N[&span=K][&first=F]` da JSON qaytaradi — `html` (faqat qatorlar), `shown`, `has_next`,
+   `next_page`; ixtiyoriy `kpi` ({kalit: matn} → sahifadagi `data-inf-kpi="kalit"` elementlari yangilanadi). Qolgan
+   so'rov parametrlari (filtr, qidiruv, saralash, ko'rinish) manzildagidek ketadi. `routes._list_part()` ga qarang.
+   - `list` — qatorlar qo'shiladigan element selektori; <table> bo'lsa oxirgi <tbody> olinadi.
+   - `row` — qatorni aniqlovchi atribut (takror qator qo'shilmasligi uchun), standart `data-row-id`.
+   - `top`/`unit` — yuqoridagi «1–25 / 87 ta tovar» yozuvi (element id va birlik so'zi), ixtiyoriy.
+   - Har qism qo'shilishidan oldin `document` da `mxs:part` hodisasi (detail — server javobi).
+   - Joy `sessionStorage` da eslab qolinadi: POST → shu ro'yxatga qaytish, «orqaga» va yangilashda ko'rilgan qismlar
+     bitta so'rovda (`span`) qayta yuklanadi. JS'siz «Yana ko‘rsatish» — oddiy `?page=N` havolasi. #}
+{% macro more(list, key, page, has_next, page_from, page_to, total, per_page, qs, row='data-row-id', top='', unit='') -%}
+<div class="inf-more" id="inf-more" data-list="{{ list }}" data-key="{{ key }}" data-row="{{ row }}" data-top="{{ top }}" data-unit="{{ unit }}"
+     data-page="{{ page }}" data-next="{{ page + 1 if has_next else '' }}" data-from="{{ page_from }}" data-shown="{{ page_to }}" data-total="{{ total }}" data-per="{{ per_page }}">
+  <span class="inf-info" id="inf-info">{{ page_from }}–{{ page_to }} / {{ total }} ta</span>
+  <div class="inf-actions">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=none) }}" title="Ro‘yxatni boshidan ko‘rsatish">↑ Boshidan</a>{% endif %}
+    <span class="inf-state" id="inf-state" aria-live="polite">
+      {% if has_next %}<a class="btn ghost" id="inf-btn" href="?{{ qs(page=page + 1) }}">Yana ko‘rsatish</a>{% else %}<span class="inf-end">Hammasi ko‘rsatildi</span>{% endif %}
+    </span>
+  </div>
+</div>
+<div class="inf-progress" aria-hidden="true"><i id="inf-bar" style="width:{{ [100, (page_to / total * 100)|round(2)]|min if total else 0 }}%"></i></div>
+<div id="inf-sentinel" aria-hidden="true"></div>
+<button type="button" class="inf-top" id="inf-top" hidden title="Yuqoriga" aria-label="Ro‘yxat boshiga qaytish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<style>
+.inf-more{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.inf-info{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.inf-actions{display:flex;align-items:center;gap:6px}
+.inf-actions .btn,.inf-actions button{height:32px;display:inline-flex;align-items:center;padding:0 10px;font-size:11.5px}
+.inf-state{display:inline-flex;align-items:center;gap:8px;min-height:32px;color:var(--muted);font-size:11.5px}
+.inf-end{color:var(--muted);font-size:11.5px}
+.inf-err{color:#b91c1c;font-weight:600}
+.inf-spin{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:inf-spin .7s linear infinite}
+@keyframes inf-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.inf-spin{animation-duration:2s}}
+.inf-progress{height:3px;margin-top:9px;overflow:hidden;border-radius:99px;background:var(--line2)}
+.inf-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-ink));transition:width .3s ease}
+#inf-sentinel{height:1px}
+.inf-top{position:fixed;right:22px;bottom:22px;z-index:30;width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 6px 20px rgba(15,23,42,.18);cursor:pointer}
+.inf-top[hidden]{display:none}
+.inf-top svg{width:18px;height:18px}
+.inf-top:hover{color:var(--accent-ink);border-color:var(--accent)}
+@media (max-width:640px){.inf-top{right:12px;bottom:12px}}
+</style>
+<script>
+(function(){
+  var more = document.getElementById('inf-more');
+  if (!more || !window.fetch) return;
+  var list = document.querySelector(more.dataset.list);
+  if (list && list.tagName === 'TABLE') list = list.tBodies[list.tBodies.length - 1] || list;
+  if (!list) return;
+  var sentinel = document.getElementById('inf-sentinel'), stateBox = document.getElementById('inf-state');
+  var topBtn = document.getElementById('inf-top'), rowAttr = more.dataset.row || 'data-row-id';
+  var next = parseInt(more.dataset.next, 10) || 0, from = parseInt(more.dataset.from, 10) || 1;
+  var shown = parseInt(more.dataset.shown, 10) || 0, total = parseInt(more.dataset.total, 10) || 0;
+  var per = parseInt(more.dataset.per, 10) || 25, firstPage = parseInt(more.dataset.page, 10) || 1;
+  var firstShown = shown, MAX_SPAN = 40, busy = false, failed = false, posted = false;
+  var KEY = 'mxs-inf:' + (more.dataset.key || location.pathname);
+  var seen = {};
+  Array.prototype.forEach.call(list.querySelectorAll('[' + rowAttr + ']'), function(el){ seen[el.getAttribute(rowAttr)] = 1; });
+
+  function params(){ var q = new URLSearchParams(location.search); q.delete('msg'); q.delete('err'); return q; }
+  function partUrl(page, span){
+    var q = params(); q.set('part', 'rows'); q.set('page', String(page)); q.set('first', String(firstPage));
+    if (span > 1) q.set('span', String(span));
+    return location.pathname + '?' + q.toString();
+  }
+  function text(id, value){ var n = id && document.getElementById(id); if (n) n.textContent = value; }
+  function node(tag, cls, txt){ var n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; }
+  function paint(){
+    var label = from + '–' + shown + ' / ' + total + ' ta';
+    text('inf-info', label);
+    text(more.dataset.top, label + (more.dataset.unit ? ' ' + more.dataset.unit : ''));
+    var bar = document.getElementById('inf-bar');
+    if (bar && total) bar.style.width = Math.min(100, shown / total * 100) + '%';
+    stateBox.textContent = '';
+    if (busy) { stateBox.appendChild(node('span', 'inf-spin')); stateBox.appendChild(node('span', '', 'Yuklanmoqda…')); }
+    else if (failed) {
+      stateBox.appendChild(node('span', 'inf-err', 'Yuklab bo‘lmadi'));
+      var again = node('button', 'ghost', 'Qayta urinish'); again.type = 'button';
+      again.addEventListener('click', function(){ load(1); }); stateBox.appendChild(again);
+    } else if (next) {
+      var btn = node('a', 'btn ghost', 'Yana ko‘rsatish'); btn.id = 'inf-btn';
+      var q = params(); q.set('page', String(next)); btn.href = '?' + q.toString();
+      btn.addEventListener('click', function(e){ e.preventDefault(); load(1); }); stateBox.appendChild(btn);
+    } else stateBox.appendChild(node('span', 'inf-end', 'Hammasi ko‘rsatildi'));
+    list.setAttribute('aria-busy', busy ? 'true' : 'false');
+  }
+  function nearEnd(){ return sentinel.getBoundingClientRect().top < (window.innerHeight || 800) + 900; }
+  function load(span, done){
+    if (busy || !next) { if (done) done(); return; }
+    busy = true; failed = false; paint();
+    fetch(partUrl(next, span || 1), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function(res){
+        try { document.dispatchEvent(new CustomEvent('mxs:part', {detail: res})); } catch (e) {}
+        var tpl = document.createElement('template'); tpl.innerHTML = res.html || '';
+        Array.prototype.slice.call(tpl.content.children).forEach(function(el){
+          var id = el.getAttribute(rowAttr);
+          /* ro'yxat yuklanayotganda yozuv qo'shilsa/o'chsa qism chegarasi suriladi — takror qator qo'shilmaydi */
+          if (id) { if (seen[id]) return; seen[id] = 1; }
+          list.appendChild(el);
+        });
+        Object.keys(res.kpi || {}).forEach(function(k){
+          var n = document.querySelector('[data-inf-kpi="' + k + '"]'); if (n) n.textContent = res.kpi[k];
+        });
+        shown = Math.max(shown, parseInt(res.shown, 10) || shown);
+        next = res.has_next ? (parseInt(res.next_page, 10) || 0) : 0;
+        busy = false; paint();
+        if (done) done(); else if (next && nearEnd()) load(1);
+      })
+      .catch(function(){ busy = false; failed = true; paint(); if (done) done(); });
+  }
+  var first = document.getElementById('inf-btn');
+  if (first) first.addEventListener('click', function(e){ e.preventDefault(); load(1); });
+  function onNear(){ if (!busy && !failed && next && nearEnd()) load(1); }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function(entries){ if (entries.some(function(en){ return en.isIntersecting; })) onNear(); }, {rootMargin: '900px 0px'}).observe(sentinel);
+  }
+  var timer = 0;
+  window.addEventListener('scroll', function(){
+    if (timer) return;
+    timer = setTimeout(function(){
+      timer = 0;
+      if (topBtn) topBtn.hidden = (window.pageYOffset || 0) < 900;
+      onNear();
+    }, 80);
+  }, {passive: true});
+  window.addEventListener('resize', onNear);
+  if (topBtn) topBtn.addEventListener('click', function(){ window.scrollTo({top: 0, behavior: 'smooth'}); });
+
+  /* Ro'yxatni JOYIDA yangilash (masalan Excel'dan yuklash tugagach) — sahifa qayta yuklanmaydi.
+     Tashqi chaqiruv: `window.mxReloadList()` yoki `#inf-more` ga `mxs:reload` hodisasi. Birinchi qism
+     qayta olinadi (`short=1` — faqat ko'rsatilgan qadar), keyingi qismlar avvalgi holatida qoladi. */
+  window.mxReloadList = function(){
+    if (busy) return;
+    busy = true; paint();
+    fetch(partUrl(firstPage, Math.max(1, Math.ceil(shown / per))), {credentials: 'same-origin',
+          headers: {'Accept': 'application/json'}})
+      .then(function(r){ if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function(res){
+        try { document.dispatchEvent(new CustomEvent('mxs:part', {detail: res})); } catch (e) {}
+        var tpl = document.createElement('template'); tpl.innerHTML = res.html || '';
+        list.textContent = '';
+        seen = {};
+        Array.prototype.slice.call(tpl.content.children).forEach(function(el){
+          var id = el.getAttribute(rowAttr);
+          if (id) seen[id] = 1;
+          list.appendChild(el);
+        });
+        Object.keys(res.kpi || {}).forEach(function(k){
+          var n = document.querySelector('[data-inf-kpi="' + k + '"]'); if (n) n.textContent = res.kpi[k];
+        });
+        total = parseInt(res.shown, 10) || total;
+        shown = parseInt(res.shown, 10) || shown;
+        next = res.has_next ? (parseInt(res.next_page, 10) || 0) : 0;
+        busy = false; paint();
+      })
+      .catch(function(){ busy = false; paint(); });
+  };
+  more.addEventListener('mxs:reload', function(){ window.mxReloadList(); });
+
+  /* Joyni eslab qolish: yozuv tahrirlanib shu ro'yxatga qaytilganda (POST → qaytish), «orqaga» va yangilashda
+     avval ko'rilgan qismlar bitta so'rovda qayta yuklanadi va o'sha joyga tushiladi; yangi kirish — boshidan */
+  function stateKey(){ return params().toString(); }
+  document.addEventListener('submit', function(e){ if (e.target && String(e.target.method || '').toLowerCase() === 'post') posted = true; }, true);
+  window.addEventListener('pagehide', function(){
+    try { sessionStorage.setItem(KEY, JSON.stringify({q: stateKey(), n: Math.ceil(Math.max(0, shown - firstShown) / per), y: Math.round(window.pageYOffset || 0), t: Date.now(), post: posted})); } catch (e) {}
+  });
+  var saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (e) {}
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  var age = saved ? Date.now() - (saved.t || 0) : 0;
+  var back = saved && saved.q === stateKey() && (
+    ((nav.type === 'back_forward' || nav.type === 'reload') && age < 30 * 60 * 1000) || (saved.post && age < 30 * 1000));
+  if (back && (saved.n > 0 || saved.y > 0)) {
+    var toY = function(){ window.scrollTo(0, saved.y || 0); };
+    if (saved.n > 0 && next) load(Math.min(saved.n, MAX_SPAN), function(){ setTimeout(toY, 0); });
+    else setTimeout(toY, 0);
+  } else onNear();   /* birinchi qism ekrandan qisqa bo'lsa — aylantirmasdan davomi yuklanadi */
+})();
+</script>
+{%- endmacro %}

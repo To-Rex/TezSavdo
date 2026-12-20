@@ -11,11 +11,28 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 _redis: Optional[Redis] = None
 
+# Sinov to'plami ishlayotgan bo'lsa (`MXS_TEST_POSTGRES_URL` — testlar shu belgi bilan ishga tushadi), masofadagi
+# Redis'ga ULANMAYMIZ: ishlab chiquvchining `.env` ida ishlab chiqarish manzili turishi mumkin va sinov sessiya
+# keshiga yozib, haqiqiy foydalanuvchilarga ta'sir qilardi. Sinovda kesh kerak bo'lsa — lokal Redis beriladi.
+_TESTING = bool(os.getenv("MXS_TEST_POSTGRES_URL", "").strip())
+
+
+def _is_local(url: str) -> bool:
+    host = url.split("://", 1)[-1].split("@")[-1].split(":")[0].split("/")[0]
+    return host in ("localhost", "127.0.0.1", "::1", "")
+
+
+def redis_allowed() -> bool:
+    """Sinov paytida masofadagi Redis — taqiqlanadi (lokal yoki bo'sh manzil — ruxsat)."""
+    return not (_TESTING and not _is_local(REDIS_URL))
+
 
 async def get_redis() -> Optional[Redis]:
     global _redis
     if _redis is not None:
         return _redis
+    if not redis_allowed():
+        return None
     try:
         _redis = Redis.from_url(REDIS_URL, decode_responses=True, socket_connect_timeout=1)
         return _redis

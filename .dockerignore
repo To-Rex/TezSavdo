@@ -1,0 +1,21 @@
+.git
+.github
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+backups
+media
+pgtools
+.env
+.env_example
+error_test.txt
+configsss
+apps/activity/data
+config/config_notification.json
+._*
+.DS_Store
+docs
+# MXBridge — backenddan mustaqil loyiha, obrazga kirmaydi
+bridge/

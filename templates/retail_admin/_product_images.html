@@ -1,0 +1,63 @@
+{# Tovar dialogi: rasmlar, internetdan qidirish va rangga bog'lash (egasining talabi 2026-12-10).
+   Kartochkalarni JS chizadi (`pfImages` — products.html): mavjud rasmlar `/products/{id}/images.json` dan,
+   yangi fayllar (tanlangan, internetdan olingan, almashtirilgan) shu oynada ko'rsatiladi. Fayllar
+   `image_files` input orqali yuboriladi, ranglar `img_color_<id>` / `newimg_color_<i>`, asosiy rasm —
+   `main_image` (id:<id> | new:<i>), olib tashlash — `remove_images`. #}
+{% macro image_picker(mode, max=10, step=2) -%}
+{% set pid = 'pf-' ~ mode %}
+<section class="pf-sec pf-shots-sec" id="pf-imgs-{{ mode }}" data-pf-sec="{{ mode }}" data-pf-max="{{ max }}">
+  <div class="pf-sec-head">
+    <span class="pf-step">{{ step }}</span>
+    <div class="pf-sec-title">Rasmlar</div>
+    <span class="pf-sec-hint">rangga bog‘lash mumkin</span>
+    <span class="pf-sec-count" data-pf-count>0 / {{ max }}</span>
+  </div>
+  <div class="pf-shots" data-pf-shots="{{ mode }}"></div>
+
+  <div class="pf-src">
+    <label class="pf-drop" for="{{ pid }}-files" data-pf-drop="{{ mode }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/>
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span class="pf-drop-txt"><b>Rasm tanlash</b>
+        <small>yoki shu yerga tashlang · JPEG / PNG / WEBP · {{ max }} tagacha</small></span>
+    </label>
+    <input type="file" id="{{ pid }}-files" name="image_files" accept="image/*" multiple class="pf-files"
+           data-pf-files="{{ mode }}">
+
+    {# internetdan qidirish: nom yoki shtrix-kod bo'yicha (server qidiradi, natija tanlanadi) #}
+    <details class="pf-web">
+      <summary>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        Internetdan qidirish
+        <span class="pf-web-note">— nom yoki shtrix-kod bo‘yicha</span>
+      </summary>
+      <div class="pf-web-body">
+        <div class="pf-web-line">
+          <input type="text" maxlength="120" data-pf-web-q="{{ mode }}"
+                 placeholder="tovar nomi yoki shtrix-kod (masalan, «Coca-Cola 1 l»)">
+          <button type="button" class="ghost" data-pf-web-go="{{ mode }}">Qidirish</button>
+        </div>
+        <div class="pf-web-hint" data-pf-web-hint="{{ mode }}">Rasm topilsa — bosing, u tovarga qo‘shiladi.</div>
+        <div class="pf-web-grid" data-pf-web-grid="{{ mode }}"></div>
+      </div>
+    </details>
+  </div>
+
+  {# Tezkor rang tanlash: foydalanuvchi 4-bo'limga tushmasdan shu yerning o'zidayoq ranglarni belgilab rasm biriktiradi #}
+  <div class="pf-qcolors-wrap">
+    <div class="pf-qcolors-lbl">Rang bo‘yicha ajratish <span class="pf-colors-hint">— ixtiyoriy: rangni bosing va unga surat biriktiring</span></div>
+    <div class="pf-qcolors" data-pf-qcolors="{{ mode }}"></div>
+  </div>
+
+  {# ranglar bo'yicha: har rangga bir nechta surat biriktiriladi (JS chizadi, `spec_colors` dan) #}
+  <div class="pf-colors" data-pf-colors="{{ mode }}" hidden>
+    <div class="pf-colors-head">Tanlangan ranglar suratlari
+      <span class="pf-colors-hint">— har rangga bir yoki bir nechta surat biriktiring</span></div>
+    <div class="pf-colors-list" data-pf-colorlist="{{ mode }}"></div>
+  </div>
+  <p class="pf-note">Birinchi yuklangan yoki <b>Asosiy</b> deb belgilangan surat — kassa va katalogda chiqadi.
+    Rasmni <b>almashtirish</b> yoki <b>o‘chirish</b> — rasm kartasidagi tugmalar orqali.</p>
+</section>
+{%- endmacro %}

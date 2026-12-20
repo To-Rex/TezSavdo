@@ -1,0 +1,816 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Kashbek — MXSell Retail{% endblock %}
+{% block heading %}Kashbek{% endblock %}
+
+{# Qoida formasi — yaratish va tahrirlash bir xil (maydonlar `prefix` bilan ajratiladi) #}
+{% macro rule_form(prefix, action, submit_label) -%}
+<form method="post" action="{{ action }}" id="{{ prefix }}-form" class="cb-form mk-form" data-prefix="{{ prefix }}">
+  <section class="mk-sec cb-step">
+    <div class="mk-sec-h"><span class="mk-n">1</span><div><b>Nomi va kimga</b><small>Qoida nomi ro‘yxatda va mijoz ilovasida ko‘rinadi</small></div></div>
+    <div><label>Nomi *</label><input name="name" required placeholder="masalan: Sut mahsulotlari 5%"></div>
+    <select name="customer_kind" class="cb-kind" aria-hidden="true" tabindex="-1" onchange="cbKindHint('{{ prefix }}')">
+      {% for k in customer_kinds %}<option value="{{ k }}">{{ kind_labels[k] }}</option>{% endfor %}
+    </select>
+    <div>
+      <label style="margin-bottom:8px">Mijoz turi</label>
+      <div class="cb-kind-pills" role="radiogroup" aria-label="Mijoz turi">
+        <button type="button" class="cb-pill on" data-kind="ALL" onclick="cbPickKind(this)">Hamma mijozlar</button>
+        <button type="button" class="cb-pill" data-kind="INDIVIDUAL" onclick="cbPickKind(this)">Jismoniy</button>
+        <button type="button" class="cb-pill" data-kind="CORPORATE" onclick="cbPickKind(this)">Korporativ</button>
+      </div>
+      <small class="mk-hint cb-kind-hint">Jismoniy va korporativ mijozlarga birdek.</small>
+    </div>
+  </section>
+
+  <section class="mk-sec cb-step">
+    <div class="mk-sec-h"><span class="mk-n">2</span><div><b>Nimaga</b><small>Butun savat, bitta kategoriya yoki bitta tovar; filial ixtiyoriy</small></div></div>
+    <div class="row">
+      <div><label>Qamrov</label>
+        <select name="scope" class="cb-scope" onchange="cbScope('{{ prefix }}')">
+          <option value="ALL">Butun savat</option>
+          <option value="CATEGORY">Kategoriya</option>
+          <option value="PRODUCT">Bitta tovar</option>
+        </select></div>
+      <div class="cb-cat" hidden><label>Kategoriya</label>
+        <select name="category_id">
+          <option value="">—</option>
+          {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></div>
+      <div class="cb-prod" hidden><label>Tovar (1C kodi)</label>
+        <input name="product_external_id" placeholder="masalan 6921"></div>
+      <div><label>Filial</label>
+        <select name="branch_id"><option value="">Barcha filiallar</option>
+          {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label>Min miqdor (dona/kg)</label><input name="min_qty" inputmode="decimal" placeholder="shartsiz"></div>
+      <div><label>Min summa (so‘m)</label><input name="min_amount" inputmode="decimal" placeholder="shartsiz"></div>
+    </div>
+    <small class="mk-hint cb-scope-hint" style="margin-top:-6px">Shart savat jamiga qo‘llanadi.</small>
+  </section>
+
+  <section class="mk-sec cb-step">
+    <div class="mk-sec-h"><span class="mk-n">3</span><div><b>Qancha va qachon</b><small>Foiz yoki fiks summa — bittasi yetarli; ikkalasi bo‘lsa fiks ustun</small></div></div>
+    <div class="row">
+      <div><label>Foiz (%)</label><div class="cb-unit"><input name="percent" class="cb-pct" inputmode="decimal" placeholder="masalan 5" oninput="cbPreview('{{ prefix }}')"><em>%</em></div></div>
+      <div><label>yoki Fiks summa (so‘m)</label><div class="cb-unit"><input name="fixed_amount" class="cb-fix" inputmode="decimal" placeholder="masalan 5000" oninput="cbPreview('{{ prefix }}')"><em>so‘m</em></div></div>
+    </div>
+    <div class="row">
+      <div><label>Boshlanish</label><input type="date" name="starts_at"></div>
+      <div><label>Tugash</label><input type="date" name="ends_at"></div>
+    </div>
+    <div class="cb-preview">Misol: 100 000 so‘mlik xaridga <b>—</b></div>
+    <label class="mk-switch cb-active"><span><b>Faol</b><small>O‘chiq bo‘lsa qoida saqlanadi, lekin kashbek yozilmaydi</small></span>
+      <span class="mk-tg"><input type="checkbox" name="is_active" value="1" checked><i></i></span></label>
+  </section>
+
+  <div class="dlg-actions cb-actions">
+    <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+    <button type="submit">{{ submit_label }}</button>
+  </div>
+</form>
+{%- endmacro %}
+
+{# ---- kichik yordamchi makroslar ---- #}
+{%- macro pct(v) -%}{{ (v|string).rstrip('0').rstrip('.') if '.' in (v|string) else v }}{%- endmacro -%}
+{%- macro reward(r) -%}{% if r.fixed_amount %}{{ r.fixed_amount|money }} so‘m{% else %}{{ pct(r.percent) }}%{% endif %}{%- endmacro -%}
+{# Qoidaning oddiy tildagi ma'nosi — «Har bir xarid summasidan 5% kashbek qaytadi» #}
+{%- macro rule_say(r, pinfo) -%}
+{%- set what -%}
+{%- if r.scope == 'PRODUCT' -%}«{{ pinfo[0] if pinfo else 'tovar #' ~ r.product_id }}»
+{%- elif r.scope == 'CATEGORY' -%}«{{ cat_names.get(r.category_id, '—') }}» kategoriyasi{%- endif -%}
+{%- endset -%}
+{%- if r.fixed_amount -%}
+  {%- if r.scope == 'ALL' -%}Har bir xaridga{%- elif r.scope == 'CATEGORY' -%}{{ what }}dan tovar olinsa{%- else -%}{{ what }} olinsa{%- endif %} <b>{{ reward(r) }}</b> kashbek beriladi
+{%- else -%}
+  {%- if r.scope == 'ALL' -%}Har bir xarid summasidan{%- elif r.scope == 'CATEGORY' -%}{{ what }}dagi tovarlar summasidan{%- else -%}{{ what }} summasidan{%- endif %} <b>{{ reward(r) }}</b> kashbek qaytadi
+{%- endif -%}
+{%- if r.min_amount or r.min_qty %} — agar {% if r.min_amount %}{{ 'xarid' if r.scope == 'ALL' else 'shu tovar' }} {{ r.min_amount|money }} so‘mdan kam bo‘lmasa{% endif %}{% if r.min_amount and r.min_qty %} va {% endif %}{% if r.min_qty %}kamida {{ r.min_qty|qty }} dona/kg olinsa{% endif %}{% endif %}.
+{%- endmacro -%}
+{%- macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'bag' -%}<path d="M3 7h18l-2 12H5L3 7Z"/><path d="M8 7a4 4 0 0 1 8 0"/><path d="M12 11v5M9.5 13.5h5"/>
+{%- elif name == 'card' -%}<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18M7 15h4"/>
+{%- elif name == 'clock' -%}<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>
+{%- elif name == 'plus' -%}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'tune' -%}<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>
+{%- elif name == 'edit' -%}<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/>
+{%- elif name == 'trash' -%}<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>
+{%- elif name == 'branch' -%}<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
+{%- elif name == 'cal' -%}<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>
+{%- elif name == 'code' -%}<path d="M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10"/>
+{%- elif name == 'search' -%}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- elif name == 'coin' -%}<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.5 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/>
+{%- endif -%}</svg>
+{%- endmacro -%}
+
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{% set n_run = running_rules|length %}
+{% set first_run = running_rules[0] if n_run else none %}
+{% set exp_on = expiry_pol.active %}
+{% set show_exp_kpi = exp_on or expiry_stats.expired_total %}
+<style>
+/* ===== Kashbek: dastur paneli (uch qadam bitta ramkada) ===== */
+.cbx-program{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0 0 var(--mk-gap);border:1px solid var(--line);
+  border-radius:var(--mk-r);background:var(--line);box-shadow:var(--shadow-sm);overflow:hidden;list-style:none;padding:0}
+.cbx-step{--tone:var(--ink);display:flex;flex-direction:column;gap:12px;min-width:0;padding:22px var(--mk-pad) 20px;background:var(--card)}
+.cbx-step.t-ok{--tone:var(--ok)}.cbx-step.t-warn{--tone:var(--warn)}.cbx-step.t-off{--tone:var(--muted)}
+.cbx-step-head{display:flex;align-items:center;gap:12px;min-width:0}
+.cbx-step-ic{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--line2);color:var(--ink2)}
+.cbx-step-ic svg{width:20px;height:20px}
+.cbx-step-ic::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--tone);border:2px solid var(--card)}
+.cbx-step-k{display:block;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cbx-step-t{display:block;margin-top:2px;font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.cbx-step-v{font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cbx-step.t-warn .cbx-step-v,.cbx-step.t-off .cbx-step-v{color:var(--ink2)}
+.cb-pay-state{color:inherit}
+.cbx-step-d{flex:1;margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}
+.cbx-step-d b{color:var(--ink);font-weight:700}
+.cbx-step-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.cbx-step-foot .mk-btn{height:38px;padding:0 14px;font-size:12.5px}
+.mk-head .cbx-live{align-self:center}
+.cbx-live{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;font-size:12.5px;font-weight:750;white-space:nowrap;
+  background:var(--okbg);color:var(--ok)}
+.cbx-live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 18%,transparent)}
+.cbx-live.off{background:var(--warnbg);color:var(--warn)}
+/* ===== Raqamlar ===== */
+.cb-nums.n3{--mk-cols:3}.cb-nums.n5{--mk-cols:5}
+.cb-nums .mk-cell .v{font-size:24px}
+.cb-nums .mk-cell small.sub{display:block;margin-top:-2px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.cb-nums .mk-cell .k .mk-dot{color:var(--tone)}
+.cb-nums .is-bad{--tone:var(--bad)}
+.cb-nums .is-bad .v{color:var(--bad)}
+/* ===== Filtr chiplari (segment) ===== */
+.cb-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 var(--mk-gap)}
+.cb-chips{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card);flex-wrap:wrap}
+.cb-chip{display:inline-flex;align-items:center;gap:6px;height:34px;margin:0;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink2);
+  font-size:12.5px;font-weight:650;text-decoration:none;white-space:nowrap;cursor:pointer}
+.cb-chip:hover{background:var(--line2);color:var(--ink)}
+.cb-chip.on{background:var(--ink);color:var(--on-ink)}
+.cb-chip b{font-weight:750;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--line2);color:var(--muted);font-variant-numeric:tabular-nums}
+.cb-chip.on b{background:color-mix(in srgb,var(--on-ink) 20%,transparent);color:var(--on-ink)}
+.cb-search{position:relative;display:flex;align-items:center;gap:6px;margin:0 0 0 auto}
+.cb-search svg{position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-7.5px;color:var(--muted);pointer-events:none}
+.mk .cb-search input{height:42px;width:240px;padding-left:36px;border-radius:12px;font-size:13px}
+.cb-search .mk-clear{height:42px;display:inline-flex;align-items:center}
+/* ===== Qoida kartalari ===== */
+.cb-rule{gap:0}
+.cb-rule-top{display:flex;align-items:flex-start;gap:14px;padding:18px var(--mk-pad) 0}
+.cb-reward{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;min-height:76px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card2);text-align:center}
+.cb-reward b{display:block;font-size:24px;line-height:1;font-weight:800;letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb-reward small{display:block;margin-top:6px;font-size:10.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cb-rule.is-running .cb-reward{border-color:color-mix(in srgb,var(--ok) 35%,var(--line));background:var(--okbg)}
+.cb-rule.is-running .cb-reward b{color:var(--ok)}
+.cb-rule-title{flex:1;min-width:0;padding-top:2px}
+.cb-rule-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:700;letter-spacing:-.015em;line-height:1.35;color:var(--ink)}
+.cb-rule-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cb-kindb{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--line2);color:var(--ink2)}
+.cb-kindb.INDIVIDUAL{background:var(--infobg);color:var(--info)}
+.cb-kindb.CORPORATE{background:var(--violetbg);color:var(--violet)}
+.cb-say{margin:16px var(--mk-pad) 0;font-size:13px;line-height:1.6;color:var(--ink2)}
+.cb-say b{color:var(--ink);font-weight:800}
+.cb-rule-body{display:grid;gap:8px;margin:16px var(--mk-pad) 18px;padding-top:14px;border-top:1px dashed var(--line)}
+.cb-line{display:flex;align-items:flex-start;gap:10px;min-width:0;font-size:12.5px;color:var(--ink2)}
+.cb-line svg{flex:none;width:15px;height:15px;margin-top:1px;color:var(--muted)}
+.cb-line>span{min-width:0;overflow-wrap:anywhere}
+.cb-rule.paused .cb-reward b,.cb-rule.paused .cb-rule-name,.cb-rule.is-ended .cb-reward b{color:var(--muted)}
+.cb-rule-foot .id{margin-right:auto;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+/* ===== Tarix ===== */
+.cb-hist-panel{border:1px solid var(--line);border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.cb-hist-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px var(--mk-pad);border-bottom:1px solid var(--line)}
+.cb-hist-bar .cb-search input{height:38px}
+.cb-hist-panel .tablewrap{margin:0;padding:0}
+.cb-hist th{padding:11px 14px;background:var(--card2)}
+.cb-hist td{padding:12px 14px}
+.cb-hist tr:last-child td{border-bottom:0}
+.cb-tx-kind{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:750;white-space:nowrap}
+.cb-tx-kind::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.cb-tx-kind.ACCRUAL{background:var(--okbg);color:var(--ok)}.cb-tx-kind.SPEND{background:var(--warnbg);color:var(--warn)}
+.cb-tx-kind.EXPIRE{background:var(--line2);color:var(--muted)}.cb-tx-kind.CORRECTION{background:var(--infobg);color:var(--info)}
+.cb-amt{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb-amt.plus{color:var(--ok)}.cb-amt.minus{color:var(--bad)}
+.cb-tx-sale{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px}
+.cb-tx-exp{font-size:12px;white-space:nowrap}
+.cb-tx-exp.soon{color:var(--bad);font-weight:700}
+.cb-hist-empty td{padding:36px 14px!important;text-align:center}
+/* ===== Savol-javob ===== */
+.cb-faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.cb-faq details{border:1px solid var(--line);border-radius:14px;background:var(--card);transition:border-color .15s}
+.cb-faq summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 16px;cursor:pointer;font-size:13.5px;font-weight:650;color:var(--ink);list-style:none}
+.cb-faq summary::-webkit-details-marker{display:none}
+.cb-faq summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.cb-faq details[open] summary::after{transform:rotate(-135deg)}
+.cb-faq details[open]{border-color:var(--line-hover)}
+.cb-faq p{margin:0;padding:0 16px 16px;font-size:13px;line-height:1.65;color:var(--ink2)}
+.cb-faq code{font-size:11.5px}
+/* ===== Dialoglar ===== */
+.cb-dlg-err{padding:11px 14px;border-radius:12px;background:var(--badbg);color:var(--bad);font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,var(--bad) 22%,transparent);margin-bottom:14px}
+.cb-kind{display:none}
+.cb-kind-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.cb-pill{height:36px;padding:0 8px;border:0;border-radius:9px;background:transparent;color:var(--ink2);font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-pill:hover{background:var(--line2);color:var(--ink)}
+.cb-pill.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.cb-unit{position:relative}
+.cb-unit em{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-style:normal;font-size:12.5px;font-weight:700;pointer-events:none}
+.cb-unit input{padding-right:48px}
+.cb-preview{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:12px;background:var(--okbg);color:var(--ok);font-size:13px}
+.cb-preview b{font-size:14.5px}
+.cb-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin:0;cursor:pointer}
+.dlg-body label.cb-switch{display:flex;font-weight:500}
+.cb-switch b{display:block;font-size:13.5px;color:var(--ink)}.cb-switch small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.45;font-weight:400}
+.cb-switch:has(input:checked){border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.cb-toggle{position:relative;flex:none;width:44px;height:26px}
+.cb-toggle input{position:absolute;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1}
+.cb-toggle i{position:absolute;inset:0;border-radius:999px;background:var(--line-hover);transition:background .18s}
+.cb-toggle i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+.cb-toggle input:checked + i{background:var(--ok)}
+.cb-toggle input:checked + i::after{transform:translateX(18px)}
+.cb-toggle input:focus-visible + i{box-shadow:var(--focus)}
+.cb-field-label{display:block;margin:0 0 8px;font-size:12.5px;font-weight:650;color:var(--ink2)}
+.cb-inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dlg-body .cb-inline input[type=number]{width:96px;text-align:right}
+.dlg-body .cb-inline select{width:auto;min-width:92px}
+.cb-inline .unit{color:var(--muted);font-weight:700}
+.cb-presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cb-preset{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink2);font-size:12px;font-weight:650;cursor:pointer}
+.cb-preset:hover{border-color:var(--line-hover);background:var(--line2);color:var(--ink)}
+.cb-preset.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.cb-example{padding:12px 14px;border-radius:12px;background:var(--infobg);color:var(--info);font-size:13px;line-height:1.6}
+.cb-example b{font-weight:800}
+.cb-example.off{background:var(--line2);color:var(--ink2)}
+.cb-exp-modes{display:grid;gap:8px}
+.cb-exp-mode{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 46px 14px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;margin:0;
+  transition:border-color .15s,background .15s}
+.dlg-body label.cb-exp-mode{display:flex;font-weight:500}
+.cb-exp-mode:hover{border-color:var(--line-hover)}
+.cb-exp-mode input{position:absolute;opacity:0;pointer-events:none;width:auto}
+.cb-exp-mode.on{border-color:var(--ink);background:var(--card2);box-shadow:inset 0 0 0 1px var(--ink)}
+.cb-exp-mode .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--line2);color:var(--ink2)}
+.cb-exp-mode.on .ic{background:var(--ink);color:var(--on-ink)}
+.cb-exp-mode .ic svg{width:18px;height:18px}
+.cb-exp-mode b{display:block;font-size:13.5px;letter-spacing:-.01em;color:var(--ink)}
+.cb-exp-mode small{display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.45}
+.cb-exp-mode .tick{position:absolute;top:50%;right:14px;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:1.5px solid var(--line-hover);background:var(--card)}
+.cb-exp-mode.on .tick{border-color:var(--ink);background:var(--ink);box-shadow:inset 0 0 0 4px var(--card)}
+.cb-exp-mode input:focus-visible ~ .tick{box-shadow:var(--focus)}
+.cb-exp-len{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.cb-more{border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:12.5px;color:var(--ink2)}
+.cb-more summary{padding:12px 14px;cursor:pointer;font-weight:650;color:var(--ink);list-style:none;display:flex;align-items:center;gap:10px}
+.cb-more summary::-webkit-details-marker{display:none}
+.cb-more summary::before{content:"";width:7px;height:7px;border-right:1.8px solid var(--muted);border-bottom:1.8px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.cb-more[open] summary::before{transform:rotate(45deg)}
+.cb-more ul{margin:0;padding:0 16px 14px 32px;display:grid;gap:6px;line-height:1.55}
+.cb-settings-form{display:grid!important;gap:16px}
+@media (max-width:1100px){
+  .cb-search{margin-left:0;flex:1 1 220px}
+  .mk .cb-search input{width:100%}
+}
+@media (max-width:980px){
+  .cbx-program{grid-template-columns:minmax(0,1fr)}
+  .cb-faq{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  /* tarix: jadval qatori — ixcham karta */
+  .cb-hist thead,.cb-hist tr.cb-hist-head{display:none}
+  .cb-hist,.cb-hist tbody{display:block}
+  .cb-hist tr[data-kind]{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who amt" "kind exp" "meta meta";gap:6px 12px;padding:14px var(--mk-pad);border-bottom:1px solid var(--line2)}
+  .cb-hist tr[data-kind][hidden]{display:none}
+  .cb-hist td{display:block;padding:0!important;border:0!important;min-width:0}
+  .cb-hist tr:hover td{background:none}
+  .cb-hist .c-who{grid-area:who;font-weight:650}
+  .cb-hist .c-amt{grid-area:amt;text-align:right}
+  .cb-hist .c-kind{grid-area:kind}
+  .cb-hist .c-exp{grid-area:exp;text-align:right}
+  .cb-hist .c-date,.cb-hist .c-sale,.cb-hist .c-note{grid-area:meta;font-size:12px}
+  .cb-hist .c-date{order:1}
+  .cb-hist tr[data-kind] .c-sale,.cb-hist tr[data-kind] .c-note{display:none}
+  .cb-hist tr:not([data-kind]){display:block}
+  .cb-hist tr:not([data-kind]) td{display:block;padding:24px var(--mk-pad)!important}
+}
+@media (max-width:640px){
+  .mk-head .cbx-live{order:-1;align-self:flex-start}
+  .cbx-step{padding:18px 16px}
+  .cbx-step-v{font-size:26px}
+  .cb-toolbar .cb-chips{width:100%}
+  .cb-toolbar .cb-chip{flex:1 1 auto;justify-content:center}
+  .cb-search{flex:1 1 100%}
+  .cb-rule-top{gap:12px}
+  .cb-reward{min-width:80px;min-height:68px}
+  .cb-reward b{font-size:21px}
+  .cb-kind-pills{grid-template-columns:minmax(0,1fr)}
+  .cb-inline{gap:6px}
+}
+</style>
+
+<div class="mk cb-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Sodiq mijozlar dasturi</span>
+    <h2>Kashbek</h2>
+    <p>Mijoz xarid qiladi — bir qismi kashbek bo‘lib uning hisobiga qaytadi va keyingi xaridda to‘lovga ishlatiladi. Dastur hozir qanday sozlangani — quyidagi uch qadamda.</p>
+  </div>
+  <div class="mk-actions">
+    <span class="cbx-live {{ '' if n_run else 'off' }}">{{ 'Dastur ishlayapti' if n_run else 'Kashbek yig‘ilmayapti' }}</span>
+    {% if writable %}<button type="button" class="mk-btn" onclick="openDlg('dlg-cb-new')">{{ icon('plus') }}Yangi qoida</button>{% endif %}
+  </div>
+</header>
+
+{# ================= 1. Dastur bir qarashda: yig'iladi → ishlatiladi → saqlanadi ================= #}
+<ol class="cbx-program" aria-label="Kashbek dasturi">
+  {# --- 1-qadam: yig'iladi --- #}
+  <li class="cbx-step {{ 't-ok' if n_run else 't-warn' }}">
+    <div class="cbx-step-head">
+      <span class="cbx-step-ic">{{ icon('bag') }}</span>
+      <div><span class="cbx-step-k">1-qadam · Yig‘iladi</span><span class="cbx-step-t">Xariddan kashbek</span></div>
+    </div>
+    <div class="cbx-step-v">{% if n_run == 1 %}{{ reward(first_run) }}{% elif n_run %}{{ n_run }} ta qoida{% else %}Qoida yo‘q{% endif %}</div>
+    <p class="cbx-step-d">
+      {%- if n_run == 1 -%}{{ rule_say(first_run, product_info.get(first_run.product_id) if first_run.product_id else none) }}
+      {%- elif n_run -%}Hozir ishlayotgan qoidalar: {% for r in running_rules[:3] %}<b>{{ r.name }}</b>{{ ', ' if not loop.last }}{% endfor %}{% if n_run > 3 %} va yana {{ n_run - 3 }} ta{% endif %}. Har tovarga eng foydali bittasi qo‘llanadi.
+      {%- elif counts.all -%}Qoidalar bor, lekin hozir hech biri ishlamayapti (to‘xtatilgan yoki muddati tugagan) — xariddan kashbek yozilmaydi.
+      {%- else -%}Hali qoida yo‘q, shuning uchun xariddan kashbek yozilmaydi. Birinchi qoidani qo‘shing — masalan, har xariddan 2%.{%- endif -%}
+    </p>
+    <div class="cbx-step-foot">
+      {% if writable %}<button type="button" class="mk-btn" onclick="openDlg('dlg-cb-new')">{{ icon('plus') }}Yangi qoida</button>{% endif %}
+      <a class="mk-btn ghost" href="#qoidalar">Qoidalar ro‘yxati</a>
+    </div>
+  </li>
+
+  {# --- 2-qadam: ishlatiladi --- #}
+  <li class="cbx-step {{ 't-ok' if pay_conf.enabled else 't-off' }}">
+    <div class="cbx-step-head">
+      <span class="cbx-step-ic">{{ icon('card') }}</span>
+      <div><span class="cbx-step-k">2-qadam · Ishlatiladi</span><span class="cbx-step-t">Kassada kashbek bilan to‘lash</span></div>
+    </div>
+    <div class="cbx-step-v"><span class="cb-pay-state {{ 'on' if pay_conf.enabled else 'off' }}">{{ 'Yoqilgan' if pay_conf.enabled else 'O‘chirilgan' }}</span></div>
+    <p class="cbx-step-d">
+      {%- if not pay_conf.enabled -%}Kashbek yig‘iladi, lekin kassada to‘lovga qabul qilinmaydi. Yig‘ilgan kashbek saqlanib turadi.
+      {%- elif pay_conf.max_percent -%}Mijoz chekning ko‘pi bilan <b>{{ pay_conf.max_percent }}%</b> ini kashbek bilan to‘lay oladi, qolganini pul bilan to‘laydi.
+      {%- else -%}Mijoz chekning bir qismini yoki <b>butun chekni</b> kashbek bilan to‘lay oladi.{%- endif -%}
+    </p>
+    <div class="cbx-step-foot">
+      <button type="button" class="mk-btn{{ '' if writable else ' ghost' }}" onclick="openDlg('dlg-cb-pay')">{{ icon('tune') }}{{ 'Sozlash' if writable else 'Ko‘rish' }}</button>
+    </div>
+  </li>
+
+  {# --- 3-qadam: saqlanadi --- #}
+  <li class="cbx-step {{ 't-ok' if exp_on else '' }}">
+    <div class="cbx-step-head">
+      <span class="cbx-step-ic">{{ icon('clock') }}</span>
+      <div><span class="cbx-step-k">3-qadam · Saqlanadi</span><span class="cbx-step-t">Kashbek muddati</span></div>
+    </div>
+    <div class="cbx-step-v">
+      {%- if not exp_on -%}Muddatsiz
+      {%- elif expiry_pol.mode == 'ROLLING' -%}{{ expiry_pol.value }} {{ 'oy' if expiry_pol.unit == 'MONTH' else 'kun' }}
+      {%- elif expiry_pol.unit == 'MONTH' and expiry_pol.value == 1 -%}Oy oxirigacha
+      {%- else -%}Har {{ expiry_pol.value }} {{ 'oy' if expiry_pol.unit == 'MONTH' else 'kun' }}da{%- endif -%}
+    </div>
+    <p class="cbx-step-d">
+      {%- if not exp_on -%}Kashbek kuymaydi — mijoz xohlagan paytda ishlatadi.
+      {%- elif expiry_pol.mode == 'ROLLING' -%}Har bir kashbek olingan kunidan <b>{{ expiry_pol.value }} {{ 'oy' if expiry_pol.unit == 'MONTH' else 'kun' }}</b> amal qiladi. Shu vaqt ichida ishlatilmasa, o‘sha kashbek kuyadi.
+      {%- else -%}Davr tugaganda ishlatilmagan kashbek kuyadi. Joriy davr: <b>{{ expiry_period[0].strftime('%d.%m.%Y') }} — {{ expiry_period[1].strftime('%d.%m.%Y') }}</b>.{%- endif -%}
+    </p>
+    <div class="cbx-step-foot">
+      <button type="button" class="mk-btn{{ '' if writable else ' ghost' }}" onclick="openDlg('dlg-cb-exp')">{{ icon('tune') }}{{ 'Sozlash' if writable else 'Ko‘rish' }}</button>
+    </div>
+  </li>
+</ol>
+
+{# ================= 2. Raqamlar ================= #}
+<div class="mk-strip cb-nums n{{ 5 if show_exp_kpi else 3 }}" aria-label="Kashbek raqamlari">
+  <div class="mk-cell is-running"><span class="k"><i class="mk-dot"></i>Mijozlarda turgan kashbek</span><span class="v">{{ total_balance|money }}<small>so‘m</small></span><small class="sub">hozir ishlatsa bo‘ladigan jami summa</small></div>
+  <div class="mk-cell is-upcoming"><span class="k"><i class="mk-dot"></i>Shu oyda berildi</span><span class="v">{{ issued_month|money }}<small>so‘m</small></span><small class="sub">boshidan beri {{ issued|money }} so‘m</small></div>
+  <div class="mk-cell is-paused"><span class="k"><i class="mk-dot"></i>Shu oyda ishlatildi</span><span class="v">{{ spent_month|money }}<small>so‘m</small></span><small class="sub">{{ (spent_month_n ~ ' ta chekda · ') if spent_month_n }}boshidan beri {{ spent|money }} so‘m</small></div>
+  {% if show_exp_kpi %}
+  <div class="mk-cell {{ 'is-bad' if expiry_stats.soon_amount else 'is-ended' }}"><span class="k"><i class="mk-dot"></i>{{ expiry_stats.soon_days ~ ' kunda kuyadi' }}</span><span class="v">{{ expiry_stats.soon_amount|money }}<small>so‘m</small></span><small class="sub">{{ (expiry_stats.soon_customers ~ ' ta mijozda') if expiry_stats.soon_customers else 'yaqinda kuyadigani yo‘q' }}</small></div>
+  <div class="mk-cell is-ended"><span class="k"><i class="mk-dot"></i>Kuygan kashbek</span><span class="v">{{ expiry_stats.expired_total|money }}<small>so‘m</small></span><small class="sub">shu oyda {{ expiry_stats.expired_month|money }} so‘m</small></div>
+  {% endif %}
+</div>
+
+{# ================= 3. Qoidalar ================= #}
+<section id="qoidalar">
+  <div class="mk-sec-head">
+    <div>
+      <h3>Kashbek qoidalari <span class="muted">· {{ counts.active }} faol / {{ counts.all }} ta</span></h3>
+      <p>Qoida — qaysi xaridga qancha kashbek berilishini belgilaydi. Sotuv yakunlanganda mos qoida bo‘yicha kashbek mijoz hisobiga o‘zi yoziladi.</p>
+    </div>
+    {% if writable %}<button type="button" class="mk-btn ghost" onclick="openDlg('dlg-cb-new')">{{ icon('plus') }}Yangi qoida</button>{% endif %}
+  </div>
+
+  <form class="cb-toolbar" method="get" action="/retail-admin/cashback">
+    <div class="cb-chips" aria-label="Holat">
+      <a class="cb-chip {{ 'on' if not f_status }}" href="?{{ qs(status=none) }}#qoidalar">Hammasi <b>{{ counts.all }}</b></a>
+      <a class="cb-chip {{ 'on' if f_status == 'active' }}" href="?{{ qs(status='active') }}#qoidalar">Faol <b>{{ counts.active }}</b></a>
+      <a class="cb-chip {{ 'on' if f_status == 'paused' }}" href="?{{ qs(status='paused') }}#qoidalar">To‘xtatilgan <b>{{ counts.paused }}</b></a>
+    </div>
+    <div class="cb-chips" aria-label="Mijoz turi">
+      <a class="cb-chip {{ 'on' if not f_kind }}" href="?{{ qs(kind=none) }}#qoidalar">Har qanday mijoz</a>
+      {% for k in customer_kinds %}<a class="cb-chip {{ 'on' if f_kind == k }}" href="?{{ qs(kind=k) }}#qoidalar">{{ kind_labels[k] }} <b>{{ counts.kinds[k] }}</b></a>{% endfor %}
+    </div>
+    <div class="cb-search">
+      {% if f_status %}<input type="hidden" name="status" value="{{ f_status }}">{% endif %}
+      {% if f_kind %}<input type="hidden" name="kind" value="{{ f_kind }}">{% endif %}
+      {{ icon('search') }}
+      <input type="search" name="q" value="{{ q }}" placeholder="Qoida, kategoriya yoki tovar…" aria-label="Qidirish">
+      {% if q %}<a class="mk-clear" href="?{{ qs(q=none) }}#qoidalar" title="Qidiruvni tozalash">Tozalash</a>{% endif %}
+    </div>
+  </form>
+
+  {% if rules %}
+  <div class="mk-grid">
+    {% for r in rules %}
+    {% set ck = (r.customer_kind or 'ALL')|upper %}
+    {% set ps = period_state(r) %}
+    {% set pinfo = product_info.get(r.product_id) if r.product_id else none %}
+    {% set st = 'paused' if not r.is_active else ('is-ended' if ps == 'ended' else ('is-upcoming' if ps == 'upcoming' else 'is-running')) %}
+    <article class="cb-rule mk-card {{ st }}" id="rule-{{ r.id }}">
+      <div class="cb-rule-top">
+        <div class="cb-reward">
+          {% if r.fixed_amount %}<b>{{ r.fixed_amount|money }}</b><small>so‘m</small>{% else %}<b>{{ pct(r.percent) }}%</b><small>kashbek</small>{% endif %}
+        </div>
+        <div class="cb-rule-title">
+          <span class="cb-rule-name" title="{{ r.name }}">{{ r.name }}</span>
+          <div class="cb-rule-badges">
+            {% if not r.is_active %}<span class="mk-state paused">to‘xtatilgan</span>
+            {% elif ps == 'ended' %}<span class="mk-state ended">muddati tugagan</span>
+            {% elif ps == 'upcoming' %}<span class="mk-state upcoming">{{ r.starts_at.strftime('%d.%m') }} dan</span>
+            {% else %}<span class="mk-state running">ishlamoqda</span>{% endif %}
+            <span class="cb-kindb {{ ck }}" title="{{ 'Jismoniy va korporativ mijozlarga' if ck == 'ALL' else ('Faqat jismoniy mijozlarga' if ck == 'INDIVIDUAL' else 'Faqat korporativ mijozlar va ularning xodimlariga') }}">{{ kind_labels.get(ck, ck) }}</span>
+          </div>
+        </div>
+      </div>
+      <p class="cb-say">{{ rule_say(r, pinfo) }}</p>
+      <div class="cb-rule-body">
+        {% if pinfo and pinfo[1] %}<div class="cb-line">{{ icon('code') }}<span>Tovarning 1C kodi: {{ pinfo[1] }}</span></div>{% endif %}
+        <div class="cb-line">{{ icon('branch') }}<span>{{ branch_names.get(r.branch_id, 'Barcha filiallar') if r.branch_id else 'Barcha filiallar' }}</span></div>
+        <div class="cb-line">{{ icon('cal') }}<span>{% if r.starts_at or r.ends_at %}{{ r.starts_at.strftime('%d.%m.%Y') if r.starts_at else 'hozirdan' }} — {{ r.ends_at.strftime('%d.%m.%Y') if r.ends_at else 'cheksiz' }}{% else %}Doimiy ishlaydi{% endif %}</span></div>
+      </div>
+      <div class="mk-foot cb-rule-foot">
+        <span class="id">#{{ r.id }}</span>
+        {% if writable %}
+        <button type="button" class="mk-act" title="Tahrirlash" onclick="openRuleEdit(this)"
+          data-id="{{ r.id }}" data-name="{{ r.name }}" data-customer_kind="{{ ck }}" data-scope="{{ r.scope }}"
+          data-category_id="{{ r.category_id or '' }}" data-product_external_id="{{ pinfo[1] if pinfo and pinfo[1] else '' }}"
+          data-branch_id="{{ r.branch_id or '' }}" data-min_qty="{{ r.min_qty|qty if r.min_qty else '' }}" data-min_amount="{{ r.min_amount|int if r.min_amount else '' }}"
+          data-percent="{{ pct(r.percent) if r.percent is not none else '' }}"
+          data-fixed_amount="{{ r.fixed_amount|int if r.fixed_amount else '' }}"
+          data-starts_at="{{ r.starts_at.strftime('%Y-%m-%d') if r.starts_at else '' }}" data-ends_at="{{ r.ends_at.strftime('%Y-%m-%d') if r.ends_at else '' }}"
+          data-is_active="{{ '1' if r.is_active else '' }}">{{ icon('edit') }}Tahrirlash</button>
+        <form method="post" action="/retail-admin/cashback/{{ r.id }}/toggle">
+          <button type="submit" class="mk-act" title="{{ 'To‘xtatish — yangi sotuvlarga kashbek yozilmaydi, yig‘ilgani saqlanadi' if r.is_active else 'Yoqish' }}">
+            {% if r.is_active %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 5v14M14 5v14"/></svg>To‘xtatish{% else %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Yoqish{% endif %}
+          </button>
+        </form>
+        <form method="post" action="/retail-admin/cashback/{{ r.id }}/delete" data-confirm="«{{ r.name }}» qoidasi o‘chirilsinmi? Avval berilgan kashbek mijozlarda saqlanadi." onsubmit="return confirm(this.dataset.confirm)">
+          <button type="submit" class="mk-icon-btn danger" title="O‘chirish" aria-label="O‘chirish">{{ icon('trash') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="mk-empty">
+    <span class="mk-empty-ic">{{ icon('coin') }}</span>
+    {% if counts.all %}<h4>Filtrga mos qoida yo‘q</h4><p>Boshqa holat yoki mijoz turini tanlang.</p>
+      <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/cashback#qoidalar">Filtrlarni tozalash</a></div>
+    {% else %}<h4>Hali kashbek qoidasi yo‘q</h4><p>Birinchi qoidani qo‘shing — masalan, har xariddan 2% yoki sut mahsulotlaridan 5%. Qoida qo‘shilgach, mijozli har sotuvdan kashbek o‘zi yoziladi.</p>
+      {% if writable %}<div class="mk-actions"><button type="button" class="mk-btn" onclick="openDlg('dlg-cb-new')">{{ icon('plus') }}Yangi qoida</button></div>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+</section>
+
+{# ================= 4. Tarix ================= #}
+<section id="tarix">
+  <div class="mk-sec-head">
+    <div><h3>Kashbek tarixi</h3><p>Oxirgi 100 ta harakat: kimga berildi, kim ishlatdi, nima kuydi. Bitta mijozning to‘liq tarixi — uning kartasida.</p></div>
+  </div>
+  <div class="cb-hist-panel">
+    {% if txs %}
+    <div class="cb-hist-bar">
+      <div class="cb-chips" id="cb-hist-chips" aria-label="Harakat turi">
+        <button type="button" class="cb-chip on" data-kind="">Hammasi <b>{{ txs|length }}</b></button>
+        {% for k, label in (('ACCRUAL', 'Berildi'), ('SPEND', 'Ishlatildi'), ('EXPIRE', 'Kuydi'), ('CORRECTION', 'Tuzatish')) %}
+        {% if tx_counts.get(k) %}<button type="button" class="cb-chip" data-kind="{{ k }}">{{ label }} <b>{{ tx_counts[k] }}</b></button>{% endif %}
+        {% endfor %}
+      </div>
+      <div class="cb-search">{{ icon('search') }}<input type="search" id="cb-hist-q" placeholder="Mijoz ismi…" aria-label="Mijoz bo‘yicha qidirish"></div>
+    </div>
+    {% endif %}
+    <div class="tablewrap" data-no-wrap><table id="cb-hist" class="cb-hist" data-no-cards>
+      <tr class="cb-hist-head"><th>Sana</th><th>Mijoz</th><th>Nima bo‘ldi</th><th class="num">Summa</th><th>Amal qiladi</th><th>Chek</th><th>Izoh</th></tr>
+      {% for tx, customer_name, sale_ext in txs %}
+      {% set lot = tx_lots.get(tx.id) %}
+      <tr data-kind="{{ tx.kind }}" data-name="{{ (customer_name or '')|lower }}">
+        <td class="c-date muted" style="white-space:nowrap">{{ tx.created_at.strftime('%d.%m.%Y %H:%M') if tx.created_at else '' }}</td>
+        <td class="c-who"><a href="/retail-admin/customers/{{ tx.customer_id }}">{{ customer_name }}</a></td>
+        <td class="c-kind"><span class="cb-tx-kind {{ tx.kind }}">{{ {'ACCRUAL': 'Berildi', 'SPEND': 'Ishlatildi', 'EXPIRE': 'Kuydi', 'CORRECTION': 'Tuzatish'}.get(tx.kind, tx.kind) }}</span></td>
+        <td class="c-amt num"><span class="cb-amt {{ 'plus' if tx.amount > 0 else 'minus' }}">{{ '+' if tx.amount > 0 else '−' }}{{ (tx.amount|abs)|money }}</span> <span class="muted">so‘m</span></td>
+        <td class="c-exp cb-tx-exp muted">
+          {%- if not lot %}—
+          {%- elif lot.remaining <= 0 %}{{ 'kuygan' if lot.expired > 0 else 'ishlatilgan' }}
+          {%- elif not exp_on or not lot.expires_at %}muddatsiz
+          {%- elif lot.expires_at <= now %}kuyadi
+          {%- else %}{% set left = (expiry_valid_until(lot.expires_at) - now.date()).days %}<span class="{{ 'cb-tx-exp soon' if left <= 7 }}" title="qoldiq {{ lot.remaining|money }} so‘m">{{ expiry_valid_until(lot.expires_at).strftime('%d.%m.%Y') }} gacha</span>
+          {%- endif %}</td>
+        <td class="c-sale">{% if tx.sale_id %}<a class="cb-tx-sale" href="/retail-admin/sales/{{ tx.sale_id }}">{{ sale_ext or ('#' ~ tx.sale_id) }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="c-note muted" style="font-size:12px">{{ tx.note or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr class="cb-hist-empty"><td colspan="7" class="muted">Hali harakat yo‘q — qoidaga mos birinchi sotuvdan keyin shu yerda ko‘rinadi.</td></tr>
+      {% endfor %}
+      <tr id="cb-hist-none" class="cb-hist-empty" hidden><td colspan="7" class="muted">Bu filtrga mos harakat yo‘q.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+{# ================= 5. Savol-javob ================= #}
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Ko‘p beriladigan savollar</h3><p>Kashbek qanday ishlashi — qisqa va sodda.</p></div></div>
+  <div class="cb-faq">
+    <details><summary>Kashbek mijozga qanday yoziladi?</summary>
+      <p>Kassir sotuvda mijozni tanlaydi (QR skaner yoki ro‘yxatdan). Sotuv yakunlanganda mos qoida bo‘yicha kashbek mijoz hisobiga o‘zi yoziladi. Bir tovarga bir nechta qoida mos kelsa — eng kattasi olinadi, ikki marta hisoblanmaydi. Kashbek bilan to‘langan qismga yangi kashbek berilmaydi.</p></details>
+    <details><summary>Mijoz kashbekni qanday ishlatadi?</summary>
+      <p>Keyingi xaridda kassir mijozni tanlaganda kassada «Keshbek» qatori chiqadi. «Ishlatish» bosilsa, chekning ruxsat etilgan qismi kashbekdan yopiladi, qolgani naqd yoki karta bilan to‘lanadi. Mijozda kashbek yetarli bo‘lmasa, kassa ortiqchasini qabul qilmaydi.</p></details>
+    <details><summary>Sotuv bekor qilinsa yoki tovar qaytarilsa?</summary>
+      <p>Sotuv bekor qilinsa, ishlatilgan kashbek mijozga qaytadi, shu sotuvdan berilgan kashbek esa qaytarib olinadi. Tovar qaytarilganda kassir «Keshbek» qatorini tanlasa, pul berilmaydi — summa mijozning kashbekiga qaytadi.</p></details>
+    <details><summary>Kashbek qachon kuyadi?</summary>
+      <p>Faqat «Kashbek muddati» yoqilgan bo‘lsa. Sana kun bo‘yicha: «10.12 gacha» degani 10-dekabr kuni ham ishlatsa bo‘ladi, kun tugaganda kuyadi. To‘lovda avval eng tez kuyadigan kashbek ishlatiladi. Kuygan summa tarixda «Kuydi» bo‘lib ko‘rinadi, mijoz ilovasi va kassada kuyish sanasi oldindan ko‘rsatiladi.</p></details>
+    <details><summary>Kashbek pulmi? Kassa hisobotida qanday ko‘rinadi?</summary>
+      <p>Yo‘q, kashbek — chegirmaga o‘xshash jamg‘arma. U kassaga tushgan pulga qo‘shilmaydi, fiskal chekka yozilmaydi va smena hisobotida alohida qatorda ko‘rsatiladi. Mijozning qarzi bilan aralashmaydi — alohida hisob.</p></details>
+    <details><summary>1C bilan qanday ishlaydi?</summary>
+      <p>Har bir harakat (berildi, ishlatildi, kuydi, tuzatish) 1C ga <code>BONUS</code> hujjati bo‘lib boradi; kashbek bilan to‘langan qism sotuvda <code>BONUS</code> to‘lov turi sifatida ko‘rinadi. Mijozda kashbek yetmasa server sotuvni rad etadi (<code>BONUS_INSUFFICIENT</code>). Batafsil — «API hujjatlari» bo‘limida.</p></details>
+  </div>
+</section>
+</div>
+
+{# ================= Dialoglar ================= #}
+{% if writable %}
+<dialog id="dlg-cb-new" class="cb-dlg dlg-lg">
+  <div class="dlg-head">
+    <div><h3>Yangi kashbek qoidasi</h3><p class="cb-dlg-sub">Kimga, nimaga va qancha — uch qadam</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body"><div class="cb-dlg-err" hidden></div>{{ rule_form('cbn', '/retail-admin/cashback/create', 'Qoidani qo‘shish') }}</div>
+</dialog>
+<dialog id="dlg-cb-edit" class="cb-dlg dlg-lg">
+  <div class="dlg-head">
+    <div><h3>Qoidani tahrirlash <span class="muted" id="cbe-title" style="font-weight:500;font-size:13px"></span></h3><p class="cb-dlg-sub">O‘zgarish keyingi sotuvlardan kuchga kiradi, avval berilgan kashbek o‘zgarmaydi</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body"><div class="cb-dlg-err" hidden></div>{{ rule_form('cbe', '', 'Saqlash') }}</div>
+</dialog>
+{% endif %}
+
+{# --- Kashbek bilan to'lash --- #}
+<dialog id="dlg-cb-pay" class="cb-dlg">
+  <div class="dlg-head">
+    <div><h3>Kassada kashbek bilan to‘lash</h3><p class="cb-dlg-sub">Mijoz yig‘gan kashbekini xaridga ishlata oladimi va chekning qancha qismini</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="cb-dlg-err" hidden></div>
+    <form method="post" action="/retail-admin/cashback/settings" id="cb-pay-form" class="cb-settings-form">
+      <label class="cb-switch">
+        <span><b>Kashbek bilan to‘lashga ruxsat</b><small>O‘chirilsa kassada «Keshbek» qatori chiqmaydi. Mijozlar yig‘gan kashbek yo‘qolmaydi.</small></span>
+        <span class="cb-toggle"><input type="checkbox" name="bonus_pay_enabled" {{ 'checked' if pay_conf.enabled }} {% if not writable %}disabled{% endif %}><i></i></span>
+      </label>
+      <div id="cb-pay-limit">
+        <span class="cb-field-label">Chekning ko‘pi bilan qancha qismi kashbek bilan to‘lanadi?</span>
+        <div class="cb-inline">
+          <input name="bonus_pay_max_percent" type="number" min="0" max="100" step="1" value="{{ pay_conf.max_percent }}" {% if not writable %}disabled{% endif %}><span class="unit">%</span>
+          {% if writable %}<span class="cb-presets" aria-label="Tez tanlash">
+            <button type="button" class="cb-preset" data-pct="0">Chegarasiz</button>
+            <button type="button" class="cb-preset" data-pct="25">25%</button>
+            <button type="button" class="cb-preset" data-pct="50">50%</button>
+            <button type="button" class="cb-preset" data-pct="70">70%</button>
+          </span>{% endif %}
+        </div>
+        <small class="mk-hint">0 — chegara yo‘q: mijoz butun chekni kashbek bilan to‘lashi mumkin.</small>
+      </div>
+      <div class="cb-example" id="cb-pay-example" aria-live="polite"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">{{ 'Bekor qilish' if writable else 'Yopish' }}</button>
+        {% if writable %}<button type="submit">Saqlash</button>{% endif %}
+      </div>
+    </form>
+  </div>
+</dialog>
+
+{# --- Kashbek muddati --- #}
+<dialog id="dlg-cb-exp" class="cb-dlg">
+  <div class="dlg-head">
+    <div><h3>Kashbek muddati</h3><p class="cb-dlg-sub">Mijoz yig‘gan kashbek qancha vaqt saqlanadi. Hozir: {{ expiry_label|lower }}</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="cb-dlg-err" hidden></div>
+    <form method="post" action="/retail-admin/cashback/expiry" id="cb-exp-form" class="cb-settings-form"
+          data-mode="{{ expiry_pol.mode if exp_on else 'NONE' }}" data-value="{{ expiry_pol.value if exp_on else '' }}" data-unit="{{ expiry_pol.unit }}"
+          {% if expiry_period %}data-period-start="{{ expiry_period[0].isoformat() }}"{% endif %}>
+      <div class="cb-exp-modes" role="radiogroup" aria-label="Kashbek muddati usuli">
+        <label class="cb-exp-mode" data-mode="NONE">
+          <input type="radio" name="bonus_expiry_mode" value="NONE" {{ 'checked' if not exp_on }} {% if not writable %}disabled{% endif %}>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16c-2.2 0-4-1.8-4-4s1.8-4 4-4c4 0 8 8 12 8 2.2 0 4-1.8 4-4s-1.8-4-4-4c-4 0-8 8-12 8Z"/></svg></span>
+          <span><b>Muddatsiz</b><small>Kashbek kuymaydi — mijoz xohlagan paytda ishlatadi.</small></span>
+          <span class="tick" aria-hidden="true"></span>
+        </label>
+        <label class="cb-exp-mode" data-mode="ROLLING">
+          <input type="radio" name="bonus_expiry_mode" value="ROLLING" {{ 'checked' if exp_on and expiry_pol.mode == 'ROLLING' }} {% if not writable %}disabled{% endif %}>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>
+          <span><b>Har bir kashbek o‘z muddati bilan</b><small>Har bir kashbek olingan kunidan boshlab belgilangan vaqt amal qiladi. Ishlatilmasa, faqat o‘sha kashbek kuyadi.</small></span>
+          <span class="tick" aria-hidden="true"></span>
+        </label>
+        <label class="cb-exp-mode" data-mode="PERIOD">
+          <input type="radio" name="bonus_expiry_mode" value="PERIOD" {{ 'checked' if exp_on and expiry_pol.mode == 'PERIOD' }} {% if not writable %}disabled{% endif %}>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
+          <span><b>Davr oxirida kuyadi</b><small>Davr ichida qaysi kuni olingan bo‘lmasin, davr (masalan oy) tugaganda ishlatilmagan hamma kashbek kuyadi.</small></span>
+          <span class="tick" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div class="cb-exp-len" id="cb-exp-len">
+        <span class="cb-field-label" id="cb-exp-len-label" style="margin:0">Saqlanish muddati</span>
+        <div class="cb-inline">
+          <input name="bonus_expiry_value" type="number" min="1" max="3650" step="1" inputmode="numeric" value="{{ expiry_pol.value if exp_on else '' }}" placeholder="30" {% if not writable %}disabled{% endif %}>
+          <select name="bonus_expiry_unit" {% if not writable %}disabled{% endif %}>
+            <option value="DAY" {{ 'selected' if expiry_pol.unit == 'DAY' }}>kun</option>
+            <option value="MONTH" {{ 'selected' if expiry_pol.unit == 'MONTH' }}>oy</option>
+          </select>
+          {% if writable %}<span class="cb-presets" aria-label="Tez tanlash">
+            <button type="button" class="cb-preset" data-v="7" data-u="DAY">7 kun</button>
+            <button type="button" class="cb-preset" data-v="10" data-u="DAY">10 kun</button>
+            <button type="button" class="cb-preset" data-v="30" data-u="DAY">30 kun</button>
+            <button type="button" class="cb-preset" data-v="1" data-u="MONTH">1 oy</button>
+            <button type="button" class="cb-preset" data-v="3" data-u="MONTH">3 oy</button>
+            <button type="button" class="cb-preset" data-v="12" data-u="MONTH">1 yil</button>
+          </span>{% endif %}
+        </div>
+      </div>
+      <div class="cb-example" id="cb-exp-example" aria-live="polite"></div>
+      <details class="cb-more">
+        <summary>Yana nimalarni bilish kerak</summary>
+        <ul>
+          <li>Sana kun bo‘yicha: «10.12 gacha» degani 10-dekabr kuni ham ishlatsa bo‘ladi, kun tugaganda kuyadi.</li>
+          <li>To‘lovda avval eng tez kuyadigan kashbek ishlatiladi.</li>
+          <li>Sotuv bekor qilinsa ishlatilgan kashbek o‘z muddati bilan qaytadi; muddati o‘tib bo‘lgan bo‘lsa — {{ expiry_grace_days }} kun beriladi.</li>
+          <li>Sozlama o‘zgarsa, shu paytgacha yig‘ilgan kashbek muddati o‘zgarish kunidan yangi qoida bo‘yicha sanaladi — hech kimning kashbeki birdan kuyib ketmaydi.</li>
+        </ul>
+      </details>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">{{ 'Bekor qilish' if writable else 'Yopish' }}</button>
+        {% if writable %}<button type="submit">Saqlash</button>{% endif %}
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+function cbForm(prefix){ return document.getElementById(prefix + '-form'); }
+function cbScope(prefix){
+  var f = cbForm(prefix); if (!f) return;
+  var v = f.querySelector('.cb-scope').value;
+  f.querySelector('.cb-cat').hidden = v !== 'CATEGORY';
+  f.querySelector('.cb-prod').hidden = v !== 'PRODUCT';
+  f.querySelector('.cb-scope-hint').textContent = v === 'ALL' ? 'Shart savat jamiga qo‘llanadi.' : 'Shart har bir mos qatorga alohida qo‘llanadi; bir qatorga eng katta mos kashbek olinadi.';
+}
+var CB_KIND_HINT = {ALL: 'Jismoniy va korporativ mijozlarga birdek.', INDIVIDUAL: 'Faqat jismoniy mijozlarga (oddiy xaridorlar).', CORPORATE: 'Faqat korporativ mijozlar va ularning xodimlariga.'};
+function cbKindHint(prefix){
+  var f = cbForm(prefix); if (!f) return;
+  var v = f.querySelector('.cb-kind').value;
+  f.querySelectorAll('.cb-pill').forEach(function(b){ b.classList.toggle('on', b.dataset.kind === v); b.setAttribute('aria-checked', b.dataset.kind === v); });
+  f.querySelector('.cb-kind-hint').textContent = CB_KIND_HINT[v] || '';
+}
+function cbPickKind(btn){ var f = btn.closest('form'); f.querySelector('.cb-kind').value = btn.dataset.kind; cbKindHint(f.dataset.prefix); }
+function cbNum(el){ if (!el) return null; var t = (el.value || '').replace(/\s/g,'').replace(',', '.'); if (!t) return null; var n = parseFloat(t); return isNaN(n) ? null : n; }
+function cbMoney(n){ return Math.round(n).toLocaleString('ru-RU').replace(/,/g,' '); }
+function cbPreview(prefix){
+  var f = cbForm(prefix); if (!f) return;
+  var box = f.querySelector('.cb-preview');
+  var pct = cbNum(f.querySelector('.cb-pct')), fix = cbNum(f.querySelector('.cb-fix')), val = null;
+  if (fix !== null && fix > 0) val = fix; else if (pct !== null) val = 100000 * pct / 100;
+  box.innerHTML = 'Misol: 100 000 so‘mlik xaridga <b>' + (val === null ? '—' : cbMoney(val) + ' so‘m') + '</b>' + (fix !== null && fix > 0 && pct !== null ? ' (fiks summa ustun)' : '');
+}
+function cbInit(prefix){ cbScope(prefix); cbKindHint(prefix); cbPreview(prefix); }
+function openRuleEdit(btn){
+  var f = cbForm('cbe'); if (!f) return;
+  f.action = '/retail-admin/cashback/' + btn.dataset.id + '/update';
+  ['name','customer_kind','scope','category_id','product_external_id','branch_id','min_qty','min_amount','percent','fixed_amount','starts_at','ends_at'].forEach(function(k){
+    var el = f.querySelector('[name="' + k + '"]'); if (el) el.value = btn.dataset[k] || '';
+  });
+  f.querySelector('[name="is_active"]').checked = !!btn.dataset.is_active;
+  document.getElementById('cbe-title').textContent = '#' + btn.dataset.id;
+  cbInit('cbe');
+  openDlg('dlg-cb-edit');
+}
+cbInit('cbn'); cbInit('cbe');
+
+// ---- Kashbek bilan to'lash: jonli misol, tez tanlash ----
+(function(){
+  var f = document.getElementById('cb-pay-form'); if (!f) return;
+  var on = f.querySelector('[name="bonus_pay_enabled"]'), pct = f.querySelector('[name="bonus_pay_max_percent"]');
+  var box = document.getElementById('cb-pay-example'), limit = document.getElementById('cb-pay-limit');
+  function render(){
+    var p = parseInt(pct.value, 10); if (isNaN(p) || p < 0) p = 0; if (p > 100) p = 100;
+    limit.style.opacity = on.checked ? '' : '.5';
+    f.querySelectorAll('.cb-preset').forEach(function(b){ b.classList.toggle('on', String(p) === b.dataset.pct); });
+    box.classList.toggle('off', !on.checked);
+    if (!on.checked){ box.innerHTML = 'Kassada kashbek bilan to‘lab bo‘lmaydi. Kashbek yig‘ilishda davom etadi va mijozlarda saqlanadi.'; return; }
+    box.innerHTML = (!p || p >= 100)
+      ? 'Misol: 100 000 so‘mlik chekni mijoz <b>to‘liq</b> kashbek bilan to‘lashi mumkin (kashbeki yetsa).'
+      : 'Misol: 100 000 so‘mlik chekda mijoz ko‘pi bilan <b>' + cbMoney(100000 * p / 100) + ' so‘m</b> kashbek ishlatadi, qolgan <b>' + cbMoney(100000 - 100000 * p / 100) + ' so‘m</b>ni pul bilan to‘laydi.';
+  }
+  f.querySelectorAll('.cb-preset').forEach(function(b){ b.addEventListener('click', function(){ pct.value = b.dataset.pct; render(); }); });
+  on.addEventListener('change', render); pct.addEventListener('input', render);
+  render();
+})();
+
+// ---- Kashbek muddati: usul tanlash, jonli misol, tez tanlash, tasdiq ----
+(function(){
+  var f = document.getElementById('cb-exp-form'); if (!f) return;
+  var val = f.querySelector('[name="bonus_expiry_value"]'), unit = f.querySelector('[name="bonus_expiry_unit"]');
+  var box = document.getElementById('cb-exp-example'), lenBox = document.getElementById('cb-exp-len'), lenLabel = document.getElementById('cb-exp-len-label');
+  var canSave = !!f.querySelector('button[type="submit"]');
+  function mode(){ var r = f.querySelector('[name="bonus_expiry_mode"]:checked'); return r ? r.value : 'NONE'; }
+  function fmt(d){ return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear(); }
+  function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function addMonths(d, n){ var x = new Date(d.getFullYear(), d.getMonth() + n, 1); var last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return x; }
+  function same(){ return mode() === f.dataset.mode && (mode() === 'NONE' || (String(parseInt(val.value, 10) || '') === f.dataset.value && unit.value === f.dataset.unit)); }
+  function render(){
+    var m = mode(), n = parseInt(val.value, 10), u = unit.value, uz = u === 'MONTH' ? 'oy' : 'kun';
+    f.querySelectorAll('.cb-exp-mode').forEach(function(el){ el.classList.toggle('on', el.dataset.mode === m); });
+    var off = m === 'NONE';
+    lenBox.hidden = off;
+    val.disabled = unit.disabled = off || !canSave;
+    val.max = u === 'MONTH' ? 120 : 3650;
+    lenLabel.textContent = m === 'PERIOD' ? 'Bir davr qancha davom etadi?' : 'Kashbek qancha vaqt amal qiladi?';
+    f.querySelectorAll('.cb-preset').forEach(function(b){ b.classList.toggle('on', String(n) === b.dataset.v && u === b.dataset.u); });
+    box.classList.toggle('off', off);
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    if (off){ box.innerHTML = 'Kashbek <b>muddatsiz</b> saqlanadi — ishlatilmaguncha turadi.'; return; }
+    if (!n || n < 1){ box.innerHTML = 'Muddatni kiriting — masalan <b>30 kun</b> yoki <b>1 oy</b>.'; return; }
+    if (m === 'ROLLING'){
+      var last = u === 'MONTH' ? addMonths(today, n) : addDays(today, n);
+      var two = addDays(today, 2), last2 = u === 'MONTH' ? addMonths(two, n) : addDays(two, n);
+      box.innerHTML = 'Misol: bugun (' + fmt(today) + ') olingan kashbek <b>' + fmt(last) + '</b> kuni oxirigacha amal qiladi, ' + fmt(two) + ' da olingani — <b>' + fmt(last2) + '</b> gacha. Har biri o‘z kunida kuyadi.';
+      return;
+    }
+    var start, end;
+    if (u === 'MONTH'){
+      start = new Date(today.getFullYear(), today.getMonth(), 1);
+      if (same() && f.dataset.periodStart){ start = new Date(f.dataset.periodStart + 'T00:00:00'); }
+      end = addDays(new Date(start.getFullYear(), start.getMonth() + n, 1), -1);
+    } else {
+      start = same() && f.dataset.periodStart ? new Date(f.dataset.periodStart + 'T00:00:00') : today;
+      end = addDays(start, n - 1);
+    }
+    box.innerHTML = (same() ? 'Joriy davr' : 'Birinchi davr') + ': <b>' + fmt(start) + ' — ' + fmt(end) + '</b>. Shu davrda qaysi kuni olingan bo‘lmasin, ishlatilmagan kashbek <b>' + fmt(end) + '</b> kuni oxirida kuyadi, keyin yangi ' + n + ' ' + uz + 'lik davr boshlanadi.';
+  }
+  f.querySelectorAll('[name="bonus_expiry_mode"]').forEach(function(r){ r.addEventListener('change', function(){ if (mode() !== 'NONE' && !val.value){ val.value = mode() === 'PERIOD' ? 1 : 30; unit.value = mode() === 'PERIOD' ? 'MONTH' : 'DAY'; } render(); }); });
+  f.querySelectorAll('.cb-preset').forEach(function(b){ b.addEventListener('click', function(){ val.value = b.dataset.v; unit.value = b.dataset.u; render(); }); });
+  val.addEventListener('input', render); unit.addEventListener('change', render);
+  f.addEventListener('submit', function(e){
+    if (same()) return;
+    var msg = mode() === 'NONE'
+      ? 'Kashbek muddatsiz qilinsinmi? Hozir yig‘ilgan hamma kashbek ham muddatsiz bo‘ladi.'
+      : 'Kashbek muddati o‘zgartirilsinmi? Shu paytgacha yig‘ilgan kashbek muddati bugundan yangi qoida bo‘yicha sanaladi.';
+    if (!confirm(msg)) e.preventDefault();
+  });
+  render();
+})();
+
+// ---- Tarix: tur bo'yicha filtr va mijoz qidiruvi (sahifa qayta yuklanmaydi) ----
+(function(){
+  var table = document.getElementById('cb-hist'), chips = document.getElementById('cb-hist-chips'), q = document.getElementById('cb-hist-q');
+  if (!table || !chips) return;
+  var kind = '';
+  function apply(){
+    var text = (q && q.value || '').trim().toLowerCase(), shown = 0;
+    table.querySelectorAll('tr[data-kind]').forEach(function(tr){
+      var ok = (!kind || tr.dataset.kind === kind) && (!text || (tr.dataset.name || '').indexOf(text) !== -1);
+      tr.hidden = !ok; if (ok) shown++;
+    });
+    document.getElementById('cb-hist-none').hidden = shown > 0;
+  }
+  chips.querySelectorAll('.cb-chip').forEach(function(b){ b.addEventListener('click', function(){
+    kind = b.dataset.kind; chips.querySelectorAll('.cb-chip').forEach(function(x){ x.classList.toggle('on', x === b); }); apply(); }); });
+  if (q) q.addEventListener('input', apply);
+})();
+
+// ---- Xato bo'lsa (?err=…&dlg=…) o'sha oyna qayta ochiladi va xato ichida ko'rsatiladi ----
+// `openDlg` asosiy skriptda (kontentdan keyin) e'lon qilingan — shuning uchun sahifa to'liq yuklangach ishlaydi.
+document.addEventListener('DOMContentLoaded', function(){
+  var p = new URLSearchParams(location.search), err = p.get('err'), which = p.get('dlg');
+  if (!err || !which) return;
+  var id = {'new': 'dlg-cb-new', 'edit': 'dlg-cb-edit', 'pay': 'dlg-cb-pay', 'expiry': 'dlg-cb-exp'}[which];
+  var dlg = id && document.getElementById(id); if (!dlg) return;
+  if (which === 'edit'){
+    var btn = document.querySelector('.cb-rule-foot button[data-id="' + (p.get('rule') || '') + '"]');
+    if (!btn) return; openRuleEdit(btn);
+  } else { openDlg(id); }
+  var box = dlg.querySelector('.cb-dlg-err'); if (box){ box.textContent = err; box.hidden = false; }
+});
+</script>
+{% endblock %}

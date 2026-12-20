@@ -1,44 +1,19 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 import jinja2
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from apps.user.admin import UserAdmin
-from apps.branch.admin import BranchAdmin
-from apps.company.admin import CompanyAdmin, SecurityKeyAdmin
-from apps.location.admin import LocationAdmin
-from apps.app_version.admin import AppAdmin, VersionAdmin
-from apps.working_session_tracking.admin import WorkingSessionAdmin
-from apps.notification.admin import NotificationAdmin, NotificationUserStatusAdmin
-from apps.alembic_version.admin import AlembicVersionAdmin
-from apps.product.admin import (
-    ProductAdmin, CategoryAdmin, BrandAdmin, ProductBarcodeAdmin, PriceAdmin,
-)
-from apps.warehouse.admin import WarehouseAdmin, StockAdmin, StockMovementAdmin
-from apps.customer.admin import CustomerAdmin, CustomerTransactionAdmin
-from apps.promotion.admin import PromotionAdmin, PromotionProductAdmin
-from apps.sale.admin import (
-    SaleAdmin, SaleItemAdmin, PaymentAdmin, SaleReturnAdmin, CashboxAdmin,
-)
-from apps.marking.admin import MarkingCodeAdmin
-from apps.fiscal.admin import FiscalReceiptAdmin
-from apps.sync.admin import SyncQueueAdmin, SyncLogAdmin
 from apps.sync.worker import start_sync_worker, stop_sync_worker
-from apps.user.seed import ensure_default_superadmin
-from config.dashboard_security import authentication_backend
+from apps.billing.worker import start_billing_worker, stop_billing_worker
 from config.database import create_all_tables, engine
 from config.db_setup import apply_and_reconnect, recover_current_engine, test_connection, get_current_db_params
 from apps.routes import main_router
-from apps.app_store.routes import app_store_router
-from apps.app_store.config import EXPORTS_DIR as APPSTORE_EXPORTS_DIR
-from apps.bridge.proxy_1c import router as proxy_1c_router
-from apps.frontend.spa import frontend_shell, mount_frontend, shell_response
-from config.compression import CompressionMiddleware
-from sqladmin import Admin
 import firebase_admin
 from firebase_admin import credentials
 
@@ -80,26 +55,58 @@ def _get_firebase_credentials():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 0. Jonli hodisalar: ORM commit'laridan `changed` hodisalari (Redis)
+    try:
+        from apps.realtime.emitter import install as install_realtime
+        install_realtime()
+    except Exception as e:
+        print(f"[!] realtime emitter not installed: {e}")
+    # 0a. Yuz terminali: kirishga ta'sir qiladigan har o'zgarishda «qayta hisoblash» belgisi (faqat fitnes)
+    try:
+        from apps.fitness import access_hooks as fitness_access_hooks
+        fitness_access_hooks.install()
+    except Exception as e:
+        print(f"[!] fitness access hooks not installed: {e}")
+    # 0b. IKPU (MXIK) avto-to'ldirish: IKPU'siz yozilgan tovar commit'dan keyin fonda Tasnif'dan to'ldiriladi
+    try:
+        from apps.mxik import autofill as mxik_autofill
+        mxik_autofill.install()
+    except Exception as e:
+        print(f"[!] MXIK autofill hook not installed: {e}")
     # 1. Database logic
     try:
         await create_all_tables()
         app.state.db_connected = True
+        # `engine` (sqladmin'siz ham kerak) standart tenant bazasiga bog'lanadi
+        from config.database import bind_default_engine
+        bind_default_engine()
         print("[+] All tables created")
+        # Tasnif (mxik_codes) qidiruv indekslari — fonda, startup'ni kutdirmaydi
+        try:
+            from apps.mxik import indexes as mxik_indexes
+            mxik_indexes.schedule()
+            # Takliflar mavjud tovarlarning tayyor MXIK kodlaridan o'rganadi — fonda
+            from apps.mxik import learn as mxik_learn
+            mxik_learn.schedule_backfill()
+            # Platforma rasmlari indeksi (boshqa kompaniyalarga shtrix-kod bo'yicha taklif) — fonda, kuniga bir marta
+            from apps.product import image_pool
+            image_pool.schedule_sync()
+            # IKPU'siz tovarlar bir marta supuriladi (faqat shular; davriy emas — keyin yozuv hook'i va
+            # Tasnif importi ishlaydi); indekslar qurilib ulgurishi uchun biroz kechikib
+            from apps.mxik import autofill as mxik_autofill
+            mxik_autofill.schedule_sweep("startup", delay=90)
+        except Exception as e:  # noqa: BLE001
+            print(f"[!] Tasnif indekslari rejalashtirilmadi: {e}")
     except Exception as e:
         app.state.db_connected = False
         print(f"[!] Database connection failed: {e}")
         print("[!] Serving database setup page at http://0.0.0.0:8002/setup")
 
-    # 2. Bo'sh bazada default SUPERADMIN, so'ng AppStore default admin (only if DB connected)
+    # 2. Login indeksi (login → kompaniya): yo'q yozuvlar to'ldiriladi, takror loginlar logga
     if app.state.db_connected:
-        await ensure_default_superadmin()
-        try:
-            from apps.app_store.services.user_service import UserService
-
-            UserService.ensure_default_admin()
-            print("[+] AppStore default admin ensured")
-        except Exception as e:
-            print(f"[!] Failed to seed AppStore default admin: {e}")
+        from config.tasks import spawn
+        from config import tenancy as _tenancy
+        spawn(_tenancy.rebuild_user_index_logged())
 
     # 3. Firebase logic (Check if already initialized to prevent crash)
     if not firebase_admin._apps:
@@ -144,16 +151,179 @@ async def lifespan(app: FastAPI):
             start_sync_worker()
         except Exception as e:
             print(f"[!] 1C sync worker failed to start: {e}")
+        try:
+            start_billing_worker()
+        except Exception as e:
+            print(f"[!] billing worker failed to start: {e}")
+        # Keshbek muddati: muddati o'tgan bonusni kuydiradigan fon vazifa (apps/cashback/expiry_worker.py)
+        try:
+            from apps.cashback.expiry_worker import start_expiry_worker
+            start_expiry_worker()
+        except Exception as e:
+            print(f"[!] cashback expiry worker failed to start: {e}")
+        # Valyutadagi narx: kelajak sanali kurs kuchga kirganda so'mdagi narxni qayta hisoblaydi (apps/currency/price_worker.py)
+        try:
+            from apps.currency.price_worker import start_price_worker
+            start_price_worker()
+        except Exception as e:
+            print(f"[!] price currency worker failed to start: {e}")
+        # Markaziy bank kursi: avtomatik yuklashni yoqqan kompaniyalarga (standart — hech kim) kunlik kurs (apps/currency/cbu.py)
+        try:
+            from apps.currency.cbu import start_worker as start_cbu_worker
+            start_cbu_worker()
+        except Exception as e:
+            print(f"[!] central bank rates worker failed to start: {e}")
+        # MX Agent: rejali hisobotlar va kuzatuvlar (apps/ai_chat/schedules.py) — vaqti kelgan rejalarni bajaradi
+        try:
+            from apps.ai_chat import schedules as ai_schedules
+            ai_schedules.start_worker(app)
+        except Exception as e:
+            print(f"[!] ai schedule worker failed to start: {e}")
+        # MX Agent: Gapiring v2 (mahalliy o'zbekcha TTS) modelini fonda tayyorlash — birinchi javob kutmasin
+        try:
+            from apps.ai_chat import gapiring_tts
+            if gapiring_tts.configured():
+                from config.tasks import spawn as _spawn_ai
+                _spawn_ai(gapiring_tts.warmup(), name="ai-gapiring-warmup")
+        except Exception as e:  # noqa: BLE001
+            print(f"[!] ai gapiring warmup failed to start: {e}")
+        # Yuz terminali (docs/FITNESS_FACE_TERMINAL.md): belgilar, muddatlar, eski hodisalar (B18)
+        try:
+            from apps.fitness import terminal_worker as fitness_terminal_worker
+            fitness_terminal_worker.start()
+        except Exception as e:
+            print(f"[!] fitness terminal worker failed to start: {e}")
+        # Telegram kuryer botlari (polling rejimidagilar) — admin paneldan yoqilganlari qayta ko'tariladi
+        try:
+            from apps.telegram_courier import poller as telegram_poller
+            n = await telegram_poller.start_all()
+            if n:
+                print(f"[*] telegram courier bots (polling): {n}")
+        except Exception as e:
+            print(f"[!] telegram poller failed to start: {e}")
+        # Telegram mijoz botlari: umumiy bot bekor qilingan (har kompaniya o'z botini ulaydi) — undan qolgan yozuvlar
+        # bir marta yopiladi; keyin polling rejimidagi botlar qayta ko'tariladi
+        try:
+            from apps.customer_bot import service as customer_bot_service
+            async with _tenancy.control_session() as control:
+                retired = await customer_bot_service.retire_shared(control)
+                if retired:
+                    await control.commit()
+                    print(f"[*] telegram customer bots: umumiy bot yozuvlari yopildi: {retired}")
+        except Exception as e:
+            print(f"[!] customer bot cleanup failed: {e}")
+        try:
+            from apps.customer_bot import poller as customer_bot_poller
+            n = await customer_bot_poller.start_all()
+            if n:
+                print(f"[*] telegram customer bots (polling): {n}")
+        except Exception as e:
+            print(f"[!] customer bot poller failed to start: {e}")
+        # SMS shlyuzi: `.env` dagi XABARCHI_API_KEY (eski usul) bir marta umumiy shlyuzga ko'chadi
+        try:
+            from apps.sms import service as sms_service
+            async with _tenancy.control_session() as control:
+                if await sms_service.bootstrap_from_env(control):
+                    await control.commit()
+                    print("[*] sms gateway: XABARCHI_API_KEY → umumiy shlyuz")
+        except Exception as e:
+            print(f"[!] sms gateway bootstrap failed: {e}")
 
     yield
 
     stop_sync_worker()
+    stop_billing_worker()
+    try:
+        from apps.cashback.expiry_worker import stop_expiry_worker
+        stop_expiry_worker()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.currency.price_worker import stop_price_worker
+        stop_price_worker()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.currency.cbu import stop_worker as stop_cbu_worker
+        stop_cbu_worker()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.ai_chat import schedules as ai_schedules
+        await ai_schedules.stop_worker()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.fitness import terminal_worker as fitness_terminal_worker
+        await fitness_terminal_worker.stop()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.telegram_courier import poller as telegram_poller
+        telegram_poller.stop_all()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from apps.customer_bot import poller as customer_bot_poller
+        customer_bot_poller.stop_all()
+    except Exception:  # noqa: BLE001
+        pass
+
+API_DESCRIPTION = """
+MXSell Retail backend: kassa (desktop POS), 1C sinxronizatsiya, admin panel va ma'lumot o'qish API'lari.
+
+**Umumiy qoidalar**
+- Autentifikatsiya: `Authorization: Bearer <JWT>` (`POST /api/v1/authentication/login`) yoki `X-API-KEY`.
+  Token qaysi kompaniyaniki bo'lsa (`tid`), so'rov o'sha kompaniya bazasiga tushadi (har kompaniya alohida baza).
+  Markaziy SUPERADMIN kompaniyani `X-Tenant-Id` sarlavhasi bilan tanlaydi.
+- `external_id` = 1C'dagi kod (kompaniya ichida unikal); id'lar (`branch_id`, `warehouse_id`, ...) serverniki, ro'yxatlardan olinadi.
+- `company_id` ADMIN uchun berilmaydi — o'z kompaniyasi avtomatik; boshqa kompaniya ko'rsatilsa `403 COMPANY_MISMATCH`.
+- Xatolar bir xil formatda va o'zbekcha: `detail`/`message` (sabab), `error{status, code, message, detail, path, method, request_id, time}`,
+  javob sarlavhasida `X-Request-ID`. Validatsiya xatosi `400` va `errors[]` (maydon bo'yicha).
+- Har sxemadagi maydon izohi va misoli — "Schema" ko'rinishida; request body'da real misol qiymatlar.
+- 1C integratsiyasi tavsifi: `docs/1C_RETAIL_API.md`, o'qish API: `docs/DATA_READ_API.md`.
+"""
+
+OPENAPI_TAGS = [
+    {"name": "Authentication", "description": "Login, token yangilash, ro'yxatdan o'tish. JWT ichida `tid` (kompaniya) va `sa` (markaziy superadmin)."},
+    {"name": "Companies", "description": "Kompaniyalar. Yangi kompaniya = alohida baza (SUPERADMIN)."},
+    {"name": "Branches", "description": "Filiallar (`external_id` — 1C filial kodi)."},
+    {"name": "Warehouses", "description": "Omborlar, qoldiqlar, qoldiq tuzatish va ombordan omborga ko'chirish."},
+    {"name": "Cashboxes", "description": "Kassalar — filialga biriktirilgan; sotuv to'lovi shu kassaga tushadi."},
+    {"name": "Products", "description": "Tovarlar, kategoriya, brend, shtrix-kod, narxlar (kompaniya/filial), tarozi PLU."},
+    {"name": "Promotions", "description": "Aksiyalar va chegirmalar."},
+    {"name": "Customers", "description": "Mijozlar, qarz (debt) va balans tranzaksiyalari."},
+    {"name": "Sales", "description": "Sotuvlar: yaratish (kassa), bekor qilish (storno), tahrirlash (reviziya tarixi bilan)."},
+    {"name": "Returns", "description": "Qaytarishlar — sotuv bo'yicha tovar qaytarish."},
+    {"name": "Oshxona", "description": "Oshxona (KITCHEN): xonalar (zallar), stollar, stol xaritasi, stol buyurtmalari va oshxona navbati. Hisob yopilganda oddiy sotuv yaratiladi (qoldiq, qarz, fiskal, 1C — sotuv qoidalari bilan); buyurtma o'zi 1C'ga chiqmaydi."},
+    {"name": "Marking", "description": "Markirovka kodlari (Asl belgi) holati."},
+    {"name": "Fiscal", "description": "Fiskal cheklar va ularning holati."},
+    {"name": "Sync", "description": "1C sinxronizatsiya: 1C→server (`from-1c`), server→1C navbati, kassa (`pos`) sync, katalog."},
+    {"name": "1C Bridge", "description": "1C bilan to'g'ridan-to'g'ri ko'prik."},
+    {"name": "Low stock", "description": "Tugayotgan tovarlar: qoldiq chegaraga teng yoki kam (tovarning o'z minimal qoldig'i yoki filialning dona / kg chegarasi) — ro'yxat, Excel, chegaralarni o'zgartirish. MXManager «Tugayotganlar» sahifasi va xabarlari shu API'dan."},
+    {"name": "Stock analysis", "description": "Qoldiq analizi: 1C qoldiq ro'yxatini (admin paneldagi Excel o'rniga) JSON bilan yuboradi — baza bilan solishtiriladi, natija admin panelning «Qoldiq analizi» bo'limida va shu API orqali o'qiladi. Tovar va qoldiqlar o'zgarmaydi."},
+    {"name": "Branch Data", "description": "Filial bo'yicha ma'lumot o'qish (hisobotlar uchun)."},
+    {"name": "Devices", "description": "Qurilmalar (kassa kompyuterlari, telefonlar) va ularning holati."},
+    {"name": "User Locations", "description": "Foydalanuvchi joylashuvi (websocket/HTTP)."},
+    {"name": "Working Sessions", "description": "Ish sessiyalari (smena) kuzatuvi."},
+    {"name": "Notifications", "description": "Push/ichki bildirishnomalar."},
+    {"name": "App-Version Management", "description": "Mobil ilova versiyalari."},
+    {"name": "Desktop Update", "description": "Desktop dasturlar yangilanishlari — kassa, MXManager, MX Food (versiya tekshiruvi, yuklab olish)."},
+    {"name": "Activity", "description": "Foydalanuvchi faolligi jurnali."},
+    {"name": "System Monitor", "description": "Server holati: CPU, xotira, disk, baza, Redis."},
+    {"name": "Database Backup", "description": "Baza nusxasi (pg_dump) — asboblar mavjud bo'lsa."},
+    {"name": "Admin - Alembic Version", "description": "Migratsiya versiyasi (texnik)."},
+    {"name": "AI Query", "description": "MX Agent — tabiiy tilda so'rovlar."},
+    {"name": "File Management", "description": "Fayllar (yuklash, o'chirish)."},
+    {"name": "Retail Admin", "description": "Admin panel (HTML sahifalar) — brauzer uchun, JSON emas."},
+]
 
 app = FastAPI(
-    title="MXSoft Distr Dashboard",
-    description="MXSoft User Controlling Dashboard",
+    title="MXSell Retail API",
+    description=API_DESCRIPTION,
     version="1.0.1",
     lifespan=lifespan,
+    openapi_tags=OPENAPI_TAGS,
 )
 app.state.db_connected = False
 
@@ -176,6 +346,10 @@ class CORSAnyOriginMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(CORSAnyOriginMiddleware)
 
+# Multi-tenant: har so'rov qaysi kompaniya bazasiga borishini tokendan
+# aniqlaydi (eng tashqi qatlam — pastda oxirgi add_middleware)
+from apps.base.tenant_middleware import TenantMiddleware  # noqa: E402
+
 # API loglari (Redis halqa buferi; katta oqimlarga tegmaydi, fon yozuvi)
 from apps.api_log.middleware import ApiLogMiddleware  # noqa: E402
 
@@ -188,64 +362,45 @@ app.add_middleware(ApiLogMiddleware)
 from apps.base.errors import install_error_handlers  # noqa: E402
 
 install_error_handlers(app)
+# Kitchen v2 xato formati ({"error": {code, message, details, retryable}, "request_id"}) — faqat V2Error uchun,
+# retail formati o'zgarmaydi
+from apps.kitchen.v2.errors import install as install_kitchen_v2_errors  # noqa: E402
+
+install_kitchen_v2_errors(app)
 
 # cred = credentials.Certificate("config/config_notification.json")
 # firebase_admin.initialize_app(cred)
 
 
-admin = Admin(
-    app,
-    engine,
-    base_url="/sqladmin",
-    authentication_backend=authentication_backend,
-)
-
-# Add it to the dashboard
-admin.add_view(UserAdmin)
-admin.add_view(BranchAdmin)
-admin.add_view(CompanyAdmin)
-admin.add_view(SecurityKeyAdmin)
-admin.add_view(LocationAdmin)
-admin.add_view(AppAdmin)
-admin.add_view(VersionAdmin)
-admin.add_view(WorkingSessionAdmin)
-admin.add_view(NotificationAdmin)
-admin.add_view(NotificationUserStatusAdmin)
-admin.add_view(AlembicVersionAdmin)
-
-# Retail (oziq-ovqat) admin panellari
-admin.add_view(ProductAdmin)
-admin.add_view(CategoryAdmin)
-admin.add_view(BrandAdmin)
-admin.add_view(ProductBarcodeAdmin)
-admin.add_view(PriceAdmin)
-admin.add_view(WarehouseAdmin)
-admin.add_view(StockAdmin)
-admin.add_view(StockMovementAdmin)
-admin.add_view(CustomerAdmin)
-admin.add_view(CustomerTransactionAdmin)
-admin.add_view(PromotionAdmin)
-admin.add_view(PromotionProductAdmin)
-admin.add_view(SaleAdmin)
-admin.add_view(SaleItemAdmin)
-admin.add_view(PaymentAdmin)
-admin.add_view(SaleReturnAdmin)
-admin.add_view(CashboxAdmin)
-admin.add_view(MarkingCodeAdmin)
-admin.add_view(FiscalReceiptAdmin)
-admin.add_view(SyncQueueAdmin)
-admin.add_view(SyncLogAdmin)
-
-
-@app.get("/")
-async def redirect_root(request: Request):
+# Ommaviy landing — domenga qarab (`apps/landing.py`): mxfood.uz → MX Food (restoran / oshxona),
+# qolgan hamma domen → MXSell (kassa / ombor / 1C). Admin panelga alohida kirish (`/retail-admin/login`).
+# Har til o'z manzilida — qidiruv tizimi uchun sahifa tayyor holda (`apps/landing_seo.py`):
+# `/` o'zbekcha, `/ru`, `/en`; `/uz` — `/` ning o'zi (301). HEAD ham javob oladi (havola tekshirgichlar).
+def _landing(request: Request, lang: str):
     if not request.app.state.db_connected:
         return RedirectResponse(url="/setup")
-    # Frontend build mavjud bo'lsa — shu domenda beriladi, aks holda /retail-admin/
-    shell = frontend_shell()
-    if shell is not None:
-        return shell_response(shell)
-    return RedirectResponse(url="/retail-admin/")
+    from apps import landing
+    return landing.response_for(request, lang)
+
+
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+async def landing_page(request: Request):
+    return _landing(request, "uz")
+
+
+@app.api_route("/ru", methods=["GET", "HEAD"], include_in_schema=False)
+async def landing_page_ru(request: Request):
+    return _landing(request, "ru")
+
+
+@app.api_route("/en", methods=["GET", "HEAD"], include_in_schema=False)
+async def landing_page_en(request: Request):
+    return _landing(request, "en")
+
+
+@app.api_route("/uz", methods=["GET", "HEAD"], include_in_schema=False)
+async def landing_page_uz():
+    return RedirectResponse(url="/", status_code=301)
 
 # ---- Database Setup Routes (available even when DB is down) ----
 _SETUP_TEMPLATES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
@@ -256,11 +411,16 @@ _setup_jinja_env = jinja2.Environment(
 
 
 class DBSettings(BaseModel):
-    host: str
-    port: int
-    user: str
-    password: str
-    database: str
+    """Sozlash sahifasi (/setup): markaziy (control) PostgreSQL ulanishi — tekshirish va .env ga saqlash."""
+
+    host: str = Field(description="PostgreSQL server manzili (IP yoki host).", examples=["83.149.105.190"])
+    port: int = Field(description="Port.", examples=[5433])
+    user: str = Field(description="Foydalanuvchi.", examples=["postgres"])
+    password: str = Field(description="Parol.", examples=["toor"])
+    database: str = Field(description="Markaziy baza nomi (tenants, control_users). Tenant bazalari shu serverda company_<id>_db.", examples=["MXMarket"])
+
+    model_config = ConfigDict(json_schema_extra={"examples": [
+        {"host": "83.149.105.190", "port": 5433, "user": "postgres", "password": "toor", "database": "MXMarket"}]})
 
 
 @app.get("/setup")
@@ -304,7 +464,7 @@ async def setup_test_current(request: Request):
         database=params["database"],
     )
     if ok:
-        recovered = await recover_current_engine(admin_obj=admin)
+        recovered = await recover_current_engine()
         if recovered:
             request.app.state.db_connected = True
         return JSONResponse({"success": True, "recovered": recovered})
@@ -320,13 +480,11 @@ async def setup_save(settings: DBSettings, request: Request):
             user=settings.user,
             password=settings.password,
             database=settings.database,
-            admin_obj=admin,
         )
         if not saved:
             return JSONResponse({"success": False, "error": error or "Failed to save"})
         if reconnected:
             request.app.state.db_connected = True
-            await ensure_default_superadmin()  # /setup orqali ulangan baza ham bo'sh bo'lishi mumkin
             return JSONResponse(
                 {"success": True, "reconnected": True, "db_url": db_url}
             )
@@ -366,7 +524,8 @@ class DBSetupMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         db_ok = request.app.state.db_connected
         is_setup = path.startswith("/setup")
-        is_excluded = any(path.startswith(p) for p in ("/static", "/favicon.ico", "/proxy-1c", "/assets"))
+        is_excluded = any(path.startswith(p) for p in ("/static", "/favicon.ico", "/robots.txt", "/sitemap.xml")) \
+            or (path.startswith(("/google", "/yandex_")) and path.endswith(".html"))   # egalikni tasdiqlash fayllari
 
         if db_ok and is_setup and path.rstrip("/") not in ("/setup/test", "/setup/test-current"):
             return RedirectResponse(url="/", status_code=302)
@@ -378,54 +537,265 @@ class DBSetupMiddleware(BaseHTTPMiddleware):
 
 
 app.add_middleware(DBSetupMiddleware)
+app.add_middleware(TenantMiddleware)
 
-# Matnli javoblarni gzip bilan siqish — eng tashqi qatlam: log'ga siqilmagan body tushadi
-app.add_middleware(CompressionMiddleware)
+
+# Javoblarni siqish: 1 KB dan katta JSON/HTML/CSV gzip bilan ketadi (katalog 5000
+# tovar ≈ 5 MB → ~0.5 MB; kassa mobil tarmoqda ham tez oladi). Fayl yuklab olish
+# yo'llari va Range (qismli yuklash) so'rovlari tegilmaydi; Starlette o'zi
+# zip/rasm/video va SSE (text/event-stream) ni siqmaydi. Eng tashqi qatlam —
+# pastda oxirgi add_middleware.
+_NO_GZIP_PREFIXES = ("/static", "/media", "/api/v1/database/", "/api/v1/app/", "/api/v1/apps/",
+                     "/retail-admin/ai/send", "/retail-admin/ai/actions/")   # AI chat javobi — jonli oqim, to'planmasin
+
+
+class SelectiveGZipMiddleware(GZipMiddleware):
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope.get("path") or ""
+            if path.startswith(_NO_GZIP_PREFIXES) or any(k == b"range" for k, _v in scope.get("headers") or ()):
+                await self.app(scope, receive, send)
+                return
+        await super().__call__(scope, receive, send)
+
+
+app.add_middleware(SelectiveGZipMiddleware, minimum_size=1024)
 
 # admin
 app.include_router(main_router)
 
-# frontend uchun 1C proxy (/proxy-1c)
-app.include_router(proxy_1c_router)
-
 # Retail admin panel (Jinja2 frontend)
 from apps.retail_admin import routes as retail_admin_routes
-from apps.retail_admin.di import AdminLoginRequired
+from apps.retail_admin.di import SECTIONS, AdminForbidden, AdminLoginRequired
 
+# «Rasmlarni ommaviy topish» sahifalari ASOSIY admin routerdan OLDIN: `/products/image-jobs` yo'li
+# `/products/{product_id}` bilan to'qnashmasin (aks holda 400 VALIDATION: product_id butun son kutilgan)
+from apps.retail_admin import product_image_job_pages as retail_admin_product_image_jobs  # noqa: E402
+app.include_router(retail_admin_product_image_jobs.router)
 app.include_router(retail_admin_routes.router)
+# Tashqi savdo (`/trade`) — DISTRIBUTION kompaniyalar uchun alohida xodim paneli.
+# Admin panelga tegmaydi; router o'zi kompaniya turini tekshiradi.
+from apps.trade import marking_routes as trade_marking_routes  # noqa: E402
+from apps.trade import photo_routes as trade_photo_routes  # noqa: E402
+from apps.trade import report_routes as trade_report_routes  # noqa: E402
+from apps.trade import routes as trade_routes  # noqa: E402
+from apps.trade import ws as trade_ws  # noqa: E402
+
+app.include_router(trade_routes.router)
+app.include_router(trade_marking_routes.router)
+app.include_router(trade_photo_routes.router)
+app.include_router(trade_report_routes.router)
+app.include_router(trade_ws.router)
+# Nasiya savdo paneli (`/trade/nasiya`, `/trade/api/nasiya/...`) — faqat NASIYASAVDA kompaniyalarida
+from apps.nasiya import routes as nasiya_routes  # noqa: E402
+app.include_router(nasiya_routes.router)
+# Tovar galereyasi (bitta tovarga bir nechta rasm) — `/retail-admin/products/{id}/gallery…`
+from apps.retail_admin import product_gallery_pages as retail_admin_product_gallery  # noqa: E402
+app.include_router(retail_admin_product_gallery.router)
+# Oshxona bo'limi (xonalar va stollar, buyurtmalar) — alohida modul, o'sha /retail-admin prefiksi
+from apps.retail_admin import kitchen_pages as retail_admin_kitchen  # noqa: E402
+
+app.include_router(retail_admin_kitchen.router)
+from apps.retail_admin import kitchen_v2_pages as retail_admin_kitchen_v2  # noqa: E402
+app.include_router(retail_admin_kitchen_v2.router)
+# Veb-kassa PWA — manifest, ikonkalar, service worker (`/retail-admin/kassa*`; ommaviy, token talab qilmaydi)
+from apps.retail_admin import pwa as retail_admin_pwa  # noqa: E402
+app.include_router(retail_admin_pwa.router)
+from apps.retail_admin import fitness_pages as retail_admin_fitness  # noqa: E402
+app.include_router(retail_admin_fitness.router)
+from apps.retail_admin import fitness_pos_api as retail_admin_fitness_pos  # noqa: E402
+app.include_router(retail_admin_fitness_pos.router)
+from apps.retail_admin import fitness_terminal_pages as retail_admin_fitness_term  # noqa: E402
+app.include_router(retail_admin_fitness_term.router)
+from apps.retail_admin import fitness_face_pages as retail_admin_fitness_face  # noqa: E402
+app.include_router(retail_admin_fitness_face.router)
+# Xodimlar yuz terminalida + bir martalik (kunlik) mijozlar (2026-12-04)
+from apps.retail_admin import fitness_staff_pages as retail_admin_fitness_staff  # noqa: E402
+app.include_router(retail_admin_fitness_staff.router)
+from apps.retail_admin import fitness_guest_pages as retail_admin_fitness_guests  # noqa: E402
+app.include_router(retail_admin_fitness_guests.router)
+# Magazin veb-kassasi (2026-12-04): kassa dasturi nusxasi brauzerda, kassa API si orqali
+from apps.retail_admin import webpos_pages as retail_admin_webpos  # noqa: E402
+app.include_router(retail_admin_webpos.router)
+
+from apps.retail_admin import telegram_pages as retail_admin_telegram  # noqa: E402
+app.include_router(retail_admin_telegram.router)
+from apps.retail_admin import customer_bot_pages as retail_admin_customer_bot  # noqa: E402
+app.include_router(retail_admin_customer_bot.router)
+from apps.retail_admin import customer_app_pages as retail_admin_customer_app  # noqa: E402
+app.include_router(retail_admin_customer_app.router)
+from apps.retail_admin import customer_confirm_pages as retail_admin_customer_confirm  # noqa: E402
+app.include_router(retail_admin_customer_confirm.router)
+from apps.retail_admin import currency_pages as retail_admin_currency  # noqa: E402
+app.include_router(retail_admin_currency.router)
+from apps.retail_admin import sms_pages as retail_admin_sms  # noqa: E402
+app.include_router(retail_admin_sms.router)
+from apps.retail_admin import customer_payment_pages as retail_admin_customer_payments  # noqa: E402
+app.include_router(retail_admin_customer_payments.router)
+from apps.retail_admin import debt_due_pages as retail_admin_debt_due  # noqa: E402
+app.include_router(retail_admin_debt_due.router)
+from apps.retail_admin import delivery_report_pages as retail_admin_delivery_reports  # noqa: E402
+app.include_router(retail_admin_delivery_reports.router)
+from apps.retail_admin import banner_pages as retail_admin_banners  # noqa: E402
+app.include_router(retail_admin_banners.router)
+from apps.retail_admin import ai_chat_pages as retail_admin_ai_chat  # noqa: E402
+app.include_router(retail_admin_ai_chat.router)
+# Ovozli boshqaruv API (`/retail-admin/voice/parse`, `/voice/transcribe`) — mavjud ovoz manbasidan foydalanadi
+from apps.voice_control import routes as voice_control_routes  # noqa: E402
+app.include_router(voice_control_routes.router)
+from apps.retail_admin import ai_manage_pages as retail_admin_ai_manage  # noqa: E402
+app.include_router(retail_admin_ai_manage.router)
+from apps.retail_admin import ai_memory_pages as retail_admin_ai_memory  # noqa: E402
+app.include_router(retail_admin_ai_memory.router)
+from apps.retail_admin import ai_shared_pages as retail_admin_ai_shared  # noqa: E402
+app.include_router(retail_admin_ai_shared.router)
+# MCP: saytni superadminning o'z AI siga ulash — `POST /mcp` (docs/MCP.md) va boshqaruv sahifasi `/retail-admin/ai/mcp`
+from apps.retail_admin import mcp_pages as retail_admin_mcp  # noqa: E402
+app.include_router(retail_admin_mcp.router)
+from apps.mcp_server import routes as mcp_routes  # noqa: E402
+app.include_router(mcp_routes.router)
+from apps.retail_admin import fiscal_problem_pages as retail_admin_fiscal_problems  # noqa: E402
+app.include_router(retail_admin_fiscal_problems.router)
+# «Kassa xatolari» — kassalar yuborgan xatolar jurnali (faqat SUPERADMIN)
+from apps.retail_admin import till_log_pages as retail_admin_till_logs  # noqa: E402
+app.include_router(retail_admin_till_logs.router)
+from apps.retail_admin import fiscal_code_pages as retail_admin_fiscal_codes  # noqa: E402
+app.include_router(retail_admin_fiscal_codes.router)
+# MX Manager — do'kondagi etiketka/tarozi dasturini masofadan boshqarish (`/retail-admin/mxmanager`, apps/mxmanager)
+from apps.mxmanager import routes as mxmanager_routes  # noqa: E402
+app.include_router(mxmanager_routes.router)
+from apps.retail_admin import fiscal_sold_pages as retail_admin_fiscal_sold  # noqa: E402
+app.include_router(retail_admin_fiscal_sold.router)
+from apps.retail_admin import integration_pages as retail_admin_integration  # noqa: E402
+app.include_router(retail_admin_integration.router)
+# «Profil va passkey» + passkey bilan kirish (docs/PASSKEY.md) — `/retail-admin/profile`, `/retail-admin/passkey/…`
+from apps.retail_admin import passkey_pages as retail_admin_passkey  # noqa: E402
+app.include_router(retail_admin_passkey.router)
+
+# Mijoz veb-kabineti (telefon + OTP, buyurtmalar)
+from apps.customer import web_routes as customer_web_routes  # noqa: E402
+
+app.include_router(customer_web_routes.router)
+# Telegram mijoz botining do'kon ilovasi (Mini App) — /tgapp/{bot}
+from apps.customer_bot import app_routes as customer_bot_app  # noqa: E402
+
+app.include_router(customer_bot_app.router)
 
 
 @app.exception_handler(AdminLoginRequired)
 async def _retail_admin_login_redirect(request: Request, exc: AdminLoginRequired):
     return RedirectResponse(url="/retail-admin/login", status_code=303)
 
-# appstore service
-app.include_router(app_store_router)
 
-from sqladmin.templating import Jinja2Templates
+@app.exception_handler(AdminForbidden)
+async def _retail_admin_forbidden(request: Request, exc: AdminForbidden):
+    """Rolga ochilmagan bo'lim: bosh sahifa, sabab bilan (bo'limlar ROLE_ACCESS'da).
+
+    Kassir/sotuvchi (`exc.till`) — o'z kassasiga qaytariladi va bu keyingi so'rovda QAYTA yo'naltirilmasin
+    (`?err=` bilan `/` ga emas — aks holda qayta urinishda cheksiz aylanardi)."""
+    from urllib.parse import quote
+    if exc.till:
+        return RedirectResponse(url=exc.till + "?err=" + quote("Bu sahifa kassir uchun ochilmagan — kassa bilan ishlang"),
+                                status_code=303)
+    name = SECTIONS.get(exc.section, exc.section)
+    return RedirectResponse(url="/retail-admin/?err=" + quote(f"«{name}» bo'limi sizning rolingiz uchun ochilmagan"),
+                            status_code=303)
+
+from starlette.templating import Jinja2Templates
 templates = Jinja2Templates(directory="templates")
 
 print(f"Current Directory: {os.getcwd()}")
 print(f"Media folder exists: {os.path.exists('media')}")
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
-app.mount("/appstore/exports",
-          StaticFiles(directory=str(APPSTORE_EXPORTS_DIR)), name="appstore-exports")
+# Brauzer va qidiruv robotlari o'zi so'raydigan ikki manzil — JSON 404 (va
+# API logida «xato») o'rniga to'g'ri javob. Bu server — API va admin panel:
+# indekslanmaydi, ikonka yo'q (204 — brauzer boshqa so'ramaydi).
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+async def robots_txt(request: Request):
+    # Ommaviy landing indekslanadi; API, admin panel va setup — yo'q. Qoidalar hamma domenda
+    # bir xil, oxirida shu domen sahifasining xaritasi (`Sitemap:`) — apps/landing_seo.py.
+    from apps import landing
+    return landing.robots_for(request)
 
-# React frontend (frontend/dist/client) — eng oxirida, barcha routerlardan keyin
-mount_frontend(app)
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+async def sitemap_xml(request: Request):
+    from apps import landing
+    return landing.sitemap_for(request)
+
+
+# Qidiruv tizimlarining «egalikni tasdiqlash» fayllari (Google Search Console, Yandex Webmaster): fayl
+# `static/verify/` ga qo'yiladi va sayt ildizidan, hamma domenda ochiladi. Nom qat'iy shaklda — boshqa fayl
+# bu yo'ldan berilmaydi (apps/landing_seo.py `verification_file`).
+def _verification(name: str):
+    from fastapi import HTTPException
+
+    from apps import landing
+    res = landing.verification_for(name)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return res
+
+
+@app.api_route("/google{token}.html", methods=["GET", "HEAD"], include_in_schema=False)
+async def google_verification_file(token: str):
+    return _verification(f"google{token}.html")
+
+
+@app.api_route("/yandex_{token}.html", methods=["GET", "HEAD"], include_in_schema=False)
+async def yandex_verification_file(token: str):
+    return _verification(f"yandex_{token}.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon_ico():
+    return Response(status_code=204)
+
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+def _serving_options() -> dict:
+    """Server rejimi (docs/DEPLOY.md «Ishlash rejimi»).
+
+    Ilgari prod ham `reload=True` bilan ishlardi: fayl kuzatuvchisi, bitta
+    jarayon. Endi standart — reload'siz; `UVICORN_RELOAD=1` faqat dev uchun.
+    `WEB_CONCURRENCY=N` — N ta worker jarayoni (standart 1: C2 jonli kuzatuv
+    kanali va Activity fayl ombori bitta jarayonga mo'ljallangan; ko'p worker
+    kerak bo'lsa avval o'shalar Redis'ga ko'chirilsin). Qiymat bolalarga env
+    orqali o'tadi — tenant pool'lari shunga qarab kichrayadi (config/tenancy.py).
+    """
+    reload = os.getenv("UVICORN_RELOAD", "").strip().lower() in ("1", "true", "yes", "on")
+    try:
+        workers = max(1, int(os.getenv("WEB_CONCURRENCY", "1") or 1))
+    except ValueError:
+        workers = 1
+    if reload:
+        os.environ["WEB_CONCURRENCY"] = "1"
+        return {"reload": True}
+    os.environ["WEB_CONCURRENCY"] = str(workers)
+    options: dict = {"reload": False}
+    if workers > 1:
+        options["workers"] = workers
+    return options
+
 
 if __name__ == "__main__":
     import asyncio
     from dotenv import load_dotenv
     load_dotenv()
 
-    try:
-        asyncio.run(create_all_tables())
-    except Exception:
-        pass
-
     import uvicorn
     PORT = int(os.getenv("PORT", "8002"))
+    options = _serving_options()
 
-    uvicorn.run("app:app", host="0.0.0.0", port=PORT, reload=True)
+    # Nazoratchi jarayon (reload yoki bir nechta worker) bolalarni ishga tushirishdan
+    # oldin migratsiyani bir marta bajaradi — bolalar tayyor sxemani ko'radi.
+    # Bitta jarayonli rejimda bu ish lifespan'ning o'zida (xuddi shu funksiya)
+    # bo'ladi: bu yerda chaqirilsa, yopilgan loop'ga bog'langan pool'lar qolardi.
+    if options.get("reload") or options.get("workers"):
+        try:
+            asyncio.run(create_all_tables())
+        except Exception:
+            pass
+
+    uvicorn.run("app:app", host="0.0.0.0", port=PORT, **options)

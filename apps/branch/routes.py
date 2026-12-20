@@ -4,11 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.base.scoping import bind_company, check_company_field, company_ok, scope_company
 from apps.branch.models import Branch
-from apps.branch.schemas import BranchCreate, BranchResponse, BranchUpdate
+from apps.station.models import PosStation
+from apps.branch.schemas import BranchCreate, BranchLocationUpdate, BranchResponse, BranchUpdate
 from apps.company.models import Company
-from apps.user.di import get_current_user_by_token
+from apps.user.di import get_current_user_by_token, invalidate_branch_sessions
 from apps.user.models import User, UserType
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/branches",
@@ -61,6 +63,9 @@ async def create_branch(
 
     new_branch = Branch(**payload)
     session.add(new_branch)
+    await session.flush()
+    # Har filial kamida bitta sotuv nuqtasi bilan ochiladi
+    session.add(PosStation(name="Kassa 1", branch_id=new_branch.id))
     await session.commit()
     await session.refresh(new_branch)
     return new_branch
@@ -73,6 +78,7 @@ async def list_branches(
     skip: int = 0,
     limit: int = 100,
 ):
+    limit = clamp_limit(limit)
     query = scope_company(select(Branch), Branch, current_user)
     result = await session.execute(query.offset(skip).limit(limit))
     return result.scalars().all()
@@ -126,6 +132,32 @@ async def update_branch(
 
     await session.commit()
     await session.refresh(branch)
+    # Filial xodimlarining keshlangan sessiyasi eskirdi — kassa yangi
+    # sozlamani (fiskal modul, 1C kodi) darhol olsin.
+    await invalidate_branch_sessions(session, branch.id)
+    return branch
+
+
+@router.put("/{branch_id}/location", response_model=BranchResponse)
+async def set_branch_location(
+    branch_id: int,
+    data: BranchLocationUpdate,
+    session: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_user_by_token),
+):
+    """Filial joylashuvini belgilash (xaritadan tanlangan nuqta): `latitude` + `longitude`;
+    ikkalasi `null` — joylashuv olib tashlanadi. SUPERADMIN yoki o'z kompaniyasining ADMIN'i.
+    Mijoz ilovasi `GET /mobile/companies/{id}/branches` da oladi."""
+    if current_user.user_type not in [UserType.SUPERADMIN, UserType.ADMIN]:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    branch = (await session.execute(select(Branch).where(Branch.id == branch_id))).scalar_one_or_none()
+    if not branch or not company_ok(current_user, branch.company_id):
+        raise HTTPException(status_code=404, detail="Branch not found")
+    branch.latitude = data.latitude
+    branch.longitude = data.longitude
+    await session.commit()
+    await session.refresh(branch)
+    await invalidate_branch_sessions(session, branch.id)
     return branch
 
 

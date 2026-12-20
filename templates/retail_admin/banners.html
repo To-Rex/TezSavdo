@@ -1,0 +1,136 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, hint, empty %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Bannerlar — MXSell {{ biz.brand }}{% endblock %}
+{% block heading %}Bannerlar{% endblock %}
+
+{% macro banner_fields(prefix) -%}
+  <div><label>Sarlavha *</label><input name="title" required maxlength="200" placeholder="Nescafe sovg'aga"></div>
+  <div class="row">
+    <div><label>Havola turi</label>
+      <select name="link_type" onchange="bnLinkHint(this)">
+        <option value="">— havolasiz —</option>
+        {% for t in link_types %}<option value="{{ t }}">{{ link_labels[t] }}</option>{% endfor %}
+      </select></div>
+    <div><label>Havola qiymati</label>
+      <input name="link_value" maxlength="500" list="{{ prefix }}-link-list" placeholder="id yoki https://…">
+      <datalist id="{{ prefix }}-link-list"></datalist></div>
+  </div>
+  <p class="muted bn-link-hint" style="margin:4px 0 0;font-size:11px">Kategoriya va aksiya — ro'yxatdan tanlang (id); tovar — 1C kodi yoki id; havola — https:// manzil.</p>
+  <div class="row">
+    <div><label>Boshlanishi</label><input type="datetime-local" name="starts_at"></div>
+    <div><label>Tugashi</label><input type="datetime-local" name="ends_at"></div>
+  </div>
+  <div class="row">
+    <div><label>Filial</label>
+      <select name="branch_id"><option value="">Hamma filial</option>
+        {% for br in branches %}<option value="{{ br.id }}">{{ br.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Tartib (kichigi oldin)</label><input type="number" name="sort_order" value="0" step="1"></div>
+  </div>
+  <div><label><input type="checkbox" name="is_active" value="1" checked> Faol</label></div>
+{%- endmacro %}
+
+{% block content %}
+<style>
+.bn-thumb{display:inline-block;width:45px;height:60px;border-radius:6px;overflow:hidden;background:var(--line,#eee);vertical-align:middle}
+.bn-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bn-period{white-space:nowrap;font-size:12px}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Ko‘rinmoqda', counts.ACTIVE, 'hozir ilovada', 'ok') }}
+  {{ kpi('Rejada', counts.SCHEDULED, 'boshlanish vaqti kelmagan', 'info') }}
+  {{ kpi('Tugagan', counts.ENDED, 'muddati o‘tgan') }}
+  {{ kpi('To‘xtatilgan', counts.PAUSED + counts.NO_IMAGE, 'o‘chirilgan yoki rasmsiz', 'warn' if counts.NO_IMAGE else '') }}
+</div>
+{{ hint("Mijoz ilovasidagi «Nima yangiliklar?» kartalari. Faqat faol, rasmi bor va vaqt oralig'idagi bannerlar chiqadi; tartib raqami kichigi oldin. Rasm 3:4 (taxminan 600×800) — server o'zi kesib, WEBP qiladi; matnni rasmning o'ziga yozish mumkin.") }}
+
+<div class="card">
+  <div class="toolbar" style="padding:0;border:0">
+    <h2 style="margin:0">Bannerlar</h2>
+    <div class="spacer"></div>
+    <span class="count-pill">{{ items|length }} ta</span>
+    {% if writable and has_tenant %}<button type="button" onclick="bnOpenNew()">+ Yangi banner</button>{% endif %}
+  </div>
+  {% if not has_tenant %}<p class="muted">Bannerlar kompaniya bazasida saqlanadi — avval kompaniya tanlang.</p>{% endif %}
+  {% if items %}
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th></th><th>Sarlavha</th><th>Havola</th><th>Davr</th><th>Filial</th><th class="num">Tartib</th><th>Holat</th>{% if writable %}<th></th>{% endif %}</tr>
+    {% for it in items %}{% set b = it.b %}
+    <tr>
+      <td><span class="bn-thumb">{% if it.image %}<a href="{{ it.image }}" target="_blank" rel="noopener"><img src="{{ it.image }}" alt="" loading="lazy"></a>{% endif %}</span></td>
+      <td><b>{{ b.title }}</b><div class="muted" style="font-size:11px">#{{ b.id }}{% if b.created_by %} · {{ b.created_by }}{% endif %}</div></td>
+      <td>{% if b.link_type == 'url' %}<a href="{{ b.link_value }}" target="_blank" rel="noopener noreferrer">{{ b.link_value|truncate(40) }}</a>{% else %}{{ it.link_text or '—' }}{% endif %}</td>
+      <td class="bn-period">{{ b.starts_at.strftime('%d.%m.%Y %H:%M') if b.starts_at else '…' }} — {{ b.ends_at.strftime('%d.%m.%Y %H:%M') if b.ends_at else '…' }}</td>
+      <td>{{ it.branch }}</td>
+      <td class="num">{{ b.sort_order }}</td>
+      <td>{% set st = it.status %}<span class="badge {{ {'ACTIVE': 'b-ok', 'SCHEDULED': 'b-info', 'ENDED': 'b-mute', 'PAUSED': 'b-mute', 'NO_IMAGE': 'b-warn'}[st[0]] }}">{{ st[1] }}</span></td>
+      {% if writable %}
+      <td class="act" data-label="Amallar">{% call rmenu(b.title) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-bn-edit', this); bnLinkHint(document.querySelector('#dlg-bn-edit [name=link_type]'))"
+          data-action="/retail-admin/banners/{{ b.id }}/update" data-title="{{ b.title }}"
+          data-link_type="{{ b.link_type or '' }}" data-link_value="{{ b.link_value or '' }}"
+          data-starts_at="{{ it.starts_input }}" data-ends_at="{{ it.ends_input }}"
+          data-branch_id="{{ b.branch_id or '' }}" data-sort_order="{{ b.sort_order }}"
+          data-is_active="{{ '1' if b.is_active else '0' }}">{{ ic('edit') }}Tahrirlash</button>
+        <form method="post" action="/retail-admin/banners/{{ b.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "To'xtatish" if b.is_active else 'Yoqish' }}</button></form>
+        <form method="post" action="/retail-admin/banners/{{ b.id }}/delete" onsubmit="return confirm('Banner o‘chirilsinmi?')"><button type="submit" class="rmenu-item">{{ ic('trash') }}O'chirish</button></form>
+      {% endcall %}</td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% elif has_tenant %}
+  {{ empty('Hali banner yo‘q', '«Yangi banner» orqali rasm, havola va ko‘rinish muddatini kiriting.') }}
+  {% endif %}
+</div>
+
+{% if writable and has_tenant %}
+<dialog id="dlg-bn-new">
+  <div class="dlg-head"><h3>Yangi banner</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/banners" enctype="multipart/form-data">
+      <div><label>Rasm * (3:4, taxminan 600×800)</label><input type="file" name="file" accept="image/png,image/webp,image/jpeg" required></div>
+      {{ banner_fields('bn-new') }}
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-bn-edit">
+  <div class="dlg-head"><h3>Bannerni tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="" enctype="multipart/form-data">
+      <div><label>Yangi rasm (ixtiyoriy — tanlansa almashadi)</label><input type="file" name="file" accept="image/png,image/webp,image/jpeg"></div>
+      {{ banner_fields('bn-edit') }}
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<script>
+var BN_OPTS = {
+  category: [{% for c in categories %}[{{ c.id }}, {{ c.name|tojson }}]{% if not loop.last %},{% endif %}{% endfor %}],
+  promotion: [{% for p in promotions %}[{{ p.id }}, {{ p.name|tojson }}]{% if not loop.last %},{% endif %}{% endfor %}]
+};
+function bnLinkHint(sel){
+  if (!sel) return;
+  var form = sel.closest('form'); var list = form.querySelector('datalist'); var inp = form.querySelector('[name=link_value]');
+  list.innerHTML = '';
+  (BN_OPTS[sel.value] || []).forEach(function(o){ var op = document.createElement('option'); op.value = o[0]; op.label = o[1]; op.textContent = o[1]; list.appendChild(op); });
+  inp.placeholder = {category: 'kategoriya id', promotion: 'aksiya id', product: 'tovar 1C kodi yoki id', url: 'https://…'}[sel.value] || '';
+  inp.disabled = !sel.value;
+}
+function bnOpenNew(){
+  var dlg = document.getElementById('dlg-bn-new'); dlg.querySelector('form').reset();
+  bnLinkHint(dlg.querySelector('[name=link_type]')); dlg.showModal();
+}
+</script>
+{% endif %}
+{% endblock %}

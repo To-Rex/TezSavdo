@@ -1,0 +1,311 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% block title %}SMS shlyuzi — MXSell Retail{% endblock %}
+{% block heading %}SMS shlyuzi{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.sms-preview{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.sms-preview-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.sms-preview-ic svg{width:17px;height:17px}
+.sms-bubble{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:14px 14px 14px 4px;background:var(--card);font-size:13px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.sms-bubble .who{display:block;margin-bottom:4px;font-size:11px;font-weight:650;color:var(--muted)}
+.sms-counter{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.sms-counter b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sms-txt{max-width:460px;white-space:normal;overflow-wrap:anywhere;color:var(--ink2)}
+.sms-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.sms-bar .mk-pick{height:38px}
+.sx .sms-bar .mk-pick select{height:34px}
+.sms-off{display:grid;justify-items:start;gap:10px;padding:16px;border:1px dashed var(--line-hover);border-radius:14px;color:var(--ink2);font-size:13px;line-height:1.55}
+@media (max-width:760px){ .sms-txt{max-width:none} }
+</style>
+{% set g_on = global_gw and global_gw.status == 'ENABLED' and global_gw.api_key_enc %}
+{% set own_ready = gw and not shared and gw.api_key_enc %}
+{% set connected = gw and (shared or own_ready) %}
+{% set kind_name = 'umumiy shlyuz' if shared else ("o‘z kaliti" if own_ready else 'ulanmagan') %}
+{% set fl = namespace(on=[]) %}{% for name, label, help in notify_flags %}{% if gw and gw[name] %}{% set fl.on = fl.on + [label] %}{% endif %}{% endfor %}
+
+<div class="mk sx sms-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar · Xabarchi</span>
+    <h2>SMS shlyuzi</h2>
+    <p>Mijozlarga buyurtma holati haqida SMS: qabul qilindi, tayyor, kuryerda, yetkazildi. SMS'lar Xabarchi orqali ketadi — umumiy shlyuz yoki o‘z kalitingiz bilan.</p>
+  </div>
+  <div class="mk-actions">
+    <span class="sx-live {{ '' if active else ('warn' if connected else 'off') }}">{{ 'Ishlayapti' if active else ('O‘chirilgan' if connected else 'Ulanmagan') }}</span>
+    {% if has_tenant and active %}<a class="mk-btn ghost" href="/retail-admin/sms?check=1" title="Xabarchi'dan kalit holati va hisoblagichlarni so‘raydi">{{ sx_icon('check') }}Xabarchi bilan tekshirish</a>{% endif %}
+    {% if is_super %}<a class="mk-btn ghost" href="/retail-admin/sms/global">{{ sx_icon('globe') }}{{ 'Umumiy shlyuz' if has_tenant else 'Umumiy shlyuzni boshqarish' }}</a>{% endif %}
+  </div>
+</header>
+
+{% if not has_tenant %}
+<div class="mk-empty">
+  <span class="mk-empty-ic">{{ sx_icon('sms') }}</span>
+  <h4>Kompaniya tanlanmagan</h4>
+  <p>SMS shlyuzi kompaniya bo‘yicha sozlanadi — yuqoridagi «Kompaniya» tanlovidan birini tanlang.{% if is_super %} Umumiy shlyuz (hamma kompaniya va mijoz ilovasi OTP'si uchun) — alohida sahifada.{% endif %}</p>
+</div>
+{% else %}
+
+{% if live %}
+{% if live.ok %}
+<div class="sx-alert info">{{ sx_icon('check') }}<span><b>Xabarchi: kalit ishlaydi.</b> {% if live.read_scope %}{% set c = live.counts or {} %}Xabarchi hisobida jami <b>{{ c.get('all', live.total or 0) }}</b> SMS · yetkazildi <b>{{ c.get('delivered', 0) }}</b> · navbatda <b>{{ c.get('queued', 0) }}</b> · xato <b>{{ c.get('failed', 0) }}</b>{% else %}Kalitda faqat yuborish ruxsati (ro‘yxatni o‘qish uchun Xabarchi'da <b>sms.read</b> ruxsatini bering){% endif %}</span></div>
+{% else %}
+<div class="sx-alert bad">{{ sx_icon('alert') }}<span><b>Xabarchi javobi:</b> {{ live.error }}</span></div>
+{% endif %}
+{% elif connected and gw.last_error and stats.failed_today %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Bugun {{ stats.failed_today }} ta SMS yuborilmadi.</b> Oxirgi xato: {{ gw.last_error }}. Sabablar — pastdagi «Savollar»da.</span></div>
+{% endif %}
+
+{# ================= 1. Bir qarashda ================= #}
+<ol class="sx-program" aria-label="SMS shlyuzi qanday ishlaydi">
+  <li class="sx-step {{ 't-ok' if active else ('t-warn' if connected else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('sms') }}</span>
+      <div><span class="sx-step-k">1-qadam · Ulanish</span><span class="sx-step-t">Shlyuzni ulash</span></div></div>
+    <div class="sx-step-v">{{ 'Ishlayapti' if active else ('O‘chirilgan' if connected else 'Ulanmagan') }}</div>
+    <p class="sx-step-d">
+      {%- if active -%}{% if shared %}<b>Umumiy MXSell shlyuzi</b> orqali{% if global_gw and global_gw.key_hint %} (kalit {{ global_gw.key_hint }}){% endif %} — mijozlarga buyurtma SMS'lari ketmoqda.{% else %}<b>O‘z Xabarchi kalitingiz</b> ({{ gw.key_hint }}) orqali — SMS'lar sizning qurilmangiz va limitingizdan ketadi.{% endif %}
+      {%- elif connected -%}{% if shared and not g_on %}Umumiy shlyuz SUPERADMIN tomonidan o‘chirilgan — u yoqilgach SMS'lar yana ketadi.{% elif shared %}Umumiy shlyuzga ulangansiz, lekin kompaniya uchun o‘chirib qo‘yilgan — «Yoqish» bilan davom eting.{% else %}Kalit saqlangan ({{ gw.key_hint }}), yuborish to‘xtatilgan — «Yoqish» bilan davom eting.{% endif %}
+      {%- else -%}Mijozlarga SMS yuborish uchun ikki yo‘ldan birini tanlang — ikkalasi ham bir daqiqalik ish.{%- endif -%}
+    </p>
+    <div class="sx-step-foot">
+      {% if writable and connected %}
+        {% if gw.status == 'ENABLED' %}
+        <form method="post" action="/retail-admin/sms/disable" onsubmit="return confirm('SMS shlyuzi bu kompaniya uchun o‘chirilsinmi? Mijozlarga buyurtma SMS‘lari ketmaydi{{ ', kalit saqlanib qoladi' if own_ready else '' }}.')"><button type="submit" class="mk-btn ghost sx-danger">O‘chirish</button></form>
+        {% else %}
+        <form method="post" action="/retail-admin/sms/enable"><button type="submit" class="mk-btn">{{ sx_icon('play') }}Yoqish</button></form>
+        {% endif %}
+      {% endif %}
+      <a class="mk-btn {{ 'ghost' if connected else '' }}" href="#ulanish">{{ 'Ulanish tafsilotlari' if connected else 'Ulash yo‘lini tanlash' }}</a>
+    </div>
+  </li>
+  <li class="sx-step {{ ('t-info' if fl.on else 't-warn') if gw else 't-off' }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('bell') }}</span>
+      <div><span class="sx-step-k">2-qadam · Xabarlar</span><span class="sx-step-t">Mijozga qachon SMS ketadi</span></div></div>
+    <div class="sx-step-v">{% if gw %}{{ fl.on|length }} / {{ notify_flags|length }} <small style="font-size:14px;font-weight:650;letter-spacing:0;color:var(--muted)">yoqilgan</small>{% else %}—{% endif %}</div>
+    <p class="sx-step-d">
+      {%- if not gw -%}Shlyuz ulangach qaysi hodisalarda SMS ketishini tanlaysiz.
+      {%- elif fl.on -%}SMS ketadi: <b>{{ fl.on|join(', ') }}</b>. Har bir SMS limitdan hisoblanadi.
+      {%- else -%}Hech qaysi hodisa yoqilmagan — mijozlarga SMS ketmaydi.{%- endif -%}
+    </p>
+    <div class="sx-step-foot">{% if gw %}<a class="mk-btn ghost" href="#xabarlar">{{ sx_icon('tune') }}{{ 'Sozlash' if writable else 'Ko‘rish' }}</a>{% endif %}</div>
+  </li>
+  <li class="sx-step {{ 't-bad' if stats.failed_today else ('t-ok' if stats.sent_today else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('send') }}</span>
+      <div><span class="sx-step-k">3-qadam · Natija</span><span class="sx-step-t">Yuborilgan SMS'lar</span></div></div>
+    <div class="sx-mini">
+      <div class="{{ 'done' if stats.sent_today }}"><b>{{ stats.sent_today }}</b><span>Bugun</span></div>
+      <div class="{{ 'bad' if stats.failed_today }}"><b>{{ stats.failed_today }}</b><span title="Bugun yuborilmadi">Bugun xato</span></div>
+      <div><b>{{ stats.sent_month }}</b><span>Shu oy</span></div>
+    </div>
+    <p class="sx-step-d">Jami <b>{{ stats.total }}</b> ta SMS.{% if gw and gw.last_sent_at %} Oxirgisi: {{ gw.last_sent_at.strftime('%d.%m.%Y %H:%M') }}.{% endif %} Har birining holati — pastdagi jurnalda.</p>
+    <div class="sx-step-foot">
+      {% if writable and active %}<a class="mk-btn ghost" href="#sinov">{{ sx_icon('send') }}Sinov SMS</a>{% endif %}
+      <a class="mk-btn ghost" href="#jurnal">Jurnal</a>
+    </div>
+  </li>
+</ol>
+
+{# ================= 2. Ulanish ================= #}
+<section id="ulanish">
+  {% if connected %}
+  <div class="mk-sec-head"><div><h3>Ulanish</h3><p>SMS'lar qaysi kalit bilan ketayotgani. Kalitning faqat boshi va oxiri ko‘rsatiladi.</p></div></div>
+  <div class="sx-panel">
+    <div class="sx-ident">
+      <span class="sx-ava ink {{ '' if active else 'off' }}">{{ sx_icon('sms') }}</span>
+      <div class="sx-ident-main">
+        <h4 class="sx-ident-name">{{ 'Umumiy MXSell shlyuzi' if shared else 'O‘z Xabarchi kalitim' }} <span class="mk-state {{ 'running' if active else 'paused' }}">{{ 'ishlayapti' if active else 'o‘chirilgan' }}</span></h4>
+        <p>{{ 'SUPERADMIN sozlagan kalit — SMS soni umumiy limitdan hisoblanadi.' if shared else 'Alohida Xabarchi hisobi: o‘z telefoningiz (SIM) orqali, o‘z limitingiz bilan.' }}</p>
+      </div>
+    </div>
+    <div class="sx-facts">
+      <div class="sx-fact"><span class="l">Ulanish turi</span><span class="v">{{ 'Umumiy MXSell shlyuzi' if shared else 'O‘z Xabarchi kaliti' }} <small>· {{ kind_name }}</small></span></div>
+      <div class="sx-fact"><span class="l">Kalit</span><span class="v"><span class="sx-code">{{ global_gw.key_hint if shared and global_gw else gw.key_hint }}</span></span></div>
+      {% if not shared %}<div class="sx-fact"><span class="l">Qurilma (deviceId)</span><span class="v">{{ gw.device_id or '—' }}{% if not gw.device_id %} <small>Xabarchi o‘zi tanlaydi</small>{% endif %}</span></div>{% endif %}
+      <div class="sx-fact"><span class="l">Yuborilgan / xato</span><span class="v">{{ gw.sent_count }} <small>/ {{ gw.failed_count }}</small></span></div>
+      <div class="sx-fact"><span class="l">Oxirgi SMS</span><span class="v">{{ gw.last_sent_at.strftime('%d.%m.%Y %H:%M') if gw.last_sent_at else '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Oxirgi xato</span><span class="v {{ 'bad' if gw.last_error else 'ok' }}">{% if gw.last_error %}{{ gw.last_error }}{% if gw.last_error_at %} <small>· {{ gw.last_error_at.strftime('%d.%m %H:%M') }}</small>{% endif %}{% else %}xato yo‘q{% endif %}</span></div>
+      {% if own_ready and gw.base_url %}<div class="sx-fact wide"><span class="l">API manzili</span><span class="v"><span class="sx-code">{{ gw.base_url }}</span></span></div>{% endif %}
+    </div>
+    {% if writable %}
+    <div class="sx-more">
+      <span class="lbl">Boshqa amallar:</span>
+      {% if shared %}
+        <form method="post" action="/retail-admin/sms/use-own" onsubmit="return confirm('O‘z kalitingizga o‘tilsinmi? Umumiy shlyuz bu kompaniya uchun o‘chadi.')"><button type="submit" class="mk-btn ghost">O‘z kalitimga o‘tish{% if gw.key_hint %} ({{ gw.key_hint }}){% endif %}</button></form>
+      {% else %}
+        <button type="button" class="mk-btn ghost" onclick="openDlg('dlg-key')">{{ sx_icon('key') }}Kalitni almashtirish</button>
+        {% if global_gw and global_gw.api_key_enc %}<form method="post" action="/retail-admin/sms/use-shared" onsubmit="return confirm('Umumiy shlyuzga o‘tilsinmi? O‘z kalitingiz saqlanib qoladi, SMS‘lar umumiy kalit bilan ketadi.')"><button type="submit" class="mk-btn ghost">Umumiy shlyuzga o‘tish</button></form>{% endif %}
+        <form method="post" action="/retail-admin/sms/forget-key" onsubmit="return confirm('Saqlangan kalit o‘chirilsinmi? Shlyuz o‘chadi; keyin yangi kalit kiritish kerak bo‘ladi.')"><button type="submit" class="mk-btn ghost sx-danger">{{ sx_icon('trash') }}Kalitni o‘chirish</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="mk-sec-head"><div><h3>Shlyuzni ulash</h3><p>Ikki yo‘ldan birini tanlang — ikkalasi ham bir daqiqalik ish.</p></div></div>
+  <div class="sx-choice">
+    <div class="sx-opt {{ 'rec' if global_gw and global_gw.api_key_enc else '' }}">
+      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('globe') }}</span><h4>Umumiy MXSell shlyuzi</h4>{% if global_gw and global_gw.api_key_enc %}<span class="tag">tavsiya</span>{% endif %}</div>
+      {% if global_gw and global_gw.api_key_enc %}
+      <p>SUPERADMIN sozlagan Xabarchi kaliti ({{ global_gw.key_hint }}) — hozir {{ 'ishlayapti' if g_on else 'o‘chirilgan' }}. Hech narsa sozlash kerak emas: bir tugma bilan yoqasiz, mijozlaringizga buyurtma SMS'lari shu orqali ketadi. SMS soni umumiy limitdan hisoblanadi.</p>
+      {% else %}
+      <p>Hali sozlanmagan — SUPERADMIN «Umumiy shlyuz» sahifasida Xabarchi kalitini kiritgach bu yerda «Yoqish» tugmasi paydo bo‘ladi. Hozircha o‘z kalitingizni ulashingiz mumkin.</p>
+      {% endif %}
+      <div class="cta">
+        {% if writable and global_gw and global_gw.api_key_enc %}<form method="post" action="/retail-admin/sms/use-shared"><button type="submit" class="mk-btn">Umumiy shlyuzni yoqish</button></form>{% endif %}
+        {% if is_super %}<a class="mk-btn ghost" href="/retail-admin/sms/global">Umumiy shlyuzni sozlash</a>{% endif %}
+      </div>
+    </div>
+    <div class="sx-opt {{ '' if global_gw and global_gw.api_key_enc else 'rec' }}">
+      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('key') }}</span><h4>O‘z Xabarchi kalitim</h4></div>
+      <p>Alohida Xabarchi hisobi: o‘z telefoningiz (SIM) orqali, o‘z limitingiz bilan.</p>
+      <ol>
+        <li><a href="https://xabarchiapp.uz" target="_blank" rel="noopener">xabarchiapp.uz</a> da ro‘yxatdan o‘ting va telefoningizni ulang;</li>
+        <li>panelning «API» bo‘limida <span class="sx-code">xab_live_…</span> kalit yarating (ruxsatlar: <b>sms.send</b>, <b>sms.read</b>);</li>
+        <li>kalitni shu yerga kiriting — tekshiriladi va darhol yoqiladi.</li>
+      </ol>
+      <div class="cta">{% if writable %}<button type="button" class="mk-btn {{ 'ghost' if global_gw and global_gw.api_key_enc else '' }}" onclick="openDlg('dlg-key')">{{ sx_icon('key') }}O‘z kalitimni ulash</button>{% endif %}</div>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{% if gw %}
+{# ================= 3. Xabarlar va sinov ================= #}
+<section id="xabarlar">
+  <div class="mk-sec-head"><div><h3>Mijozga qachon SMS ketadi</h3><p>Mobil ilova buyurtmasining mijoziga (telefoni — mijoz hisobi). Har bir SMS limitdan hisoblanadi — keraklilarini yoqing.</p></div></div>
+  <div class="sx-split">
+    <div class="sx-panel">
+      <form method="post" action="/retail-admin/sms/settings" id="sms-settings" class="sx-form">
+        <div class="sx-switches one">
+          {% for name, label, help in notify_flags %}
+          <label class="mk-switch"><span><b>{{ label }}</b><small>{{ help }}</small></span>
+            <span class="mk-tg"><input type="checkbox" name="{{ name }}" value="1" {% if gw[name] %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+          {% endfor %}
+        </div>
+        <div class="row">
+          <div><label for="sms-sender">Yuboruvchi nomi (xabar boshida)</label><input name="sender_name" id="sms-sender" value="{{ gw.sender_name }}" maxlength="60" placeholder="bo‘sh — kompaniya nomi" {% if not writable %}disabled{% endif %}></div>
+          {% if not shared %}<div><label for="sms-device">Xabarchi qurilmasi (deviceId, ixtiyoriy)</label><input id="sms-device" name="device_id" value="{{ gw.device_id or '' }}" maxlength="64" placeholder="bo‘sh — Xabarchi o‘zi tanlaydi" {% if not writable %}disabled{% endif %}></div>{% endif %}
+        </div>
+        <div class="sms-preview"><span class="sms-preview-ic">{{ sx_icon('phone') }}</span>
+          <div class="sms-bubble"><span class="who">Mijoz telefonida ko‘rinishi</span><span id="sms-preview-text" data-company="{{ company_name }}">{{ gw.sender_name or company_name }}: #1240 buyurtmangiz tayyor — olib ketishingiz mumkin.</span></div></div>
+        {% if writable %}<div class="sx-foot"><button type="submit">Saqlash</button><span class="muted">O‘zgarish darhol kuchga kiradi.</span></div>{% endif %}
+      </form>
+    </div>
+    <div class="sx-panel" id="sinov">
+      <div class="sx-panel-h"><div><h4>Sinov SMS</h4><p>Shlyuz to‘g‘ri ishlayotganini tekshirish uchun o‘zingizga bitta SMS yuboring.</p></div></div>
+      {% if writable and active %}
+      <form method="post" action="/retail-admin/sms/test" class="sx-form">
+        <div><label for="sms-test-phone">Telefon *</label><input id="sms-test-phone" name="phone" required placeholder="+998 90 123 45 67" inputmode="tel" autocomplete="tel"></div>
+        <div><label for="sms-test-text">Matn</label><textarea name="text" id="sms-test-text" rows="3" maxlength="1000" placeholder="MXSell: SMS shlyuzi sinovi — xabar yetib keldi."></textarea>
+          <div class="sms-counter"><span><b id="sms-test-len">0</b> belgi</span><span><b id="sms-test-seg">1</b> segment</span></div></div>
+        <div class="sx-foot"><button type="submit">Yuborish</button><span class="muted">Haqiqiy SMS — limitdan hisoblanadi. Natija pastdagi jurnalda.</span></div>
+      </form>
+      {% elif not active %}
+      <div class="sms-off">{{ sx_icon('pause') }}<span>Sinov uchun avval shlyuzni yoqing{% if shared and not g_on %} — umumiy shlyuz SUPERADMIN tomonidan o‘chirilgan{% endif %}.</span></div>
+      {% else %}
+      <p class="muted" style="margin:0">Faqat ko‘rish rejimi.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ================= 4. Jurnal ================= #}
+<section id="jurnal">
+  <div class="mk-sec-head"><div><h3>Yuborilgan SMS‘lar</h3><p>Oxirgi 30 kun, yangisi birinchi.{% if show_otp %} Mijozlaringizga ketgan tasdiqlash kodlari ham shu yerda (kod 3 daqiqa amal qiladi).{% endif %}</p></div></div>
+  <div class="sx-panel flush">
+    <form class="sx-bar sms-bar" method="get" action="/retail-admin/sms">
+      <label class="mk-pick{{ ' set' if kind_filter }}">Turi
+        <select name="kind" onchange="this.form.submit()">
+          <option value="">Hamma turlar</option>
+          {% for k, l in kind_labels.items() %}{% if k != 'OTP' or show_otp %}<option value="{{ k }}" {% if kind_filter == k %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}
+        </select></label>
+      <label class="mk-pick{{ ' set' if status_filter }}">Holat
+        <select name="status" onchange="this.form.submit()">
+          <option value="">Hamma holatlar</option>
+          <option value="SENT" {% if status_filter == 'SENT' %}selected{% endif %}>Yuborildi</option>
+          <option value="FAILED" {% if status_filter == 'FAILED' %}selected{% endif %}>Xato</option>
+        </select></label>
+      <button type="submit" class="sr-only">Qo'llash</button>
+      {% if kind_filter or status_filter %}<a class="mk-clear" href="/retail-admin/sms#jurnal">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ messages|length }} ta</span>
+    </form>
+    {% if messages %}
+    <div class="tablewrap"><table class="sx-table">
+      <tr><th>Holat</th><th>Vaqt</th><th>Telefon</th><th>Turi</th><th>Matn</th><th>Xabarchi</th><th>Kalit</th></tr>
+      {% for m in messages %}
+      <tr>
+        <td>{% if m.status == 'SENT' %}<span class="sx-st ok">yuborildi</span>{% if m.segments > 1 %}<span class="sx-sub">{{ m.segments }} segment</span>{% endif %}{% else %}<span class="sx-st bad">xato</span><span class="sx-sub">{{ m.fail_reason }}</span>{% endif %}</td>
+        <td class="muted" style="white-space:nowrap">{{ m.created_at.strftime('%d.%m %H:%M') }}</td>
+        {% set who = otp_people.get(m.phone) if m.kind == 'OTP' else none %}
+        <td><b class="sms-mono">{{ m.phone }}</b>{% if who and who.name %}<span class="sx-sub">{% if who.customer_id %}<a href="/retail-admin/customers/{{ who.customer_id }}">{{ who.name }}</a>{% else %}{{ who.name }}{% endif %}</span>{% endif %}</td>
+        <td><span class="sx-tag">{{ kind_labels.get(m.kind, m.kind) }}</span>{% if m.ref_kind == 'ORDER' and m.ref_id %} <a href="/retail-admin/customer-orders/{{ m.ref_id }}" class="muted">#{{ m.ref_id }}</a>{% endif %}</td>
+        <td class="sms-txt">{{ m.text }}</td>
+        <td class="muted sms-mono">{% if m.provider_message_id %}#{{ m.provider_message_id }}{% if m.provider_status %} · {{ m.provider_status }}{% endif %}{% else %}—{% endif %}</td>
+        <td class="muted">{{ 'umumiy' if m.gateway_tenant_id == 0 else 'o‘z kaliti' }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('sms') }}</span>
+      <h4>Hali SMS yuborilmagan</h4>
+      <p>{{ "Filtrga mos SMS yo‘q." if (kind_filter or status_filter) else "Shlyuzni ulang va «Sinov SMS» yuboring — natija shu yerda ko‘rinadi." }}</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 5. Savollar ================= #}
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Bu qanday ishlaydi</h3><p>Yuborish yo‘li, xatolar va hajm — qisqa va sodda.</p></div></div>
+  <div class="sx-faq">
+    <details><summary>SMS qanday yuboriladi?</summary>
+      <p>SMS'lar Xabarchi orqali ketadi — bu Xabarchi hisobiga ulangan telefon (SIM) orqali yuboradigan shlyuz. Mijoz ilovasidagi tasdiqlash kodlari (OTP) har doim <b>umumiy</b> shlyuz orqali; kompaniya kaliti faqat shu kompaniya mijozlariga buyurtma SMS'lari uchun.</p></details>
+    <details><summary>Xato sabablari nimani anglatadi?</summary>
+      <ul>
+        <li><span class="sx-code">no_sim</span> — Xabarchi'ga ulangan qurilma o‘chiq yoki SIM yo‘q;</li>
+        <li><span class="sx-code">no_balance</span> — SIM balansi yetarli emas;</li>
+        <li><span class="sx-code">quota_exceeded</span> — Xabarchi oylik SMS limiti tugagan (bepul tarif 500 SMS/oy);</li>
+        <li><span class="sx-code">rate_limited</span> — daqiqada 30 tadan ortiq so‘rov, biroz kutiladi;</li>
+        <li><span class="sx-code">invalid_phone</span> — raqam xalqaro formatda emas (+998…).</li>
+      </ul></details>
+    <details><summary>Nega xabarlar qisqa va lotin yozuvida?</summary>
+      <p>160 belgidan (kirillchada 70) uzun matn segmentlarga bo‘linadi va har biri alohida hisoblanadi — shuning uchun xabarlar lotin yozuvida va qisqa.</p></details>
+    <details><summary>Umumiy shlyuz va o‘z kalitimning farqi nima?</summary>
+      <p><b>Umumiy shlyuz</b> — tayyor, bir tugma bilan yoqiladi, SMS soni umumiy limitdan. <b>O‘z kalitim</b> — o‘z Xabarchi hisobingiz va telefoningiz (SIM), o‘z limitingiz. Istalgan payt biridan ikkinchisiga o‘tish mumkin — o‘z kalitingiz saqlanib qoladi.</p></details>
+  </div>
+</section>
+{% endif %}
+</div>
+
+<dialog id="dlg-key">
+  <div class="dlg-head"><div><h3>{{ 'Xabarchi kalitini almashtirish' if own_ready else 'Xabarchi API kalitini ulash' }}</h3><p>Kalit Xabarchi'da tekshiriladi, shifrlangan holda saqlanadi va shlyuz darhol yoqiladi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/sms/key">
+    <div><label>API kalit (X-API-Key) *</label><input name="api_key" required placeholder="xab_live_…" autocomplete="off" spellcheck="false">
+      <small class="muted" style="display:block;margin-top:6px">Xabarchi kalitni faqat bir marta ko‘rsatadi — yo‘qotsangiz u yerda yangisini yarating.</small></div>
+    <details class="sx-tech" style="margin-top:0"><summary>Qo‘shimcha sozlamalar <small>odatda kerak emas</small></summary>
+      <div class="in"><div class="row">
+        <div><label>API manzili</label><input name="base_url" value="{{ gw.base_url if gw else '' }}" placeholder="{{ default_base }}"></div>
+        <div><label>Qurilma (deviceId)</label><input name="device_id" value="{{ gw.device_id if gw and gw.device_id else '' }}" placeholder="bo‘sh — Xabarchi o‘zi tanlaydi"></div>
+      </div></div></details>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash va tekshirish</button></div>
+  </form></div>
+</dialog>
+<script>
+(function(){
+  // Yuboruvchi nomi — jonli namuna
+  var s = document.getElementById('sms-sender'), p = document.getElementById('sms-preview-text');
+  if (s && p) { var co = p.getAttribute('data-company') || 'Kompaniya';
+    s.addEventListener('input', function(){ p.textContent = (s.value.trim() || co) + ': #1240 buyurtmangiz tayyor — olib ketishingiz mumkin.'; }); }
+  // Sinov matni — belgi va segment hisobi (lotin 160 / kirill 70)
+  var t = document.getElementById('sms-test-text'), l = document.getElementById('sms-test-len'), g = document.getElementById('sms-test-seg');
+  if (t && l && g) { function upd(){ var v = t.value || t.placeholder || ''; var cyr = /[Ѐ-ӿ]/.test(v); var per = cyr ? 70 : 160;
+      l.textContent = v.length; g.textContent = Math.max(1, Math.ceil(v.length / per)) + (cyr ? ' (kirill)' : ''); }
+    t.addEventListener('input', upd); upd(); }
+})();
+</script>
+{% endblock %}

@@ -16,6 +16,7 @@ from apps.marking.schemas import (
 from apps.user.di import get_current_user_by_token
 from apps.user.models import User, UserType
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/marking",
@@ -101,6 +102,7 @@ async def list_marking_codes(
     skip: int = 0,
     limit: int = 200,
 ):
+    limit = clamp_limit(limit)
     query = scope_by_product(
         select(MarkingCode).order_by(MarkingCode.id.desc()), MarkingCode, current_user
     )

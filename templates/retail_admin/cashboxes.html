@@ -1,4 +1,6 @@
 {% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
 {% block title %}Kassalar — MXSell Retail{% endblock %}
 {% block heading %}Kassalar{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -6,11 +8,51 @@
    class="{{ 'on' if sort == key else '' }}">{{ label }}
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
+{# Kassa turi — pul kanali (API `type`): CASH / CARD / TRANSFER / OTHER; belgilanmagan — «—» #}
+{% set type_labels = {'CASH': 'Naqd', 'CARD': 'Karta / terminal', 'TRANSFER': "O'tkazma", 'OTHER': 'Boshqa'} %}
+{% macro type_badge(cb) -%}
+{% if cb.type %}<span class="badge b-info" title="API: {{ cb.type }}">{{ type_labels.get(cb.type, cb.type) }}</span>{% else %}<span class="muted" title="Tur belgilanmagan — kassa dasturi nomidan taxmin qilmaydi">—</span>{% endif %}{% if cb.currency %} <span class="badge b-ok" title="Valyuta kassasi — «Valyuta kurslari» bo‘limida o‘zgartiriladi">{{ cb.currency }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro cashbox_actions(cb, first, last, index, total) -%}
+{% call rmenu(cb.name) %}
+  {% if writable %}
+  <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+    data-action="/retail-admin/cashboxes/{{ cb.id }}/update"
+    data-name="{{ cb.name }}" data-branch_id="{{ cb.branch_id or '' }}" data-type="{{ cb.type or '' }}"
+    data-external_id="{{ cb.external_id or '' }}">{{ ic('edit') }}Tahrirlash</button>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if cb.is_active else "Yoqish" }}</button></form>
+  {% endif %}
+  {% if writable and reorderable %}
+  <div class="rmenu-sep"></div>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/move"><input type="hidden" name="to" value="top"><button type="submit" class="rmenu-item" {% if first %}disabled{% endif %}>⇈ Birinchi o‘ringa</button></form>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/move"><input type="hidden" name="to" value="up"><button type="submit" class="rmenu-item" {% if first %}disabled{% endif %}>↑ Yuqoriga</button></form>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/move"><input type="hidden" name="to" value="down"><button type="submit" class="rmenu-item" {% if last %}disabled{% endif %}>↓ Pastga</button></form>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/move"><input type="hidden" name="to" value="bottom"><button type="submit" class="rmenu-item" {% if last %}disabled{% endif %}>⇊ Oxirgi o‘ringa</button></form>
+  <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/move" class="rmenu-move">
+    <input name="to" type="number" min="1" max="{{ total }}" value="{{ index }}" aria-label="Aniq o‘rin">
+    <button type="submit" class="rmenu-item">O‘ringa ko‘chirish</button>
+  </form>
+  {% endif %}
+{% endcall %}
+{%- endmacro %}
 
 {% set view = request.query_params.get('view', 'table') %}
 {% block content %}
+<style>
+.rmenu-move{display:flex;align-items:center;gap:5px;padding:5px 8px 3px}
+.rmenu-move input{width:54px;height:30px;min-height:30px;padding:3px 6px;font-size:11px;text-align:center}
+.rmenu-move .rmenu-item{width:auto;flex:1;padding:6px 8px;white-space:nowrap}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Kassalar', cashboxes|length, 'filtr bo‘yicha') }}
+  {{ kpi('Faol', cashboxes|selectattr('is_active')|list|length, 'ishlatilmoqda', 'ok') }}
+  {{ kpi('O‘chiq', cashboxes|rejectattr('is_active')|list|length, 'vaqtincha o‘chirilgan', 'warn') }}
+  {{ kpi('Filiallar', branches|length, 'kassa biriktirish uchun', 'info') }}
+</div>
 <div class="card">
   <form class="toolbar" method="get" action="/retail-admin/cashboxes">
+    <input type="hidden" name="view" value="{{ view }}">
     <div><label>Qidirish</label>
       <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:190px"></div>
     <div><label>Filial</label>
@@ -29,61 +71,66 @@
       </select></div>
     <button type="submit" class="ghost">Qo'llash</button>
     {% if q or branch_filter or active_filter %}<a class="btn ghost" href="/retail-admin/cashboxes">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ cashboxes|length }} ta kassa</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Kassalar ro‘yxati</h2><p>Filial kassalari, tartibi va faol holati. Tartibni «⋯» menyusida o‘zgartiring.</p></div>
+    <div class="ui-section-actions">
+      <span class="count-pill">{{ cashboxes|length }} ta kassa</span>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
     <span class="view-toggle">
-      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
-      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
+      <a href="?{{ qs(view='table') }}" class="{{ 'on' if view == 'table' else '' }}" title="Jadval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span></a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span></a>
     </span>
     {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi kassa</button>{% endif %}
-  </form>
+    </div>
+  </div>
+
+
+  {% if writable and not reorderable %}
+  <p class="muted" style="margin:8px 0 0">Kassalarni ko'chirish uchun <a href="/retail-admin/cashboxes">tartib bo'yicha ko'rinish</a>ga o'ting (filtrsiz).</p>
+  {% endif %}
+
 
   {% if view == 'grid' %}
   <div class="cards">
     {% for cb in cashboxes %}
     <div class="item-card">
-      <div class="t">{{ cb.name }}</div>
+      <div class="hd">
+        <span class="ui-avatar" aria-hidden="true">{{ (cb.name or '?')[0]|upper }}</span>
+        <div><div class="t">{{ cb.name }}</div><div class="sub">Kassa #{{ cb.id }}{% if reorderable %} · o‘rin {{ loop.index }}{% endif %}</div></div>
+      </div>
       <div class="kv"><span>Filial</span><b>{{ branch_names.get(cb.branch_id, '—') }}</b></div>
-      <div class="kv"><span>1C kodi</span><span>{{ cb.external_id or '—' }}</span></div>
+      <div class="kv"><span>Turi</span>{{ type_badge(cb) }}</div>
+      <div class="kv"><span>1C kodi</span><span class="mono">{{ cb.external_id or '—' }}</span></div>
       <div class="foot">
-        {% if cb.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}
-        {% if writable %}
-        <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/toggle">
-          <button type="submit" class="ghost" style="padding:4px 9px;font-size:12px">{{ "O'chirish" if cb.is_active else "Yoqish" }}</button>
-        </form>
-        {% endif %}
+        {% if cb.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o‘chiq</span>{% endif %}
+        {% if writable %}<div class="foot-actions">{{ cashbox_actions(cb, loop.first, loop.last, loop.index, cashboxes|length) }}</div>{% endif %}
       </div>
     </div>
-    {% else %}<p class="muted">Kassa yo'q</p>{% endfor %}
+    {% else %}<div class="ui-empty"><h3>Kassa topilmadi</h3><p>Yangi kassa qo‘shish uchun «+ Yangi kassa» tugmasidan foydalaning.</p></div>{% endfor %}
   </div>
   {% else %}
   <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
+    <tr><th>{{ th_sort('order',"O'rin") }}</th><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
+        <th>Turi</th>
         <th>{{ th_sort('external_id','1C kodi') }}</th>
         <th>{{ th_sort('branch','Filial') }}</th>
         <th>{{ th_sort('active','Holat') }}</th><th></th></tr>
     {% for cb in cashboxes %}
     <tr>
+      <td><span class="badge b-mute" title="Tartib raqami">{{ loop.index if reorderable else cb.sort_order + 1 }}</span></td>
       <td>{{ cb.id }}</td>
-      <td><b>{{ cb.name }}</b></td>
+      <td><div class="ui-namecell"><span class="ui-mini-avatar">{{ (cb.name or '?')[0]|upper }}</span><div><b>{{ cb.name }}</b><small>{% if cb.external_id %}1C {{ cb.external_id }}{% else %}Kassa{% endif %}</small></div></div></td>
+      <td>{{ type_badge(cb) }}</td>
       <td>{{ cb.external_id or '—' }}</td>
       <td>{{ branch_names.get(cb.branch_id, '—') }}</td>
       <td>{% if cb.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
-      <td>{% if writable %}
-        <div style="display:flex;gap:6px">
-          <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-            data-action="/retail-admin/cashboxes/{{ cb.id }}/update"
-            data-name="{{ cb.name }}" data-branch_id="{{ cb.branch_id or '' }}"
-            data-external_id="{{ cb.external_id or '' }}"
-          >Tahrirlash</button>
-          <form method="post" action="/retail-admin/cashboxes/{{ cb.id }}/toggle">
-            <button type="submit" class="ghost">{{ "O'chirish" if cb.is_active else "Yoqish" }}</button>
-          </form>
-        </div>
-      {% endif %}</td>
+      <td class="act" data-label="Amallar">{% if writable %}{{ cashbox_actions(cb, loop.first, loop.last, loop.index, cashboxes|length) }}{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="6" class="muted">Kassa yo'q</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8" class="muted">Kassa yo'q</td></tr>{% endfor %}
   </table></div>
   {% endif %}
 </div>
@@ -102,6 +149,11 @@
           </select></div>
         <div><label>1C kassa kodi (ixtiyoriy)</label><input name="external_id"></div>
       </div>
+      <div><label>Turi (pul kanali)</label>
+        <select name="type"><option value="">— belgilanmagan —</option>
+          {% for t in cashbox_types %}<option value="{{ t }}">{{ type_labels.get(t, t) }} ({{ t }})</option>{% endfor %}
+        </select>
+        <small class="muted">Kassa dasturi va hisobotlar hisob turini shundan oladi — nomidan taxmin qilinmaydi.</small></div>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Qo'shish</button>
@@ -123,6 +175,10 @@
       <div><label>Filial</label>
         <select name="branch_id"><option value="">—</option>
           {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div><label>Turi (pul kanali)</label>
+        <select name="type"><option value="">— belgilanmagan —</option>
+          {% for t in cashbox_types %}<option value="{{ t }}">{{ type_labels.get(t, t) }} ({{ t }})</option>{% endfor %}
         </select></div>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>

@@ -1,0 +1,1977 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Manager — MXSell {{ biz.brand }}{% endblock %}
+{% block heading %}MX Manager{% endblock %}
+
+{% block content %}
+{# MXManager — do'kondagi etiketka/tarozi dasturi. Bu sahifa dasturning O'Z ko'rinishida: chapda
+   bo'limlar (dasturning chap menyusi kabi), o'ngda ish maydoni. Ma'lumot ikki manbadan: qurilmaning
+   o'z API'si (server orqali ko'prik) va server bazasi (Tugayotganlar, Kelganlar).
+   Uslublar `mx-` bilan boshlanadi — `base.html` dagi global `.ok`/`.run`/`.warn`/`.skip` sinflari bilan
+   to'qnashmasin (2026-12-08 dagi `.skip` xatosi). #}
+<style>
+.mx-wrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.mx-side{flex:0 0 210px;min-width:0}
+.mx-main{flex:1;min-width:0;min-width:min(420px,100%)}
+.mx-devpick{display:flex;flex-direction:column;gap:8px}
+.mx-dev{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer}
+.mx-dev:hover{border-color:var(--line-hover);background:var(--line2)}
+.mx-dev.on{border-color:var(--accent);background:var(--accent-soft)}
+.mx-dev-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.mx-dev-dot.live{background:var(--ok)}
+.mx-dev-dot.dead{background:var(--bad)}
+.mx-dev-dot.off{background:var(--line-hover)}
+.mx-dev-txt{min-width:0;display:flex;flex-direction:column;gap:1px}
+.mx-dev-txt b{display:flex;align-items:center;gap:4px;min-width:0;font-size:12.5px;font-weight:650}
+.mx-dev-txt b .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mx-dev-txt b .mx-pill{flex:none}
+.mx-dev-txt small{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-devpick{max-height:min(46vh,420px);overflow-y:auto}
+.mx-add{margin-top:14px}
+.mx-add>summary{list-style:none;cursor:pointer;font-size:12px;font-weight:650;color:var(--muted);padding:8px 11px;
+  border:1px dashed var(--line);border-radius:9px;text-align:center}
+.mx-add>summary::-webkit-details-marker{display:none}
+.mx-add>summary:hover{color:var(--ink);border-color:var(--line-hover);background:var(--line2)}
+.mx-add[open]>summary{color:var(--ink);border-style:solid}
+.mx-add form{margin-top:10px}
+.mx-newdev{display:block;padding:9px 13px;border-radius:9px;font-size:12.5px;font-weight:650;margin-bottom:12px;
+  background:var(--okbg);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 22%,transparent)}
+.mx-newdev:hover{opacity:.9;color:var(--ok)}
+.mx-nav{display:flex;flex-direction:column;gap:2px;margin-top:14px}
+.mx-nav button{display:flex;align-items:center;gap:9px;text-align:left;padding:8px 11px;border:none;
+  border-radius:9px;background:transparent;color:var(--muted);font-weight:550;font-size:12.8px}
+.mx-nav button:hover{background:var(--line2);color:var(--ink)}
+.mx-nav button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:700}
+.mx-nav .ic{width:16px;height:16px;flex:none}
+.mx-nav .cnt{margin-left:auto;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;
+  background:var(--badbg);color:var(--bad)}
+.mx-nav .cnt:empty{display:none}
+.mx-sect{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;
+  padding:12px 11px 4px}
+.mx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px;margin-bottom:14px}
+.mx-tile{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.mx-tile .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+.mx-tile .n{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums}
+.mx-tile .s{font-size:11px;color:var(--muted);margin-top:2px}
+.mx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px}
+.mx-tcard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;
+  flex-direction:column}
+.mx-tcard .thumb{background:var(--line2);height:118px;display:flex;align-items:center;justify-content:center;
+  border-bottom:1px solid var(--line);padding:6px}
+.mx-tcard .thumb img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+.mx-tcard .thumb .ph{font-size:11.5px;color:var(--muted);font-weight:600}
+.mx-tcard .body{padding:9px 11px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.mx-tcard .nm{font-size:12.5px;font-weight:650;line-height:1.3}
+.mx-tcard .meta{font-size:10.5px;color:var(--muted)}
+.mx-tcard .acts{display:flex;gap:5px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.mx-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:600;cursor:pointer}
+.mx-btn:hover{background:var(--line2);border-color:var(--line-hover);color:var(--ink)}
+.mx-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.mx-btn.pri:hover{opacity:.9;color:#fff}
+.mx-btn.bad{color:var(--bad);border-color:var(--badbg);background:var(--badbg)}
+.mx-btn.bad:hover{background:var(--bad);color:#fff;border-color:var(--bad)}
+.mx-btn[disabled]{opacity:.45;pointer-events:none}
+.mx-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.mx-toolbar input[type=search],.mx-toolbar input[type=text]{min-width:min(240px,100%)}
+.mx-note{font-size:11.5px;color:var(--muted);line-height:1.5}
+.mx-note b{color:var(--ink2)}
+.mx-empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:12.5px}
+.mx-empty .big{font-size:15px;font-weight:650;color:var(--ink);margin-bottom:5px}
+.mx-msg{padding:9px 13px;border-radius:9px;font-size:12.5px;font-weight:600;margin-bottom:12px;
+  border:1px solid transparent}
+.mx-msg.ok{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 22%,transparent)}
+.mx-msg.err{background:var(--badbg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
+.mx-msg.info{background:var(--infobg);color:var(--info);border-color:color-mix(in srgb,var(--info) 22%,transparent)}
+.mx-msg:empty{display:none}
+.mx-loading{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12.5px;padding:18px 4px}
+.mx-spin{width:14px;height:14px;border:2px solid var(--line-hover);border-top-color:var(--accent);
+  border-radius:50%;animation:mxspin .7s linear infinite;flex:none}
+@keyframes mxspin{to{transform:rotate(360deg)}}
+.mx-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.mx-fields{display:flex;flex-direction:column;gap:12px;max-width:520px}
+.mx-fields label{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.mx-fields input{width:100%}
+.mx-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.mx-kv{display:flex;flex-direction:column;gap:2px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--line2)}
+.mx-kv:last-child{border-bottom:none}
+.mx-kv .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650}
+.mx-kv .v{color:var(--ink);font-variant-numeric:tabular-nums;word-break:break-word}
+.mx-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;font-size:10.5px;
+  font-weight:700}
+.mx-pill.ok{background:var(--okbg);color:var(--ok)}
+.mx-pill.warn{background:var(--warnbg);color:var(--warn)}
+.mx-pill.bad{background:var(--badbg);color:var(--bad)}
+.mx-pill.mute{background:var(--line2);color:var(--muted)}
+.mx-plist{display:flex;flex-direction:column;gap:8px}
+.mx-prow{display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card)}
+.mx-prow .ph{width:38px;height:38px;border-radius:8px;background:var(--line2);display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:700;color:var(--muted);flex:none;overflow:hidden}
+.mx-prow .ph img{width:100%;height:100%;object-fit:cover}
+.mx-prow .txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.mx-prow .txt b{font-size:12.5px;font-weight:650;line-height:1.3}
+.mx-prow .txt small{font-size:10.5px;color:var(--muted)}
+.mx-prow .qty{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.mx-chip{padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);
+  font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.mx-chip:hover{border-color:var(--line-hover);color:var(--ink)}
+.mx-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mx-chip .n{opacity:.75;font-variant-numeric:tabular-nums;margin-left:3px}
+.mx-prev{display:flex;align-items:center;justify-content:center;padding:14px;background:var(--line2);
+  border-radius:10px;min-height:150px}
+.mx-prev img{max-width:100%;max-height:320px;object-fit:contain;background:#fff;border-radius:6px}
+.mx-prev .ph{color:var(--muted);font-size:12px}
+@media (max-width:760px){
+  /* Tor ekran: yon panel tepaga, qurilmalar va bo'limlar gorizontal suriladi (joy egallamasin) */
+  .mx-wrap{flex-direction:column;gap:12px}
+  .mx-side{flex:none;width:100%;display:flex;flex-direction:column;gap:10px}
+  .mx-devpick{flex-direction:row;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin}
+  .mx-dev{flex:0 0 auto}
+  .mx-nav{flex-direction:row;overflow-x:auto;gap:4px;margin-top:0;padding-bottom:4px;scrollbar-width:thin}
+  .mx-nav .mx-sect{display:none}
+  .mx-nav .ic{display:none}
+  .mx-nav button{flex:0 0 auto;white-space:nowrap;padding:7px 12px}
+  .mx-main{width:100%}
+  .mx-cards{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
+}
+
+/* ================= Tanlash sahifasi (qurilmasiz) ================= */
+.mx-landing{max-width:1120px;margin:0 auto;padding:4px 0 48px}
+.mx-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  margin:0 0 18px}
+.mx-hero h2{margin:0 0 5px;font-size:21px;letter-spacing:-.02em}
+.mx-hero p{margin:0;max-width:620px;color:var(--muted);font-size:12.5px;line-height:1.55}
+.mx-hero .mx-tiles{flex:1;min-width:min(100%,420px);margin:0}
+.mx-devcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.mx-devcard{display:flex;flex-direction:column;gap:10px;padding:15px 16px;border:1px solid var(--line);
+  border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;
+  box-shadow:0 1px 0 rgba(0,0,0,.02);transition:border-color .15s,transform .15s,background .15s}
+.mx-devcard:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-1px)}
+.mx-devcard-top{display:flex;align-items:center;gap:8px;min-width:0}
+.mx-devcard-top b{font-size:14.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-devcard-meta{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted);line-height:1.45}
+.mx-devcard-meta b{color:var(--ink2);font-weight:600}
+.mx-devcard-go{display:flex;align-items:center;justify-content:space-between;margin-top:2px;
+  padding-top:10px;border-top:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--accent-ink)}
+.mx-landing .mx-add{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.mx-landing .mx-add summary{padding:12px 0}
+.mx-landing .mx-add[open]{padding-bottom:14px}
+
+/* ================= Dastur ekrani (qurilma ichida) ================= */
+.mxs{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.mxs-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:9px 16px;background:var(--card);border-bottom:1px solid var(--line);min-height:62px}
+.mxs-brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.mxs-brand .mk{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.04em;flex:none}
+.mxs-brand b{display:block;font-size:13.5px;line-height:1.2}
+.mxs-brand small{display:block;font-size:10.5px;color:var(--muted);line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.mxs-switch{display:flex;align-items:center;gap:6px;min-width:0}
+.mxs-switch label{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:650}
+.mxs-switch select{max-width:230px;min-height:32px;padding:3px 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--bg);color:var(--ink);font-size:12px;font-weight:600}
+.mxs-top .grow{flex:1;min-width:8px}
+.mxs-ver{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mxs-user{font-size:10.5px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mxs-back{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:11.5px;
+  font-weight:650;text-decoration:none;white-space:nowrap}
+.mxs-back:hover{border-color:var(--accent);color:var(--accent-ink);text-decoration:none}
+.mxs .mx-wrap{padding:16px 18px 54px;min-height:calc(100vh - 62px)}
+.mxs .mx-side{position:sticky;top:78px;max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+.mxs-foot{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding-top:12px;
+  border-top:1px solid var(--line2);font-size:10.5px;color:var(--muted)}
+.mxs-foot .r{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mxs-foot .r b{color:var(--ink2);font-weight:600}
+@media (max-width:900px){
+  .mxs-top{gap:8px;padding:8px 12px}
+  .mxs-brand small,.mxs-user{display:none}
+  .mxs .mx-wrap{padding:12px 10px 46px}
+  .mxs .mx-side{position:static;max-height:none;overflow:visible}
+}
+
+/* Hisobot barlari va ixcham maydonlar */
+.mx-bar{height:8px;border-radius:5px;background:var(--line2);overflow:hidden;min-width:60px}
+.mx-bar span{display:block;height:100%;background:var(--accent);border-radius:5px}
+.mx-f{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:10.5px;font-weight:650;color:var(--muted)}
+.mx-fields label.mx-f{display:flex;flex-direction:column;gap:4px;margin-bottom:0}
+.mx-f input,.mx-f select{width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--ink);padding:5px 8px;font:inherit;font-size:12px;font-weight:500}
+.mx-f input:focus,.mx-f select:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus)}
+
+/* Admin ramkasi yashirilganda — dastur to'liq kenglikda, sahifa odatdagidek suriladi.
+   Ish maydoni (kanvas) muharrirda `sticky` — asboblar panelini surganda u joyida qoladi. */
+html.is-embed .content{padding:0;max-width:none}
+html.is-embed body{background:var(--bg)}
+
+.mx-f .chk{display:flex;align-items:center;min-height:34px;gap:6px}
+.mx-f .chk input{width:17px;height:17px;min-height:0;margin:0}
+.mx-ds-title{grid-column:1/-1;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  font-weight:750;padding-bottom:2px}
+</style>
+<link rel="stylesheet" href="/static/mxmanager/editor.css">
+
+{% if not devices %}
+  {# Qurilma hali yo'q: MXManager o'rnatilib, Omborchi hisobi bilan kirilsa — O'ZI shu yerda paydo bo'ladi.
+     Sahifa ochiq turganda ro'yxat jonli so'raladi (pastdagi skript), egasi hech narsa qilmaydi. #}
+  <div class="card" id="mx-wait">
+    <h2>Qurilma kutilmoqda…</h2>
+    <p class="mx-note">
+      MXManager — do'kondagi etiketka va tarozi dasturi. Do'kondagi kompyuterga o'rnatib,
+      <b>Omborchi hisobi</b> bilan kirsangiz, qurilma <b>o'zi shu sahifada paydo bo'ladi</b> —
+      kompaniya va filial hisobdan avtomatik aniqlanadi. Hech narsa yozish shart emas.
+    </p>
+    <div class="mx-msg info" id="mx-wait-note" style="margin:12px 0 0">
+      <span class="mx-spin" style="display:inline-block;vertical-align:-2px;margin-right:7px"></span>
+      Ro'yxat yangilanmoqda — dastur ulanishi bilan shu yerda ko'rinadi.
+    </div>
+    <p class="mx-note" style="margin-top:12px">
+      Dastur boshqa tarmoqda bo'lsa va o'zi ulana olmasa — quyida qo'lda qo'shing:
+      manzil dasturning API serveri (<code class="mono">http://192.168.1.50:8580</code>);
+      dastur bilan bitta kompyuterda bo'lsangiz <code class="mono">http://127.0.0.1:8580</code>.
+    </p>
+    {% if writable %}
+    <details style="margin-top:6px">
+      <summary class="mx-note" style="cursor:pointer;font-weight:650;color:var(--accent-ink)">Qo'lda qo'shish</summary>
+      <form method="post" action="/retail-admin/mxmanager/devices" class="mx-fields" style="margin-top:12px">
+        <div><label>Nomi *</label><input name="name" required maxlength="120" placeholder="Masalan: Chilonzor ombori"></div>
+        <div><label>Manzil *</label><input name="url" required maxlength="300" placeholder="http://192.168.1.50:8580"></div>
+        <div><label>API kalit (ixtiyoriy)</label><input name="api_key" maxlength="200"
+               placeholder="Dasturda X-Api-Key qo'yilgan bo'lsa"></div>
+        <div><label>Filial</label>
+          <select name="branch_id">
+            <option value="">— umumiy (barcha filiallar) —</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select>
+          <p class="mx-note" style="margin:5px 0 0">«Tugayotganlar» va «Kelganlar» shu filial bo'yicha ko'rsatiladi.</p>
+        </div>
+        <div class="mx-act"><button type="submit">Qo'shish</button></div>
+      </form>
+    </details>
+    {% else %}
+      <p class="mx-note">Faqat ko'rish huquqingiz bor — qurilma qo'shish uchun administratorga murojaat qiling.</p>
+    {% endif %}
+  </div>
+  <script>
+  /* Qurilma paydo bo'lishini kutish: ro'yxat har 6 soniyada so'raladi, birinchi qurilma kelganda
+     sahifa o'zi qayta yuklanadi. Yozuv kiritilayotgan bo'lsa (details ochiq / maydon to'ldirilgan) —
+     tegmaymiz. */
+  (function(){
+    var box = document.getElementById('mx-wait');
+    if (!box) return;
+    var timer = setInterval(function(){
+      if (box.querySelector('details[open]')) return;
+      var typed = Array.prototype.some.call(box.querySelectorAll('input[name],select[name]'),
+        function(i){ return String(i.value || '').trim() !== ''; });
+      if (typed) return;
+      fetch('/retail-admin/mxmanager/devices.json', {credentials: 'same-origin',
+        headers: {'Accept': 'application/json'}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if (j && j.devices && j.devices.length) { clearInterval(timer); location.reload(); }
+        })
+        .catch(function(){});
+    }, 6000);
+  })();
+  </script>
+{% elif not workspace %}
+  {# ---------- Tanlash sahifasi: qurilmalar kartalari ---------- #}
+  {% set online_count = devices|selectattr('online')|list|length %}
+  {% set auto_count = devices|selectattr('auto')|list|length %}
+  <div class="mx-landing">
+    <div class="mx-hero">
+      <div>
+        <h2>MX Manager qurilmalari</h2>
+        <p>Do'kondagi etiketka va tarozi dasturi. Qurilma ustiga bosing — dasturning o‘zidagi kabi
+           barcha bo‘limlar shu sahifada ochiladi (dastur boshqa tarmoqda bo‘lsa ham).</p>
+      </div>
+      <div class="mx-tiles">
+        <div class="mx-tile"><div class="l">Qurilmalar</div><div class="n">{{ devices|length }}</div></div>
+        <div class="mx-tile"><div class="l">Onlayn</div><div class="n">{{ online_count }}</div>
+          <div class="s"><span class="mx-pill ok">{{ 'Jonli kanal' if online_count else 'Kutilmoqda' }}</span></div></div>
+        <div class="mx-tile"><div class="l">Avtomatik</div><div class="n">{{ auto_count }}</div></div>
+      </div>
+    </div>
+
+    <div class="mx-devcards" id="mx-devcards">
+      {% for d in devices %}
+        {% set live = d.enabled and d.online %}
+        <a class="mx-devcard" href="/retail-admin/mxmanager?device={{ d.id }}&tab={{ tab }}"
+           data-mx-dev="{{ d.id }}">
+          <div class="mx-devcard-top">
+            <span class="mx-dev-dot {% if not d.enabled %}off{% elif d.last_error %}dead{% elif live %}live{% endif %}"
+                  title="{% if not d.enabled %}O'chirilgan{% elif d.last_error %}{{ d.last_error }}{% elif d.online %}Dastur ulangan{% else %}Ulanmagan{% endif %}"></span>
+            <b title="{{ d.name }}">{{ d.name }}</b>
+            {% if d.auto %}<span class="mx-pill mute">avto</span>{% endif %}
+            {% if not d.enabled %}<span class="mx-pill mute">O‘chirilgan</span>
+            {% elif d.online %}<span class="mx-pill ok">Onlayn</span>
+            {% elif d.last_error %}<span class="mx-pill bad">Javob bermayapti</span>
+            {% else %}<span class="mx-pill warn">Ulanmagan</span>{% endif %}
+          </div>
+          <div class="mx-devcard-meta">
+            <span><b>{{ d.company }}</b>{% if d.branch %} · {{ d.branch }}{% endif %}</span>
+            <span>{% if d.app_version %}MXManager {{ d.app_version }}{% else %}Versiya noma’lum{% endif %}
+              {% if d.platform %} · {{ d.platform }}{% endif %}</span>
+            <span>{% if d.online %}Hozir ulangan{% elif d.last_seen %}Oxirgi aloqa: {{ d.last_seen[:16]|replace('T', ' ') }}{% else %}Hali ulanmagan{% endif %}</span>
+            {% if d.last_error %}<span style="color:var(--bad)">{{ d.last_error[:110] }}</span>{% endif %}
+          </div>
+          <div class="mx-devcard-go"><span>Kirish</span><span aria-hidden="true">→</span></div>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if writable %}
+    <details class="mx-add">
+      <summary>+ Qurilma qo‘shish (zaxira yo‘l)</summary>
+      <p class="mx-note" style="margin:10px 0 0">Odatda shart emas: MXManager Omborchi hisobi bilan kirsa, o‘zi
+        shu ro‘yxatga qo‘shiladi. Bu forma — boshqa tarmoqdagi qurilma uchun.</p>
+      <form method="post" action="/retail-admin/mxmanager/devices" class="mx-fields" style="margin-top:12px">
+        <div><label>Nomi *</label><input name="name" required maxlength="120" placeholder="Masalan: Chilonzor ombori"></div>
+        <div><label>Manzil *</label><input name="url" required maxlength="300" placeholder="http://192.168.1.50:8580"></div>
+        <div><label>API kalit (ixtiyoriy)</label><input name="api_key" maxlength="200"
+               placeholder="Dasturda X-Api-Key qo'yilgan bo'lsa"></div>
+        <div><label>Filial</label>
+          <select name="branch_id">
+            <option value="">— umumiy (barcha filiallar) —</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select>
+          <p class="mx-note" style="margin:5px 0 0">«Tugayotganlar», «Yaroqlilik» va hisobotlar shu filial bo‘yicha.</p>
+        </div>
+        <div class="mx-act"><button type="submit">Qo'shish</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  <script>
+  /* Tanlash sahifasi: qurilma holati o'zgarsa (onlayn/oflayn, yangi qurilma) — ro'yxatni yangilaymiz.
+     Yozuv kiritilayotgan bo'lsa tegilmaydi. */
+  (function(){
+    var box = document.getElementById('mx-devcards');
+    if (!box) return;
+    var sig = Array.prototype.map.call(box.querySelectorAll('[data-mx-dev]'), function(a){
+      return a.getAttribute('data-mx-dev');
+    }).join(',');
+    setInterval(function(){
+      var form = document.querySelector('.mx-landing details[open]');
+      if (form) return;
+      var typed = Array.prototype.some.call(document.querySelectorAll('.mx-landing input[name],.mx-landing select[name]'),
+        function(i){ return String(i.value || '').trim() !== ''; });
+      if (typed) return;
+      fetch('/retail-admin/mxmanager/devices.json', {credentials:'same-origin',
+        headers:{'Accept':'application/json'}}).then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){
+          if (!j || !j.devices) return;
+          var next = j.devices.map(function(d){ return String(d.id); }).join(',');
+          var state = j.devices.map(function(d){
+            return d.id + ':' + (d.enabled ? 1 : 0) + ':' + (d.online ? 1 : 0) + ':' + (d.last_error || '');
+          }).join('|');
+          if (next !== sig || state !== box.getAttribute('data-state')) {
+            box.setAttribute('data-state', state);
+            if (next !== sig) location.reload();
+            else {
+              // shunchaki ikonka/nishonlarni yangilash — sahifani qayta yuklamaymiz
+              location.reload();
+            }
+          }
+        }).catch(function(){});
+    }, 12000);
+  })();
+  </script>
+{% else %}
+<div class="mxs">
+  <header class="mxs-top">
+    <a class="mxs-brand" href="/retail-admin/mxmanager" title="Qurilmalar ro‘yxati">
+      <span class="mk">MX</span>
+      <span><b>MX Manager</b><small>{{ device.company }}{% if device.branch %} · {{ device.branch }}{% endif %}</small></span>
+    </a>
+    <div class="mxs-switch">
+      <label for="mxs-dev">Qurilma</label>
+      <select id="mxs-dev" onchange="mxSwitchDev(this.value)">
+        {% for d in devices %}
+          <option value="{{ d.id }}"{% if d.id == device.id %} selected{% endif %}>{{ d.name }}{% if d.online %} · onlayn{% endif %}{% if not d.enabled %} · o‘chirilgan{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <span class="mx-pill {{ 'ok' if device.online else 'mute' }}" id="mxs-live">{{ 'Jonli kanal' if device.online else 'HTTP zaxira' }}</span>
+    <span class="mxs-ver">v{{ device.app_version or '—' }}</span>
+    <span class="grow"></span>
+    <span class="mxs-user">{{ me.name or 'Foydalanuvchi' }}{% if me.role %} · {{ me.role }}{% endif %}</span>
+    <a class="mxs-back" href="/retail-admin/mxmanager">← Qurilmalar</a>
+  </header>
+<div class="mx-wrap">
+  {# ---------- chap yon panel: bo'limlar ---------- #}
+  <aside class="mx-side">
+
+    <nav class="mx-nav" aria-label="MX Manager bo'limlari">
+      {% set NICON = {
+        'templates': '<rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M14 16h7M14 20h4"/>',
+        'print': '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+        'products': '<path d="M20 7 12 3 4 7v10l8 4 8-4V7Z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
+        'inbox': '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 4h14l2 9v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2-9Z"/>',
+        'nobarcode': '<path d="M4 5v14M8 5v14M11 5v10M15 5v14M18 5v14M21 5v10"/>',
+        'lowstock': '<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v5M12 17h.01"/>',
+        'scale': '<path d="M12 3v18M5 7h14"/><path d="M7 7l-3 7h6L7 7Zm10 0-3 7h6l-3-7Z"/>',
+        'expiring': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M12 14v3l2 1"/>',
+        'reports': '<path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/>',
+        'printer': '<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+        'profile': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        'jobs': '<rect x="4" y="4" width="16" height="6" rx="1"/><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/><path d="M8 14h8"/>',
+        'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H2a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 3.6 8a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 8 3.6a1.7 1.7 0 0 0 1-1.5V2a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>'
+      } %}
+      {% for key, label, icon in tabs %}
+        {% if key == 'templates' %}<div class="mx-sect">Ish</div>{% elif key == 'lowstock' %}<div class="mx-sect">Kuzatuv</div>{% elif key == 'printer' %}<div class="mx-sect">Sozlash</div>{% endif %}
+        <button type="button" data-mx-tab="{{ key }}" class="{% if tab == key %}on{% endif %}"
+                onclick="mxTab('{{ key }}')">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ NICON.get(icon, NICON['settings'])|safe }}</svg></span>
+          <span>{{ label }}</span>
+          <span class="cnt" id="mx-cnt-{{ key }}"></span>
+        </button>
+      {% endfor %}
+    </nav>
+    <div class="mxs-foot">
+      <div class="r"><span class="mx-dev-dot {{ 'live' if device.online else ('dead' if device.last_error else '') }}" id="mxs-dot"></span><span id="mxs-state">{{ 'Dastur ulangan' if device.online else 'Dastur ulanmagan' }}</span></div>
+      <div class="r">Printer: <b id="mxs-printer">—</b></div>
+      <div class="r">Navbat: <b id="mxs-queue">—</b></div>
+      <div class="r">Tarozi: <b id="mxs-scale">—</b></div>
+      <div class="r">v{{ device.app_version or '—' }} · {{ device.platform or '—' }}</div>
+    </div>
+  </aside>
+
+  {# ---------- o'ng: ish maydoni ---------- #}
+  <section class="mx-main">
+    <div class="mx-msg" id="mx-msg" role="status" aria-live="polite"></div>
+    <div id="mx-body">
+      <div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="mx-state">{{ page_state|tojson }}</script>
+<script>
+/* MX Manager paneli. Hamma ma'lumot server orqali (`/retail-admin/mxmanager/api/<id>/…`) — brauzer
+   qurilmaning o'ziga to'g'ridan-to'g'ri murojaat qilmaydi (127.0.0.1 o'z kompyuteriga urardi).
+   Holat `#mx-state` da; tablar yangilanmaydi — faqat ish maydoni qayta chiziladi. */
+(function(){
+  var S = JSON.parse(document.getElementById('mx-state').textContent);
+  var D = S.device, API = '/retail-admin/mxmanager/api/' + D.id;
+  var SRV = '/retail-admin/mxmanager/server/' + D.id;
+  var body = document.getElementById('mx-body'), msg = document.getElementById('mx-msg');
+  var tab = S.tab || 'templates';
+
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function num(v){ var n = Number(v); return isFinite(n) ? n.toLocaleString('ru-RU') : (v == null ? '—' : String(v)); }
+  // `onclick="f(' + jsq(x) + ')"`: JSON qo'shtirnoqlari HTML atributini buzmasin
+  function jsq(v){ return esc(JSON.stringify(String(v == null ? '' : v))); }
+  function money(v){ return v == null || v === '' ? '—' : num(v) + " so'm"; }
+  function say(text, kind){ msg.className = 'mx-msg ' + (kind || 'info'); msg.textContent = text || '';
+    if (text) { clearTimeout(say._t); say._t = setTimeout(function(){ msg.textContent=''; }, 9000); } }
+  function loading(){ body.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>'; }
+  function fail(e){ body.innerHTML = '<div class="mx-empty"><div class="big">Javob olinmadi</div>' +
+    '<p>' + esc(e && e.message ? e.message : e) + '</p>' +
+    '<p class="mx-note" style="margin-top:10px">Dastur hozir ulanmagan. MXManager ishga tushib, Omborchi ' +
+    'hisobi bilan kirsa — o‘zi ulanadi va bu bo‘lim o‘z-o‘zidan ishlaydi.</p></div>'; }
+  function empty(title, text){ return '<div class="mx-empty"><div class="big">' + esc(title) + '</div>' +
+    (text ? '<p>' + esc(text) + '</p>' : '') + '</div>'; }
+
+  /* ---- so'rovlar ---- */
+  function get(url){
+    return fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}}).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || (j && j.error)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function send(path, method, payload){
+    return fetch(API + path, {method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json', 'X-Method':method || 'POST'},
+      body: JSON.stringify(payload || {})}).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || (j && j.error)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+
+  /* ---- qurilmaga ikki yo'l ----
+     (1) SERVER orqali — cloud server do'kondagi manzilga yeta olsa (VPN / tashqi manzil);
+     (2) BRAUZERDAN to'g'ridan-to'g'ri — egasi panelni dastur turgan kompyuterda ochsa
+         (`http://127.0.0.1:8580`; MXManager CORS ni ochiq qo'yadi). Bu holat eng ko'p uchraydi:
+         server bulutda, dastur do'konda — server unga yeta olmaydi, brauzer esa yetadi.
+     Ilgari server ishlamasa — o'sha zahoti brauzerdan urinamiz va qaysi biri ishlaganini eslab
+     qolamiz (localStorage). `http://192.168.x.x` ni HTTPS sahifadan brauzer bloklaydi — bunday
+     manzil uchun faqat server yo'li qoladi (bu tekshiruvni olib tashlama). */
+  var DIRECT = false;
+  try { DIRECT = localStorage.getItem('mxm-direct-' + D.id) === '1'; } catch(e) {}
+  function directBase(){
+    var u = (D.url || 'http://127.0.0.1:8580').replace(/\/+$/, '');
+    return u;
+  }
+  function canDirect(){
+    var u = directBase();
+    if (location.protocol !== 'https:') return true;
+    if (u.indexOf('https://') === 0) return true;
+    return /^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(u);   // loopback — brauzer ruxsat beradi
+  }
+  function rememberDirect(on){
+    DIRECT = on;
+    try { if (on) localStorage.setItem('mxm-direct-' + D.id, '1');
+          else localStorage.removeItem('mxm-direct-' + D.id); } catch(e) {}
+  }
+  function devFetch(path, opts){
+    opts = opts || {};
+    var useDirect = (DIRECT || !D.url) && canDirect();   // manzil yo'q — loopbackdan urinamiz
+    var url = useDirect ? (directBase() + '/api/' + path) : (API + '/' + path);
+    var init = Object.assign({}, opts);
+    init.credentials = useDirect ? 'omit' : 'same-origin';   // CORS `*` — cookie yuborilmaydi
+    return fetch(url, init).then(function(r){
+      // server qurilmaga yeta olmadi — brauzerdan urinib ko'ramiz
+      if (!useDirect && (r.status === 502 || r.status === 504) && canDirect()) {
+        return fetch(directBase() + '/api/' + path, Object.assign({}, opts, {credentials:'omit'}))
+          .then(function(r2){
+            if (r2.ok) rememberDirect(true);
+            return r2;
+          }, function(){ return r; });
+      }
+      if (!useDirect && r.ok) rememberDirect(false);
+      return r;
+    }, function(err){
+      if (!useDirect && canDirect()) {
+        return fetch(directBase() + '/api/' + path, Object.assign({}, opts, {credentials:'omit'}))
+          .then(function(r2){ if (r2.ok) rememberDirect(true); return r2; });
+      }
+      throw err;
+    });
+  }
+  function getDev(path){
+    return devFetch(path, {headers:{'Accept':'application/json'}}).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || (j && j.error)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function sendDev(path, method, payload){
+    var body = JSON.stringify(payload || {});
+    return devFetch(path, {method:'POST',
+      headers:{'Content-Type':'application/json', 'X-Method':method || 'POST'}, body: body}).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if (!r.ok || (j && j.error)) throw new Error((j && j.error) || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function previewSrc(id, scale, extra){
+    var base = (DIRECT && canDirect()) ? (directBase() + '/api/') : (API + '/');
+    return base + 'templates/' + encodeURIComponent(id) + '/preview?scale=' + (scale || 1) +
+      (extra || '');
+  }
+  function guard(promise, okText){
+    return promise.then(function(j){ if (okText) say(okText, 'ok'); return j; })
+      .catch(function(e){ say(e.message || String(e), 'err'); });
+  }
+
+  /* ---- tablar ---- */
+  window.mxTab = function(key){
+    if (window.mxEditorOpen && window.mxEditorDirty && window.mxEditorDirty()) {
+      if (!confirm('Saqlanmagan o‘zgarishlar bor. Chiqilsinmi?')) return;
+    }
+    window.mxEditorOpen = false;
+    tab = key;
+    document.querySelectorAll('[data-mx-tab]').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-mx-tab') === key);
+    });
+    try { history.replaceState(null, '', '/retail-admin/mxmanager?device=' + D.id + '&tab=' + key); } catch(e) {}
+    msg.textContent = '';
+    load();
+  };
+  function load(){
+    if (!D.enabled){ fail('«' + D.name + '» o\'chirilgan — «Sozlamalar»da yoqing'); return; }
+    loading();
+    (TABS[tab] || TABS.templates)();
+  }
+
+  var TABS = {};
+
+  /* ---------------- 1. Shablonlar ---------------- */
+  TABS.templates = function(){
+    Promise.all([getDev('/templates'), getDev('/printer').catch(function(){ return null; })]).then(function(res){
+      var list = (res[0] && res[0].templates) || [], pr = res[1];
+      document.getElementById('mx-cnt-templates').textContent = list.length || '';
+      if (!list.length){
+        body.innerHTML = empty('Shablon yo\'q', 'Paneldan yangi shablon yaratishingiz mumkin — dasturning o‘zida ochish shart emas.') +
+          (S.writable ? '<div class="mx-act" style="justify-content:center;margin:0 0 18px">' +
+            '<button class="mx-btn pri" onclick="mxNewTemplate()">+ Yangi shablon</button></div>' : '');
+        return;
+      }
+      var head = (S.writable ? '<div class="mx-act" style="margin-bottom:10px">' +
+          '<button class="mx-btn pri" onclick="mxNewTemplate()">+ Yangi shablon</button>' +
+          '<button class="mx-btn" onclick="document.getElementById(\'mx-tpl-file\').click()">Import (JSON)</button>' +
+          '<input type="file" id="mx-tpl-file" accept="application/json,.json" hidden onchange="mxImportTpl(this)">' +
+          '<input type="search" id="mx-tsearch" placeholder="Shablon qidirish…" autocomplete="off" ' +
+            'style="max-width:220px;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 9px;font:inherit;font-size:12px">' +
+          '<span class="mx-note">Yoki shablon kartasini ochib tahrirlang — barcha elementlar va o‘lchamlar.</span>' +
+        '</div>' : '') + '<div class="mx-tiles">' +
+        tile('Shablonlar', list.length, '') +
+        tile('Printer', pr && pr.connected ? (pr.transport || 'Ulangan') : 'Ulanmagan', pr && pr.connected ? 'ok' : 'warn') +
+        tile('Turi', (pr && pr.language ? String(pr.language).toUpperCase() : '—'), '') + '</div>';
+      var cards = list.map(function(t){
+        var kind = t.kind === 'sheet' ? 'Varaq' : (t.width_mm + ' × ' + t.height_mm + ' mm');
+        return '<div class="mx-tcard" data-name="' + esc(((t.name || t.id) + ' ' + (t.description || '')).toLowerCase()) + '">' +
+          '<div class="thumb"><img loading="lazy" alt="" src="' +
+            previewSrc(t.id, 1, '&t=' + encodeURIComponent(t.updated || '')) + '" onerror="mxNoImg(this)"></div>' +
+          '<div class="body"><div class="nm">' + esc(t.name || t.id) + '</div>' +
+          '<div class="meta">' + esc(kind) + ' · ' + (t.elements || 0) + ' element</div>' +
+          (t.description ? '<div class="meta">' + esc(t.description) + '</div>' : '') +
+          '<div class="acts">' +
+            (S.writable ? '<button class="mx-btn pri" onclick="mxEditTemplate(' + jsq(t.id) + ')">Tahrirlash</button>' : '') +
+            '<button class="mx-btn" onclick="mxPrintTpl(' + jsq(t.id) + ')">Chop etish</button>' +
+            '<button class="mx-btn" onclick="mxPreview(' + jsq(t.id) + ',' + jsq(t.name || t.id) + ')">Ko‘rish</button>' +
+            (t.kind === 'sheet' ? '<button class="mx-btn" onclick="mxTplPdf(' + jsq(t.id) + ',' + jsq(t.name || t.id) + ')">PDF</button>' : '') +
+            '<button class="mx-btn" onclick="mxExportTpl(' + jsq(t.id) + ',' + jsq(t.name || t.id) + ')">Yuklab olish</button>' +
+            (S.writable ? '<button class="mx-btn" onclick="mxDuplicateTpl(' + jsq(t.id) + ')">Nusxa</button>' : '') +
+            (S.writable ? '<button class="mx-btn" style="color:var(--bad)" onclick="mxDeleteTpl(' + jsq(t.id) + ')">O‘chirish</button>' : '') +
+          '</div></div></div>';
+      }).join('');
+      body.innerHTML = head + '<div class="mx-cards">' + cards + '</div>';
+      document.getElementById('mx-cnt-templates').textContent = list.length;
+      var ts = document.getElementById('mx-tsearch');
+      if (ts) ts.addEventListener('input', function(){
+        var q = ts.value.trim().toLowerCase();
+        Array.prototype.forEach.call(document.querySelectorAll('.mx-tcard'), function(c){
+          c.style.display = !q || (c.getAttribute('data-name') || '').indexOf(q) >= 0 ? '' : 'none';
+        });
+      });
+    }).catch(fail);
+  };
+  function tile(l, n, tone){ return '<div class="mx-tile"><div class="l">' + esc(l) + '</div><div class="n">' +
+    esc(n) + '</div>' + (tone ? '<div class="s"><span class="mx-pill ' + tone + '">' +
+    (tone === 'ok' ? 'Tayyor' : 'Diqqat') + '</span></div>' : '') + '</div>'; }
+
+  /* Shablon rasmi kelmasa (dastur o'chiq) — bo'sh to'rtburchak o'rniga belgi */
+  window.mxNoImg = function(img){
+    var box = img.parentNode;
+    img.remove();
+    var span = document.createElement('span');
+    span.className = 'ph';
+    span.textContent = 'Etiketka';
+    box.appendChild(span);
+  };
+
+  window.mxPreview = function(id, name){
+    body.innerHTML = '<div class="card" style="margin:0"><h2>' + esc(name) + '</h2>' +
+      '<div class="mx-prev"><img alt="" src="' + previewSrc(id, 3, '&r=' + Date.now()) + '"></div>' +
+      '<div class="mx-act" style="margin-top:12px"><button class="mx-btn" onclick="mxTab(\'templates\')">← Orqaga</button>' +
+      (S.writable ? '<button class="mx-btn" onclick="mxEditTemplate(' + jsq(id) + ')">Tahrirlash</button>' : '') +
+      '<button class="mx-btn pri" onclick="mxPrintTpl(' + jsq(id) + ')">Chop etish</button></div></div>';
+  };
+  window.mxPrintTpl = function(id, extra){
+    if (!S.writable){ say('Faqat ko\'rish huquqi — chop etib bo\'lmaydi', 'err'); return; }
+    say('Chop etishga yuborildi…', 'info');
+    guard(sendDev('/print', 'POST', Object.assign({template: id, copies: 1, wait: false}, extra || {})),
+          'Chop etish navbatga qo\'yildi');
+  };
+
+  /* ---------------- 2. Chop etish — tovar bo'yicha ---------------- */
+  /* ---------------- 2. Chop etish — shablon / tovar / partiya / EZPL / rasm ---------------- */
+  var PRINT = {mode: 'template', templates: [], loaded: false};
+  TABS.print = function(){
+    PRINT.mode = 'template';
+    PRINT.loaded = false;       // shablon ro'yxati har safar yangi (tahrirdan keyin nom/o'zgaruvchilar)
+    body.innerHTML =
+      '<div class="mx-toolbar"><div class="mx-chips" id="mx-pmodes">' +
+        '<button type="button" class="mx-chip on" data-pmode="template">Shablon</button>' +
+        '<button type="button" class="mx-chip" data-pmode="product">Tovar</button>' +
+        '<button type="button" class="mx-chip" data-pmode="batch">Partiya</button>' +
+        '<button type="button" class="mx-chip" data-pmode="raw">EZPL</button>' +
+        '<button type="button" class="mx-chip" data-pmode="image">Rasm</button>' +
+      '</div><span style="flex:1"></span>' +
+        '<button class="mx-btn" onclick="mxTab(\'jobs\')">Navbat</button></div>' +
+      '<div id="mx-pctl"></div><div id="mx-pbody"></div>';
+    document.getElementById('mx-pmodes').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-pmode]'); if (!b) return;
+      PRINT.mode = b.getAttribute('data-pmode');
+      Array.prototype.forEach.call(this.querySelectorAll('[data-pmode]'), function(x){
+        x.classList.toggle('on', x === b);
+      });
+      renderPrintCtl();
+    });
+    if (PRINT.loaded) { renderPrintCtl(); return; }
+    getDev('/templates').then(function(j){
+      PRINT.templates = j.templates || []; PRINT.loaded = true; renderPrintCtl();
+    }).catch(function(e){
+      PRINT.loaded = true; renderPrintCtl();
+      var ctl = document.getElementById('mx-pctl');
+      if (ctl) ctl.insertAdjacentHTML('afterbegin', '<div class="mx-msg err">' + esc(e.message) + '</div>');
+    });
+  };
+  window.mxQuickPrintProduct = function(id){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    function go(){
+      var t = PRINT.templates.filter(function(x){ return x.kind !== 'sheet'; })[0] || PRINT.templates[0];
+      if (!t){ say('Dasturda shablon yo‘q', 'err'); return; }
+      guard(sendDev('/print/product', 'POST', {product: id, template: t.id, copies: 1, wait: false}),
+            'Chop etish navbatga qo‘yildi (' + (t.name || t.id) + ')');
+    }
+    if (PRINT.loaded) { go(); return; }
+    getDev('/templates').then(function(j){
+      PRINT.templates = j.templates || []; PRINT.loaded = true; go();
+    }).catch(function(e){ say(e.message, 'err'); });
+  };
+  function printTplOptions(selected){
+    return PRINT.templates.map(function(t){
+      return '<option value="' + esc(t.id) + '"' + (String(selected) === String(t.id) ? ' selected' : '') + '>' +
+        esc(t.name || t.id) + (t.kind === 'sheet' ? ' · varaq' : '') + '</option>';
+    }).join('');
+  }
+  function printCommon(title, extra){
+    return '<div class="card" style="margin:0"><h2>' + esc(title) + '</h2><div class="mx-fields" style="padding:0;max-width:none">' +
+      '<label class="mx-f"><span>Shablon</span><select id="mx-ptpl">' + printTplOptions('') + '</select></label>' +
+      '<label class="mx-f"><span>Nusxa</span><input type="number" id="mx-pcp" value="1" min="1" max="999"></label>' +
+      '<label class="mx-f"><span>Rejim</span><select id="mx-pmode"><option value="">Avto</option>' +
+        '<option value="ezpl">EZPL</option><option value="bitmap">Bitmap</option></select></label>' +
+      '<label class="mx-f"><span>Yo‘nalish</span><select id="mx-porient"><option value="">Shablon bo‘yicha</option>' +
+        '<option value="portrait">To‘g‘ri</option><option value="landscape">Yoniga</option></select></label>' +
+      (extra || '') + '</div></div>';
+  }
+  function renderPrintCtl(){
+    var ctl = document.getElementById('mx-pctl'), res = document.getElementById('mx-pbody');
+    if (!ctl) return;
+    if (!PRINT.templates.length && PRINT.loaded){
+      ctl.innerHTML = '<div class="mx-msg warn">Dasturda shablon yo‘q — avval «Shablonlar» bo‘limida yarating.</div>';
+      res.innerHTML = ''; return;
+    }
+    if (PRINT.mode === 'template') {
+      ctl.innerHTML = printCommon('Shablon bilan chop etish',
+        '<div class="mx-f full" id="mx-pvars"><span>Shablon o‘zgaruvchilari</span></div>') +
+        '<div class="mx-act"><button class="mx-btn pri" onclick="mxPrintTemplate()"' + (S.writable ? '' : ' disabled') + '>Chop etish</button>' +
+        '<button class="mx-btn" onclick="mxPrintPreview()">Ko‘rish</button></div>';
+      res.innerHTML = '<div class="mx-prev-wrap"><div class="mx-prev-head"><span>Ko‘rinish</span>' +
+        '<small id="mx-ppstat">—</small></div><div class="mx-prev" id="mx-pprev">' +
+        '<div class="note">Shablon va o‘zgaruvchilarni tanlab «Ko‘rish»ni bosing.</div></div></div>';
+      document.getElementById('mx-ptpl').addEventListener('change', renderPrintVars);
+      renderPrintVars();
+    } else if (PRINT.mode === 'product') {
+      ctl.innerHTML = printCommon('Tovarni chop etish', '') +
+        '<div class="mx-act"><button class="mx-btn" onclick="mxTab(\'print\')">Yangilash</button></div>';
+      res.innerHTML = '<div class="card" style="margin:0"><div class="mx-toolbar">' +
+        '<div style="flex:1;min-width:min(240px,100%)"><label>Qidiruv</label>' +
+        '<input type="search" id="mx-pq" placeholder="Nomi, shtrix-kod yoki kod…" autocomplete="off"></div></div>' +
+        '<div id="mx-pres" class="mx-plist"></div></div>';
+      var q = document.getElementById('mx-pq'), timer = null;
+      q.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(function(){ search(q.value); }, 260); });
+      q.focus(); search('');
+      function search(text){
+        document.getElementById('mx-pres').innerHTML =
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Qidirilmoqda…</span></div>';
+        getDev('/products?limit=100&q=' + encodeURIComponent(text || '')).then(function(j){
+          var rows = j.products || [];
+          if (!rows.length){ document.getElementById('mx-pres').innerHTML =
+            empty('Tovar topilmadi', text ? 'Boshqa so‘z bilan qidiring.' : 'Katalog bo‘sh — «Mahsulotlar»da yangilang.'); return; }
+          document.getElementById('mx-pres').innerHTML = rows.map(function(p){
+            var pic = p.variables && (p.variables.thumb_url || p.variables.image_url);
+            return '<div class="mx-prow">' +
+              '<span class="ph">' + (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc((p.name || '?')[0])) + '</span>' +
+              '<span class="txt"><b>' + esc(p.name) + '</b><small>' + esc([p.barcode, p.external_id, p.unit].filter(Boolean).join(' · ')) + '</small></span>' +
+              '<span class="qty">' + money(p.price) + '</span>' +
+              '<button class="mx-btn pri" onclick="mxPrintProduct(' + jsq(p.id) + ')"' +
+                (S.writable ? '' : ' disabled') + '>Chop etish</button></div>';
+          }).join('');
+        }).catch(function(e){ document.getElementById('mx-pres').innerHTML = empty('Javob olinmadi', e.message); });
+      }
+    } else if (PRINT.mode === 'batch') {
+      ctl.innerHTML = printCommon('Partiya (qidiruv bo‘yicha)',
+        '<label class="mx-f full"><span>Qidiruv (nomi, kod; bo‘sh — hammasi)</span>' +
+        '<input id="mx-pbatchq" placeholder="Masalan: sut — bo‘sh qoldirilsa butun katalog"></label>') +
+        '<div class="mx-act"><button class="mx-btn pri" onclick="mxPrintBatch(false)"' + (S.writable ? '' : ' disabled') + '>Qidiruv bo‘yicha</button>' +
+        '<button class="mx-btn" onclick="mxPrintBatch(true)"' + (S.writable ? '' : ' disabled') + '>Hammasini</button></div>';
+      res.innerHTML = '<div class="mx-msg info">Partiya — bitta ish bo‘lib navbatga tushadi; nechta tovar chiqqani xabar qilinadi.</div>';
+    } else if (PRINT.mode === 'raw') {
+      ctl.innerHTML = '<div class="card" style="margin:0"><h2>EZPL / TSPL buyruqlari</h2>' +
+        '<div class="mx-fields" style="padding:0;max-width:none"><label class="mx-f full"><span>Buyruqlar</span>' +
+        '<textarea id="mx-praw" rows="9" spellcheck="false" placeholder="^XA ... ^XZ"></textarea></label>' +
+        '<div class="mx-act"><button class="mx-btn pri" onclick="mxPrintRaw()"' + (S.writable ? '' : ' disabled') + '>Yuborish</button></div></div></div>';
+      res.innerHTML = '';
+    } else if (PRINT.mode === 'image') {
+      ctl.innerHTML = '<div class="card" style="margin:0"><h2>Rasm chop etish</h2>' +
+        '<div class="mx-fields" style="padding:0;max-width:none">' +
+        '<label class="mx-f full"><span>Rasm (PNG/JPG)</span><input type="file" accept="image/*" id="mx-pimg"></label>' +
+        '<label class="mx-f"><span>Eni (mm)</span><input type="number" id="mx-piw" value="58" min="10" max="300" step="0.5"></label>' +
+        '<label class="mx-f"><span>Bo‘yi (mm)</span><input type="number" id="mx-pih" value="40" min="10" max="300" step="0.5"></label>' +
+        '<label class="mx-f"><span>Nusxa</span><input type="number" id="mx-picp" value="1" min="1" max="999"></label>' +
+        '<div class="mx-act"><button class="mx-btn pri" onclick="mxPrintImage()"' + (S.writable ? '' : ' disabled') + '>Chop etish</button></div></div></div>';
+      res.innerHTML = '';
+    }
+  }
+  function renderPrintVars(){
+    var sel = document.getElementById('mx-ptpl'); if (!sel) return;
+    var t = PRINT.templates.filter(function(x){ return String(x.id) === String(sel.value); })[0];
+    var box = document.getElementById('mx-pvars'); if (!box) return;
+    if (!t){ box.innerHTML = '<span>Shablon o‘zgaruvchilari</span>'; return; }
+    var vars = t.variables || [];
+    box.innerHTML = '<span>Shablon o‘zgaruvchilari · ' + esc(t.name || t.id) + '</span>' +
+      (vars.length ? '<div class="mx-fields" style="padding:0;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))">' +
+        vars.map(function(v){
+          var dv = (t.defaults || {})[v] || '';
+          return '<label class="mx-f"><span>' + esc(v) + '</span><input data-pvar="' + esc(v) + '" value="' + esc(dv) + '"></label>';
+        }).join('') + '</div>' : '<div class="mx-note">Bu shablonda o‘zgaruvchi yo‘q.</div>');
+  }
+  function printTables(){
+    var vars = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pvar]'), function(i){
+      vars[i.getAttribute('data-pvar')] = i.value;
+    });
+    var tpl = document.getElementById('mx-ptpl');
+    var cp = document.getElementById('mx-pcp');
+    var mode = document.getElementById('mx-pmode');
+    var orient = document.getElementById('mx-porient');
+    return {template: tpl ? tpl.value : '', copies: parseInt((cp && cp.value) || '1', 10) || 1,
+            mode: mode ? mode.value : '', orientation: orient ? orient.value : '', data: vars};
+  }
+  window.mxPrintTemplate = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var p = printTables();
+    if (!p.template){ say('Shablon tanlanmagan', 'err'); return; }
+    guard(sendDev('/print', 'POST', {template: p.template, data: p.data, copies: p.copies,
+                                      mode: p.mode, orientation: p.orientation, wait: false}),
+          'Chop etish navbatga qo‘yildi');
+  };
+  window.mxPrintPreview = function(){
+    var p = printTables(); if (!p.template) return;
+    var box = document.getElementById('mx-pprev'), st = document.getElementById('mx-ppstat');
+    if (st) st.textContent = 'yuklanmoqda…';
+    fetchDev('templates/' + encodeURIComponent(p.template) + '/preview', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'image/png'},
+      body: JSON.stringify({data: p.data, scale: 2.5})
+    }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if ((r.headers.get('content-type') || '').indexOf('image/') < 0) throw new Error('rasm emas');
+      return r.blob();
+    }).then(function(b){
+      if (box._url) { try { URL.revokeObjectURL(box._url); } catch(e) {} }
+      box._url = URL.createObjectURL(b);
+      box.innerHTML = '<img alt="" src="' + box._url + '">';
+      if (st) st.textContent = 'dasturning aniq ko‘rinishi';
+    }).catch(function(e){ if (st) st.textContent = 'ko‘rinish olinmadi'; say(e.message, 'err'); });
+  };
+  window.mxPrintProduct = function(key){
+    if (!S.writable){ say('Faqat ko‘rish huquqi — chop etib bo‘lmaydi', 'err'); return; }
+    var p = printTables();
+    if (!p.template){ say('Shablon tanlanmagan', 'err'); return; }
+    guard(sendDev('/print/product', 'POST', {product: key, template: p.template, copies: p.copies,
+                                              mode: p.mode, orientation: p.orientation}),
+          'Chop etish navbatga qo‘yildi');
+  };
+  window.mxPrintBatch = function(all){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var p = printTables();
+    if (!p.template){ say('Shablon tanlanmagan', 'err'); return; }
+    var q = (document.getElementById('mx-pbatchq') || {}).value || '';
+    if (!all && !q.trim()){ say('Qidiruv bo‘sh — «Hammasini»ni tanlang', 'err'); return; }
+    if (all && !confirm('Butun katalog bo‘yicha partiya chop etilsinmi?')) return;
+    var body = {template: p.template, copies: p.copies, mode: p.mode, orientation: p.orientation};
+    if (all) body.all = true; else body.q = q.trim();
+    guard(sendDev('/print/products', 'POST', body), 'Partiya navbatga qo‘yildi');
+  };
+  window.mxPrintRaw = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var ta = document.getElementById('mx-praw');
+    if (!ta || !ta.value.trim()){ say('Buyruqlar bo‘sh', 'err'); return; }
+    guard(sendDev('/print/raw', 'POST', {ezpl: ta.value, wait: false}), 'Buyruqlar yuborildi');
+  };
+  window.mxPrintImage = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var f = (document.getElementById('mx-pimg') || {}).files;
+    f = f && f[0]; if (!f){ say('Rasm tanlanmagan', 'err'); return; }
+    if (f.size > 4 * 1024 * 1024){ say('Rasm 4 MB dan katta', 'err'); return; }
+    var r = new FileReader();
+    r.onload = function(){
+      var s = String(r.result || ''), comma = s.indexOf(',');
+      var body = {image_base64: comma >= 0 ? s.slice(comma + 1) : s,
+                  width_mm: Number((document.getElementById('mx-piw') || {}).value || 58),
+                  height_mm: Number((document.getElementById('mx-pih') || {}).value || 40),
+                  copies: parseInt((document.getElementById('mx-picp') || {}).value || '1', 10) || 1,
+                  fit: true, wait: false};
+      guard(sendDev('/print/image', 'POST', body), 'Rasm navbatga qo‘yildi');
+    };
+    r.readAsDataURL(f);
+  };
+
+  /* ---------------- 3. Mahsulotlar ---------------- */
+  TABS.products = function(){
+    body.innerHTML =
+      '<div class="mx-tiles" id="mx-pstats"></div>' +
+      '<div class="card" style="margin:0"><div class="mx-toolbar">' +
+        '<div style="flex:1;min-width:min(260px,100%)"><label>Qidiruv</label>' +
+        '<input type="search" id="mx-q" placeholder="Nomi, shtrix-kod yoki kod…" autocomplete="off"></div>' +
+        '<button class="mx-btn" onclick="mxTab(\'products\')">Yangilash</button>' +
+      '</div><div id="mx-plist" class="mx-plist"></div></div>';
+    var q = document.getElementById('mx-q'), t = null;
+    q.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(run, 260); });
+    q.focus();
+    run();
+    function run(){
+      var list = document.getElementById('mx-plist');
+      list.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>';
+      getDev('/products?limit=200&q=' + encodeURIComponent(q.value || '')).then(function(j){
+        var rows = j.products || [];
+        document.getElementById('mx-pstats').innerHTML =
+          tile('Katalogdagi tovar', num(j.total || rows.length), '') +
+          tile('Ko‘rsatilgan', num(rows.length), '');
+        if (!rows.length){ list.innerHTML = empty('Tovar topilmadi', 'Katalogda bu so‘zga mos tovar yo‘q.'); return; }
+        list.innerHTML = rows.map(function(p){
+          var pic = p.variables && (p.variables.thumb_url || p.variables.image_url);
+          var v = p.variables || {};
+          return '<div class="mx-prow">' +
+            '<span class="ph">' + (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc((p.name || '?')[0])) + '</span>' +
+            '<span class="txt"><b>' + esc(p.name) + '</b><small>' +
+              esc([p.barcode, p.external_id, p.unit].filter(Boolean).join(' · ')) + '</small></span>' +
+            '<span class="qty">' + money(p.price) + '</span>' +
+            (v.stock != null ? '<span class="mx-pill ' + (Number(v.stock) <= 0 ? 'bad' : 'mute') + '">' +
+              num(v.stock) + ' ' + esc(p.unit || '') + '</span>' : '') +
+            '<button class="mx-btn" onclick="mxQuickPrintProduct(' + jsq(p.id) + ')"' +
+              (S.writable ? '' : ' disabled') + '>Chop etish</button>' +
+          '</div>';
+        }).join('');
+      }).catch(function(e){ list.innerHTML = empty('Javob olinmadi', e.message); });
+    }
+  };
+
+  /* ---------------- 4. Kelganlar (label requests) ---------------- */
+  var INBOX_FILTER = 'ALL';
+  TABS.inbox = function(){
+    INBOX_FILTER = 'ALL';
+    body.innerHTML =
+      '<div class="mx-toolbar"><div class="mx-chips" id="mx-ifilter">' +
+        '<button type="button" class="mx-chip on" data-if="ALL">Hammasi</button>' +
+        '<button type="button" class="mx-chip" data-if="NEW">Yangi</button>' +
+        '<button type="button" class="mx-chip" data-if="PRINTED">Chop etilgan</button>' +
+      '</div><span style="flex:1"></span>' +
+        '<button class="mx-btn" onclick="mxInboxSync()">Yangilash</button></div>' +
+      '<div class="mx-toolbar"><div class="mx-chips" id="mx-istat"></div></div>' +
+      '<div class="card" style="margin:0"><div id="mx-ilist"></div></div>';
+    document.getElementById('mx-ifilter').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-if]'); if (!b) return;
+      INBOX_FILTER = b.getAttribute('data-if');
+      Array.prototype.forEach.call(this.querySelectorAll('[data-if]'), function(x){ x.classList.toggle('on', x === b); });
+      mxInboxList();
+    });
+    mxInboxList();
+  };
+  window.mxInboxSync = function(){
+    if (!S.writable){ say('Faqat ko\'rish huquqi', 'err'); return; }
+    say('Yangilanmoqda…', 'info');
+    guard(sendDev('/inbox/sync', 'POST', {wait: false}), 'Qurilma serverdan so‘radi').then(function(){ setTimeout(mxInboxList, 1200); });
+  };
+  window.mxInboxList = function(){
+    var host = document.getElementById('mx-ilist');
+    if (!host) return;
+    host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>';
+    get(SRV + '/label-requests?status_filter=' + encodeURIComponent(INBOX_FILTER)).then(function(j){
+      var rows = j.requests || [];
+      document.getElementById('mx-cnt-inbox').textContent = j.new_count || '';
+      document.getElementById('mx-istat').innerHTML =
+        '<span class="mx-chip on">Yangi <span class="n">' + (j.new_count || 0) + '</span></span>' +
+        '<span class="mx-chip">Jami <span class="n">' + rows.length + '</span></span>';
+      if (!rows.length){ host.innerHTML = empty('Kelganlar yo\'q', 'Kassada tovar yig‘ib «Yuborish» qilinsa, ro‘yxat shu yerda paydo bo‘ladi.'); return; }
+      host.innerHTML = '<table><thead><tr><th>Sana</th><th>Hujjat</th><th>Kim</th>' +
+        '<th class="num">Tovar</th><th>Holat</th><th></th></tr></thead><tbody>' +
+        rows.map(function(r){
+          var st = r.status === 'PRINTED'
+            ? '<span class="mx-pill ok">Chop etilgan</span>'
+            : '<span class="mx-pill warn">Yangi</span>';
+          return '<tr><td>' + esc((r.created_at || '').replace('T', ' ').slice(0, 16)) + '</td>' +
+            '<td class="mono">' + esc(r.document_id) + '</td>' +
+            '<td>' + esc(r.username || '—') + '</td>' +
+            '<td class="num">' + esc(r.item_count) + '</td>' +
+            '<td>' + st + '</td>' +
+            '<td class="num"><button class="mx-btn" onclick="mxInboxOpen(' + r.id + ')">Ko‘rish</button></td></tr>';
+        }).join('') + '</tbody></table>';
+    }).catch(function(e){ host.innerHTML = empty('Javob olinmadi', e.message); });
+  };
+  window.mxInboxOpen = async function(id){
+    try {
+      var j = await get(SRV + '/label-requests?status_filter=ALL');
+      var r = (j.requests || []).filter(function(x){ return x.id === id; })[0];
+      if (!r) return;
+      var items = (r.items || []).map(function(it){
+        return '<div class="mx-prow"><span class="txt"><b>' + esc(it.name) + '</b><small>' +
+          esc([it.barcode, it.product_external_id].filter(Boolean).join(' · ')) + '</small></span>' +
+          '<span class="qty">' + num(it.quantity) + ' ' + esc(it.unit || '') + '</span></div>';
+      }).join('');
+      var tpls = PRINT.templates;
+      if (!tpls.length){ try { tpls = (await getDev('/templates')).templates || []; PRINT.templates = tpls; } catch(e) { tpls = []; } }
+      var tplOpts = tpls.map(function(t){
+        return '<option value="' + esc(t.id) + '">' + esc(t.name || t.id) + (t.kind === 'sheet' ? ' · varaq' : '') + '</option>';
+      }).join('');
+      body.innerHTML = '<div class="card" style="margin:0"><h2>' + esc(r.document_id) + '</h2>' +
+        '<p class="mx-note" style="margin-bottom:12px">' + esc(r.username || '') + ' · ' +
+        esc((r.created_at || '').replace('T', ' ').slice(0, 16)) +
+        (r.note ? ' · ' + esc(r.note) : '') + '</p>' +
+        '<div class="mx-plist">' + (items || empty('Tovar yo‘q')) + '</div>' +
+        (S.writable && r.status !== 'PRINTED' ? '<div class="mx-fields" style="max-width:none;padding:14px 0 0;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))">' +
+          '<label class="mx-f"><span>Shablon</span><select id="mx-itpl">' + tplOpts + '</select></label>' +
+          '<label class="mx-f"><span>Nusxa</span><select id="mx-icpm"><option value="quantity">Miqdor bo‘yicha</option>' +
+            '<option value="one">Har qatorga bitta</option></select></label>' +
+          '<label class="mx-f"><span>Rejim</span><select id="mx-imode"><option value="">Avto</option>' +
+            '<option value="ezpl">EZPL</option><option value="bitmap">Bitmap</option></select></label>' +
+          '<label class="mx-f"><span>Chop etilgan belgisi</span><select id="mx-imark">' +
+            '<option value="1">Belgilanadi</option><option value="0">Belgilanmaydi</option></select></label>' +
+        '</div>' : '') +
+        '<div class="mx-act" style="margin-top:14px">' +
+          '<button class="mx-btn" onclick="mxInboxList()">← Orqaga</button>' +
+          (r.status !== 'PRINTED' && S.writable
+            ? '<button class="mx-btn pri" onclick="mxInboxPrint(' + r.id + ')">Dasturda chop etish</button>' +
+              '<button class="mx-btn" onclick="mxInboxMark(' + r.id + ', \'printed\')">Chop etildi deb belgilash</button>'
+            : '<button class="mx-btn" onclick="mxInboxMark(' + r.id + ', \'reopen\')">Qayta ochish</button>') +
+        '</div></div>';
+    } catch(e){ say(e.message, 'err'); }
+  };
+  window.mxInboxPrint = function(id){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var tpl = document.getElementById('mx-itpl');
+    var cpm = document.getElementById('mx-icpm');
+    var mode = document.getElementById('mx-imode');
+    var mark = document.getElementById('mx-imark');
+    var body = {wait: false, copies_mode: (cpm && cpm.value) || 'quantity',
+                mode: (mode && mode.value) || '', mark: !mark || mark.value === '1'};
+    if (tpl && tpl.value) body.template = tpl.value;
+    guard(sendDev('/inbox/' + id + '/print', 'POST', body), 'Chop etish navbatga qo‘yildi')
+      .then(function(){ setTimeout(mxInboxList, 1500); });
+  };
+  window.mxInboxMark = function(id, what){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    guard(sendDev('/inbox/' + id + '/' + what, 'POST', {}),
+          what === 'reopen' ? 'Qayta ochildi' : 'Chop etildi deb belgilandi')
+      .then(function(){ setTimeout(mxInboxList, 500); });
+  };
+
+  /* ---------------- 5. Shtrixsiz tovarlar ---------------- */
+  TABS.nobarcode = function(){
+    body.innerHTML = '<div class="mx-toolbar"><div class="mx-chips" id="mx-nstat"></div>' +
+      '<span style="flex:1"></span>' +
+      '<button class="mx-btn" onclick="mxNbSync()">Serverdan so‘rash</button></div>' +
+      '<div class="card" style="margin:0"><div id="mx-nlist"></div></div>';
+    mxNbList();
+  };
+  window.mxNbSync = function(){
+    if (!S.writable){ say('Faqat ko\'rish huquqi', 'err'); return; }
+    say('Serverdan so‘ralmoqda…', 'info');
+    guard(sendDev('/nobarcode/sync', 'POST', {wait: false}), 'Qurilma serverdan so‘radi')
+      .then(function(){ setTimeout(mxNbList, 1500); });
+  };
+  window.mxNbList = function(){
+    var host = document.getElementById('mx-nlist');
+    if (!host) return;
+    host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>';
+    getDev('/nobarcode').then(function(j){
+      var rows = j.items || [];
+      document.getElementById('mx-cnt-nobarcode').textContent = rows.length || '';
+      document.getElementById('mx-nstat').innerHTML =
+        '<span class="mx-chip on">Kutayotgan <span class="n">' + rows.length + '</span></span>' +
+        '<span class="mx-chip">Etiketka <span class="n">' + (j.labels || 0) + '</span></span>' +
+        '<span class="mx-chip">' + (j.configured ? 'Ulangan' : 'Ulanmagan') + '</span>';
+      if (!rows.length){
+        host.innerHTML = empty(j.configured ? 'Shtrixsiz tovar yo‘q' : 'Sozlanmagan',
+          j.configured ? '1C shtrix-kodsiz tovar yuborsa, ro‘yxat shu yerda paydo bo‘ladi.' : 'Dasturda hisobga kiring — navbat serverdan olinadi.');
+        return;
+      }
+      host.innerHTML = '<div class="mx-plist">' + rows.map(function(it){
+        return '<div class="mx-prow"><label style="display:flex;align-items:center;gap:8px;flex:none">' +
+          '<input type="checkbox" data-nb="' + esc(it.id != null ? it.id : it.product_id) + '"' +
+          (S.writable ? '' : ' disabled') + ' style="width:17px;height:17px;margin:0"></label>' +
+          '<span class="txt"><b>' + esc(it.name || it.external_id) + '</b><small>' +
+          esc([it.barcode, it.external_id].filter(Boolean).join(' · ')) + '</small></span>' +
+          '<span class="qty">' + num(it.quantity) + '</span></div>';
+      }).join('') + '</div>' +
+        '<div class="mx-act" style="margin-top:12px">' +
+        '<button class="mx-btn pri" onclick="mxNbPrintAll()"' + (S.writable ? '' : ' disabled') + '>Hammasini chop etish</button>' +
+        '<button class="mx-btn" onclick="mxNbPrintSelected()"' + (S.writable ? '' : ' disabled') + '>Tanlanganlarni chop etish</button>' +
+        '<button class="mx-btn" onclick="mxNbRemoveSelected()" style="color:var(--bad)"' + (S.writable ? '' : ' disabled') + '>Tanlanganlarni olib tashlash</button>' +
+        '<span class="mx-note">Chop etilgan qatorlar ro‘yxatdan chiqadi (server ularni unutadi).</span></div>';
+    }).catch(function(e){ host.innerHTML = empty('Javob olinmadi', e.message); });
+  };
+  function nbSelected(){
+    return Array.prototype.map.call(document.querySelectorAll('[data-nb]:checked'), function(x){
+      return x.getAttribute('data-nb');
+    }).filter(function(v){ return v !== '' && v != null; });
+  }
+  window.mxNbPrintSelected = function(){
+    if (!S.writable){ say('Faqat ko\'rish huquqi', 'err'); return; }
+    var ids = nbSelected();
+    if (!ids.length){ say('Avval qatorlarni belgilang', 'err'); return; }
+    guard(sendDev('/nobarcode/print', 'POST', {ids: ids, wait: false}), 'Tanlanganlar navbatga qo‘yildi')
+      .then(function(){ setTimeout(mxNbList, 1500); });
+  };
+  window.mxNbRemoveSelected = function(){
+    if (!S.writable){ say('Faqat ko\'rish huquqi', 'err'); return; }
+    var ids = nbSelected();
+    if (!ids.length){ say('Avval qatorlarni belgilang', 'err'); return; }
+    if (!confirm(ids.length + ' ta qator ro‘yxatdan olib tashlansinmi? Chop etilmaydi.')) return;
+    guard(sendDev('/nobarcode/remove', 'POST', {ids: ids}), 'Olib tashlandi')
+      .then(function(){ setTimeout(mxNbList, 500); });
+  };
+  window.mxNbPrintAll = function(){
+    if (!S.writable){ say('Faqat ko\'rish huquqi', 'err'); return; }
+    if (!confirm('Hamma shtrixsiz tovar uchun etiketka chop etilsinmi?')) return;
+    guard(sendDev('/nobarcode/print', 'POST', {wait: false}), 'Chop etish navbatga qo‘yildi')
+      .then(function(){ setTimeout(mxNbList, 1500); });
+  };
+
+  /* ---------------- 6. Tugayotganlar — server hisoblaydi ---------------- */
+  TABS.lowstock = function(){
+    var scope = 'low';
+    body.innerHTML = '<div class="mx-toolbar"><div class="mx-chips" id="mx-lscope">' +
+        '<button type="button" class="mx-chip on" data-ls="low">Kam qolgan</button>' +
+        '<button type="button" class="mx-chip" data-ls="out">Tugagan</button>' +
+        '<button type="button" class="mx-chip" data-ls="all">Hammasi</button></div>' +
+        '<span style="flex:1"></span></div>' +
+      '<div class="mx-chips" id="mx-lstat"></div>' +
+      '<div class="card" style="margin:0"><div class="mx-toolbar">' +
+        '<div style="flex:1;min-width:min(240px,100%)"><label>Qidiruv</label>' +
+        '<input type="search" id="mx-lq" placeholder="Nomi, shtrix-kod yoki kod…" autocomplete="off"></div>' +
+        '<button class="mx-btn" onclick="mxLowExcel()">Excel</button>' +
+        '<button class="mx-btn" onclick="mxTab(\'lowstock\')">Yangilash</button>' +
+      '</div><div id="mx-llist"></div></div>';
+    var q = document.getElementById('mx-lq'), t = null;
+    document.getElementById('mx-lscope').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-ls]'); if (!b) return;
+      scope = b.getAttribute('data-ls');
+      Array.prototype.forEach.call(this.querySelectorAll('[data-ls]'), function(x){ x.classList.toggle('on', x === b); });
+      run();
+    });
+    q.addEventListener('input', function(){ clearTimeout(t); t = setTimeout(run, 280); });
+    run();
+    function run(){
+      var host = document.getElementById('mx-llist');
+      host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Hisoblanmoqda…</span></div>';
+      get(SRV + '/low-stock?scope=' + encodeURIComponent(scope) + '&q=' + encodeURIComponent(q.value || '')).then(function(j){
+        var rows = j.items || [], c = j.counts || {};
+        document.getElementById('mx-cnt-lowstock').textContent = c.low || '';
+        document.getElementById('mx-lstat').innerHTML =
+          '<span class="mx-chip on">Kam qolgan <span class="n">' + (c.low || 0) + '</span></span>' +
+          '<span class="mx-chip">Tugagan <span class="n">' + (c.out || 0) + '</span></span>' +
+          '<span class="mx-chip">' + esc(j.branch || '') + '</span>';
+        if (!rows.length){ host.innerHTML = empty('Tugayotgan tovar yo‘q', 'Hamma tovar chegaradan yuqori.'); return; }
+        host.innerHTML = '<table><thead><tr><th>Tovar</th><th>Shtrix-kod</th>' +
+          '<th class="num">Qoldiq</th><th class="num">Chegara</th><th class="num">Sotildi</th>' +
+          '<th class="num">Yetadi</th><th class="num">Narx</th></tr></thead><tbody>' +
+          rows.map(function(it){
+            var pill = it.status === 'out' ? 'bad' : 'warn';
+            return '<tr><td><b>' + esc(it.name) + '</b>' + (it.external_id ? ' <small class="muted">' +
+                esc(it.external_id) + '</small>' : '') + '</td>' +
+              '<td class="mono">' + esc(it.barcode || '—') + '</td>' +
+              '<td class="num"><span class="mx-pill ' + pill + '">' + num(it.quantity) + ' ' +
+                esc(it.unit || '') + '</span></td>' +
+              '<td class="num">' + num(it.threshold) + '</td>' +
+              '<td class="num">' + num(it.sold) + '</td>' +
+              '<td class="num">' + (it.days_left == null ? '—' : num(it.days_left) + ' kun') + '</td>' +
+              '<td class="num">' + money(it.price) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }).catch(function(e){ host.innerHTML = empty('Javob olinmadi', e.message); });
+    }
+  };
+
+  window.mxLowExcel = function(){
+    var b = document.querySelector('#mx-lscope .on');
+    var q = (document.getElementById('mx-lq') || {}).value || '';
+    location.href = SRV + '/low-stock.xlsx?scope=' + encodeURIComponent(b ? b.getAttribute('data-ls') : 'low') +
+      '&q=' + encodeURIComponent(q);
+  };
+  /* ---------------- 7. Sozlamalar — qurilmaning o'zi + manzil ---------------- */
+  /* ---------------- 7. Tarozi (scale) ---------------- */
+  TABS.scale = function(){
+    body.innerHTML =
+      '<div class="mx-tiles" id="mx-sstat"></div>' +
+      '<div class="mx-toolbar">' +
+        '<button class="mx-btn pri" onclick="mxScaleSync()"' + (S.writable ? '' : ' disabled') + '>Sinxronlash</button>' +
+        '<button class="mx-btn" onclick="mxScaleExport()"' + (S.writable ? '' : ' disabled') + '>Faylga eksport</button>' +
+        '<span style="flex:1"></span><button class="mx-btn" onclick="mxTab(\'scale\')">Yangilash</button>' +
+      '</div>' +
+      '<div class="mx-row">' +
+        '<div class="card" style="margin:0"><h2>Tarozi profillari</h2><div id="mx-sprof">' +
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div></div></div>' +
+        '<div class="card" style="margin:0"><h2>Jurnal</h2><div id="mx-slog"></div></div>' +
+      '</div>';
+    loadScale();
+  };
+  function loadScale(){
+    getDev('/scale/status').then(function(j){
+      var st = document.getElementById('mx-sstat'); if (!st) return;
+      st.innerHTML = tile('Tovar', num(j.products || 0), '') +
+        tile('Aksiya', num(j.promotions || 0), '') +
+        tile('Oxirgi sinxron', j.last_sync_text || '—', '') +
+        tile('Holat', j.last_error ? 'Xato' : (j.configured ? 'Sozlangan' : 'Sozlanmagan'),
+             j.last_error ? 'bad' : (j.configured ? 'ok' : 'warn'));
+      var pr = document.getElementById('mx-sprof');
+      var rows = j.profiles || [];
+      pr.innerHTML = rows.length ? '<table><thead><tr><th>Profil</th><th>Turi</th><th>Manzil</th>' +
+        '<th class="num">Qator</th><th>Holat</th></tr></thead><tbody>' + rows.map(function(p){
+          var kind = p.kind === 'tma' ? 'TM-A (tarmoq)' : 'Fayl';
+          var where = p.kind === 'tma' ? '—' : [p.folder, p.file_name].filter(Boolean).join(' / ');
+          return '<tr><td><b>' + esc(p.name) + '</b>' + (p.filter ? '<small> · ' + esc(p.filter) + '</small>' : '') + '</td>' +
+            '<td>' + esc(kind) + '</td><td class="mono">' + esc(where || '—') + '</td>' +
+            '<td class="num">' + esc(p.rows || 0) + '</td>' +
+            '<td>' + (p.enabled ? '<span class="mx-pill ok">Yoqilgan</span>' : '<span class="mx-pill mute">O‘chiq</span>') +
+              (p.kind !== 'tma' ? ' <button class="mx-btn" style="height:25px;padding:0 7px;font-size:10.5px" ' +
+                'onclick="mxScalePreview(' + jsq(p.id) + ',' + jsq(p.name) + ')">Namuna</button>' : '') +
+            '</td></tr>';
+        }).join('') + '</tbody></table>' : empty('Profil yo‘q', 'Tarozi sozlamalari dasturning o‘zida belgilanadi.');
+      var log = document.getElementById('mx-slog');
+      var items = j.log || [];
+      log.innerHTML = items.length ? items.map(function(e){
+        var t = e.time ? new Date(e.time * 1000).toLocaleString('ru-RU') : '';
+        return '<div class="mx-kv"><span class="k">' +
+          (e.level === 'error' ? '<span class="mx-pill bad">Xato</span> ' : '') + esc(t) +
+          '</span><span class="v">' + esc(e.message || '') + '</span></div>';
+      }).join('') : '<p class="mx-note">Hozircha yozuv yo‘q.</p>';
+    }).catch(function(e){
+      var st = document.getElementById('mx-sstat');
+      if (st) st.innerHTML = '';
+      var pr = document.getElementById('mx-sprof');
+      if (pr) pr.innerHTML = empty('Javob olinmadi', e.message);
+    });
+  }
+  window.mxScalePreview = function(id, name){
+    var box = document.getElementById('mx-sprof'); if (!box) return;
+    fetchDev('scale/preview?profile=' + encodeURIComponent(id) + '&limit=8').then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function(text){
+      var old = document.getElementById('mx-sprev'); if (old) old.remove();
+      var d = document.createElement('div'); d.id = 'mx-sprev'; d.className = 'mx-msg info';
+      d.style.marginTop = '10px';
+      d.innerHTML = '<b>' + esc(name || id) + '</b><pre class="mono" style="margin:8px 0 0;white-space:pre-wrap;font-size:11px">' +
+        esc(text || '') + '</pre>';
+      box.appendChild(d);
+    }).catch(function(e){ say(e.message, 'err'); });
+  };
+  window.mxScaleSync = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    say('Katalog yangilanmoqda…', 'info');
+    guard(sendDev('/scale/sync', 'POST', {wait: false}), 'Sinxronlash boshlandi')
+      .then(function(){ setTimeout(loadScale, 1500); });
+  };
+  window.mxScaleExport = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    say('Tarozi fayli yozilmoqda…', 'info');
+    guard(sendDev('/scale/export', 'POST', {}), 'Fayl yozildi').then(function(j){
+      var files = (j && j.files) || [];
+      if (files.length) say('Yozildi: ' + files.slice(0, 3).join(', '), 'ok');
+      setTimeout(loadScale, 800);
+    });
+  };
+
+  /* ---------------- 8. Navbat (print jobs) ---------------- */
+  TABS.jobs = function(){
+    body.innerHTML =
+      '<div class="mx-toolbar"><span class="mx-note">Chop etish ishlari — dasturning navbati (yangisi tepada).</span>' +
+        '<span style="flex:1"></span><button class="mx-btn" onclick="mxTab(\'jobs\')">Yangilash</button></div>' +
+      '<div class="card" style="margin:0"><div id="mx-jlist">' +
+        '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div></div></div>';
+    loadJobs();
+  };
+  function loadJobs(){
+    getDev('/jobs').then(function(j){
+      var host = document.getElementById('mx-jlist'); if (!host) return;
+      var rows = j.jobs || [];
+      if (!rows.length){ host.innerHTML = empty('Navbat bo‘sh', 'Chop etilgan ishlar shu yerda ko‘rinadi.'); return; }
+      host.innerHTML = '<table><thead><tr><th>Vaqt</th><th>Turi</th><th>Shablon</th>' +
+        '<th class="num">Nusxa</th><th>Holat</th><th>Xato</th></tr></thead><tbody>' + rows.map(function(x){
+          var st = x.status === 'done' ? '<span class="mx-pill ok">Bajarildi</span>'
+            : x.status === 'error' ? '<span class="mx-pill bad">Xato</span>'
+            : '<span class="mx-pill warn">Navbatda</span>';
+          var kind = x.kind === 'sheet' ? 'Varaq' : (x.kind === 'image' ? 'Rasm' : (x.kind === 'raw' ? 'EZPL' : 'Etiketka'));
+          var t = x.created ? new Date(x.created * 1000).toLocaleString('ru-RU') : '';
+          return '<tr><td>' + esc(t) + '</td><td>' + esc(kind) + '</td>' +
+            '<td>' + esc(x.template_name || x.template_id || '—') + '</td>' +
+            '<td class="num">' + esc(x.copies || x.pages || 1) + '</td>' +
+            '<td>' + st + (x.transport ? '<small> · ' + esc(x.transport) + '</small>' : '') + '</td>' +
+            '<td class="mono">' + esc(x.error || '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }).catch(function(e){
+      var host = document.getElementById('mx-jlist');
+      if (host) host.innerHTML = empty('Javob olinmadi', e.message);
+    });
+  }
+
+  /* ---------------- 9. Yaroqlilik (server bazasidan) ---------------- */
+  TABS.expiring = function(){
+    var scope = 'all';
+    body.innerHTML =
+      '<div class="mx-tiles" id="mx-estat"></div>' +
+      '<div class="mx-toolbar">' +
+        '<div class="mx-chips" id="mx-escope">' +
+          '<button type="button" class="mx-chip on" data-scope="all">Hammasi</button>' +
+          '<button type="button" class="mx-chip" data-scope="expired">Muddati o‘tgan</button>' +
+          '<button type="button" class="mx-chip" data-scope="soon">Tez tugaydi</button>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)">N kun' +
+          '<input type="number" id="mx-edays" value="7" min="1" max="365" style="width:76px"></label>' +
+        '<div style="flex:1;min-width:min(220px,100%)"><input type="search" id="mx-eq" placeholder="Nomi, 1C kodi yoki shtrix-kod…" autocomplete="off"></div>' +
+        '<button class="mx-btn" onclick="mxExpExcel()">Excel</button>' +
+        '<button class="mx-btn" onclick="mxTab(\'expiring\')">Yangilash</button>' +
+      '</div>' +
+      '<div class="card" style="margin:0"><div id="mx-elist"></div></div>';
+    var timer = null;
+    document.getElementById('mx-escope').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-scope]'); if (!b) return;
+      scope = b.getAttribute('data-scope');
+      Array.prototype.forEach.call(this.querySelectorAll('[data-scope]'), function(x){
+        x.classList.toggle('on', x === b);
+      });
+      run();
+    });
+    document.getElementById('mx-edays').addEventListener('change', run);
+    document.getElementById('mx-eq').addEventListener('input', function(){
+      clearTimeout(timer); timer = setTimeout(run, 280);
+    });
+    run();
+    function run(){
+      var host = document.getElementById('mx-elist'); if (!host) return;
+      var days = parseInt(document.getElementById('mx-edays').value || '7', 10) || 7;
+      var q = document.getElementById('mx-eq').value || '';
+      host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>';
+      get(SRV + '/expiring?scope=' + encodeURIComponent(scope) + '&days=' + days +
+          '&q=' + encodeURIComponent(q)).then(function(j){
+        var st = document.getElementById('mx-estat');
+        if (st) st.innerHTML = tile('Muddati o‘tgan', num((j.counts || {}).expired || 0), '') +
+          tile('Tez tugaydi', num((j.counts || {}).soon || 0), '') +
+          tile('Bugun', j.today || '—', '');
+        var rows = j.items || [];
+        document.getElementById('mx-cnt-expiring').textContent = ((j.counts || {}).expired || '') || '';
+        if (!rows.length){ host.innerHTML = empty('Yaroqlilik yozuvi yo‘q', 'Bu oraliqda muddati tugaydigan tovar topilmadi.'); return; }
+        host.innerHTML = '<table><thead><tr><th>Tovar</th><th>Shtrix-kod</th><th>Ishlab chiqarilgan</th>' +
+          '<th>Tugaydi</th><th>Qoldi</th><th>Holat</th></tr></thead><tbody>' + rows.map(function(it){
+            var d = Number(it.days_left || 0);
+            var left = d < 0 ? (-d) + ' kun o‘tgan' : (d === 0 ? 'Bugun' : d + ' kun');
+            var pill = it.status === 'expired' ? 'bad' : (it.status === 'soon' ? 'warn' : 'mute');
+            return '<tr><td><b>' + esc(it.name) + '</b>' + (it.external_id ? ' <small class="muted">' +
+                esc(it.external_id) + '</small>' : '') + '</td>' +
+              '<td class="mono">' + esc((it.barcodes || []).join(', ') || '—') + '</td>' +
+              '<td>' + esc(it.production_date || '—') + '</td>' +
+              '<td>' + esc(it.end_date || '—') + '</td>' +
+              '<td class="num"><span class="mx-pill ' + pill + '">' + esc(left) + '</span></td>' +
+              '<td>' + (it.status === 'expired' ? '<span class="mx-pill bad">Muddati o‘tgan</span>'
+                : it.status === 'soon' ? '<span class="mx-pill warn">Tugaydi</span>'
+                : '<span class="mx-pill mute">Yaroqli</span>') + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }).catch(function(e){ host.innerHTML = empty('Javob olinmadi', e.message); });
+    }
+  };
+
+  window.mxExpExcel = function(){
+    var b = document.querySelector('#mx-escope .on');
+    var scope = b ? b.getAttribute('data-scope') : 'all';
+    var days = parseInt((document.getElementById('mx-edays') || {}).value || '7', 10) || 7;
+    var q = (document.getElementById('mx-eq') || {}).value || '';
+    location.href = SRV + '/expiring.xlsx?scope=' + encodeURIComponent(scope) + '&days=' + days +
+      '&q=' + encodeURIComponent(q);
+  };
+  /* ---------------- 10. Hisobotlar (server bazasidan) ---------------- */
+  var REPORT = {kind: 'overview'};
+  TABS.reports = function(){
+    REPORT = {kind: 'overview', from: '', to: '', mode: 'top', q: '', group: 'weekday',
+              product: '', days: 30, threshold: 7, horizon: 7, history: 56, safety: 15};
+    body.innerHTML =
+      '<div class="mx-toolbar"><div class="mx-chips" id="mx-rtypes">' +
+        '<button type="button" class="mx-chip on" data-r="overview">Umumiy</button>' +
+        '<button type="button" class="mx-chip" data-r="products">Tovarlar</button>' +
+        '<button type="button" class="mx-chip" data-r="seasonality">Mavsumiylik</button>' +
+        '<button type="button" class="mx-chip" data-r="stock">Qoldiq</button>' +
+        '<button type="button" class="mx-chip" data-r="recommendations">Tavsiyalar</button>' +
+      '</div><span style="flex:1"></span>' +
+        '<button class="mx-btn" onclick="mxReportExcel()">Excel</button>' +
+        '<button class="mx-btn" onclick="mxReportRun()">Ko‘rsatish</button></div>' +
+      '<div class="card" style="margin:0 0 14px"><div id="mx-rctl" class="mx-fields" style="max-width:none;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px"></div></div>' +
+      '<div id="mx-rres"></div>';
+    document.getElementById('mx-rtypes').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-r]'); if (!b) return;
+      REPORT.kind = b.getAttribute('data-r');
+      Array.prototype.forEach.call(this.querySelectorAll('[data-r]'), function(x){
+        x.classList.toggle('on', x === b);
+      });
+      renderReportControls(); mxReportRun();
+    });
+    renderReportControls(); mxReportRun();
+  };
+  function renderReportControls(){
+    var box = document.getElementById('mx-rctl'); if (!box) return;
+    var k = REPORT.kind;
+    var h = '';
+    if (k === 'overview' || k === 'products' || k === 'seasonality') {
+      h += '<label class="mx-f"><span>Dan</span><input type="date" id="mx-rfrom" value="' + esc(REPORT.from || '') + '"></label>' +
+        '<label class="mx-f"><span>Gacha</span><input type="date" id="mx-rto" value="' + esc(REPORT.to || '') + '"></label>';
+    }
+    if (k === 'products') {
+      h += '<label class="mx-f"><span>Ko‘rinish</span><select id="mx-rmode">' +
+        [['top', 'Eng ko‘p'], ['bottom', 'Eng kam sotilgan'], ['dead', 'Umuman sotilmagan']].map(function(o){
+          return '<option value="' + o[0] + '"' + (REPORT.mode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></label>' +
+        '<label class="mx-f"><span>Qidiruv</span><input id="mx-rq" value="' + esc(REPORT.q || '') + '" placeholder="Tovar nomi"></label>';
+    }
+    if (k === 'seasonality') {
+      h += '<label class="mx-f"><span>Kesim</span><select id="mx-rgroup">' +
+        [['weekday', 'Hafta kuni'], ['month', 'Oy'], ['hour', 'Soat'], ['day', 'Kun'], ['year', 'Yil']].map(function(o){
+          return '<option value="' + o[0] + '"' + (REPORT.group === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></label>' +
+        '<label class="mx-f"><span>Tovar (ixtiyoriy)</span><select id="mx-rprod"><option value="">Butun do‘kon</option></select></label>';
+    }
+    if (k === 'stock') {
+      h += '<label class="mx-f"><span>Ko‘rinish</span><select id="mx-rmode">' +
+        [['low', 'Kam qolgan'], ['out', 'Tugagan'], ['idle', 'Sotilmayotgan'], ['all', 'Hammasi']].map(function(o){
+          return '<option value="' + o[0] + '"' + (REPORT.mode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+        }).join('') + '</select></label>' +
+        '<label class="mx-f"><span>Sotuv davri (kun)</span><input type="number" id="mx-rdays" min="7" max="365" value="' + esc(REPORT.days) + '"></label>' +
+        '<label class="mx-f"><span>Chegara (kun)</span><input type="number" id="mx-rthr" min="1" max="90" value="' + esc(REPORT.threshold) + '"></label>';
+    }
+    if (k === 'recommendations') {
+      h += '<label class="mx-f"><span>Oldinga (kun)</span><input type="number" id="mx-rhor" min="1" max="60" value="' + esc(REPORT.horizon) + '"></label>' +
+        '<label class="mx-f"><span>Tarix (kun)</span><input type="number" id="mx-rhist" min="14" max="365" value="' + esc(REPORT.history) + '"></label>' +
+        '<label class="mx-f"><span>Zaxira (%)</span><input type="number" id="mx-rsafe" min="0" max="100" value="' + esc(REPORT.safety) + '"></label>';
+    }
+    box.innerHTML = h;
+    var prod = document.getElementById('mx-rprod');
+    if (prod) {
+      get(SRV + '/reports/products?q=').then(function(j){
+        (j.products || []).forEach(function(p){
+          var o = document.createElement('option'); o.value = p.id; o.textContent = p.name;
+          if (String(REPORT.product) === String(p.id)) o.selected = true;
+          prod.appendChild(o);
+        });
+      }).catch(function(){});
+    }
+  }
+  function reportParams(){
+    var k = REPORT.kind;
+    ['mx-rfrom', 'mx-rto', 'mx-rmode', 'mx-rq', 'mx-rgroup', 'mx-rprod', 'mx-rdays', 'mx-rthr',
+     'mx-rhor', 'mx-rhist', 'mx-rsafe'].forEach(function(id){
+      var e = document.getElementById(id); if (!e) return;
+      var key = {'mx-rfrom': 'from', 'mx-rto': 'to', 'mx-rmode': 'mode', 'mx-rq': 'q',
+                 'mx-rgroup': 'group', 'mx-rprod': 'product', 'mx-rdays': 'days',
+                 'mx-rthr': 'threshold', 'mx-rhor': 'horizon', 'mx-rhist': 'history',
+                 'mx-rsafe': 'safety'}[id];
+      REPORT[key] = e.value;
+    });
+    var p = new URLSearchParams();
+    if (REPORT.from) p.set('from', REPORT.from);
+    if (REPORT.to) p.set('to', REPORT.to);
+    if (k === 'products') { p.set('mode', REPORT.mode || 'top'); p.set('q', REPORT.q || ''); }
+    if (k === 'seasonality') {
+      p.set('group', REPORT.group || 'weekday');
+      if (REPORT.product) p.set('product_id', REPORT.product);
+    }
+    if (k === 'stock') { p.set('mode', REPORT.mode || 'low'); p.set('days', REPORT.days || 30); p.set('threshold_days', REPORT.threshold || 7); }
+    if (k === 'recommendations') { p.set('horizon_days', REPORT.horizon || 7); p.set('history_days', REPORT.history || 56); p.set('safety_pct', REPORT.safety || 15); }
+    return p;
+  }
+  window.mxReportExcel = function(){
+    var p = reportParams();
+    location.href = SRV + '/reports/' + REPORT.kind + '.xlsx?' + p.toString();
+  };
+  window.mxReportRun = function(){
+    var host = document.getElementById('mx-rres'); if (!host) return;
+    var p = reportParams();
+    host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Hisoblanmoqda…</span></div>';
+    get(SRV + '/reports/' + REPORT.kind + '?' + p.toString()).then(function(j){
+      host.innerHTML = reportHtml(REPORT.kind, j);
+    }).catch(function(e){ host.innerHTML = empty('Hisobot olinmadi', e.message); });
+  };
+  function reportHtml(kind, j){
+    if (kind === 'overview') {
+      var cur = j.current || {}, prev = j.previous || {}, d = j.delta || {};
+      function pct(v){ if (v == null) return '—'; var s = Number(v);
+        return (s >= 0 ? '+' : '') + num(s) + '%'; }
+      return '<div class="mx-tiles">' + tile('Tushum', money(cur.revenue), '') +
+        tile('Cheklar', num(cur.sales || 0), '') + tile('Birliklar', num(cur.items || 0), '') +
+        tile('O‘rtacha chek', money(cur.avg_check), '') + '</div>' +
+        '<div class="card" style="margin:0 0 14px"><h2>Oldingi davrga nisbatan</h2>' +
+          '<div class="mx-tiles">' + tile('Tushum', pct(d.revenue_pct), '') +
+          tile('Cheklar', pct(d.sales_pct), '') + tile('Birliklar', pct(d.items_pct), '') + '</div></div>' +
+        '<div class="mx-row"><div class="card" style="margin:0"><h2>Eng ko‘p sotilgan</h2>' +
+          simpleTable(['Tovar', 'Miqdor', 'Tushum', 'Ulush'], (j.top || []).map(function(r){
+            return [r.name, num(r.qty), money(r.revenue), num(r.share_pct) + '%'];
+          })) + '</div>' +
+        '<div class="card" style="margin:0"><h2>Diqqat</h2>' +
+          kv('Kam qolgan', num(j.low_stock || 0)) + kv('Tugagan', num(j.out_of_stock || 0)) +
+          kv('Olib kelish tavsiyasi', num(j.recommendations || 0)) + '</div></div>';
+    }
+    if (kind === 'products') {
+      var rows = j.rows || [];
+      return '<div class="card" style="margin:0"><h2>Tovarlar · ' + esc(j.mode || '') + '</h2>' +
+        '<p class="mx-note">Jami: ' + num(j.total || rows.length) + ' · Tushum: ' + money(j.total_revenue) + '</p>' +
+        simpleTable(['Tovar', 'Miqdor', 'Tushum', 'Cheklar', 'Ulush', 'Qoldiq'], rows.map(function(r){
+          return [r.name, num(r.qty), money(r.revenue), num(r.sales || 0), num(r.share_pct) + '%',
+                  r.stock == null ? '—' : num(r.stock)];
+        })) + '</div>';
+    }
+    if (kind === 'seasonality') {
+      var b = j.buckets || [];
+      var max = Math.max.apply(null, b.map(function(x){ return Number(x.revenue) || 0; }).concat([1]));
+      return '<div class="card" style="margin:0"><h2>' + esc(j.product_name || 'Butun do‘kon') + ' · ' +
+        esc(j.group || '') + '</h2>' +
+        '<table><thead><tr><th>Kesim</th><th class="num">Miqdor</th><th class="num">Tushum</th>' +
+        '<th class="num">Cheklar</th><th style="width:32%">Ulush</th></tr></thead><tbody>' +
+        b.map(function(x){
+          var w = Math.round((Number(x.revenue) || 0) / max * 100);
+          return '<tr><td>' + esc(x.label) + '</td><td class="num">' + num(x.qty) + '</td>' +
+            '<td class="num">' + money(x.revenue) + '</td><td class="num">' + num(x.sales) + '</td>' +
+            '<td><div class="mx-bar"><span style="width:' + w + '%"></span></div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    if (kind === 'stock') {
+      var srows = j.rows || [], c = j.counts || {};
+      return '<div class="mx-tiles">' + tile('Tugagan', num(c.out || 0), 'bad') +
+        tile('Kam qolgan', num(c.low || 0), 'warn') + tile('Yetarli', num(c.ok || 0), '') +
+        tile('Sotilmayotgan', num(c.idle || 0), '') + '</div>' +
+        '<div class="card" style="margin:0">' + simpleTable(
+          ['Tovar', 'Qoldiq', 'Kunlik o‘rtacha', 'Necha kun yetadi', 'Holat'], srows.map(function(r){
+            var st = r.status === 'out' ? 'Tugagan' : r.status === 'low' ? 'Kam qolgan'
+              : r.status === 'idle' ? 'Sotilmayapti' : 'Yetarli';
+            return [r.name, num(r.stock) + ' ' + (r.unit || ''), num(r.avg_daily),
+                    r.days_left == null ? '—' : num(r.days_left) + ' kun', st];
+          })) + '</div>';
+    }
+    if (kind === 'recommendations') {
+      var rrows = j.rows || [];
+      return '<div class="card" style="margin:0"><h2>Olib kelish tavsiyasi · ' +
+        num(j.horizon_days || 7) + ' kun</h2>' +
+        simpleTable(['Tovar', 'Qoldiq', 'Kutilgan sotuv', 'Olib kelish', 'Yetadi', 'Shoshilish'], rrows.map(function(r){
+          var u = r.urgency === 'today' ? 'Bugun' : r.urgency === 'soon' ? 'Tez' : 'Reja';
+          return [r.name, num(r.stock) + ' ' + (r.unit || ''), num(r.expected),
+                  num(r.order_qty) + ' ' + (r.unit || ''), num(r.days_left) + ' kun', u];
+        })) + '</div>';
+    }
+    return '';
+  }
+  function simpleTable(head, rows){
+    if (!rows || !rows.length) return '<p class="mx-note">Ma’lumot yo‘q.</p>';
+    return '<table><thead><tr>' + head.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows.map(function(r){
+        return '<tr>' + r.map(function(v){ return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  /* ---------------- 11. Printer ---------------- */
+  TABS.printer = function(){
+    body.innerHTML =
+      '<div class="mx-tiles" id="mx-prstat"></div>' +
+      '<div class="mx-toolbar"><button class="mx-btn" onclick="mxTab(\'printer\')">Yangilash</button>' +
+        '<span style="flex:1"></span><span class="mx-note">Printer turi, transport va chuqurlik sozlamalari dasturning o‘zida («Printer» bo‘limi).</span></div>' +
+      '<div class="mx-row">' +
+        '<div class="card" style="margin:0"><h2>Etiketka printeri</h2><div id="mx-prinfo">' +
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Tekshirilmoqda…</span></div></div></div>' +
+        '<div class="card" style="margin:0"><h2>Sinov</h2>' +
+          '<p class="mx-note" style="margin:0 0 10px">Dasturning o‘z sinov etiketkasi (MXManager, shtrix-kod va QR).</p>' +
+          '<div class="mx-fields" style="padding:0;max-width:none">' +
+            '<label class="mx-f"><span>Sinov yo‘nalishi</span><select id="mx-prto">' +
+              '<option value="portrait">To‘g‘ri</option><option value="landscape">Yoniga</option></select></label>' +
+            '<div class="mx-act"><button class="mx-btn pri" onclick="mxPrinterTest(\'bitmap\')"' + (S.writable ? '' : ' disabled') + '>Sinov · Bitmap</button>' +
+            '<button class="mx-btn" onclick="mxPrinterTest(\'ezpl\')"' + (S.writable ? '' : ' disabled') + '>Sinov · EZPL</button>' +
+            '<button class="mx-btn" onclick="mxPrinterTestSheet()"' + (S.writable ? '' : ' disabled') + '>Sinov varaq</button></div></div></div>' +
+      '</div>' +
+      '<div class="mx-row">' +
+        '<div class="card" style="margin:0"><h2>Topilgan qurilmalar</h2><div id="mx-prdevs"></div></div>' +
+        '<div class="card" style="margin:0"><h2>Varaq printeri (A4 …)</h2><div id="mx-ppage"></div></div>' +
+      '</div>';
+    getDev('/templates').then(function(j){
+      // varaq sinovi uchun birinchi varaq shabloni kerak — ro'yxatni eslab qolamiz
+      PRINT.templates = j.templates || []; PRINT.loaded = true;
+    }).catch(function(){});
+    getDev('/printer').then(function(p){
+      var st = document.getElementById('mx-prstat');
+      if (st) st.innerHTML = tile('Holat', p.connected ? 'Ulangan' : 'Ulanmagan', p.connected ? 'ok' : 'bad') +
+        tile('Ulanish', p.transport || '—', '');
+      document.getElementById('mx-prinfo').innerHTML =
+        kv('Holat', p.connected ? 'Ulangan' : 'Ulanmagan') + kv('Ulanish', p.transport || '—') +
+        kv('Til', p.language ? String(p.language).toUpperCase() : '—') +
+        (p.code ? kv('Kod', p.code) : '') +
+        (!p.connected && p.text ? kv('Xato', p.text) : '');
+    }).catch(function(e){
+      document.getElementById('mx-prinfo').innerHTML =
+        '<p class="mx-note" style="color:var(--bad)">' + esc(e.message) + '</p>';
+    });
+    getDev('/printers').then(function(j){
+      var rows = j.printers || [];
+      document.getElementById('mx-prdevs').innerHTML = rows.length ? simpleTable(
+        ['Nomi', 'Ulanish', 'Turi'], rows.map(function(d){
+          var kind = d.godex ? 'Godex (EZPL)' : d.tspl ? 'TSPL' : (d.kind || '—');
+          return [d.name || d.product || d.id || '—', d.transport || d.kind || '—', kind];
+        })) : '<p class="mx-note">Qurilma topilmadi.</p>';
+    }).catch(function(e){
+      document.getElementById('mx-prdevs').innerHTML = '<p class="mx-note">' + esc(e.message) + '</p>';
+    });
+    getDev('/page-printer').then(function(j){
+      document.getElementById('mx-ppage').innerHTML =
+        kv('Tanlangan', j.describe || j.target || j.printer || '—') +
+        kv('Holat', j.connected ? 'Ulangan' : 'Ulanmagan') +
+        kv('Chiqish', j.transport || '—') +
+        '<p class="mx-note" style="margin-top:8px">Varaq shablonlari shu printerga chiqadi; tanlash dasturning o‘zida.</p>';
+    }).catch(function(e){
+      document.getElementById('mx-ppage').innerHTML = '<p class="mx-note">' + esc(e.message) + '</p>';
+    });
+  };
+  window.mxPrinterTest = function(mode){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    var o = document.getElementById('mx-prto');
+    guard(sendDev('/printer/test', 'POST', {mode: mode, orientation: (o && o.value) || 'portrait',
+                                             wait: false}), 'Sinov yuborildi');
+  };
+  window.mxPrinterTestSheet = function(){
+    if (!S.writable){ say('Faqat ko‘rish huquqi', 'err'); return; }
+    function go(){
+      var found = PRINT.templates.filter(function(t){ return t.kind === 'sheet'; })[0];
+      if (!found){ say('Varaq shabloni yo‘q — «Shablonlar»da yarating', 'err'); return; }
+      guard(sendDev('/print', 'POST', {template: found.id, copies: 1, wait: false}), 'Varaq sinovi yuborildi');
+    }
+    if (PRINT.loaded) { go(); return; }
+    getDev('/templates').then(function(j){
+      PRINT.templates = j.templates || []; PRINT.loaded = true; go();
+    }).catch(function(e){ say(e.message, 'err'); });
+  };
+
+  /* ---------------- 12. Profil ---------------- */
+  TABS.profile = function(){
+    var d = S.device || D || {};
+    body.innerHTML =
+      '<div class="mx-row">' +
+        '<div class="card" style="margin:0"><h2>Qurilma</h2>' +
+          kv('Nomi', d.name || '—') + kv('Kompaniya', d.company || '—') + kv('Filial', d.branch || '—') +
+          kv('Versiya', d.app_version || '—') + kv('Platforma', d.platform || '—') +
+          kv('Holat', d.online ? 'Jonli kanal ulangan' : 'Ulanmagan') +
+          kv('Manzil', d.url || '— (jonli kanal)') +
+          kv('Oxirgi aloqa', d.last_seen ? d.last_seen.replace('T', ' ').slice(0, 16) : '—') +
+          (d.last_error ? kv('Oxirgi xato', d.last_error) : '') +
+          '<div class="mx-act" style="margin-top:10px"><button class="mx-btn" onclick="mxTest()">Ulanishni tekshirish</button>' +
+          '<button class="mx-btn" onclick="mxTab(\'settings\')">Qurilma sozlamalari</button></div></div>' +
+        '<div class="card" style="margin:0"><h2>Dasturdagi hisob</h2><div id="mx-profacc">' +
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div></div>' +
+          '<h2 style="margin-top:16px">Panel foydalanuvchisi</h2>' +
+          kv('Ism', (S.me || {}).name || '—') + kv('Rol', (S.me || {}).role || '—') +
+        '</div>' +
+      '</div>';
+    getDev('/profile').then(function(j){
+      document.getElementById('mx-profacc').innerHTML =
+        kv('Kirgan hisob', j.name || j.username || '—') + kv('Rol', j.role || j.user_type || '—') +
+        kv('Kompaniya', j.company || '—') + kv('Filial', j.branch || '—') +
+        kv('Server', j.server || '—');
+    }).catch(function(){
+      document.getElementById('mx-profacc').innerHTML =
+        '<p class="mx-note">Dastur hisobi ma’lumotini bermadi (eski versiya yoki hisobga kirilmagan). ' +
+        'Qurilma ma’lumotlari yuqorida.</p>';
+    });
+  };
+
+  TABS.settings = function(){
+    var brs = (S.branches || []).map(function(b){
+      return '<option value="' + b.id + '"' + (D.branch_id === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>';
+    }).join('');
+    var seen = D.last_seen ? new Date(D.last_seen).toLocaleString('ru-RU') : '';
+    var devNote = (D.auto
+        ? '<div class="mx-msg ok" style="margin:0 0 12px">Bu qurilma <b>o‘zi qo‘shilgan</b> — MXManager Omborchi hisobi bilan kirgan. ' +
+          (D.company ? 'Kompaniya: <b>' + esc(D.company) + '</b>' : '') +
+          (D.branch ? ' · Filial: <b>' + esc(D.branch) + '</b>' : '') +
+          (seen ? ' · Oxirgi aloqa: ' + esc(seen) : '') + '</div>'
+        : '') +
+      (D.online
+        ? '<div class="mx-msg ok" style="margin:0 0 12px">Dastur <b>hozir ulangan</b> — barcha bo‘limlar to‘g‘ridan-to‘g‘ri ishlaydi (manzil kerak emas).</div>'
+        : '<div class="mx-msg info" style="margin:0 0 12px">Dastur hozir ulanmagan. MXManager ishga tushib, ' +
+          'Omborchi hisobi bilan kirsa — <b>o‘zi ulanadi</b> va shu sahifadagi hamma bo‘lim ishlaydi.</div>');
+    body.innerHTML =
+      '<div class="card" style="margin:0 0 16px"><h2>Qurilma</h2>' + devNote +
+      (S.writable
+        ? '<form method="post" action="/retail-admin/mxmanager/devices" class="mx-fields">' +
+          '<input type="hidden" name="device_id" value="' + D.id + '">' +
+          '<div><label>Nomi *</label><input name="name" required maxlength="120" value="' + esc(D.name) + '"></div>' +
+          '<div><label>Manzil</label><input name="url" maxlength="300" value="' + esc(D.url) + '" ' +
+            'placeholder="http://192.168.1.50:8580 (bo‘sh — o‘zgarmaydi)"></div>' +
+          '<div><label>API kalit</label><input name="api_key" maxlength="200" autocomplete="new-password" ' +
+            'placeholder="' + (D.has_key ? 'O‘zgartirish uchun yangi kalit yozing' : 'Kalit yo‘q') + '">' +
+            '<p class="mx-note" style="margin:5px 0 0">Bo‘sh qoldirilsa — eskisi qoladi. Kalit shifrlangan holda saqlanadi va brauzerga chiqmaydi.</p></div>' +
+          '<div><label>Filial</label><select name="branch_id"><option value="">— umumiy —</option>' + brs + '</select></div>' +
+          '<div><label><input type="checkbox" name="enabled" value="1"' + (D.enabled ? ' checked' : '') +
+            ' style="width:auto;min-height:0"> Yoqilgan (panel murojaat qiladi)</label></div>' +
+          '<div class="mx-act"><button type="submit">Saqlash</button>' +
+            '<button type="button" class="mx-btn" onclick="mxTest()">Ulanishni tekshirish</button>' +
+            '<button type="button" class="mx-btn bad" onclick="mxDelete()">O‘chirish</button></div>' +
+          '</form>'
+        : '<p class="mx-note">Faqat ko‘rish huquqi — manzilni o‘zgartirish uchun administratorga murojaat qiling.</p>' +
+          '<div class="mx-act"><button type="button" class="mx-btn" onclick="mxTest()">Ulanishni tekshirish</button></div>') +
+      '</div>' +
+      '<div class="card" style="margin:0 0 16px"><h2>Dastur sozlamalari</h2>' +
+        '<p class="mx-note" style="margin:0 0 10px">Printer, varaq printeri, tarozi va umumiy sozlamalar — shu yerdan o‘zgartiriladi. Yangi MXManager versiyasida ishlaydi.</p>' +
+        '<div id="mx-dsettings"><div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div></div></div>' +
+      '<div class="mx-row">' +
+        '<div class="card" style="margin:0"><h2>Dastur holati</h2><div id="mx-health">' +
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Tekshirilmoqda…</span></div></div></div>' +
+        '<div class="card" style="margin:0"><h2>Printer</h2><div id="mx-printer">' +
+          '<div class="mx-loading"><span class="mx-spin"></span><span>Tekshirilmoqda…</span></div></div></div>' +
+      '</div>';
+    loadDeviceSettings();
+    getDev('/health').then(function(h){
+      document.getElementById('mx-health').innerHTML =
+        kv('Dastur', h.app || 'MXManager') + kv('Versiya', h.version || '—') +
+        kv('Shablonlar', h.templates != null ? h.templates : '—') +
+        kv('Navbatda', h.queue != null ? h.queue : '—') +
+        (h.time ? kv('Qurilma vaqti', new Date(h.time * 1000).toLocaleString('ru-RU')) : '');
+    }).catch(function(e){ document.getElementById('mx-health').innerHTML =
+      '<p class="mx-note" style="color:var(--bad)">' + esc(e.message) + '</p>'; });
+    getDev('/printer').then(function(p){
+      document.getElementById('mx-printer').innerHTML =
+        kv('Holat', p.connected ? 'Ulangan' : 'Ulanmagan') + kv('Ulanish', p.transport || '—') +
+        kv('Til', p.language ? String(p.language).toUpperCase() : '—') +
+        (!p.connected && p.text ? kv('Xato', p.text) : '');
+    }).catch(function(e){ document.getElementById('mx-printer').innerHTML =
+      '<p class="mx-note" style="color:var(--bad)">' + esc(e.message) + '</p>'; });
+  };
+  var DS_SCHEMA = [
+    { sec: 'general', title: 'Umumiy', fields: [
+      { key: 'language', label: 'Til', type: 'select', options: [['uz', "O‘zbekcha"], ['en', 'English']] },
+      { key: 'theme', label: 'Mavzu', type: 'select', options: [['light', "Yorug‘"], ['dark', "Qorong‘i"]] },
+      { key: 'default_mode', label: 'Standart chop rejimi', type: 'select', options: [['bitmap', 'Bitmap (rasm)'], ['ezpl', 'EZPL buyruqlar']] },
+      { key: 'lock_after_min', label: 'Harakatsizlikdan keyin bloklash (daqiqa)', type: 'number', min: 0, max: 720 },
+      { key: 'start_minimized', label: 'Ishga tushganda treyga yashirish', type: 'check' },
+      { key: 'close_to_tray', label: 'Yopilganda fonda ishlash', type: 'check' },
+      { key: 'lock_on_start', label: 'Dastur ochilganda bloklangan bo‘lsin', type: 'check' }
+    ]},
+    { sec: 'printer', title: 'Etiketka printeri', fields: [
+      { key: 'language', label: 'Printer turi', type: 'select', options: [['ezpl', 'Godex (EZPL)'], ['tspl', 'Xprinter · TSC (TSPL)']] },
+      { key: 'transport', label: 'Ulanish usuli', type: 'select', options: [['auto', 'Avtomatik'], ['usb', 'USB'], ['system', 'Tizim printeri'], ['tcp', 'Tarmoq (TCP)'], ['file', 'Faylga yozish']] },
+      { key: 'tcp_host', label: 'Tarmoq manzili', type: 'text' },
+      { key: 'tcp_port', label: 'Port', type: 'number', min: 1, max: 65535 },
+      { key: 'system_printer', label: 'Tizim printeri nomi', type: 'text' },
+      { key: 'file_path', label: 'Fayl yo‘li', type: 'text' },
+      { key: 'dpi', label: 'DPI', type: 'select', options: [['203', '203'], ['300', '300']] },
+      { key: 'darkness', label: 'Qoralik (-1 = avto)', type: 'number', min: -1, max: 19 },
+      { key: 'speed', label: 'Tezlik (-1 = avto)', type: 'number', min: -1, max: 7 },
+      { key: 'print_method', label: 'Chop usuli', type: 'select', options: [['keep', 'Printer sozlamasi'], ['direct', 'Direct thermal (^AD)'], ['transfer', 'Thermal transfer (^AT)']] },
+      { key: 'bitmap_command', label: 'Bitmap buyrug‘i', type: 'select', options: [['G', 'G (~G)'], ['Q', 'Q (^L)']] },
+      { key: 'bitmap_threshold', label: 'Chegara (0–255)', type: 'number', min: 0, max: 255 },
+      { key: 'bitmap_invert', label: 'Bitmapni teskari qilish', type: 'check' },
+      { key: 'bitmap_dither', label: 'Dizering', type: 'check' },
+      { key: 'tspl_density', label: 'TSPL to‘qlik (0–15)', type: 'number', min: 0, max: 15 },
+      { key: 'tspl_speed', label: 'TSPL tezlik (1–6)', type: 'number', min: 1, max: 6 },
+      { key: 'tspl_direction', label: 'TSPL yo‘nalish', type: 'select', options: [['1', 'Oddiy'], ['0', '180° burilgan']] },
+      { key: 'tspl_sensor', label: 'TSPL sensor', type: 'select', options: [['gap', "Bo‘shliq (GAP)"], ['bline', 'Qora belgi (BLINE)'], ['continuous', 'Uzluksiz lenta']] },
+      { key: 'tspl_left_dots', label: 'TSPL chap chekka (nuqta)', type: 'number' },
+      { key: 'tspl_shift_dots', label: 'TSPL vertikal siljish (nuqta)', type: 'number' },
+      { key: 'tspl_invert', label: 'TSPL negativ', type: 'check' }
+    ]},
+    { sec: 'page_printer', title: 'Varaq printeri (A4 / A3)', fields: [
+      { key: 'transport', label: 'Chiqish', type: 'select', options: [['system', 'Printer'], ['file', 'PDF fayl']] },
+      { key: 'printer', label: 'Printer nomi (bo‘sh = standart)', type: 'text' },
+      { key: 'file_path', label: 'PDF fayl yoki papka', type: 'text' },
+      { key: 'dpi', label: 'Sifat (DPI)', type: 'number', min: 72, max: 1200 }
+    ]},
+    { sec: 'scale', title: 'Tarozi (texnik sozlamalar)', fields: [
+      { key: 'piece_prefix', label: 'Dona tur kodi (ШТ)', type: 'text' },
+      { key: 'weight_prefix', label: 'Tortiladigan tur kodi (КГ)', type: 'text' },
+      { key: 'file_format', label: 'Fayl formati', type: 'select', options: [['tarozi_txt', 'Tarozi.txt'], ['loader_csv', 'plu.csv']] },
+      { key: 'clean_names', label: 'Nomlarni tozalab yozish', type: 'check' },
+      { key: 'realtime', label: 'Jonli yangilanish (WebSocket)', type: 'check' },
+      { key: 'discount_prices', label: 'Tarozi fayliga chegirmali narx', type: 'check' },
+      { key: 'interval_min', label: 'Sinxron oralig‘i (daqiqa)', type: 'number', min: 1, max: 1440 }
+    ]}
+  ];
+  function dsField(sec, f, val) {
+    var attr = ' data-ds-sec="' + sec + '" data-ds-key="' + esc(f.key) + '"';
+    if (f.type === 'check') {
+      return '<label class="mx-f"><span>' + esc(f.label) + '</span><span class="chk">' +
+        '<input type="checkbox"' + attr + (val ? ' checked' : '') + (S.writable ? '' : ' disabled') + '></span></label>';
+    }
+    if (f.type === 'select') {
+      return '<label class="mx-f"><span>' + esc(f.label) + '</span><select' + attr +
+        (S.writable ? '' : ' disabled') + '>' + (f.options || []).map(function (o) {
+          return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' +
+            esc(o[1]) + '</option>';
+        }).join('') + '</select></label>';
+    }
+    if (f.type === 'number') {
+      return '<label class="mx-f"><span>' + esc(f.label) + '</span><input type="number"' + attr +
+        ' value="' + esc(val == null ? '' : val) + '"' +
+        (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') +
+        (S.writable ? '' : ' disabled') + '></label>';
+    }
+    return '<label class="mx-f"><span>' + esc(f.label) + '</span><input type="text"' + attr +
+      ' value="' + esc(val == null ? '' : val) + '"' + (S.writable ? '' : ' disabled') + '></label>';
+  }
+  function loadDeviceSettings() {
+    var host = document.getElementById('mx-dsettings'); if (!host) return;
+    host.innerHTML = '<div class="mx-loading"><span class="mx-spin"></span><span>Yuklanmoqda…</span></div>';
+    getDev('/settings').then(function (j) {
+      var h = '';
+      DS_SCHEMA.forEach(function (g) {
+        var vals = j[g.sec] || {};
+        h += '<div class="mx-fields" style="max-width:none;margin:0 0 14px">' +
+          '<div class="mx-ds-title">' + esc(g.title) + '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px">' +
+          g.fields.map(function (f) { return dsField(g.sec, f, vals[f.key]); }).join('') +
+          '</div></div>';
+      });
+      if (j.profiles && j.profiles.length) {
+        h += '<div class="mx-ds-title">Tarozi profillari</div>' +
+          '<table><thead><tr><th>Profil</th><th>Turi</th><th>Papka / fayl</th><th>Filtr</th><th>Holat</th></tr></thead><tbody>' +
+          j.profiles.map(function (p) {
+            return '<tr><td><b>' + esc(p.name || p.id) + '</b></td>' +
+              '<td>' + (p.kind === 'tma' ? 'TM-A (tarmoq)' : 'Fayl') + '</td>' +
+              '<td class="mono">' + esc([p.folder, p.file_name].filter(Boolean).join(' / ') || '—') + '</td>' +
+              '<td>' + esc(p.filter || '—') + '</td>' +
+              '<td>' + (p.enabled ? '<span class="mx-pill ok">Yoqilgan</span>' : '<span class="mx-pill mute">O‘chiq</span>') + '</td></tr>';
+          }).join('') + '</tbody></table>' +
+          '<p class="mx-note">Profil qo‘shish / o‘chirish dasturning o‘zida («Sozlamalar» → Tarozi profil).</p>';
+      }
+      h += '<div class="mx-act" style="margin-top:6px">' +
+        '<button type="button" class="mx-btn pri" onclick="mxDSSave()"' + (S.writable ? '' : ' disabled') + '>Sozlamalarni saqlash</button>' +
+        '<button type="button" class="mx-btn" onclick="mxLoadDSSettings()">Yangilash</button></div>';
+      host.innerHTML = h;
+    }).catch(function (e) {
+      host.innerHTML = '<div class="mx-msg warn">Dastur sozlamalar API’sini bermadi — MXManager’ni yangilang. ' +
+        '<button type="button" class="mx-btn" onclick="mxLoadDSSettings()">Qayta urinish</button>' +
+        '<div class="mx-note" style="margin-top:6px">' + esc(e.message || e) + '</div></div>';
+    });
+  }
+  window.mxLoadDSSettings = function () { loadDeviceSettings(); };
+  window.mxDSSave = function () {
+    if (!S.writable) { say('Faqat ko‘rish huquqi', 'err'); return; }
+    var host = document.getElementById('mx-dsettings'); if (!host) return;
+    var body = {};
+    Array.prototype.forEach.call(host.querySelectorAll('[data-ds-key]'), function (inp) {
+      var sec = inp.getAttribute('data-ds-sec'), key = inp.getAttribute('data-ds-key');
+      body[sec] = body[sec] || {};
+      body[sec][key] = inp.type === 'checkbox' ? inp.checked : inp.value;
+    });
+    say('Saqlanmoqda…', 'info');
+    guard(sendDev('/settings', 'PUT', body), 'Sozlamalar saqlandi').then(function () {
+      setTimeout(loadDeviceSettings, 300);
+    });
+  };
+  function kv(k, v){ return '<div class="mx-kv"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>'; }
+
+  window.mxTest = function(){
+    say('Tekshirilmoqda…', 'info');
+    // Avval server yo'li (u `last_ok_at` ni ham eslab qoladi), ishlamasa — brauzerdan
+    fetch('/retail-admin/mxmanager/device/' + D.id + '/test', {method:'POST', credentials:'same-origin'})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (j.ok) {
+          say('Ulanish ishlaydi — ' + (j.data && j.data.version ? 'MXManager ' + j.data.version : 'dastur javob berdi'), 'ok');
+          return;
+        }
+        return devFetch('/health', {headers:{'Accept':'application/json'}})
+          .then(function(r){ return r.json(); }).then(function(h){
+            if (h && h.ok) { rememberDirect(true);
+              say('Ulanish ishlaydi (brauzerdan) — MXManager ' + (h.version || ''), 'ok'); }
+            else say((h && h.error) || j.error || 'Javob olinmadi', 'err');
+          });
+      }).catch(function(e){ say(e.message, 'err'); });
+  };
+  window.mxDelete = function(){
+    if (!confirm('«' + D.name + '» panel ro‘yxatidan o‘chirilsinmi? Dasturning o‘ziga tegmaydi.')) return;
+    var f = document.createElement('form');
+    f.method = 'post'; f.action = '/retail-admin/mxmanager/devices/' + D.id + '/delete';
+    document.body.appendChild(f); f.submit();
+  };
+
+  // Masofaviy shablon muharriri (static/mxmanager/editor.js) shu funksiyalardan foydalanadi
+  window.mxGetDev = getDev; window.mxSendDev = sendDev; window.mxDevFetch = devFetch;
+  window.mxPreviewSrc = previewSrc; window.mxSay = say; window.mxGuard = guard;
+  window.MX_EDITOR = { device: D, api: API, writable: !!S.writable };
+
+  window.mxSwitchDev = function(id){
+    if (!id) return;
+    if (window.mxEditorOpen && window.mxEditorDirty && window.mxEditorDirty() &&
+        !confirm('Saqlanmagan o‘zgarishlar bor. Chiqilsinmi?')) {
+      var sel = document.getElementById('mxs-dev');
+      if (sel) sel.value = String(D.id);
+      return;
+    }
+    window.mxEditorOpen = false;
+    location.href = '/retail-admin/mxmanager?device=' + encodeURIComponent(id) +
+      '&tab=' + encodeURIComponent(tab);
+  };
+  /* Dastur ekranining pastki holati: printer, navbat, tarozi — jonli kanaldan (30 s). */
+  function setFoot(id, text){ var e = document.getElementById(id); if (e) e.textContent = text; }
+  function shellStatus(){
+    getDev('/health').then(function(h){
+      setFoot('mxs-queue', h.queue != null ? h.queue : '0');
+    }).catch(function(){ setFoot('mxs-queue', '—'); });
+    getDev('/printer').then(function(p){
+      setFoot('mxs-printer', p.connected ? (p.transport || 'Ulangan') : 'Ulanmagan');
+    }).catch(function(){ setFoot('mxs-printer', '—'); });
+    getDev('/scale/status').then(function(j){
+      setFoot('mxs-scale', j.last_sync_text || (j.configured ? 'Sozlangan' : 'Sozlanmagan'));
+    }).catch(function(){ setFoot('mxs-scale', '—'); });
+    setFoot('mxs-live', D.online ? 'Jonli kanal' : 'HTTP zaxira');
+    var pill = document.getElementById('mxs-live');
+    if (pill) pill.className = 'mx-pill ' + (D.online ? 'ok' : 'mute');
+  }
+
+  load();
+  var backLink = document.querySelector('.mxs-back');
+  if (backLink) backLink.addEventListener('click', function(ev){
+    if (window.mxEditorOpen && window.mxEditorDirty && window.mxEditorDirty() &&
+        !confirm('Saqlanmagan o‘zgarishlar bor. Chiqilsinmi?')) ev.preventDefault();
+    else window.mxEditorOpen = false;
+  });
+  setTimeout(shellStatus, 400);
+  setInterval(shellStatus, 30000);
+
+  /* Jonli ro'yxat: sahifa ochiq turganda yangi MXManager o'zini qo'shsa — tepada xabar chiqadi.
+     Joriy qurilma o'chirilgan bo'lsa — sahifa qayta yuklanadi (tanlov yangilanadi). */
+  (function(){
+    var known = Array.prototype.map.call(document.querySelectorAll('[data-mx-dev]'),
+      function(a){ return a.getAttribute('data-mx-dev'); });
+    var box = document.getElementById('mx-new-dev');
+    function poll(){
+      fetch('/retail-admin/mxmanager/devices.json', {credentials:'same-origin',
+        headers:{'Accept':'application/json'}}).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if (!j || !j.devices) return;
+        var ids = j.devices.map(function(d){ return String(d.id); });
+        if (D && D.id && ids.indexOf(String(D.id)) < 0) { location.reload(); return; }
+        // chap paneldagi nuqtalar — hamma qurilmaning jonli holati
+        j.devices.forEach(function(d){
+          var a = document.querySelector('[data-mx-dev="' + d.id + '"]');
+          var dot = a && a.querySelector('.mx-dev-dot');
+          if (!dot) return;
+          dot.className = 'mx-dev-dot' + (!d.enabled ? ' off' : (d.last_error ? ' dead' : (d.online ? ' live' : '')));
+          dot.title = !d.enabled ? 'O\'chirilgan' : (d.last_error ? d.last_error
+            : (d.online ? 'Dastur ulangan' : 'Dastur hozir ulanmagan'));
+        });
+        // holat o'zgardi (dastur ulandi/uzildi) — joriy bo'limni qayta chizamiz (Sozlamalarda ko'rinadi)
+        var mine = j.devices.filter(function(d){ return D && String(d.id) === String(D.id); })[0];
+        if (mine && typeof D.online === 'boolean' && !!mine.online !== !!D.online) {
+          D.online = !!mine.online;
+          var live = document.getElementById('mxs-live');
+          if (live) { live.className = 'mx-pill ' + (D.online ? 'ok' : 'mute');
+            live.textContent = D.online ? 'Jonli kanal' : 'HTTP zaxira'; }
+          var sdot = document.getElementById('mxs-dot');
+          if (sdot) sdot.className = 'mx-dev-dot' + (mine.enabled === false ? ' off'
+            : (mine.last_error ? ' dead' : (D.online ? ' live' : '')));
+          setFoot('mxs-state', D.online ? 'Dastur ulangan' : 'Dastur ulanmagan');
+          if (window.mxEditorOpen && window.mxEditorStatus) { window.mxEditorStatus(D.online); }
+          if (!window.mxEditorOpen && (tab === 'settings' || tab === 'templates')) { load(); }
+        }
+        var added = j.devices.filter(function(d){ return known.indexOf(String(d.id)) < 0; });
+        if (added.length && box) {
+          box.hidden = false;
+          box.innerHTML = added.map(function(d){
+            return '<a class="mx-newdev" href="/retail-admin/mxmanager?device=' + d.id + '&tab=' + tab + '">' +
+              'Yangi qurilma: ' + esc(d.name) + ' — ochish</a>';
+          }).join('');
+        }
+        known = ids;
+      }).catch(function(){});
+    }
+    setInterval(poll, 20000);
+  })();
+})();
+</script>
+<script src="/static/mxmanager/editor.js"></script>
+</div>{# .mxs #}
+{% endif %}
+{% endblock %}

@@ -1,11 +1,14 @@
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, delete
+from sqlalchemy import func, select, delete
+
+from config import tenancy
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from starlette import status
 
 from apps.user.models import User, UserType, UserStatus
+from apps.user.authentication import invalidate_user_caches
 from apps.user.di import get_current_user_by_token
 from apps.user.schemas import (
     UserCreate,
@@ -14,12 +17,31 @@ from apps.user.schemas import (
 )
 from apps.activity.services.activity_service import ActivityService
 from config.database import get_async_session
-from config.security import get_password_hash
+from config.security import get_password_hash, get_password_hash_async, verify_password_async
 
 router = APIRouter(
     prefix="/user-manager",
     tags=["User Manager"],
 )
+
+
+_ELEVATED = {UserType.ADMIN, UserType.MANAGER, UserType.SUPERADMIN, UserType.CEO}
+
+# What a non-elevated account may change about ITSELF (the till's profile
+# editor): the personal fields. Everything else — role, status, branch,
+# company, the main-cashier / discount flags, the 1C mapping — is the
+# admin's or the manager's to grant, never one's own.
+SELF_EDITABLE_FIELDS = frozenset({"password", "current_password", "email", "first_name", "last_name", "phone_number", "photo"})
+MIN_PASSWORD_LENGTH = 6
+
+
+def require_manager_may_touch(current_user: User, target: User) -> None:
+    """A MANAGER manages the staff below them (cashiers, sellers, storekeepers …) — not admins, CEOs or
+    other managers, and not by promoting anyone to those roles. Admin / SUPERADMIN / CEO are unchanged."""
+    if current_user.user_type != UserType.MANAGER or current_user.id == target.id:
+        return
+    if target.user_type in _ELEVATED:
+        raise HTTPException(status_code=403, detail="Manager cannot manage admins, CEOs or other managers")
 
 
 def require_admin_or_manager(current_user: User) -> None:
@@ -125,13 +147,29 @@ async def create_user(
             detail="Username or email already exists"
         )
 
+    # Butun tizim bo'yicha: login/email boshqa kompaniyada band bo'lsa — 409, hech narsa yozilmaydi
+    tid = tenancy.effective_tenant_id()
+    if tid is not None:
+        try:
+            await tenancy.claim_login(user_data.username, user_data.email, tid)
+        except tenancy.LoginTaken as ex:
+            raise HTTPException(status_code=409, detail=ex.message)
+
     user_dict = user_data.model_dump(exclude_unset=True)
-    user_dict["password"] = get_password_hash(user_dict["password"])
+    user_dict["password"] = await get_password_hash_async(user_dict["password"])
 
     new_user = User(**user_dict)
     session.add(new_user)
-    await session.commit()
+    try:
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        if tid is not None:
+            await tenancy.release_login(user_data.username, tid)
+        raise
     await session.refresh(new_user)
+    if tid is not None:
+        await tenancy.index_user(new_user.username, new_user.email, tid, new_user.id)
 
     result = await session.execute(
         select(User)
@@ -161,7 +199,8 @@ async def update_user(
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
-    if current_user.id != user_id:
+    is_self = current_user.id == user_id
+    if not is_self:
         require_admin_or_manager(current_user)
 
     result = await session.execute(select(User).where(User.id == user_id))
@@ -169,14 +208,66 @@ async def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    require_manager_may_touch(current_user, user)
     update_data = user_update.model_dump(exclude_unset=True)
+    current_password = update_data.pop("current_password", None)
+    if is_self and current_user.user_type not in _ELEVATED:
+        # A cashier edits their own contact details and password — nothing
+        # that grants rights.
+        forbidden = sorted(set(update_data) - SELF_EDITABLE_FIELDS)
+        if forbidden:
+            raise HTTPException(status_code=403, detail=f"Bu maydonlarni o'zingiz o'zgartira olmaysiz: {', '.join(forbidden)}")
+        if "password" in update_data and current_password is None:
+            raise HTTPException(status_code=400, detail="Joriy parolni kiriting (current_password)")
+    if is_self and current_password is not None:
+        if not await verify_password_async(current_password, user.password):
+            raise HTTPException(status_code=400, detail="Joriy parol noto'g'ri")
+    new_password = update_data.get("password")
+    if new_password is not None and len(new_password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(status_code=400, detail=f"Parol kamida {MIN_PASSWORD_LENGTH} belgi bo'lsin")
+    if "email" in update_data:
+        mail = (update_data["email"] or "").strip()
+        if not mail or "@" not in mail or " " in mail:
+            raise HTTPException(status_code=400, detail="Email noto'g'ri")
+        update_data["email"] = mail
+    if "phone_number" in update_data and update_data["phone_number"] is not None:
+        update_data["phone_number"] = update_data["phone_number"].strip() or None
+    tid = tenancy.effective_tenant_id()
+    old_username = user.username
+    new_username = update_data.get("username")
+    new_email = update_data.get("email")
+    if (new_username and new_username != user.username) or (new_email and new_email != user.email):
+        cond = None
+        if new_username and new_username != user.username:
+            cond = func.lower(User.username) == new_username.lower()
+        if new_email and new_email != user.email:
+            c2 = func.lower(User.email) == new_email.lower()
+            cond = c2 if cond is None else (cond | c2)
+        if cond is not None and (await session.execute(select(User.id).where(cond, User.id != user.id))).first():
+            raise HTTPException(status_code=409, detail="Username or email already exists")
+        conflict = await tenancy.login_conflict(
+            new_username if new_username != user.username else None,
+            new_email if new_email != user.email else None, tenant_id=tid, user_id=user.id)
+        if conflict:
+            raise HTTPException(status_code=409, detail=tenancy.LoginTaken(
+                conflict[0], new_username if conflict[0] == "username" else new_email, conflict[1]).message)
+    if (current_user.user_type == UserType.MANAGER and current_user.id != user_id
+            and update_data.get("user_type") in _ELEVATED):
+        raise HTTPException(status_code=403, detail="Manager cannot grant admin, CEO or manager roles")
+    rights_before = (bool(user.is_main_cashier), bool(user.can_discount), bool(user.can_sell))
     for field, value in update_data.items():
         if field == "password":
-            setattr(user, field, get_password_hash(value))
+            setattr(user, field, await get_password_hash_async(value))
         else:
             setattr(user, field, value)
 
     await session.commit()
+    await invalidate_user_caches(user)
+    if rights_before != (bool(user.is_main_cashier), bool(user.can_discount), bool(user.can_sell)):
+        from apps.user.live import announce_rights
+        await announce_rights(tid, user.id)             # kassa huquqni darhol oladi
+    if tid is not None:
+        await tenancy.reindex_user(old_username, user.username, user.email, tid, user.id)
 
     result = await session.execute(
         select(User)
@@ -217,6 +308,7 @@ async def delete_user(
     user = result.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    require_manager_may_touch(current_user, user)
 
     ActivityService.log("user_deleted_by_admin", {
         "uz": f"Foydalanuvchi o'chirildi {user.username}",
@@ -225,4 +317,10 @@ async def delete_user(
     })
     await session.execute(delete(User).where(User.id == user_id))
     await session.commit()
+    await invalidate_user_caches(user)
+    # Uning passkey'lari ham (docs/PASSKEY.md): kirish baribir rad etilardi — hisob har kirishda qayta o'qiladi
+    tid = tenancy.current_tenant_id()
+    if tid is not None:
+        from apps.passkey import service as passkey_service
+        await passkey_service.forget_account("TENANT", tid, user_id)
 

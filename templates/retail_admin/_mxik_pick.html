@@ -1,0 +1,23 @@
+{#- MXIK (IKPU) tanlagich: kod maydoni + «Tasnif» tugmasi + kod bo'sh bo'lsa avtomatik takliflar (/retail-admin/mxik/suggest.json). Panel markaziy mxik_codes bo'yicha qidiradi
+    (/retail-admin/mxik/search.json) va tanlangan kodni maydonga yozadi. JS/CSS base.html'da. -#}
+{% macro mxik_pick(value='', label='MXIK kodi (IKPU)', seed_barcodes='', ref=none, style='', product_id='') -%}
+<div class="mxik-pick" data-seed-barcodes="{{ seed_barcodes }}" data-product-id="{{ product_id }}">
+  <label>{{ label }}</label>
+  <div class="mxik-line">
+    <input name="mxik_code" value="{{ value }}" placeholder="17 raqamli kod" autocomplete="off"{% if style %} style="{{ style }}"{% endif %}>
+    <button type="button" class="ghost mxik-btn" onclick="mxikPickToggle(this)" title="Tasnif (MXIK) ma'lumotnomasidan qidirib tanlash">Tasnif ▾</button>
+  </div>
+  {# Qidirishdan oldin: tovarga eng yaqin 3 ta Tasnif kodi (shtrix-kod / nom o'xshashligi) — JS to'ldiradi #}
+  <div class="mxik-suggest" hidden></div>
+  <small class="muted mxik-hint">{% if ref %}{{ ref.name }}{% if ref.strict_unit or ref.recommended_unit %} · {{ ref.strict_unit or ref.recommended_unit }}{% endif %}{% elif value %}Tasnif'da bunday kod yo'q{% endif %}</small>
+  <div class="mxik-panel" hidden>
+    <div class="mxik-line">
+      <input type="text" class="mxik-q" placeholder="Nomi, brendi yoki shtrix-kod…" autocomplete="off">
+      <button type="button" class="ghost" onclick="mxikPickSearch(this)">Qidirish</button>
+    </div>
+    <div class="mxik-chips"></div>
+    <div class="mxik-list"></div>
+    <div class="mxik-foot muted"></div>
+  </div>
+</div>
+{%- endmacro %}

@@ -1,0 +1,77 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% from "trade/_macros.html" import sale_badge %}
+{% block title %}{{ data.customer.name }}{% endblock %}
+{% block page_title %}{{ data.customer.name }}{% endblock %}
+{% block page_sub %}{{ data.customer.phone_number or 'Mijoz kartasi' }}{% endblock %}
+{% block content %}
+<div class="tr-kpis">
+  <div class="tr-kpi">
+    <div class="lab">Qarz / balans</div>
+    <div class="val">{{ data.customer.balance|money }} <small style="font-size:11px;color:var(--tr-muted)">so‘m</small></div>
+    <div class="sub">musbat — mijoz qarzdor</div>
+  </div>
+  <div class="tr-kpi">
+    <div class="lab">Keshbek</div>
+    <div class="val">{{ data.customer.bonus_balance|money }}</div>
+    <div class="sub">bonus balansi</div>
+  </div>
+  <div class="tr-kpi">
+    <div class="lab">Sotuvlar</div>
+    <div class="val">{{ data.sales|length }}</div>
+    <div class="sub">so‘nggi yozuvlar</div>
+  </div>
+</div>
+
+<div class="tr-grid-2">
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>So‘nggi sotuvlar</h2><a class="tr-btn sm" href="/trade/sales">Barchasi</a></div>
+      <div class="tr-table-wrap">
+        {% if data.sales %}
+        <table class="tr-table">
+          <thead><tr><th>Chek</th><th>Holat</th><th class="num">Summa</th><th class="num">Vaqt</th></tr></thead>
+          <tbody>
+          {% for s in data.sales %}
+            <tr><td class="mono"><a class="nm" href="/retail-admin/sales/{{ s.id }}">{{ s.external_id }}</a></td>
+                <td>{{ sale_badge(s.status.value if s.status else '') }}</td>
+                <td class="num">{{ s.total_amount|money }}</td>
+                <td class="num mut">{{ s.created_at|dt }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<div class="tr-empty"><b>Sotuv yo‘q</b></div>{% endif %}
+      </div>
+    </section>
+
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>Balans harakatlari</h2></div>
+      <div class="tr-list">
+        {% for t in data.transactions %}
+        <div class="tr-row">
+          <span class="tr-avatar" style="width:28px;height:28px;font-size:10px">{{ (t.transaction_type.value if t.transaction_type else '')[:3] }}</span>
+          <div class="grow"><b>{{ t.transaction_type.value if t.transaction_type else '' }}</b>
+            <small>{{ t.note or t.payment_type or '' }}</small></div>
+          <div style="text-align:right"><b>{{ t.amount|money }}</b><small class="mut">{{ t.created_at|dt }}</small></div>
+        </div>
+        {% else %}<div class="tr-empty"><b>Harakat yo‘q</b></div>{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="tr-card">
+    <div class="tr-card-h"><h2>Mijoz ma’lumoti</h2></div>
+    <div class="tr-card-b">
+      <dl class="tr-kv">
+        <dt>Nomi</dt><dd>{{ data.customer.name }}</dd>
+        <dt>Telefon</dt><dd>{{ data.customer.phone_number or '—' }}</dd>
+        <dt>Qo‘shimcha tel.</dt><dd>{{ data.customer.phone_number1 or '—' }}</dd>
+        <dt>Karta</dt><dd>{{ data.customer.card_number or '—' }}</dd>
+        <dt>Manzil</dt><dd>{{ data.customer.address or '—' }}</dd>
+        <dt>1C kodi</dt><dd>{{ data.customer.external_id or '—' }}</dd>
+        <dt>Turi</dt><dd>{{ 'Ta’minotchi' if data.customer.is_supplier else 'Mijoz' }}</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,2 +1,0 @@
-
-from sqladmin import ModelView

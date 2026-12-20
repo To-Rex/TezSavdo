@@ -1,0 +1,77 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Ombor{% endblock %}
+{% block page_title %}Ombor{% endblock %}
+{% block page_sub %}1C qoldiqlari va lokal ombor{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Ombor</h2><span class="sub">1C qoldiqlari va lokal ombor</span>
+    <div class="right tr-seg" id="whTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal</button>
+    </div>
+  </div>
+</section>
+<div id="whOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_warehouse_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+<div id="whLocalPane"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-kpis">
+  {% for w in data.warehouses %}
+  <div class="tr-kpi">
+    <div class="lab">{{ w.name }}</div>
+    <div class="val">{{ w.qty|qty }}</div>
+    <div class="sub">{{ w.products }} xil tovar</div>
+    <span class="ico">{{ ic('box', 18) }}</span>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Kam qolgan tovarlar</h2><span class="sub">5 birlik va undan kam</span>
+    <div class="right"><form class="tr-search" method="get" action="/trade/warehouse">
+      {{ ic('search', 15) }}<input name="q" value="{{ q }}" placeholder="Tovar nomi, kod">
+    </form></div>
+  </div>
+  <div class="tr-table-wrap">
+    {% if data.low %}
+    <table class="tr-table">
+      <thead><tr><th>Tovar</th><th>Ombor</th><th class="num">Qoldiq</th></tr></thead>
+      <tbody>
+      {% for name, unit, code, qty, wname in data.low %}
+        <tr><td><span class="nm">{{ name }}</span>{% if code %}<small class="mut" style="display:block">{{ code }}</small>{% endif %}</td>
+            <td class="mut">{{ wname }}</td>
+            <td class="num"><span class="tr-badge {{ 'bad' if qty <= 0 else 'warn' }}">{{ qty|qty }} {{ unit or '' }}</span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="tr-empty"><b>Kam qolgan tovar yo‘q</b>Qoldiqlar yetarli.</div>{% endif %}
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if onec_ready %}<script>window.WH_ONEC_READY = true;</script>
+<script src="/static/trade/warehouse_1c.js?v=1"></script>{% endif %}
+
+<script>
+(function () {
+  var tabs = document.getElementById('whTabs');
+  if (!tabs) return;
+  var panes = { onec: 'whOnecPane', local: 'whLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}

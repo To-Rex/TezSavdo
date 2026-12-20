@@ -1,0 +1,130 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% from "trade/_macros.html" import sale_badge %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block page_title %}Bosh sahifa{% endblock %}
+{% block page_sub %}{{ today.strftime('%d.%m.%Y') }} · {{ biz.label }}{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Bosh sahifa</h2><span class="sub">1C hisoboti va lokal ko‘rinish</span>
+    <div class="right tr-seg" id="dbTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal</button>
+    </div>
+  </div>
+</section>
+<div id="dbOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_dashboard_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+<div id="dbLocalPane"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-kpis">
+  <div class="tr-kpi">
+    <div class="lab">Bugungi sotuv</div>
+    <div class="val">{{ data.today_sum|money }} <small style="font-size:11px;color:var(--tr-muted)">so‘m</small></div>
+    <div class="sub">{{ data.today_count }} ta chek</div>
+    <span class="ico">{{ ic('wallet', 18) }}</span>
+  </div>
+  <div class="tr-kpi">
+    <div class="lab">Shu oy</div>
+    <div class="val">{{ data.month_sum|money }} <small style="font-size:11px;color:var(--tr-muted)">so‘m</small></div>
+    <div class="sub">{{ data.month_count }} ta chek</div>
+    <span class="ico">{{ ic('chart', 18) }}</span>
+  </div>
+  <div class="tr-kpi">
+    <div class="lab">Mijozlar</div>
+    <div class="val">{{ data.customers }}</div>
+    <div class="sub">faol mijoz bazasi</div>
+    <span class="ico">{{ ic('users', 18) }}</span>
+  </div>
+  <div class="tr-kpi tone-warn">
+    <div class="lab">Ochiq qarz</div>
+    <div class="val">{{ data.debt|money }} <small style="font-size:11px;color:var(--tr-muted)">so‘m</small></div>
+    <div class="sub">mijozlar qarzi</div>
+    <span class="ico">{{ ic('clock', 18) }}</span>
+  </div>
+  <div class="tr-kpi tone-ok">
+    <div class="lab">Xodimlar onlayn</div>
+    <div class="val">{{ data.online }}</div>
+    <div class="sub">so‘nggi 15 daqiqada</div>
+    <span class="ico">{{ ic('pin', 18) }}</span>
+  </div>
+</section>
+
+<div class="tr-grid-2">
+  <section class="tr-card">
+    <div class="tr-card-h">
+      <h2>So‘nggi sotuvlar</h2>
+      <span class="sub">7 kun</span>
+      <div class="right"><a class="tr-btn sm" href="/trade/sales">Barchasi {{ ic('arrow', 14) }}</a></div>
+    </div>
+    <div class="tr-table-wrap">
+      {% if data.recent %}
+      <table class="tr-table">
+        <thead><tr><th>Chek</th><th>Mijoz</th><th>Holat</th><th class="num">Summa</th><th class="num">Vaqt</th></tr></thead>
+        <tbody>
+        {% for s, cname in data.recent %}
+          <tr>
+            <td class="mono"><a class="nm" href="/retail-admin/sales/{{ s.id }}">{{ s.external_id }}</a></td>
+            <td>{{ cname or '—' }}</td>
+            <td>{{ sale_badge(s.status.value if s.status else '') }}</td>
+            <td class="num">{{ s.total_amount|money }}</td>
+            <td class="num mut">{{ s.created_at|dt }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="tr-empty"><b>Sotuv yo‘q</b>Bu davrda sotuvlar hali yozilmagan.</div>{% endif %}
+    </div>
+  </section>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>Tezkor amallar</h2></div>
+      <div class="tr-card-b" style="display:grid;gap:8px">
+        <a class="tr-btn pri" href="/trade/map">{{ ic('pin', 16) }} Jonli xaritani ochish</a>
+        <a class="tr-btn" href="/trade/orders">{{ ic('inbox', 16) }} Buyurtmalar</a>
+        <a class="tr-btn" href="/trade/customers">{{ ic('users', 16) }} Mijozlar bazasi</a>
+        <a class="tr-btn" href="/trade/reports">{{ ic('chart', 16) }} Hisobotlar</a>
+      </div>
+    </section>
+    <section class="tr-card">
+      <div class="tr-card-h"><h2>1C manba</h2></div>
+      <div class="tr-card-b">
+        {% if data.onec_ready %}
+          <span class="tr-badge ok"><span class="tr-dot on"></span> Ulangan</span>
+          <p class="mut" style="font-size:11.5px;margin:9px 0 0">Buyurtmalar va sotuv kesimi 1C’dan olinadi. Ma’lumot 45–60 soniya keshlanadi.</p>
+        {% else %}
+          <span class="tr-badge warn">Sozlanmagan</span>
+          <p class="mut" style="font-size:11.5px;margin:9px 0 0">Kompaniya formasida 1C manzili va login/parol kiritilsa, buyurtmalar va 1C sotuv kesimi shu yerda ko‘rinadi. Hozir lokal ma’lumot ishlatiladi.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if onec_ready %}<script>window.DB_ONEC_READY = true;</script>
+<script src="/static/trade/dashboard_1c.js?v=1"></script>{% endif %}
+
+<script>
+(function () {
+  var tabs = document.getElementById('dbTabs');
+  if (!tabs) return;
+  var panes = { onec: 'dbOnecPane', local: 'dbLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}

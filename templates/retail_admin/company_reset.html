@@ -1,0 +1,119 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Kompaniyani tozalash — {{ company.name }}{% endblock %}
+{% block heading %}Kompaniyani tozalash: {{ company.name }}{% endblock %}
+{% block content %}
+<div class="card" style="border-color:#b3261e">
+  <h2 style="color:#b3261e">Diqqat — bu amalni qaytarib bo'lmaydi</h2>
+  <p>«<b>{{ company.name }}</b>» kompaniyasining <span class="mono muted">{{ db_name }}</span> bazasidan
+     tanlangan bo'limlar <b>butunlay o'chiriladi</b>. Qaysi bo'limlarni tozalashni belgilang.</p>
+  <p><a class="btn ghost" href="/retail-admin/reset-audits">Tozalash tarixi →</a>
+     <span class="muted" style="font-size:12px">har bir tozalashda o'chirilgan sotuvlarning POS raqamlari saqlanadi</span></p>
+
+  <form method="post" action="/retail-admin/companies/{{ company.id }}/reset" id="reset-form"
+        onsubmit="return confirm('Rostdan ham «{{ company.name }}» kompaniyasi ma\'lumotlarini tozalaysizmi? Qaytarib bo\'lmaydi.')">
+    <div class="grid cols2">
+      <div>
+        <label class="scope-row"><input type="checkbox" name="scope" value="full" id="sc-full">
+          <b>To'liq tozalash</b> — hamma narsa (quyidagilar + mijozlar, filial/ombor/kassa, qurilmalar, bildirishnomalar, 1C navbati)</label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="sales" id="sc-sales">
+          <b>Sotuvlar</b> — {{ preview.total(sales_tables) }} qator</label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="products" id="sc-products">
+          <b>Tovarlar</b> — {{ preview.total(product_tables) }} qator <span class="muted">(sotuvlar ham tozalanadi — sotuv qatorlari tovarga bog'langan)</span></label>
+        <label class="scope-row"><input type="checkbox" name="scope" value="users" id="sc-users">
+          <b>Xodimlar</b> — {{ preview.total(user_tables) }} qator</label>
+      </div>
+      <div>
+        <h3>Qoladi</h3>
+        <ul id="keep-list">
+          <li>Kompaniyaning o'zi (nomi, INN, 1C manzili, xavfsizlik kalitlari)</li>
+          <li>1C jurnali (sinxronizatsiya loglari) va API loglari</li>
+          <li>Dastur versiyalari (mobil/desktop yangilanishlar)</li>
+          <li id="keep-partial">Qisman tozalashda: mijozlar va balanslari, filial/ombor/kassa tuzilmasi, qurilmalar, tanlanmagan bo'limlar</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid cols2" style="margin-top:14px">
+      <div>
+        <h3>Sotuvlar</h3>
+        <div class="tablewrap"><table>
+          {% for t in sales_tables %}<tr><td>{{ labels[t] }}</td><td class="num">{{ preview.counts[t] }}</td></tr>{% endfor %}
+          <tr><td>Sotuvdan kelib chiqqan qarz harakatlari (mijoz balansi qaytariladi)</td><td class="num">{{ preview.sale_debt_transactions }}</td></tr>
+          <tr><td>Sotuv turidagi qoldiq harakatlari</td><td class="num">{{ preview.sale_movements }}</td></tr>
+          <tr><td>Sotilgan miqdor qoldiqqa qaytariladi — tiklanadigan pozitsiyalar <span class="muted">(tovarlar tozalanmasa)</span></td><td class="num">{{ preview.stock_restore_rows }}</td></tr>
+          <tr><td>Markirovka kodlari — sotuvdan uzilib «omborda» bo'ladi</td><td class="num">{{ preview.sold_marking_codes }}</td></tr>
+          <tr><td>1C navbatidagi sotuv/qaytarish</td><td class="num">{{ preview.pending_sync }}</td></tr>
+        </table></div>
+        <h3 style="margin-top:12px">Xodimlar</h3>
+        <div class="tablewrap"><table>
+          {% for t in user_tables %}<tr><td>{{ labels[t] }}</td><td class="num">{{ preview.counts[t] }}</td></tr>{% endfor %}
+          <tr><td>Kassiri bor sotuvlar — kassir bo'sh qoladi, sotuv qoladi</td><td class="num">{{ preview.sales_with_cashier }}</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <h3>Tovarlar</h3>
+        <div class="tablewrap"><table>
+          {% for t in product_tables %}<tr><td>{{ labels[t] }}</td><td class="num">{{ preview.counts[t] }}</td></tr>{% endfor %}
+        </table></div>
+        <h3 style="margin-top:12px">Faqat to'liq tozalashda</h3>
+        <div class="tablewrap"><table>
+          {% for t in full_tables %}<tr><td>{{ labels[t] }}</td><td class="num">{{ preview.counts[t] }}</td></tr>{% endfor %}
+        </table></div>
+      </div>
+    </div>
+
+    {% if preview.pending_sync %}
+    <p class="badge b-bad" style="display:inline-block;padding:8px 12px;margin-top:12px">
+      ⚠ {{ preview.pending_sync }} ta sotuv/qaytarish hali 1C ga yuborilmagan — sotuvlar tozalansa ular 1C ga <b>hech qachon yetib bormaydi</b>.
+    </p>
+    {% endif %}
+
+    <h3 style="margin-top:14px">Zaxira</h3>
+    {% if backup_ok %}
+    <p>Tozalashdan oldin bazaning to'liq nusxasi avtomatik olinadi (<span class="mono">pg_dump</span>,
+       <span class="mono">backups/company_{{ company.id }}_before_reset_&lt;vaqt&gt;.dump</span>, MinIO'ga ham yuboriladi).
+       Kerak bo'lsa <span class="mono">pg_restore</span> bilan qaytariladi.</p>
+    {% else %}
+    <p class="badge b-bad" style="display:inline-block;padding:8px 12px">⚠ Serverda <span class="mono">pg_dump</span> yo'q — avtomatik nusxa olinmaydi. Avval Excel faylga saqlab oling.</p>
+    {% endif %}
+    <p>
+      <a class="btn ghost" href="/retail-admin/sales?format=xlsx">Sotuvlar Excel</a>
+      <a class="btn ghost" href="/retail-admin/returns?format=xlsx">Qaytarishlar Excel</a>
+      <a class="btn ghost" href="/retail-admin/products?format=xlsx">Tovarlar Excel</a>
+      <a class="btn ghost" href="/retail-admin/customers?format=xlsx">Mijozlar Excel</a>
+      <a class="btn ghost" href="/retail-admin/users?format=xlsx">Xodimlar Excel</a>
+      <span class="muted">(Excel havolalari joriy tanlangan kompaniya bo'yicha — yuqoridan «{{ company.name }}» tanlangan bo'lsin)</span>
+    </p>
+
+    <div style="margin-top:14px;max-width:460px">
+      <div><label>Tasdiqlash uchun kompaniya nomini aynan yozing: <b>{{ company.name }}</b></label>
+        <input name="confirm_name" autocomplete="off" required placeholder="{{ company.name }}"></div>
+      <div class="dlg-actions">
+        <a class="btn ghost" href="/retail-admin/companies">Bekor qilish</a>
+        <button type="submit" class="danger" id="reset-btn" disabled>Tozalash</button>
+      </div>
+    </div>
+  </form>
+  <p class="muted" style="margin-top:10px">Tozalashdan keyin: 1C dan kerakli ma'lumotlar (PRODUCT, PRICE, STOCK, CUSTOMER) qayta yuborilsin;
+     foydalanuvchilar tozalangan bo'lsa yangi admin va 1C hisobi yarating; har kassada bir marta «yangilash» bosilsin.</p>
+</div>
+<style>.scope-row{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.scope-row input{margin-top:3px}</style>
+<script>
+(function(){
+  var full = document.getElementById('sc-full'), sales = document.getElementById('sc-sales'),
+      products = document.getElementById('sc-products'), users = document.getElementById('sc-users'),
+      btn = document.getElementById('reset-btn');
+  function sync(){
+    if (full.checked) { sales.checked = products.checked = users.checked = true; }
+    if (products.checked) { sales.checked = true; }
+    sales.disabled = full.checked || products.checked;
+    products.disabled = users.disabled = full.checked;
+    btn.disabled = !(full.checked || sales.checked || products.checked || users.checked);
+    btn.textContent = full.checked ? "To'liq tozalash" : "Tanlanganlarni tozalash";
+  }
+  [full, sales, products, users].forEach(function(el){ el.addEventListener('change', sync); });
+  sync();
+})();
+</script>
+{% endblock %}

@@ -1,4 +1,6 @@
 {% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
 {% block title %}Fiskal cheklar — MXSell Retail{% endblock %}
 {% block heading %}Fiskal cheklar{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -7,48 +9,152 @@
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
+{#- Chek holati odam tilida (filtr qiymatlari o'zgarmaydi) -#}
+{%- set ST = {'SUCCESS': 'Chiqdi', 'PENDING': 'Kutmoqda', 'FAILED': 'Rad etildi', 'NOT_REQUIRED': 'Shart emas'} -%}
+{%- set ST_TONE = {'SUCCESS': 'ok', 'PENDING': 'warn', 'FAILED': 'bad', 'NOT_REQUIRED': 'mute'} -%}
+{%- set RET_ST = {'DONE': ('Chiqdi', 'ok'), 'PENDING': ('Kutmoqda', 'warn'), 'FAILED': ('Rad etildi', 'bad')} -%}
+{#- Fiskal raqam, terminal va QR havola — bitta katakda -#}
+{%- macro receipt_cell(number, terminal, sign, qr) -%}
+<span class="nz-code nz-main">{{ number or '—' }}</span>
+{%- if terminal %}<span class="nz-sub">terminal <span class="nz-code">{{ terminal }}</span></span>{% endif -%}
+{%- if qr %}<span class="nz-sub"><a href="{{ qr }}" target="_blank" rel="noopener" title="Soliq tizimidagi chekni ochish">{{ sign or 'QR' }} ↗</a></span>
+{%- elif sign %}<span class="nz-sub">belgi <span class="nz-code">{{ sign }}</span></span>{% endif -%}
+{%- endmacro -%}
+{#- Modul javobi: muvaffaqiyatli chekda — yig'ilgan (texnik), qolganida — sabab -#}
+{%- macro reason_cell(text, ok) -%}
+{%- if not text -%}<span class="muted">—</span>
+{%- elif ok -%}<details><summary>modul javobi</summary><pre>{{ text }}</pre></details>
+{%- else -%}<span class="nz-clip" title="{{ text }}">{{ text[:300] }}</span>{% if text|length > 140 %}<details><summary>to‘liq matn</summary><pre>{{ text }}</pre></details>{% endif %}
+{%- endif -%}
+{%- endmacro -%}
+
 {% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/fiscal">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Fiskal raqam / sotuv raqami…" style="width:220px"></div>
-    <div><label>Holat</label>
-      <select name="status" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        {% for st in statuses %}
-        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
-        {% endfor %}
-      </select></div>
-    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
-    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or status_filter or date_from or date_to %}
-      <a class="btn ghost" href="/retail-admin/fiscal">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ total }} ta chek</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-  </form>
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('sale','Sotuv') }}</th>
-        <th>{{ th_sort('number','Fiskal raqam') }}</th>
-        <th>{{ th_sort('status','Holat') }}</th>
-        <th class="num">{{ th_sort('attempts','Urinishlar') }}</th>
-        <th>{{ th_sort('created','Vaqt') }}</th></tr>
-    {% for f in receipts %}
-    <tr>
-      <td>{{ f.id }}</td>
-      <td><a href="/retail-admin/sales/{{ f.sale_id }}">#{{ f.sale_id }}</a></td>
-      <td class="mono">{{ f.fiscal_number or '—' }}</td>
-      <td><span class="badge {{ 'b-ok' if f.status.value == 'SUCCESS' else ('b-bad' if f.status.value == 'FAILED' else 'b-mute') }}">{{ f.status.value }}</span></td>
-      <td>{{ f.attempts }}</td>
-      <td class="muted">{{ f.created_at.strftime('%d.%m %H:%M') }}</td>
-    </tr>
-    {% else %}<tr><td colspan="6" class="muted">Fiskal chek yo'q (integratsiya keyingi bosqichda)</td></tr>{% endfor %}
-  </table></div>
-  <div class="pager">
-    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
-    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
-    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
-  </div>
+{% include "retail_admin/_nazorat.html" %}
+{% set ftab = 'receipts' %}
+{%- set n_fail = counts.get('FAILED', 0) -%}
+{%- set n_wait = counts.get('PENDING', 0) -%}
+{%- set n_all = counts.values()|sum -%}
+{%- set r_fail = returns|selectattr('fiscal_status', 'eq', 'FAILED')|list|length -%}
+{%- set filtered = q or status_filter or date_from or date_to -%}
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>Fiskal cheklar</h2>
+      <p>Kassa har sotuvni fiskal modulga (E-POS) yuboradi va mijozga soliq tizimining QR kodli cheki chiqadi. Har bir chek chiqdimi, kutyaptimi yoki rad etildimi — shu yerda.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtr bo‘yicha hamma chek">{{ ico('excel') }}Excel</a>
+    </div>
+  </header>
+  {% include "retail_admin/_fiscal_tabs.html" %}
+
+  {% if n_fail or r_fail %}
+  <section class="nz-health t-bad" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{% if n_fail %}{{ n_fail }} ta chek rad etilgan{% endif %}{% if n_fail and r_fail %}, {% endif %}{% if r_fail %}{{ r_fail }} ta qaytarish cheki rad etilgan{% endif %} — QR kodli chek chiqmagan</b>
+      <p>Sababi jadvalning «Sabab» ustunida; batafsil tahlil — «E-POS muammolari»da. Muammoni tuzatgach «Qayta yuborish» ni bosing — kassa chekni modulga yana yuboradi.</p></div>
+    <div class="mk-actions">
+      {% if n_fail and status_filter != 'FAILED' %}<a class="mk-btn sm" href="?{{ qs(status='FAILED') }}">Rad etilganlarni ko‘rsatish</a>{% endif %}
+      <a class="mk-btn ghost sm" href="/retail-admin/fiscal/problems">E-POS muammolari</a>
+    </div>
+  </section>
+  {% elif n_wait %}
+  <section class="nz-health t-info" role="status">
+    <span class="nz-health-ic">{{ ico('wait') }}</span>
+    <div class="nz-health-t"><b>{{ n_wait }} ta chek kassada navbatda</b>
+      <p>Kassa ularni fiskal modulga o‘zi yuboradi. Uzoq kutib qolsa — kassa kompyuterida E-POS ishlayotganini tekshiring yoki «E-POS muammolari»ga qarang.</p></div>
+  </section>
+  {% elif not n_all %}
+  <section class="nz-health t-mute" role="status">
+    <span class="nz-health-ic">{{ ico('receipt') }}</span>
+    <div class="nz-health-t"><b>Hali fiskal chek yo‘q</b>
+      <p>Filialda fiskal modul (E-POS) sozlanganda kassa har sotuvni shu yerga yozadi.</p></div>
+  </section>
+  {% else %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('ok') }}</span>
+    <div class="nz-health-t"><b>Hamma cheklar fiskallashtirilgan</b>
+      <p>Rad etilgan yoki kutib qolgan chek yo‘q.</p></div>
+  </section>
+  {% endif %}
+
+  <nav class="mk-strip" aria-label="Cheklar holati">
+    <a class="mk-cell{{ ' on' if not status_filter }}" href="?{{ qs(status='') }}"><span class="k">Hammasi</span><span class="v">{{ n_all }}</span><small>fiskal chek</small></a>
+    {% for st, sub in (('SUCCESS', 'QR kodli chek berildi'), ('PENDING', 'kassa yuboradi'), ('FAILED', 'qayta yuborish mumkin'), ('NOT_REQUIRED', 'fiskal chek kerak emas')) %}
+    {%- set n = counts.get(st, 0) -%}
+    <a class="mk-cell is-{{ ST_TONE[st] }}{{ ' on' if status_filter == st }}{{ ' hot' if st == 'FAILED' and n }}" href="?{{ qs(status=('' if status_filter == st else st)) }}">
+      <span class="k"><i class="mk-dot"></i>{{ ST[st] }}</span><span class="v">{{ n }}</span><small>{{ sub }}</small></a>
+    {% endfor %}
+  </nav>
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/fiscal">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Fiskal raqam / sotuv raqami…" aria-label="Qidirish"></label>
+      <label class="mk-pick{{ ' set' if status_filter }}">Holat
+        <select name="status" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for st in statuses %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ ST.get(st, st) }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="mk-pick{{ ' set' if date_from }}">Sanadan<input type="date" name="date_from" value="{{ date_from }}"></label>
+      <label class="mk-pick{{ ' set' if date_to }}">Sanagacha<input type="date" name="date_to" value="{{ date_to }}"></label>
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if filtered %}<a class="mk-clear" href="/retail-admin/fiscal">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ total }} ta chek</span>
+    </form>
+    <div class="tablewrap"><table>
+      <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('sale','Sotuv') }}</th>
+          <th>{{ th_sort('number','Fiskal chek') }}</th>
+          <th>{{ th_sort('status','Holat') }}</th>
+          <th class="num">{{ th_sort('attempts','Urinish') }}</th>
+          <th>{{ th_sort('created','Vaqt') }}</th>
+          <th>Sabab</th>{% if writable %}<th><span class="sr-only">Amallar</span></th>{% endif %}</tr>
+      {% for f in receipts %}
+      <tr>
+        <td class="nz-id">{{ f.id }}</td>
+        <td><a href="/retail-admin/sales/{{ f.sale_id }}" class="nz-main">#{{ f.sale_id }}</a></td>
+        <td>{{ receipt_cell(f.fiscal_number, f.terminal_id, f.fiscal_sign, f.qr_code) }}</td>
+        <td><span class="mk-state s-{{ ST_TONE.get(f.status.value, 'mute') }}" title="{{ f.status.value }}">{{ ST.get(f.status.value, f.status.value) }}</span></td>
+        <td class="num">{{ f.attempts }}</td>
+        <td class="nz-when">{{ f.created_at.strftime('%d.%m %H:%M') }}</td>
+        <td class="nz-err">{{ reason_cell(f.response, f.status.value == 'SUCCESS') }}</td>
+        {% if writable %}<td class="nz-act">{% if f.status.value == 'FAILED' %}
+          <form method="post" action="/retail-admin/fiscal/{{ f.id }}/requeue" style="display:inline"><button type="submit" class="ghost nz-retry" title="Kassa navbatdagi urinishda modulga qayta yuboradi">{{ ico('retry') }}Qayta yuborish</button></form>
+        {% endif %}</td>{% endif %}
+      </tr>
+      {% else %}
+      {% if filtered %}{{ none_row(8, 'Filtrga mos chek topilmadi', 'Qidiruv so‘zini, holat yoki sanani o‘zgartirib ko‘ring.', 'search') }}
+      {% else %}{{ none_row(8, 'Fiskal chek yo‘q', 'Filialda fiskal modul sozlanganda kassa shu yerga yozadi.', 'receipt') }}{% endif %}
+      {% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
+
+  <section class="nz-panel">
+    <div class="nz-panel-head"><div><h3>Qaytarish cheklari</h3>
+      <p>Mijoz tovarni qaytarganda kassa fiskal modulga qaytarish chekini yuboradi (asl chek rekvizitlari bilan). Oxirgi 100 tasi.</p></div>
+      {% if r_fail %}<span class="mk-state s-bad">{{ r_fail }} ta rad etilgan</span>{% endif %}</div>
+    <div class="tablewrap"><table>
+      <tr><th>ID</th><th>Qaytarish</th><th>Sotuv</th><th>Fiskal chek</th><th>Holat</th><th>Vaqt</th><th>Sabab</th>{% if writable %}<th><span class="sr-only">Amallar</span></th>{% endif %}</tr>
+      {% for r in returns %}
+      {%- set rs = RET_ST.get(r.fiscal_status) -%}
+      <tr>
+        <td class="nz-id">{{ r.id }}</td>
+        <td class="nz-code nz-nowrap">{{ r.external_id }}</td>
+        <td><a href="/retail-admin/sales/{{ r.sale_id }}" class="nz-main">#{{ r.sale_id }}</a></td>
+        <td>{{ receipt_cell(r.fiscal_number, r.terminal_id, r.fiscal_sign, r.qr_code) }}</td>
+        <td>{% if rs %}<span class="mk-state s-{{ rs[1] }}" title="{{ r.fiscal_status }}">{{ rs[0] }}</span>{% else %}<span class="mk-state">{{ r.fiscal_status }}</span>{% endif %}</td>
+        <td class="nz-when">{{ (r.returned_at or r.created_at).strftime('%d.%m %H:%M') if (r.returned_at or r.created_at) else '—' }}</td>
+        <td class="nz-err">{{ reason_cell(r.fiscal_response, r.fiscal_status == 'DONE') }}</td>
+        {% if writable %}<td class="nz-act">{% if r.fiscal_status == 'FAILED' %}
+          <form method="post" action="/retail-admin/fiscal/returns/{{ r.id }}/requeue" style="display:inline"><button type="submit" class="ghost nz-retry" title="Kassa navbatdagi urinishda asl chek rekvizitlari bilan modulga qayta yuboradi">{{ ico('retry') }}Qayta yuborish</button></form>
+        {% endif %}</td>{% endif %}
+      </tr>
+      {% else %}{{ none_row(8 if writable else 7, 'Fiskal qaytarish cheklari yo‘q', 'Fiskal modul bor filialda tovar qaytarilganda shu yerda ko‘rinadi.', 'receipt') }}{% endfor %}
+    </table></div>
+  </section>
 </div>
 {% endblock %}

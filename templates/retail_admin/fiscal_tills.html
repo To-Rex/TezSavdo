@@ -1,0 +1,87 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row %}
+{% block title %}E-POS — hamma kassalar — MXSell Retail{% endblock %}
+{% block heading %}Fiskal cheklar — hamma kassalar{% endblock %}
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+.ft-row.stale td{opacity:.62}
+.ft-row form{display:inline}
+.ft-st{--tone:var(--muted)}
+.ft-st.t-ok{--tone:var(--ok)}.ft-st.t-warn{--tone:var(--warn)}.ft-st.t-bad{--tone:var(--bad)}
+.ft-st .mk-state{background:color-mix(in srgb,var(--tone) 12%,var(--card));color:var(--tone)}
+</style>
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat · faqat SUPERADMIN</span>
+      <h2>Hamma kassalar</h2>
+      <p>Hamma kompaniyaning E-POS (fiskal modul) sozlangan kassalari bitta ro‘yxatda, muammolisi yuqorida. Kassa holatini har 5 daqiqada va o‘zgarganda o‘zi bildiradi; {{ stale_minutes }} daqiqadan ko‘p xabar bermagan kassa — o‘chiq yoki internetsiz.</p>
+    </div>
+  </header>
+  {% include "retail_admin/_fiscal_tabs.html" %}
+
+  {% if counts.down %}
+  <section class="nz-health t-bad" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{{ counts.down }} ta kassada E-POS javob bermayapti</b>
+      <p>Hozir {{ counts.pending }} ta chek kassalarda kutmoqda. «Ochish» — kassaning kompaniyasiga o‘tib, muammolarini ko‘rsatadi.</p></div>
+    {% if only != 'bad' %}<div class="mk-actions"><a class="mk-btn sm" href="?{{ qs(only='bad') }}">Faqat muammolilar</a></div>{% endif %}
+  </section>
+  {% elif counts.warn %}
+  <section class="nz-health t-warn" role="status">
+    <span class="nz-health-ic">{{ ico('wait') }}</span>
+    <div class="nz-health-t"><b>{{ counts.warn }} ta kassa e’tibor kutmoqda</b>
+      <p>Kutayotgan yoki oxirgisi rad etilgan cheki bor — sababini kassaning «E-POS muammolari»da ko‘ring.</p></div>
+  </section>
+  {% elif counts.all %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('ok') }}</span>
+    <div class="nz-health-t"><b>Hamma kassalar E-POS bilan ishlayapti</b>
+      <p>Javob bermayotgan yoki cheki kutib qolgan kassa yo‘q{% if counts.stale %}; {{ counts.stale }} tasidan esa uzoq vaqt xabar kelmagan{% endif %}.</p></div>
+  </section>
+  {% endif %}
+
+  <nav class="mk-strip" aria-label="Kassalar holati">
+    <a class="mk-cell{{ ' on' if not only }}" href="?{{ qs(only='') }}"><span class="k">Kassalar</span><span class="v">{{ counts.all }}</span><small>E-POS sozlangan</small></a>
+    <a class="mk-cell is-bad{{ ' hot' if counts.down }}{{ ' on' if only == 'bad' }}" href="?{{ qs(only=('' if only == 'bad' else 'bad')) }}"><span class="k"><i class="mk-dot"></i>Javob bermayapti</span><span class="v">{{ counts.down }}</span><small>hozir aloqa yo‘q</small></a>
+    <a class="mk-cell is-warn{{ ' on' if only == 'bad' }}" href="?{{ qs(only=('' if only == 'bad' else 'bad')) }}"><span class="k"><i class="mk-dot"></i>E’tibor kerak</span><span class="v">{{ counts.warn }}</span><small>kutayotgan yoki rad etilgan chek</small></a>
+    <div class="mk-cell is-violet"><span class="k"><i class="mk-dot"></i>Kutayotgan cheklar</span><span class="v">{{ counts.pending }}</span><small>hamma kassada</small></div>
+    <a class="mk-cell is-mute{{ ' on' if only == 'stale' }}" href="?{{ qs(only=('' if only == 'stale' else 'stale')) }}"><span class="k"><i class="mk-dot"></i>Xabar yo‘q</span><span class="v">{{ counts.stale }}</span><small>o‘chiq yoki internetsiz</small></a>
+  </nav>
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/fiscal/tills">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Kompaniya, kassa, filial, xato…" aria-label="Qidirish"></label>
+      <label class="mk-pick{{ ' set' if only }}">Ko‘rsatish
+        <select name="only" onchange="this.form.submit()">
+          <option value="">Hammasi</option>
+          <option value="bad" {{ 'selected' if only == 'bad' else '' }}>Faqat muammoli</option>
+          <option value="stale" {{ 'selected' if only == 'stale' else '' }}>Xabar bermayotganlar</option>
+        </select></label>
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if q or only %}<a class="mk-clear" href="/retail-admin/fiscal/tills">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ items|length }} ta kassa</span>
+    </form>
+    <div class="tablewrap"><table>
+      <tr><th>Kompaniya</th><th>Kassa</th><th>Holat</th><th class="num">Kutmoqda</th><th>Xato</th><th>Oxirgi xabar</th><th><span class="sr-only">Amallar</span></th></tr>
+      {% for t in items %}
+      {% set r = t.row %}
+      <tr class="ft-row {{ 'stale' if t.stale else '' }}">
+        <td><span class="nz-main">{{ t.company }}</span>{% if r.tenant_id == current_tenant %}<span class="nz-sub">joriy kompaniya</span>{% endif %}</td>
+        <td><span class="nz-main">{{ r.device_name or r.device_uuid[:8] }}</span><span class="nz-sub">{{ r.branch_name or '—' }}{% if r.username %} · {{ r.username }}{% endif %}{% if r.app_version %} · v{{ r.app_version }}{% endif %}</span></td>
+        <td class="ft-st t-{{ t.live_tone }}"><span class="mk-state">{{ t.title }}</span>{% if t.since %}<span class="nz-sub">{{ t.since }}</span>{% endif %}</td>
+        <td class="num">{{ r.pending or '—' }}</td>
+        <td class="nz-err"><span class="nz-clip" title="{{ t.detail }}">{{ t.detail[:160] or '—' }}</span></td>
+        <td class="nz-when">{{ t.reported }}{% if t.stale %}<span class="nz-sub">eskirgan</span>{% endif %}</td>
+        <td class="nz-act"><form method="post" action="/retail-admin/fiscal/tills/open">
+          <input type="hidden" name="tenant_id" value="{{ r.tenant_id }}"><input type="hidden" name="device" value="{{ r.device_uuid }}">
+          <button type="submit" class="ghost nz-retry" title="Shu kompaniyaga o‘tib, kassaning muammolarini ochish">Ochish {{ ico('go') }}</button></form></td>
+      </tr>
+      {% else %}{{ none_row(7, 'Kassa yo‘q', ('Filtrni o‘zgartirib ko‘ring.' if (q or only) else 'E-POS sozlangan va yangilangan kassa ishga tushganda shu yerda ko‘rinadi.'), 'till') }}{% endfor %}
+    </table></div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% from "trade/_icons.html" import ic %}
+{# Qurilmalarni faollashtirish so‘rovlari — 1C `GetListQueryActivation` / `ActivationDevice`. #}
+<section class="tr-kpis" id="dvKpis">
+  <div class="tr-kpi"><div class="lab">Jami so‘rov</div><div class="val" data-dvk="total">—</div>
+    <div class="sub">barcha qurilmalar</div><span class="ico">{{ ic('device', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Kutilmoqda</div><div class="val" data-dvk="pending">—</div>
+    <div class="sub">tasdiq kutayotgan</div><span class="ico">{{ ic('clock', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Tasdiqlangan</div><div class="val" data-dvk="approved">—</div>
+    <div class="sub">faollashtirilgan</div><span class="ico">{{ ic('check', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C faollashtirish</h2>
+    <span class="sub" id="dvMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="dvQ" placeholder="Xodim, filial, qurilma ID, tizim" autocomplete="off" aria-label="Qidirish"></label>
+      <div class="tr-chips" id="dvChips">
+        <button type="button" class="tr-chip on" data-f="all">Barchasi</button>
+        <button type="button" class="tr-chip" data-f="pending">Kutilmoqda</button>
+        <button type="button" class="tr-chip" data-f="approved">Tasdiqlangan</button>
+      </div>
+      <button type="button" class="tr-btn" id="dvRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="dvBody">
+    <div class="tr-empty" id="dvLoading"><b>Yuklanmoqda…</b>1C’dan faollashtirish so‘rovlari olinmoqda</div>
+    <div class="tr-empty" id="dvError" hidden></div>
+    <div class="tr-table-wrap" id="dvWrap" hidden>
+      <table class="tr-table">
+        <thead><tr><th>Sana</th><th>Filial</th><th>Xodim</th><th>Qurilma ID</th><th>Tizim</th>
+          <th>Holat</th><th class="num"></th></tr></thead>
+        <tbody id="dvRows"></tbody>
+      </table>
+    </div>
+    <div class="tr-empty" id="dvEmpty" hidden><b>So‘rov yo‘q</b>Yangi qurilma ro‘yxatdan o‘tganda shu yerda chiqadi.</div>
+  </div>
+</section>
+<div class="tr-toast" id="dvToast" aria-live="polite"></div>

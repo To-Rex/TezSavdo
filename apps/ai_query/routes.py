@@ -7,7 +7,7 @@ import time as _time
 
 from apps.api_log import service as _api_log
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text as sql_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,7 @@ import apps.app_version.models  # noqa: F401
 import apps.working_session_tracking.models  # noqa: F401
 import apps.notification.models  # noqa: F401
 import apps.alembic_version.models  # noqa: F401
+from config.tasks import spawn
 
 class LoggedAsyncClient(AsyncClient):
     """AsyncClient — chiqqan so'rovni API loglariga ham yozadi.
@@ -36,13 +37,13 @@ class LoggedAsyncClient(AsyncClient):
         try:
             resp = await super().post(url, **kwargs)
         except Exception as e:
-            _asyncio.create_task(_api_log.log_outgoing(
+            spawn(_api_log.log_outgoing(
                 method="POST", url=str(url), status_code=None,
                 duration_ms=(_time.perf_counter() - started) * 1000,
                 request_body=kwargs.get("json"), error=str(e)[:300], note="AI",
             ))
             raise
-        _asyncio.create_task(_api_log.log_outgoing(
+        spawn(_api_log.log_outgoing(
             method="POST", url=str(url), status_code=resp.status_code,
             duration_ms=(_time.perf_counter() - started) * 1000,
             request_body=kwargs.get("json"), response_body=resp.text, note="AI",
@@ -76,7 +77,14 @@ GROQ_MODEL = "llama-3.3-70b-versatile"
 
 
 class AIQueryRequest(BaseModel):
-    question: str
+    """POST /api/v1/ai/query — MX Agent: tabiiy tildagi savol → ma'lumotlar bazasidan javob."""
+
+    question: str = Field(
+        description="Savol (o'zbek/rus/ingliz tilida). Agent jadvallar bo'yicha SQL tuzib, natijani tushuntirib qaytaradi.",
+        examples=["Bugun Oqtepa filialida qancha sotuv bo'ldi?"],
+    )
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"question": "Bugun Oqtepa filialida qancha sotuv bo'ldi?"}]})
 
 
 TABLE_META = {

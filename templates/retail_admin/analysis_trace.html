@@ -1,0 +1,112 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Farqni izlash — {{ row.r.name }} — MXSell Retail{% endblock %}
+{% block heading %}Farqni izlash: {{ row.r.name }}{% endblock %}
+{% block content %}
+{% set r = row.r %}
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    <a href="/retail-admin/analysis/{{ a.id }}">← analiz #{{ a.id }}</a> · {{ a.file_name }} · ombor: <b>{{ a.warehouse_name or 'hamma omborlar' }}</b>
+    {% if t.product %} · tovar: <a href="/retail-admin/products/{{ t.product.id }}">{{ t.product.name }}</a> <span class="mono">{{ t.product.external_id or '' }}</span>{% endif %}
+    · holat: <span class="badge {{ 'b-bad' if r.kind == 'shortage' else ('b-ok' if r.kind == 'match' else 'b-warn') }}">{{ kind_labels.get(r.kind, r.kind) }}</span>
+  </p>
+
+  <div class="grid cols4">
+    <div class="stat" id="tr-file"><div class="n">{% if t.file_qty is not none %}{{ t.file_qty|qty }}{% else %}—{% endif %}</div><div class="l">Faylda</div>
+      <div class="l">sanoq vaqti {{ t.counted_at.strftime('%d.%m.%Y %H:%M') }}</div></div>
+    <div class="stat" id="tr-db"><div class="n">{{ t.db_at_count|qty if t.db_at_count is not none else '—' }}</div><div class="l">Bazada sanoq vaqtida</div>
+      <div class="l">hozir {{ t.db_now|qty if t.db_now is not none else '—' }}{% if t.after_count.count %} · sanoqdan keyin {{ t.after_count.count }} ta harakat ({{ '+' if t.after_count.qty > 0 else '' }}{{ t.after_count.qty|qty }}){% endif %}</div></div>
+    <div class="stat" id="tr-diff"><div class="n" {% if t.diff is not none and t.diff < 0 %}style="color:#b3261e"{% elif t.diff is not none and t.diff > 0 %}style="color:#8a6d00"{% endif %}>{% if t.diff is not none %}{{ '+' if t.diff > 0 else '' }}{{ t.diff|qty }}{% else %}—{% endif %}</div><div class="l">Farq sanoq vaqtida (fayl − baza)</div>
+      <div class="l">{% if t.diff is not none %}{{ 'kamomat' if t.diff < 0 else ('ortiqcha' if t.diff > 0 else 'mos') }}{% else %}faylda miqdor yo'q{% endif %}</div></div>
+    <div class="stat" id="tr-left"><div class="n">{% if t.unexplained is not none %}{{ '+' if t.unexplained > 0 else '' }}{{ t.unexplained|qty }}{% else %}—{% endif %}</div><div class="l">Tushuntirilmagan farq</div>
+      <div class="l">{% if t.unexplained_if_1c is not none and t.onec_effect %}1C navbati hisobga olinsa: {{ '+' if t.unexplained_if_1c > 0 else '' }}{{ t.unexplained_if_1c|qty }}{% else %}aniq sabablar ayirilgach{% endif %}</div></div>
+  </div>
+
+  <p id="tr-verdict" style="font-size:14px;font-weight:600;margin:14px 0 6px">{{ t.verdict }}</p>
+
+  <h3 style="margin:10px 0 6px;font-size:13.5px">Sabab nomzodlari</h3>
+  {% if t.candidates %}
+  <div class="tablewrap"><table id="tr-causes">
+    <tr><th>Sabab</th><th class="num">Soni</th><th class="num">Farqqa ta'siri</th><th>Izoh</th></tr>
+    {% for c in t.candidates %}
+    <tr class="tr-cause tr-cause-{{ c.key }}">
+      <td><span class="badge {{ 'b-bad' if c.sure else 'b-warn' }}">{{ c.label }}</span></td>
+      <td class="num">{{ c.count }}</td>
+      <td class="num">{% if c.effect %}{{ '+' if c.effect > 0 else '' }}{{ c.effect|qty }}{% else %}—{% endif %}</td>
+      <td class="muted" style="font-size:12px">{{ c.note }}
+        {% if c.rows %}<div>{% for i in c.rows[:6] %}<span class="mono" style="font-size:11px">{{ i.at.strftime('%d.%m %H:%M') }} {{ i.doc }}{% if i.sale %} <a href="/retail-admin/sales/{{ i.sale.id }}">#{{ i.sale.id }}</a>{% endif %}{% if i.qty %} ({{ '+' if i.qty > 0 else '' }}{{ i.qty|qty }}){% endif %}{% if i.station %} · {{ i.station }}{% endif %}{% if i.cashier %} · {{ i.cashier }}{% endif %}{% if i.note %} · {{ i.note }}{% endif %}</span>{% if not loop.last %} · {% endif %}{% endfor %}{% if c.rows|length > 6 %} …{% endif %}</div>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  <p class="muted" id="tr-no-causes">Jurnalda sabab topilmadi: sotuv, qaytarish va 1C hujjatlari to'liq, bekor qilingan cheklar qaytgan, takror yozuv yo'q — farq jurnaldan tashqarida (haqiqiy kamomat/ortiqcha yoki 1C ichidagi hujjat).</p>
+  {% endif %}
+  {% if t.timeline %}
+  <h3 style="margin:14px 0 6px;font-size:13.5px">Qachon — kunlar bo'yicha</h3>
+  <div class="tablewrap"><table id="tr-days">
+    <tr><th>Kun</th><th class="num">Sotuv</th><th class="num">Qaytdi</th><th class="num">1C tuzatish</th><th>Belgilar</th></tr>
+    {% for d in t.timeline %}
+    <tr class="tr-day" data-day="{{ d.date.isoformat() }}" {% if d.flags %}style="background:var(--warnbg)"{% endif %}>
+      <td>{{ d.date.strftime('%d.%m.%Y') }}{% if d.date == t.count_day %} <span class="badge b-info">sanoq kuni</span>{% endif %}{% if d.date == t.snapshot_day %} <span class="badge b-mute">1C surati</span>{% endif %}</td>
+      <td class="num">{% if d.sales_n %}{{ d.sales_n }} ta · {{ d.sales_qty|qty }}{% else %}—{% endif %}</td>
+      <td class="num">{% if d.returns_qty %}+{{ d.returns_qty|qty }}{% else %}—{% endif %}</td>
+      <td class="num">{% if d.corrections_qty %}{{ '+' if d.corrections_qty > 0 else '' }}{{ d.corrections_qty|qty }}{% else %}—{% endif %}</td>
+      <td>{% for k, n in d.flags.items() %}<span class="badge {{ 'b-mute' if k == 'after' else 'b-bad' }}" style="margin:1px">{{ flag_labels.get(k, k) }} {{ n }}</span>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+
+  {% if t.refused or t.other_error_batches %}
+  <h3 style="margin:14px 0 6px;font-size:13.5px">Server rad etgan kassa yuklashlari</h3>
+  <div class="tablewrap"><table id="tr-refused">
+    <tr><th>Vaqt</th><th>Qurilma</th><th>Xabar</th></tr>
+    {% for i in t.refused %}<tr><td class="muted">{{ i.log.created_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{% if i.device %}{{ i.device.name }}{% if i.device.last_seen %} <span class="muted" style="font-size:11px">oxirgi ulanish {{ i.device.last_seen.strftime('%d.%m %H:%M') }}</span>{% endif %}{% else %}<span class="mono">{{ i.log.entity_id or '' }}</span>{% endif %}</td><td style="font-size:12px">{{ i.log.message }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">Shu tovar tilga olingan rad etish yo'q</td></tr>{% endfor %}
+  </table></div>
+  {% if t.other_error_batches %}<p class="muted" style="font-size:12px" id="tr-other-batches">Boshqa xatoli yuklashlar (tovar nomi ko'rsatilmagan): {{ t.other_error_batches }} — <a href="/retail-admin/sync">1C sinxronizatsiya</a> sahifasida.</p>{% endif %}
+  {% endif %}
+  {% if t.api_errors %}
+  <h3 style="margin:14px 0 6px;font-size:13.5px">API loglarida xatoli so'rovlar (shu tovar bilan)</h3>
+  <div class="tablewrap"><table id="tr-api">
+    <tr><th>Vaqt</th><th>So'rov</th><th>Holat</th><th>Sabab</th><th>Manba</th></tr>
+    {% for e in t.api_errors %}<tr><td class="muted">{{ e.at.strftime('%d.%m.%Y %H:%M') }}</td><td class="mono">{{ e.path }}</td><td><span class="badge b-bad">{{ e.status }}</span></td><td style="font-size:12px">{{ e.summary }}</td><td class="muted" style="font-size:12px">{{ e.source }} {{ e.client }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+  <p class="muted" style="font-size:12px">Kassaning o'zida navbatda turgan (hali yuborilmagan) cheklar serverga yetguncha ko'rinmaydi — kassa dasturida «Sotuvlar navbati» tekshiriladi.</p>
+
+  {% if t.journal_gap is defined and t.last_snapshot %}
+  <p class="muted" style="font-size:12px">1C dan oxirgi qoldiq tuzatishi: {{ t.last_snapshot.created_at.strftime('%d.%m.%Y %H:%M') }} ({{ '+' if t.last_snapshot.quantity > 0 else '' }}{{ t.last_snapshot.quantity|qty }}){% if t.last_snapshot.created_at < t.since %} — ko'rsatilgan oynadan oldin{% endif %}</p>
+  {% endif %}
+  {% if t.sync_errors %}
+  <h3 style="margin:10px 0 6px;font-size:13.5px">Sinxronizatsiya xatolari</h3>
+  <div class="tablewrap"><table id="tr-sync-errors">
+    <tr><th>Vaqt</th><th>Yozuv</th><th>Holat</th><th>Xabar</th></tr>
+    {% for e in t.sync_errors %}<tr><td class="muted">{{ e.created_at.strftime('%d.%m %H:%M') }}</td><td class="mono">{{ e.entity_type or '' }} {{ e.entity_id or '' }}</td><td><span class="badge b-bad">{{ e.status }}</span></td><td class="muted" style="font-size:12px">{{ (e.message or '')[:200] }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+
+  <div class="toolbar" style="margin-top:14px">
+    <h3 style="margin:0;font-size:13.5px">Harakatlar jurnali</h3>
+    <span class="muted" style="font-size:12px">{{ t.since.strftime('%d.%m.%Y') }} dan · {{ t.movements|length }} ta harakat</span>
+    <div class="spacer"></div>
+    {% for d in days_choices %}<a class="badge {{ 'b-info' if t.days == d else 'b-mute' }}" href="?days={{ d }}">{{ d }} kun</a>{% endfor %}
+    <a class="btn ghost" href="/retail-admin/sync">1C sinxronizatsiya</a>
+  </div>
+  <div class="tablewrap"><table id="tr-movements">
+    <tr><th>Vaqt</th>{% if t.warehouses|length > 1 %}<th>Ombor</th>{% endif %}<th>Harakat</th><th>Hujjat</th><th class="num">Miqdor</th><th class="num">Qoldiq (keyin)</th><th>1C</th><th>Kassir · nuqta</th><th>Izoh</th></tr>
+    {% for i in t.movements %}
+    <tr class="tr-mv {{ 'tr-after' if i.after_count else '' }}" {% if i.after_count %}style="opacity:.65"{% endif %}>
+      <td class="muted">{{ i.at.strftime('%d.%m.%Y %H:%M') }}{% if i.late %} <span class="badge b-warn" title="Serverga {{ i.m.created_at.strftime('%d.%m %H:%M') }} da tushgan">kechikib yuklangan</span>{% endif %}{% if i.after_count %} <span class="badge b-mute" title="Sanoqdan keyin — farqqa kirmaydi">keyin</span>{% endif %}</td>
+      {% if t.warehouses|length > 1 %}<td>{{ i.warehouse }}</td>{% endif %}
+      <td>{{ i.label }}{% if i.sale and i.sale.status.value == 'CANCELLED' %} <span class="badge b-bad">bekor</span>{% endif %}</td>
+      <td class="mono">{% if i.sale %}<a href="/retail-admin/sales/{{ i.sale.id }}">{{ i.m.document_id }}</a>{% elif i.ret %}<a href="/retail-admin/returns?q={{ i.m.document_id }}">{{ i.m.document_id }}</a>{% else %}{{ i.m.document_id or '' }}{% endif %}</td>
+      <td class="num" {% if i.qty < 0 %}style="color:#b3261e"{% endif %}>{{ '+' if i.qty > 0 else '' }}{{ i.qty|qty }}</td>
+      <td class="num" {% if i.negative %}style="color:#b3261e;font-weight:600" title="Qoldiq manfiyga tushdi"{% endif %}>{{ i.balance|qty }}</td>
+      <td>{% if i.synced is true %}<span class="badge b-ok">✓</span>{% elif i.synced is false %}<span class="badge b-warn" title="{{ i.queue.error if i.queue and i.queue.error else '' }}">{{ i.queue.status.value if i.queue else 'navbatda' }}</span>{% endif %}</td>
+      <td class="muted" style="font-size:12px">{{ i.cashier }}{% if i.station %} · {{ i.station }}{% endif %}{% if i.shift %} · <a href="/retail-admin/shift-reports/{{ i.shift.id }}" title="Smena hisoboti">Z№{{ i.shift.number or i.shift.id }}</a>{% endif %}</td>
+      <td class="muted" style="font-size:12px">{{ i.m.note or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Bu oynada harakat yo'q — kengroq oynani tanlang</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

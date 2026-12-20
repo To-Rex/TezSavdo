@@ -22,6 +22,10 @@ class Location(Base):
 
     device_name: Mapped[Optional[str]] = mapped_column(
         String(100), nullable=True)
+    # GPS sifati — Tashqi savdo xaritasi uchun (2026-12-14). Eski qatorlarda NULL.
+    speed: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    bearing: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    accuracy: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     user_id: Mapped[int] = mapped_column(

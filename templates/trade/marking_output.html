@@ -1,0 +1,158 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Markirovka chiqim{% endblock %}
+{% block page_title %}Markirovka chiqim{% endblock %}
+{% block page_sub %}Chiqim markirovkasi, hisobdan chiqarish va tarix{% endblock %}
+{% block content %}
+{% set tone = {'IN_STOCK': 'ok', 'SOLD': 'info', 'RETURNED': 'warn', 'WRITTEN_OFF': ''} %}
+{% set label = {'IN_STOCK': 'Omborda', 'SOLD': 'Sotilgan', 'RETURNED': 'Qaytarilgan', 'WRITTEN_OFF': 'Hisobdan chiqarilgan'} %}
+
+
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Markirovka chiqim</h2>
+    <div class="right tr-seg" id="moTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C chiqimi</button>
+      <button type="button" data-tab="write"{% if not onec_ready %} class="on"{% endif %}>Hisobdan chiqarish</button>
+      <button type="button" data-tab="history">Tarix</button>
+    </div>
+  </div>
+
+  <div class="tr-card-b" id="moOnec"{% if not onec_ready %} hidden{% endif %}>
+    {% if onec_ready %}{% include "trade/_invoice_1c.html" %}{% else %}
+    <div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div>
+    {% endif %}
+  </div>
+
+  <div class="tr-card-b" id="moWrite"{% if onec_ready %} hidden{% endif %}>
+<section class="tr-kpis tr-mk-kpis">
+  <div class="tr-kpi tone-ok"><div class="lab">Omborda</div><div class="val" data-kpi="IN_STOCK">{{ boot.counts.IN_STOCK }}</div>
+    <div class="sub">chiqimga tayyor kodlar</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Bugun chiqarilgan</div><div class="val" data-kpi="written_today">{{ boot.kpis.written_today }}</div>
+    <div class="sub">bugungi hisobdan chiqarish</div><span class="ico">{{ ic('trash', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Bu oy</div><div class="val" data-kpi="written_month">{{ boot.kpis.written_month }}</div>
+    <div class="sub">shu oyda chiqarilgan</div><span class="ico">{{ ic('calendar', 18) }}</span></div>
+  <div class="tr-kpi tone-bad"><div class="lab">Jami chiqarilgan</div><div class="val" data-kpi="written_total">{{ boot.counts.WRITTEN_OFF }}</div>
+    <div class="sub">bazadagi barcha chiqim</div><span class="ico">{{ ic('chart', 18) }}</span></div>
+</section>
+    <div class="tr-seg tr-mk-mode" id="moMode">
+      <button type="button" data-mode="scan" class="on">Skanerlash</button>
+      <button type="button" data-mode="list">Ro‘yxatdan tanlash</button>
+    </div>
+
+    <div class="tr-mk-actions">
+      <label class="tr-field"><span>Sabab *</span>
+        <select id="moReason">
+          {% for r in boot.reasons %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}
+        </select></label>
+      <label class="tr-field"><span>Izoh (ixtiyoriy)</span>
+        <input id="moNote" maxlength="255" placeholder="masalan: 3 dona singan"></label>
+    </div>
+
+    <div id="moScan" class="tr-mk-pane">
+      <div class="tr-mk-grid">
+        <div>
+          <label class="tr-field"><span>DataMatrix kodlari</span>
+            <textarea id="moCodes" rows="6" placeholder="Skaner bilan o‘qing yoki kodlarni qo‘yib yuboring&#10;Har bir kod yangi qatorda"></textarea></label>
+          <div class="tr-mk-row">
+            <button class="tr-btn" type="button" id="moCheck">{{ ic('scan', 15) }}Tekshirish</button>
+            <button class="tr-btn ghost" type="button" id="moClear">Tozalash</button>
+            <span class="mut" id="moCount">0 kod</span>
+          </div>
+          <div class="tr-mk-preview" id="moPreview" hidden></div>
+        </div>
+        <div class="tr-mk-side">
+          <div class="tr-mk-hint">Faqat <b>ombordagi</b> kodlar chiqariladi. Sotilgan yoki allaqachon chiqarilgan kodlar sabab bilan o‘tkazib yuboriladi.</div>
+          <button class="tr-btn pri tr-mk-go" type="button" id="moWriteGo" disabled>Chiqim qilish</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="moList" class="tr-mk-pane" hidden>
+      <div class="tr-mk-row tr-mk-listbar">
+        <label class="tr-search">{{ ic('search', 15) }}<input id="moQ" value="{{ boot.q }}" placeholder="Kod, GTIN yoki tovar" autocomplete="off" aria-label="Qidirish"></label>
+        <label class="tr-check"><input type="checkbox" id="moAll"><span>Hammasini tanlash</span></label>
+        <span class="sp"></span>
+        <span class="mut" id="moSelN">0 tanlandi</span>
+        <button class="tr-btn pri" type="button" id="moListGo" disabled>Tanlanganlarni chiqarish</button>
+      </div>
+      <div class="tr-table-wrap">
+        <table class="tr-table">
+          <thead><tr><th style="width:34px"></th><th>Kod</th><th>Tovar</th><th>Ombor</th><th>Kirim</th></tr></thead>
+          <tbody id="moRows">
+          {% for r in boot.stock %}
+            <tr data-id="{{ r.id }}" data-code="{{ r.code }}">
+              <td><input type="checkbox" class="mo-ck" value="{{ r.id }}" aria-label="Tanlash"></td>
+              <td><span class="mk-code" title="{{ r.code }}">{{ r.code }}</span></td>
+              <td><span class="nm">{{ r.product or '—' }}</span>{% if r.external_id %}<small class="mut">1C: {{ r.external_id }}</small>{% endif %}</td>
+              <td class="mut">{{ r.warehouse or '—' }}</td>
+              <td class="mut">{{ r.received_at|dt }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="tr-empty" id="moEmpty" {% if boot.stock %}hidden{% endif %}><b>Omborda kod yo‘q</b>Markirovka kirimi qilinmagan yoki filtr bo‘sh.</div>
+      </div>
+      <div class="tr-pager">
+        <span class="mut" id="moPageLabel">{{ boot.stock_page }} / {{ boot.stock_pages }}</span><span class="sp"></span>
+        <button class="tr-btn sm" type="button" id="moPrev" {% if boot.stock_page <= 1 %}disabled{% endif %}>‹</button>
+        <button class="tr-btn sm" type="button" id="moNext" {% if boot.stock_page >= boot.stock_pages %}disabled{% endif %}>›</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tr-card-b" id="moHistory" hidden>
+    <div class="tr-mk-row">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="mhQ" placeholder="Kod yoki tovar" autocomplete="off" aria-label="Tarixda qidirish"></label>
+      <select id="mhReason" class="tr-select" aria-label="Sabab">
+        <option value="">Barcha sabablar</option>
+        {% for r in boot.reasons %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}
+      </select>
+      <div class="tr-chips" id="mhPeriod">
+        {% for p in boot.periods %}
+        <button class="tr-chip{{ ' on' if p.key == boot.history_period }}" type="button" data-period="{{ p.key }}">{{ p.label }}</button>
+        {% endfor %}
+      </div>
+      <span class="sp"></span>
+      <span class="mut" id="mhTotal">{{ boot.history_total }} ta</span>
+    </div>
+    <div class="tr-table-wrap">
+      <table class="tr-table tr-mk-table">
+        <thead><tr><th>Kod</th><th>Tovar</th><th>Sabab</th><th>Kim / qachon</th><th class="num"></th></tr></thead>
+        <tbody id="mhRows">
+        {% for r in boot.history %}
+          <tr data-code="{{ r.code }}">
+            <td><span class="mk-code" title="{{ r.code }}">{{ r.code }}</span></td>
+            <td><span class="nm">{{ r.product or '—' }}</span>{% if r.external_id %}<small class="mut">1C: {{ r.external_id }}</small>{% endif %}</td>
+            <td><span class="tr-badge">{{ r.write_off_reason_label or '—' }}</span>
+              {% if r.write_off_note %}<small class="mut">{{ r.write_off_note }}</small>{% endif %}</td>
+            <td class="mut">{{ r.written_off_at|dt }}{% if r.write_off_author %}<small>{{ r.write_off_author }}</small>{% endif %}</td>
+            <td class="num">{% if can_write %}<button class="tr-btn sm ghost" type="button" data-restore="{{ r.code }}">Tiklash</button>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="tr-empty" id="mhEmpty" {% if boot.history %}hidden{% endif %}><b>Chiqim yo‘q</b>Bu davrda hisobdan chiqarish bo‘lmagan.</div>
+    </div>
+    <div class="tr-pager">
+      <span class="mut" id="mhPageLabel">{{ boot.history_page }} / {{ boot.history_pages }}</span><span class="sp"></span>
+      <button class="tr-btn sm" type="button" id="mhPrev" {% if boot.history_page <= 1 %}disabled{% endif %}>‹</button>
+      <button class="tr-btn sm" type="button" id="mhNext" {% if boot.history_page >= boot.history_pages %}disabled{% endif %}>›</button>
+    </div>
+  </div>
+</section>
+
+<div class="tr-toast" id="moToast" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.__MO_BOOT = {{ boot|tojson }};
+  window.MO_CAN_WRITE = {{ 'true' if can_write else 'false' }};
+  window.MO_ONEC_READY = {{ 'true' if onec_ready else 'false' }};
+</script>
+<script src="/static/trade/marking_output.js?v=2"></script>
+{% if onec_ready %}
+<script src="/static/trade/invoice_marks_1c.js?v=1"></script>
+{% endif %}
+{% endblock %}

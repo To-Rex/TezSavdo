@@ -1,0 +1,304 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qaytarish {{ r.external_id }} — MXSell Retail{% endblock %}
+{% block heading %}Qaytarish tafsiloti{% endblock %}
+
+{% block content %}
+<style>
+.rd-page{max-width:1500px}
+.rd-hero{position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(125deg,var(--warnbg),var(--card) 62%);overflow:hidden}
+.rd-hero-main{min-width:0;flex:1}
+.rd-kicker{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}
+.rd-kicker a{color:var(--accent-ink);text-decoration:none}
+.rd-kicker a:hover{text-decoration:underline}
+.rd-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0 8px}
+.rd-title-row h1{margin:0;font-size:clamp(20px,2.7vw,31px);font-weight:800;letter-spacing:-.045em;overflow-wrap:anywhere}
+.rd-badges{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rd-hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.rd-hero-meta span{display:inline-flex;align-items:center;gap:4px}
+.rd-hero-meta svg{width:13px;height:13px}
+.rd-hero-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:12px;min-width:210px}
+.rd-total{text-align:right}
+.rd-total small{display:block;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.rd-total b{display:block;margin-top:4px;font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.rd-total span{color:var(--muted);font-size:10px}
+.rd-hero-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.rd-hero-actions .btn{height:30px;font-size:11px}
+.rd-alert{display:flex;align-items:flex-start;gap:9px;margin-top:12px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--bad) 25%,transparent);border-radius:10px;background:var(--badbg);color:var(--bad);font-size:11px;line-height:1.5}
+.rd-alert svg{width:17px;height:17px;flex:none;margin-top:1px}
+.rd-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:14px 0}
+.rd-kpi{min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.rd-kpi span{display:block;color:var(--muted);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-kpi b{display:block;margin-top:4px;font-size:20px;font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-kpi.is-green b{color:var(--ok)}
+.rd-kpi.is-bad b{color:var(--bad)}
+.rd-kpi.is-warn b{color:var(--warn)}
+.rd-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(305px,.8fr);gap:13px;align-items:start}
+.rd-main,.rd-side{display:grid;gap:13px;min-width:0}
+.rd-card{min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.rd-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.rd-card-head h2{margin:0;font-size:13px;font-weight:750;letter-spacing:-.01em}
+.rd-card-head p{margin:3px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
+.rd-card-head .badge{flex:none}
+.rd-card h2{font-size:13px;margin:0 0 9px}
+.rd-sub{color:var(--muted);font-size:10px;line-height:1.5}
+.rd-items{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+.rd-items th{padding:7px 5px;font-size:8.8px;white-space:nowrap}
+.rd-items td{padding:8px 5px;border-bottom:1px solid var(--line2);vertical-align:top}
+.rd-items tr:last-child td{border-bottom:0}
+.rd-item-name{display:block;color:var(--ink2);font-weight:650;text-decoration:none}
+.rd-item-name:hover{color:var(--accent-ink);text-decoration:underline}
+.rd-item-sub{display:block;margin-top:2px;color:var(--muted);font-size:9px;line-height:1.35}
+.rd-item-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:3px}
+.rd-item-tags .badge{font-size:8.5px}
+.rd-totals{display:grid;gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line2)}
+.rd-total-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10.5px}
+.rd-total-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rd-total-row.is-main{padding-top:4px;color:var(--ink);font-size:13px;font-weight:750}
+.rd-total-row.is-main b{font-size:15px}
+.rd-pay-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:11px}
+.rd-pay-row:last-child{border-bottom:0}
+.rd-pay-left{display:flex;align-items:center;gap:6px;min-width:0}
+.rd-pay-left b{font-weight:650}
+.rd-pay-left small{color:var(--muted);font-size:9px}
+.rd-pay-right{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-cash-note{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:9.5px}
+.rd-side-card{padding:14px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.rd-side-card h2{margin:0 0 9px;font-size:12px;font-weight:750}
+.rd-person{display:flex;align-items:center;gap:9px;min-width:0}
+.rd-avatar{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:var(--warnbg);color:var(--warn);font-size:14px;font-weight:800}
+.rd-person b{display:block;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.rd-person small{display:block;margin-top:2px;color:var(--muted);font-size:9.5px}
+.rd-person-line{margin-top:8px;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.rd-person-line b{color:var(--ink2);font-weight:650}
+.rd-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 11px}
+.rd-meta-item{min-width:0}
+.rd-meta-item>span{display:block;color:var(--muted);font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.rd-meta-item>b,.rd-meta-item>a{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ink2);text-decoration:none;overflow-wrap:anywhere}
+.rd-meta-item>a:hover{color:var(--accent-ink);text-decoration:underline}
+.rd-meta-item small{display:block;margin-top:2px;color:var(--muted);font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+.rd-timeline{position:relative;display:grid;gap:9px;margin-top:2px}
+.rd-time-item{position:relative;padding-left:15px}
+.rd-time-item::before{content:"";position:absolute;left:0;top:4px;width:6px;height:6px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px var(--warnbg)}
+.rd-time-item span{display:block;color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.05em}
+.rd-time-item b{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ink2)}
+.rd-time-item small{display:block;margin-top:1px;color:var(--muted);font-size:9px}
+.rd-code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9px;overflow-wrap:anywhere}
+.rd-empty{padding:17px 10px;text-align:center;color:var(--muted);font-size:10.5px;border:1px dashed var(--line);border-radius:8px;background:var(--card2)}
+.rd-cancel-card{border-color:color-mix(in srgb,var(--bad) 22%,var(--line));background:linear-gradient(160deg,var(--badbg),var(--card) 80%)}
+.rd-cancel-card h2{color:var(--bad)}
+.rd-cancel-card p{font-size:10px;line-height:1.55;color:var(--muted)}
+.rd-cancel-card input{width:100%;height:34px;margin-top:5px;font-size:11px}
+.rd-cancel-card button{width:100%;margin-top:7px;font-size:11px}
+.rd-back{display:inline-flex;align-items:center;gap:5px;color:var(--accent-ink);font-size:11px;font-weight:600;text-decoration:none;padding:3px 0}
+.rd-back:hover{text-decoration:underline}
+.rd-bundle{margin-top:4px;color:var(--muted);font-size:9.5px;line-height:1.55}
+@media (max-width:1120px){
+  .rd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rd-layout{grid-template-columns:minmax(0,1fr)}
+  .rd-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .rd-side .rd-time-card,.rd-side .rd-cancel-card{grid-column:1/-1}
+}
+@media (max-width:700px){
+  .rd-hero{padding:14px;gap:11px}
+  .rd-hero-side{width:100%;min-width:0;flex-direction:row;align-items:flex-end}
+  .rd-total{text-align:left}
+  .rd-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .rd-kpi{padding:9px 10px}
+  .rd-kpi b{font-size:17px}
+  .rd-card,.rd-side-card{padding:12px}
+  .rd-side{grid-template-columns:minmax(0,1fr)}
+  .rd-side .rd-cancel-card{grid-column:auto}
+  .rd-meta{grid-template-columns:minmax(0,1fr)}
+  .rd-hero-meta{font-size:10px;gap:7px}
+  .rd-title-row h1{font-size:20px}
+}
+</style>
+
+{% set pay_names = {'CASH':'Naqd','CARD':'Karta','TRANSFER':'O‘tkazma','BONUS':'Bonus','DEBT':'Qarz','OTHER':'Boshqa'} %}
+<div class="rd-page">
+  <div class="rd-hero">
+    <div class="rd-hero-main">
+      <div class="rd-kicker"><a href="/retail-admin/returns">Qaytarishlar</a><span>/</span><span>#{{ r.id }}</span></div>
+      <div class="rd-title-row">
+        <h1>{{ r.external_id }}</h1>
+        <div class="rd-badges">
+          {% if r.is_cancelled %}
+            <span class="badge b-bad">Bekor qilingan</span>
+          {% elif r.fiscal_status == 'DONE' %}
+            <span class="badge b-ok">Amalda</span><span class="badge b-mute">fiskal</span>
+          {% else %}
+            <span class="badge b-warn">Amalda</span>
+          {% endif %}
+          <span class="badge {{ 'b-ok' if r.synced_to_1c else 'b-mute' }}">1C: {{ 'yuborilgan' if r.synced_to_1c else 'navbatda' }}</span>
+          {% if r.currency and r.currency != 'UZS' %}<span class="badge b-info">{{ r.currency }} · kurs {{ r.currency_rate|rate }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="rd-hero-meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ (r.returned_at or r.created_at).strftime('%d.%m.%Y %H:%M') if (r.returned_at or r.created_at) else 'Vaqt kiritilmagan' }}</span>
+        {% if cashier %}<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>{{ cashier.first_name or cashier.username }}</span>{% endif %}
+        {% if branch %}<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>{{ branch.name }}</span>{% endif %}
+        {% if sale %}<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg><a href="/retail-admin/sales/{{ sale.id }}" style="color:inherit">{{ sale.external_id }}</a></span>{% endif %}
+      </div>
+    </div>
+    <div class="rd-hero-side">
+      <div class="rd-total"><small>Qaytarilgan summa</small><b{% if r.is_cancelled %} style="text-decoration:line-through"{% endif %}>{{ r.total_amount|money }}</b><span>so‘m{% if r.discount_amount %} · chegirma {{ r.discount_amount|money }}{% endif %}</span></div>
+      <div class="rd-hero-actions">
+        <a class="btn ghost" href="/retail-admin/returns">← Ro‘yxat</a>
+        {% if sale %}<a class="btn ghost" href="/retail-admin/sales/{{ sale.id }}">Sotuvni ochish</a>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if r.is_cancelled %}
+  <div class="rd-alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
+    <div><b>Bu qaytarish bekor qilingan.</b> {{ r.cancelled_at.strftime('%d.%m.%Y %H:%M') if r.cancelled_at else '' }}{% if r.cancelled_by %} · kim: <b>{{ r.cancelled_by }}</b>{% endif %}{% if r.cancel_reason %} · sabab: {{ r.cancel_reason }}{% endif %}. Tovar ombordan qayta chiqdi, mijoz qarzi tiklandi, hisobotlarga kirmaydi.</div>
+  </div>
+  {% endif %}
+
+  <div class="rd-kpis">
+    <div class="rd-kpi is-warn"><span>Qaytarilgan summa</span><b>{{ r.total_amount|money }}</b><small>so‘m{% if r.currency != 'UZS' and r.total_amount_cur is not none %} · <b>{{ r.total_amount_cur|money }} {{ r.currency }}</b>{% endif %}</small></div>
+    <div class="rd-kpi is-bad"><span>Qarzdan ayirildi</span><b>{{ r.debt_amount|money }}</b><small>so‘m · pul berilmadi</small></div>
+    <div class="rd-kpi is-green"><span>Pul bilan</span><b>{{ r.paid_amount|money }}</b><small>so‘m · kassadan chiqdi</small></div>
+    <div class="rd-kpi"><span>Tovarlar</span><b>{{ r.items|length }}</b><small>{{ items_qty|qty }} birlik</small></div>
+    <div class="rd-kpi"><span>1C</span><b style="font-size:15px">{{ 'Yuborilgan' if r.synced_to_1c else 'Navbatda' }}</b><small>{{ r.onec_document_id or 'hujjat kodi yo‘q' }}</small></div>
+  </div>
+
+  <div class="rd-layout">
+    <div class="rd-main">
+      <section class="rd-card">
+        <div class="rd-card-head"><div><h2>Qaytarilgan tovarlar</h2><p>Narx, chegirma va qator summasi — qaytarishdagi surat bo‘yicha</p></div><span class="badge b-mute">{{ r.items|length }} qator</span></div>
+        {% if r.items %}
+        <div class="tablewrap">
+          <table class="rd-items">
+            <thead><tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th></tr></thead>
+            <tbody>
+            {% for i in r.items %}
+              {% set p = product_info.get(i.product_id) %}
+              <tr>
+                <td><a class="rd-item-name" href="/retail-admin/products/{{ i.product_id }}">{{ p.name if p else 'Tovar #' ~ i.product_id }}</a>
+                  <span class="rd-item-sub">{% if p %}{{ p.unit or 'dona' }}{% if p.sku %} · SKU {{ p.sku }}{% endif %}{% if p.external_id %} · 1C {{ p.external_id }}{% endif %}{% endif %}</span>
+                  {# «To'plam qaytarish»: SOTUV paytidagi tarkib surati — mijoz chekida bitta qator, fiskalda ichidagi tovarlar #}
+                  {% if i.bundle %}
+                  <div class="rd-item-tags"><span class="badge b-info" title="To'plam (sovg'a to'plami) qaytarilgan — tarkibi sotuv paytidagi surat bo'yicha">to‘plam</span></div>
+                  <div class="rd-bundle">
+                    {% for b in (i.bundle.get('items') or []) %}<div>· {{ b.get('name') or ('Tovar #' ~ b.get('product_id')) }} × {{ (b.get('quantity')|float * i.quantity|float)|qty }}{% if b.get('mode') == 'ADD' %} <span class="muted">(qo‘sh)</span>{% endif %}{% if b.get('price') %} — {{ b.get('price')|float|money }}{% if b.get('discount') and b.get('discount')|float %} − {{ b.get('discount')|float|money }}{% endif %}{% endif %}</div>{% endfor %}
+                  </div>
+                  {% endif %}
+                </td>
+                <td class="num">{{ i.quantity|qty }} {{ p.unit if p else '' }}</td>
+                <td class="num">{{ i.price|money }}</td>
+                <td class="num">{{ i.discount|money }}</td>
+                <td class="num"><b>{{ (i.amount - i.discount)|money }}</b></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="rd-totals">
+          <div class="rd-total-row"><span>Qatorlar summasi</span><b>{{ items_gross|money }}</b></div>
+          <div class="rd-total-row"><span>Chegirma</span><b>−{{ items_discount|money }}</b></div>
+          <div class="rd-total-row is-main"><span>Qaytarilgan summa</span><b>{{ r.total_amount|money }} so‘m</b></div>
+        </div>
+        {% else %}<div class="rd-empty">Tovar qatorlari yo‘q.</div>{% endif %}
+      </section>
+
+      <section class="rd-card">
+        <div class="rd-card-head"><div><h2>To‘lovlar</h2><p>Pul qaysi kassadan chiqdi va qarzdan qancha ayirildi</p></div><span class="badge b-mute">{{ r.payments|length }} usul</span></div>
+        {% if r.payments %}
+          {% for p in r.payments %}
+          <div class="rd-pay-row">
+            <div class="rd-pay-left"><b>{{ pay_names.get(p.payment_type.value, p.payment_type.value) }}</b><small>{% if p.cashbox_id %}{{ (cashboxes.get(p.cashbox_id).name if cashboxes.get(p.cashbox_id) else 'Kassa #' ~ p.cashbox_id) }}{% endif %}{% if p.status.value != 'COMPLETED' %} · {{ p.status.value }}{% endif %}</small></div>
+            <span class="rd-pay-right">{{ p.amount|money }} so‘m{% if p.currency != 'UZS' and p.amount_cur is not none %}<small style="display:block;font-weight:500;color:var(--muted)">{{ p.amount_cur|money }} {{ p.currency }}</small>{% endif %}</span>
+          </div>
+          {% endfor %}
+        {% else %}<div class="rd-empty">To‘lov yozuvi yo‘q.</div>{% endif %}
+        <div class="rd-cash-note">
+          <span>To‘lovlar jami: <b>{{ payments_total|money }}</b></span>
+          {% if r.debt_amount and r.debt_amount > 0 %}<span>Qarzdan ayirildi: <b>{{ r.debt_amount|money }}</b></span>{% endif %}
+          {% if r.paid_amount and r.paid_amount > 0 %}<span>Pul bilan qaytarildi: <b>{{ r.paid_amount|money }}</b></span>{% endif %}
+        </div>
+      </section>
+
+      {% if r.reason or r.approved_by_name %}
+      <section class="rd-card">
+        <div class="rd-card-head"><div><h2>Sabab va tasdiq</h2><p>Qaytarish nima uchun rasmiylashtirilgani</p></div></div>
+        {% if r.reason %}<div class="rd-sub" style="font-size:11.5px;line-height:1.55;white-space:pre-wrap">{{ r.reason }}</div>{% endif %}
+        {% if r.approved_by_name or approved_user %}
+        <div class="rd-person-line" style="padding-top:8px;border-top:1px solid var(--line2);margin-top:8px">
+          <b>Tasdiqladi:</b> {{ r.approved_by_name or (approved_user.first_name or approved_user.username) }}
+          {% if approved_user %}<span class="badge b-mute">{{ approved_user.user_type.value }}</span>{% endif %}
+        </div>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <section class="rd-card">
+        <div class="rd-card-head"><div><h2>Fiskal chek</h2><p>Qaytarish cheki modulda imzolangan bo‘lsa</p></div><span class="badge {{ 'b-ok' if r.fiscal_status == 'DONE' else ('b-bad' if r.fiscal_status == 'FAILED' else 'b-mute') }}">{{ r.fiscal_status or '—' }}</span></div>
+        {% if r.fiscal_number or r.fiscal_sign or r.terminal_id %}
+        <div class="rd-meta" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="rd-meta-item"><span>Fiskal raqam</span><b class="rd-code">{{ r.fiscal_number or '—' }}</b></div>
+          <div class="rd-meta-item"><span>Terminal</span><b class="rd-code">{{ r.terminal_id or '—' }}</b></div>
+          <div class="rd-meta-item"><span>Fiskal belgi</span><b class="rd-code">{{ r.fiscal_sign or '—' }}</b></div>
+          <div class="rd-meta-item"><span>Vaqt</span><b class="rd-code">{{ r.fiscal_time or '—' }}</b></div>
+        </div>
+        {% else %}<div class="rd-empty">Fiskal chek yozuvi yo‘q.</div>{% endif %}
+      </section>
+    </div>
+
+    <aside class="rd-side">
+      <section class="rd-side-card">
+        <h2>Kim qaytardi</h2>
+        <div class="rd-person">
+          <span class="rd-avatar">{{ ((cashier.first_name if cashier else '?') or '?')|upper|truncate(1, True, '') }}</span>
+          <div><b>{{ (cashier.first_name or cashier.username) if cashier else 'Kassir ko‘rsatilmagan' }}</b><small>{% if cashier %}@{{ cashier.username }} · {{ cashier.user_type.value }}{% else %}Xodim topilmadi{% endif %}</small></div>
+        </div>
+        {% if cashier %}<div class="rd-person-line"><b>Telefon:</b> {{ cashier.phone_number or '—' }}</div>{% endif %}
+        {% if customer %}
+        <div class="rd-person-line" style="padding-top:7px;border-top:1px solid var(--line2)">
+          <b>Mijoz:</b> <a href="/retail-admin/customers/{{ customer.id }}">{{ customer.name }}</a><br>{{ customer.phone_number or 'Telefon yo‘q' }}
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="rd-side-card">
+        <h2>Joy va hujjat</h2>
+        <div class="rd-meta">
+          <div class="rd-meta-item"><span>Filial</span><b>{{ branch.name if branch else '—' }}</b><small>{{ ('1C: ' ~ branch.external_id) if branch and branch.external_id else '' }}</small></div>
+          <div class="rd-meta-item"><span>Asl sotuv</span>{% if sale %}<a href="/retail-admin/sales/{{ sale.id }}">{{ sale.external_id }}</a><small>#{{ sale.id }}</small>{% else %}<b>—</b>{% endif %}</div>
+          <div class="rd-meta-item"><span>Qaytarish ID</span><b class="rd-code">{{ r.external_id }}</b></div>
+          <div class="rd-meta-item"><span>1C hujjat</span><b class="rd-code">{{ r.onec_document_id or '—' }}</b></div>
+        </div>
+      </section>
+
+      <section class="rd-side-card rd-time-card">
+        <h2>Vaqt va integratsiya</h2>
+        <div class="rd-timeline">
+          <div class="rd-time-item"><span>Qaytarilgan</span><b>{{ (r.returned_at or r.created_at).strftime('%d.%m.%Y %H:%M') if (r.returned_at or r.created_at) else '—' }}</b><small>Serverga: {{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '—' }}</small></div>
+          <div class="rd-time-item"><span>1C</span><b>{{ 'Yuborilgan' if r.synced_to_1c else 'Navbatda' }}</b><small>{{ r.onec_document_id or 'Hujjat kodi yo‘q' }}</small></div>
+          <div class="rd-time-item"><span>Fiskal</span><b>{{ r.fiscal_status or 'NOT_REQUIRED' }}</b><small>{{ r.fiscal_number or 'Chek raqami yo‘q' }}</small></div>
+          {% if r.is_cancelled %}
+          <div class="rd-time-item"><span>Bekor qilindi</span><b>{{ r.cancelled_at.strftime('%d.%m.%Y %H:%M') if r.cancelled_at else '—' }}</b><small>{{ r.cancelled_by or '—' }}</small></div>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if writable and not r.is_cancelled and r.fiscal_status != 'DONE' %}
+      <section class="rd-side-card rd-cancel-card" id="return-cancel">
+        <h2>Qaytarishni bekor qilish (storno)</h2>
+        <p>Adashib qaytarilgan chek uchun. Qaytarish o‘chirilmaydi: holati «CANCELLED» bo‘ladi, tovar ombordan <b>qayta chiqadi</b>, mijozning qaytarishda yopilgan qarzi tiklanadi, 1C ga «RETURN/CANCEL» boradi. Pul bilan qaytarilgan qismni kassir mijozdan qaytarib oladi. Fiskal cheki chiqarilgan qaytarish bekor qilinmaydi.</p>
+        <form method="post" action="/retail-admin/returns/{{ r.id }}/cancel" onsubmit="return confirm('{{ r.external_id }} qaytarishi bekor qilinsinmi? Tovar ombordan qayta chiqadi.')">
+          <input type="hidden" name="next" value="/returns/{{ r.id }}">
+          <label for="cancel-reason" style="display:block;color:var(--muted);font-size:10.5px;font-weight:600">Sabab</label>
+          <input id="cancel-reason" name="reason" maxlength="500" placeholder="Adashib qaytarilgan">
+          <button type="submit" class="danger">Qaytarishni bekor qilish</button>
+        </form>
+      </section>
+      {% endif %}
+
+      <a class="rd-back" href="/retail-admin/returns">← Qaytarishlar ro‘yxatiga qaytish</a>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Moliya{% endblock %}
+{% block page_title %}Moliya{% endblock %}
+{% block page_sub %}Buyurtmalar bo‘yicha moliya — 1C{% endblock %}
+{% block content %}
+{% if onec_ready %}
+<section class="tr-kpis" id="finKpis">
+  <div class="tr-kpi"><div class="lab">Buyurtmalar</div><div class="val" data-fk="orders">—</div>
+    <div class="sub">shu davrda</div><span class="ico">{{ ic('inbox', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Soni</div><div class="val" data-fk="qty">—</div>
+    <div class="sub">jami miqdor</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Summa</div><div class="val" data-fk="amount">—</div>
+    <div class="sub">buyurtmalar summasi</div><span class="ico">{{ ic('wallet', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Mijozlar</div><div class="val" data-fk="clients">—</div>
+    <div class="sub">buyurtma berganlar</div><span class="ico">{{ ic('users', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Buyurtmalar moliyasi</h2>
+    <span class="sub" id="finMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-field tr-field-inline"><span>Boshlanish</span><input type="date" id="finFrom"></label>
+      <label class="tr-field tr-field-inline"><span>Tugash</span><input type="date" id="finTo"></label>
+      <label class="tr-search">{{ ic('search', 15) }}<input id="finQ" placeholder="Mijoz, agent, hujjat" autocomplete="off" aria-label="Qidirish"></label>
+      <select id="finSort" class="tr-select" aria-label="Saralash">
+        <option value="date">Sana</option><option value="amount">Summa</option>
+        <option value="qty">Soni</option><option value="client">Mijoz</option>
+      </select>
+      <button type="button" class="tr-btn sm" id="finDir" title="Tartib">DESC</button>
+      <a class="tr-btn" id="finXls" href="#">{{ ic('arrow', 15) }}Excel</a>
+      <button type="button" class="tr-btn" id="finRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="finBody">
+    <div class="tr-empty" id="finLoading"><b>Yuklanmoqda…</b>1C’dan buyurtmalar olinmoqda</div>
+    <div class="tr-empty" id="finError" hidden></div>
+    <div class="tr-table-wrap" id="finWrap" hidden>
+      <table class="tr-table tr-fr-table">
+        <thead><tr><th>Hujjat</th><th>Sana</th><th>Mijoz</th><th>Agent</th><th class="num">Soni</th>
+          <th class="num">Summa</th><th>Holat</th><th></th></tr></thead>
+        <tbody id="finRows"></tbody>
+      </table>
+    </div>
+    <div class="tr-empty" id="finEmpty" hidden><b>Buyurtma topilmadi</b>Davr yoki filtrni o‘zgartirib ko‘ring.</div>
+  </div>
+</section>
+{% else %}
+<section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili (base_url) va login/parolni to‘ldiring — moliya hisoboti shundan keyin ochiladi.</div></section>
+{% endif %}
+<div class="tr-toast" id="finToast" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+{% if onec_ready %}<script src="/static/trade/finance_1c.js?v=1"></script>{% endif %}
+{% endblock %}

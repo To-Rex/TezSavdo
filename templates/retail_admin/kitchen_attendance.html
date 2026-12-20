@@ -1,0 +1,106 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Davomat (GPS) — MXSell Oshxona{% endblock %}
+{% block heading %}Xodimlar davomati (GPS){% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Sessiyalar', rows|length, d_from ~ ' — ' ~ d_to) }}
+  {{ kpi('Hozir ishda', open_count, 'ochiq sessiya', 'ok' if open_count else '') }}
+  {{ kpi('Jami ishlangan', total_worked, 'yakunlangan sessiyalar', 'info') }}
+  {{ kpi("Ko'rib chiqish", review_count, 'GPS tasdiqlanmagan', 'warn' if review_count else '') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/attendance">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Dan</label><input type="date" name="from" value="{{ d_from }}" onchange="this.form.submit()"></div>
+    <div><label>Gacha</label><input type="date" name="to" value="{{ d_to }}" onchange="this.form.submit()"></div>
+    <div><label>Xodim</label>
+      <select name="user_id" onchange="this.form.submit()"><option value="">Barchasi</option>
+        {% for u in staff %}<option value="{{ u.id }}" {% if uid == u.id %}selected{% endif %}>{{ staff_names.get(u.id) }} [{{ u.user_type.value }}]</option>{% endfor %}</select></div>
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()"><option value="">Hammasi</option>
+        {% for k, v in att_labels.items() %}<option value="{{ k }}" {% if status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  </form>
+  {{ hint("Xodim ishni telefondan GPS bilan boshlaydi/yakunlaydi — server geofence (filial nuqtasidan radius), aniqlik, joylashuv yangiligi va soxta GPS'ni tekshiradi. Chiqishni unutgan xodim uchun menejer sababli tuzatish kiritadi: asl vaqt saqlanadi, sessiya «tuzatilgan» bo'ladi va GPS-tasdiqlangan hisoblanmaydi.") }}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">GPS qoidasi</h2>
+    {% if policy %}
+      <span class="badge {{ 'b-info' if policy.version else 'b-mute' }}">{{ 'platform qoidasi v' ~ policy.version if policy.version else 'standart (filial nuqtasidan)' }}</span>
+      <span class="muted">markaz {{ policy.geofence.latitude }}, {{ policy.geofence.longitude }} · radius {{ policy.geofence.radius_m }} m · aniqlik ≤ {{ policy.max_accuracy_m }} m · fix ≤ {{ policy.max_fix_age_seconds }} s · yakunlashda GPS {{ 'shart' if policy.require_gps_at_end else 'ixtiyoriy' }}</span>
+    {% else %}
+      <span class="badge b-warn">belgilanmagan</span><span class="muted">{{ policy_err }} — «Filiallar» bo'limida filial joylashuvini xaritadan belgilang.</span>
+    {% endif %}
+    <div class="spacer"></div>
+    {% if writable and can_set_policy and bid %}<button type="button" class="ghost" onclick="openDlg('dlg-policy')">Qoidani o'zgartirish</button>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  {% if rows %}
+  <div class="tablewrap"><table>
+    <tr><th>Xodim</th><th>Boshladi</th><th>Yakunladi</th><th class="num">Ishlagan</th><th>Holat</th><th>GPS</th><th>Qurilma</th><th></th></tr>
+    {% for x in rows %}{% set s = x.s %}
+    <tr>
+      <td><b>{{ x.name }}</b></td>
+      <td>{{ x.started }}{% if x.corrected and s.effective_started_at %} <span class="muted" title="Asl vaqt">(asl {{ s.started_at.astimezone().strftime('%H:%M') }})</span>{% endif %}</td>
+      <td>{{ x.ended }}</td>
+      <td class="num">{{ x.worked }}</td>
+      <td><span class="badge {{ 'b-ok' if s.status == 'OPEN' else ('b-warn' if s.status == 'CORRECTED' else 'b-mute') }}">{{ x.label }}</span></td>
+      <td>{% if s.gps_verified %}<span class="badge b-ok">tasdiqlangan</span>{% elif s.requires_review %}<span class="badge b-warn">ko'rib chiqish</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
+      <td class="muted">{{ s.device_id }}</td>
+      <td class="act">{% if writable %}{% call rmenu(x.name) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-correct', this)"
+          data-action="/retail-admin/kitchen/attendance/{{ s.id }}/correct" data-expected_version="{{ s.version }}"
+          data-started_at="{{ x.start_local }}" data-ended_at="{{ x.end_local }}">{{ ic('edit') }}Tuzatish</button>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty('Sessiya yo‘q', 'Tanlangan davr va filtrda davomat yozuvi topilmadi.', true) }}
+  {% endif %}
+</div>
+
+{% if writable %}
+<dialog id="dlg-correct">
+  <div class="dlg-head"><h3>Davomatni tuzatish</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version"><input type="hidden" name="back_qs" value="{{ qs }}">
+    <div class="row">
+      <div><label>Boshlanish *</label><input type="datetime-local" name="started_at" required></div>
+      <div><label>Tugash *</label><input type="datetime-local" name="ended_at" required></div>
+    </div>
+    <div><label>Sabab *</label><input name="reason" required placeholder="Xodim chiqishni unutgan"></div>
+    <p class="muted" style="margin:4px 0 0">Asl vaqt va GPS saqlanadi, sessiya «tuzatilgan» bo'ladi. Xodimning boshqa sessiyasi bilan kesishmasin.</p>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+{% if can_set_policy and bid %}
+<dialog id="dlg-policy">
+  <div class="dlg-head"><h3>GPS qoidasi (platform)</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/attendance/policy">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ policy.version if policy else 0 }}">
+    <div class="row">
+      <div><label>Kenglik *</label><input name="latitude" required value="{{ policy.geofence.latitude if policy else '' }}" placeholder="41.285"></div>
+      <div><label>Uzunlik *</label><input name="longitude" required value="{{ policy.geofence.longitude if policy else '' }}" placeholder="69.204"></div>
+      <div><label>Radius, m</label><input name="radius_m" type="number" min="10" max="5000" value="{{ policy.geofence.radius_m if policy else 150 }}"></div>
+    </div>
+    <div class="row">
+      <div><label>Aniqlik ≤ m</label><input name="max_accuracy_m" type="number" min="1" max="1000" value="{{ policy.max_accuracy_m if policy else 50 }}"></div>
+      <div><label>Fix yangiligi ≤ s</label><input name="max_fix_age_seconds" type="number" min="5" max="3600" value="{{ policy.max_fix_age_seconds if policy else 60 }}"></div>
+      <div><label>Soat farqi ≤ s</label><input name="max_future_skew_seconds" type="number" min="0" max="300" value="{{ policy.max_future_skew_seconds if policy else 5 }}"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="require_gps_at_end" value="1" style="width:auto" {% if not policy or policy.require_gps_at_end %}checked{% endif %}> Yakunlashda ham GPS shart</label>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C hisobot: agent → guruh → mijoz (Eski Distr `get_report_by_client`). #}
+<section class="tr-kpis" id="rp2Kpis">
+  <div class="tr-kpi"><div class="lab">OKB</div><div class="val" data-r2="okb">—</div><div class="sub">boshlang‘ich qarz</div></div>
+  <div class="tr-kpi"><div class="lab">AKB</div><div class="val" data-r2="akb">—</div><div class="sub">oxirgi qarz</div></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Natija</div><div class="val" data-r2="result">—</div><div class="sub">AKB − OKB</div></div>
+  <div class="tr-kpi"><div class="lab">Buyurtmalar</div><div class="val" data-r2="orders">—</div><div class="sub">shu davrda</div><span class="ico">{{ ic('inbox', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Foto</div><div class="val" data-r2="photos">—</div><div class="sub">yuborilgan rasmlar</div><span class="ico">{{ ic('camera', 18) }}</span></div>
+  <div class="tr-kpi tone-bad"><div class="lab">Rad etilgan</div><div class="val" data-r2="rejected">—</div><div class="sub">rad etilgan tashriflar</div></div>
+  <div class="tr-kpi"><div class="lab">Qaytarilgan</div><div class="val" data-r2="returned">—</div><div class="sub">qaytarishlar</div></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C hisobot</h2>
+    <span class="sub" id="rp2Meta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-field tr-field-inline"><span>Boshlanish</span><input type="date" id="rp2From"></label>
+      <label class="tr-field tr-field-inline"><span>Tugash</span><input type="date" id="rp2To"></label>
+      <label class="tr-search">{{ ic('search', 15) }}<input id="rp2Q" placeholder="Agent, guruh, mijoz" autocomplete="off" aria-label="Qidirish"></label>
+      <a class="tr-btn" id="rp2Xls" href="#">{{ ic('arrow', 15) }}Excel</a>
+      <button type="button" class="tr-btn" id="rp2Refresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="rp2Body">
+    <div class="tr-empty" id="rp2Loading"><b>Yuklanmoqda…</b>1C’dan hisobot olinmoqda</div>
+    <div class="tr-empty" id="rp2Error" hidden></div>
+    <div id="rp2Agents"></div>
+    <div class="tr-empty" id="rp2Empty" hidden><b>Ma’lumot yo‘q</b>Bu davrda hisobot bo‘sh.</div>
+  </div>
+</section>

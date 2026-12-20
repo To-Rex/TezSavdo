@@ -1,0 +1,179 @@
+# Deploy: image GitHub'da yig'iladi, SSH orqali serverga yuboriladi,
+# swarm servisi yangi image'ga o'tkaziladi. Serverdan tashqi tarmoqqa
+# (Docker Hub, ghcr.io, apt) chiqilmaydi.
+#
+# Kerakli GitHub secrets (repo → Settings → Secrets and variables → Actions):
+#   SERVER_HOST      95.182.117.242
+#   SERVER_USER      ubuntu
+#   SERVER_SSH_KEY   deploy uchun maxfiy SSH kalit (docs/DEPLOY.md)
+#   SERVER_SSH_PORT  (ixtiyoriy, standart 22)
+#   DOKPLOY_WEBHOOK_URL  Dokploy ilovasining deploy webhook'i — bo'lsa Dokploy o'zi
+#                        deploy qiladi (ilova turi: Docker image,
+#                        image: 127.0.0.1:5000/mxsell-backend:latest)
+#   SERVICE_NAME     (ixtiyoriy) webhook bo'lmasa: swarm servisi nomi,
+#                    standart mx-sell-mx-sell-backend-n6vt8r
+#
+# Serverda lokal registry (127.0.0.1:5000, registry:2, o'zi ko'tariladi):
+# Dokploy `docker pull` qilganda image internetdan emas, shu yerdan keladi.
+name: Deploy to server
+
+on:
+  push:
+    branches: [main, new]
+    # `bridge/` — backenddan mustaqil loyiha (MXBridge). Faqat unga tegishli o'zgarish
+    # backend deploy'ini ishga tushirmasin (Dockerfile uni obrazga ham qo'shmaydi).
+    paths-ignore:
+      - "bridge/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: mxsell-backend
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Serverga yuborish faqat: secrets bor VA (qo'lda ishga tushirilgan
+      # YOKI repo variable DEPLOY_ENABLED=true). Oddiy push'da (variable
+      # yo'q bo'lsa) faqat image yig'iladi — Dockerfile tekshiruvi.
+      - name: Secrets tekshiruvi
+        id: secrets
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+          ENABLED: ${{ github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true' }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::warning::SERVER_HOST / SERVER_SSH_KEY secret'lari yo'q — image yig'iladi, serverga yuborilmaydi"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$ENABLED" != "true" ]; then
+            echo "::notice::Deploy o'chiq (DEPLOY_ENABLED variable yo'q). Qo'lda: Actions → Run workflow"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Image yig'ish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image tekshiruvi (import)
+        run: |
+          docker run --rm ${{ env.IMAGE }}:latest python -c "import app; print('import ok')" 2>&1 | tail -3
+          docker run --rm ${{ env.IMAGE }}:latest pg_dump --version
+
+      - name: SSH sozlash
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+          HOST: ${{ secrets.SERVER_HOST }}
+          PORT: ${{ secrets.SERVER_SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${PORT:-22}" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Serverda lokal registry (127.0.0.1:5000) tayyorligi
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER: ${{ secrets.SERVER_USER }}
+          PORT: ${{ secrets.SERVER_SSH_PORT }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/id_deploy -p ${PORT:-22} -o ServerAliveInterval=30 $USER@$HOST"
+          if ! $SSH 'docker image inspect registry:2 >/dev/null 2>&1'; then
+            echo "→ registry:2 image serverda yo'q — GitHub orqali yuboriladi"
+            docker pull registry:2
+            docker save registry:2 | gzip -1 | $SSH 'gunzip | docker load'
+          fi
+          $SSH bash -s <<'REMOTE'
+            set -e
+            if ! docker ps --format '{{.Names}}' | grep -qx mxsell-registry; then
+              docker rm -f mxsell-registry >/dev/null 2>&1 || true
+              docker run -d --name mxsell-registry --restart=always \
+                -p 127.0.0.1:5000:5000 \
+                -v mxsell-registry-data:/var/lib/registry \
+                registry:2 >/dev/null
+              echo "→ mxsell-registry ishga tushirildi"
+            fi
+            for i in 1 2 3 4 5 6; do
+              curl -fsS http://127.0.0.1:5000/v2/ >/dev/null 2>&1 && break || sleep 2
+            done
+            curl -fsS http://127.0.0.1:5000/v2/ >/dev/null && echo "→ registry tayyor"
+          REMOTE
+
+      - name: Image'ni serverga yuborish va lokal registry'ga qo'yish
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER: ${{ secrets.SERVER_USER }}
+          PORT: ${{ secrets.SERVER_SSH_PORT }}
+          SHA: ${{ github.sha }}
+        run: |
+          SSH="ssh -i $HOME/.ssh/id_deploy -p ${PORT:-22} -o ServerAliveInterval=30 $USER@$HOST"
+          echo "→ docker save | ssh | docker load  ($HOST)"
+          docker save "$IMAGE:latest" "$IMAGE:$SHA" | gzip -1 | $SSH 'gunzip | docker load'
+          $SSH bash -s <<REMOTE
+            set -e
+            IMAGE="$IMAGE"; SHA="$SHA"; REG="127.0.0.1:5000"
+            docker tag "\$IMAGE:\$SHA" "\$REG/\$IMAGE:\$SHA"
+            docker tag "\$IMAGE:\$SHA" "\$REG/\$IMAGE:latest"
+            docker push "\$REG/\$IMAGE:\$SHA" >/dev/null
+            docker push "\$REG/\$IMAGE:latest" >/dev/null
+            echo "→ \$REG/\$IMAGE:latest = \$SHA"
+            # eski teglar (oxirgi 5 ta sha qoladi)
+            docker images "\$IMAGE" --format '{{.Tag}} {{.ID}}' | grep -v latest | tail -n +6 | awk '{print \$2}' | xargs -r docker rmi -f >/dev/null 2>&1 || true
+          REMOTE
+
+      - name: Deploy (Dokploy webhook, bo'lmasa swarm servisi)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          HOST: ${{ secrets.SERVER_HOST }}
+          USER: ${{ secrets.SERVER_USER }}
+          PORT: ${{ secrets.SERVER_SSH_PORT }}
+          SERVICE: ${{ secrets.SERVICE_NAME }}
+          WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -n "$WEBHOOK" ]; then
+            # Dokploy GitHub-manbali ilovada webhook GitHub push formatini kutadi
+            # (body.ref = refs/heads/<branch>, branch mos kelmasa 301 "Branch Not Match");
+            # bo'sh POST faqat "git"/Docker-image manbali ilovada o'tadi.
+            echo "→ Dokploy webhook: deploy so'raldi (branch $BRANCH, ilova image: 127.0.0.1:5000/$IMAGE:latest)"
+            curl -fsS -X POST --max-time 30 -H "Content-Type: application/json" -H "X-GitHub-Event: push" \
+              -d "{\"ref\":\"refs/heads/$BRANCH\",\"after\":\"$SHA\"}" "$WEBHOOK" && echo \
+              || { echo "::error::Dokploy webhook javob bermadi (yoki branch mos emas)"; exit 1; }
+            exit 0
+          fi
+          SERVICE="${SERVICE:-mx-sell-mx-sell-backend-n6vt8r}"
+          echo "→ webhook yo'q: swarm servisi $SERVICE → 127.0.0.1:5000/$IMAGE:$SHA"
+          ssh -i ~/.ssh/id_deploy -p "${PORT:-22}" "$USER@$HOST" \
+            "docker service inspect $SERVICE >/dev/null 2>&1 && docker service update --image 127.0.0.1:5000/$IMAGE:$SHA --force $SERVICE || echo '::warning::servis topilmadi'"
+
+      - name: Tekshiruv
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          sleep 40
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://market.mxsoft.uz/retail-admin/login || true)
+            echo "market.mxsoft.uz/retail-admin/login → $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 15
+          done
+          echo "::warning::sayt 200 qaytarmadi — Dokploy loglarini tekshiring"

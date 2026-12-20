@@ -1,0 +1,79 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Ilovadan so'rovlar — Fitnes{% endblock %}
+{% block heading %}Ilovadan so'rovlar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+{# Egasining qarori (2026-12-04): chegirma tasdiqlash BUTUNLAY olib tashlandi — «Tasdiqlar» sahifasi o'rniga shu.
+   Bu yerda faqat a'zo ilovasidan kelgan tarif so'rovlari (`fitness_tariff_requests`). #}
+
+<div class="ft-page">
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+    <a class="ft-tile {% if counts.NEW %}t-warn{% else %}t-ok{% endif %}" href="?req=NEW" style="text-decoration:none;color:inherit">
+      <span class="lbl">Yangi</span><span class="num">{{ counts.NEW }}</span><span class="cap">ko'rib chiqilmagan</span></a>
+    <a class="ft-tile t-ok" href="?req=ACCEPTED" style="text-decoration:none;color:inherit">
+      <span class="lbl">Sotildi</span><span class="num">{{ counts.ACCEPTED }}</span><span class="cap">abonement sotilgan</span></a>
+    <a class="ft-tile t-info" href="?req=DECLINED" style="text-decoration:none;color:inherit">
+      <span class="lbl">Rad etildi</span><span class="num">{{ counts.DECLINED }}</span><span class="cap">sabab bilan</span></a>
+  </div>
+
+  {# A'zo ilovasidan kelgan tarif so'rovlari (egasining shikoyati 2026-12-03: admin panelda hech qayerda ko'rinmasdi).
+     Sotish — a'zo kartasida (tarif tanlangan holda ochiladi), sotilgach so'rov o'zi «Sotildi» bo'ladi. #}
+  <div class="ft-card" id="ilova">
+    {{ card_head('ticket', "A'zo ilovasidan tarif so'rovlari", 'a’zo ilovada tarif tanlab yuborgan') }}
+    <form class="ft-toolbar" method="get" style="margin-bottom:13px">
+      <div><label>Holat</label>
+        <select name="req" style="min-width:170px" onchange="this.form.submit()">
+          {% for k, title in request_labels.items() %}<option value="{{ k }}" {% if req == k %}selected{% endif %}>{{ title }}</option>{% endfor %}
+          <option value="ALL" {% if req == 'ALL' %}selected{% endif %}>Barchasi</option>
+        </select></div>
+    </form>
+    {% if requests %}
+    <div class="ft-table-wrap">
+    <table class="ft-t stack">
+      <thead><tr>
+        <th>A'zo</th><th>Telefon</th><th>Tarif</th><th class="ft-num">Narx</th><th>Boshlanish</th><th>Izoh</th>
+        <th class="nowrap">Vaqt</th><th>Holat</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in requests %}{% set t = tariff_map.get(r.tariff_id) %}
+      <tr>
+        <td data-l="A'zo"><a href="/retail-admin/fitness/members/{{ r.customer_id }}"><b>{{ r.customer_name or ('A’zo #' ~ r.customer_id) }}</b></a></td>
+        <td class="nowrap" data-l="Telefon">{{ r.phone or '—' }}</td>
+        <td data-l="Tarif">{{ r.tariff_name }}{% if t and not t.is_active %} <span class="muted" style="font-size:11px">(nofaol)</span>{% endif %}</td>
+        <td class="ft-num" data-l="Narx">{{ "{:,.0f}".format(t.price) if t else '—' }}</td>
+        <td class="nowrap" data-l="Boshlanish">{{ 'Birinchi tashrifdan' if r.start_mode == 'first_visit' else 'Bugundan' }}</td>
+        <td class="muted" style="font-size:11.5px;max-width:230px;white-space:pre-line" data-l="Izoh">{{ r.note or '—' }}</td>
+        <td class="muted nowrap" style="font-size:11.5px" data-l="Vaqt">{{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '—' }}</td>
+        <td class="nowrap" data-l="Holat">
+          {% if r.status == 'ACCEPTED' %}{{ chip(request_labels.ACCEPTED, 'g') }}
+          {% elif r.status == 'DECLINED' %}{{ chip(request_labels.DECLINED, 'r') }}
+          {% else %}{{ chip(request_labels.NEW, 'y') }}{% endif %}
+        </td>
+        <td class="nowrap" data-l="—">
+          {% if r.status == 'NEW' and writable %}
+          <div class="ft-row-actions">
+            {% if t and t.is_active %}
+            <a class="ft-btn ft-btn-sm ft-btn-primary" href="/retail-admin/fitness/members/{{ r.customer_id }}?tariff={{ r.tariff_id }}&start={{ r.start_mode }}#sotish" title="A’zo kartasida shu tarif tanlangan holda ochiladi">Sotish</a>
+            {% endif %}
+            <form method="post" action="/retail-admin/fitness/requests/{{ r.id }}/decline">
+              <input name="note" placeholder="sabab" aria-label="Rad etish sababi">
+              <button class="ft-btn ft-btn-sm ft-btn-danger" type="submit" title="Rad etish">✕</button>
+            </form>
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      {{ empty('So‘rov yo‘q', 'A’zo ilovasidan bu holatda tarif so‘rovi yo‘q') }}
+    {% endif %}
+    <p class="ft-hint">A'zo ilovada tarifni tanlab so'rov yuboradi — abonement o'zi yaratilmaydi. «Sotish» a'zo kartasini
+      shu tarif tanlangan holda ochadi; sotilgach so'rov o'zi «Sotildi» bo'ladi.</p>
+  </div>
+</div>
+{% endblock %}

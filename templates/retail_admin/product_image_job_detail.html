@@ -1,0 +1,182 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Vazifa #{{ job.id }} — Rasmlarni ommaviy topish{% endblock %}
+{% block heading %}Rasm qidirish vazifasi #{{ job.id }}{% endblock %}
+
+{% block content %}
+<style>
+.jd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jd-head h2{margin:0;font-size:16px}.jd-head .sub{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+.jd-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.jd-status.RUNNING,.jd-status.QUEUED{background:var(--infobg);color:var(--info)}
+.jd-status.REVIEW{background:var(--warnbg);color:var(--warn)}
+.jd-status.DONE{background:var(--okbg);color:var(--ok)}
+.jd-status.CANCELLED,.jd-status.STALE{background:var(--line2);color:var(--muted)}
+.jd-status.FAILED{background:var(--badbg);color:var(--bad)}
+.jd-status .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.jd-status.RUNNING .dot{animation:jdpulse 1.2s infinite}
+@keyframes jdpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.jd-bar{height:10px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:12px}
+.jd-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-ink));border-radius:99px;transition:width .4s}
+.jd-nums{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:12px}
+.jd-nums b{color:var(--ink)}
+.jd-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.jd-actions form{margin:0}
+.jd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px}
+.jd-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--ink2);font-size:12px;font-weight:600;text-decoration:none}
+.jd-chip.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-ink)}
+.jd-chip b{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--line2);color:var(--muted);font-weight:800}
+.jd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.jd-item{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.jd-item.sel{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent)}
+.jd-img{position:relative;aspect-ratio:1;border-radius:9px;background:#fff;overflow:hidden;display:grid;place-items:center}
+.jd-img img{width:100%;height:100%;object-fit:contain}
+.jd-img .ph{color:var(--muted);font-size:12px;text-align:center;padding:10px}
+.jd-img .tag{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(0,0,0,.6);color:#fff}
+.jd-name{font-size:12.5px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jd-name a{color:inherit;text-decoration:none}
+.jd-sub{color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.jd-cand{color:var(--ink2);font-size:11.5px;line-height:1.35}
+.jd-cand b{font-weight:650}
+.jd-pick{height:28px;font-size:11px}
+.jd-item-foot{display:flex;align-items:center;gap:6px;margin-top:auto}
+.jd-item-foot label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);margin:0;flex:1}
+.jd-item-foot input[type=checkbox]{width:auto}
+.jd-item-foot form{margin:0}
+.jd-item-foot button{height:28px;padding:0 8px;font-size:11px}
+.jd-st{display:inline-flex;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.jd-st.APPLIED{background:var(--okbg);color:var(--ok)}.jd-st.FOUND{background:var(--warnbg);color:var(--warn)}
+.jd-st.NOT_FOUND,.jd-st.SKIPPED,.jd-st.PENDING{background:var(--line2);color:var(--muted)}.jd-st.ERROR{background:var(--badbg);color:var(--bad)}
+.jd-bulk{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+.jd-bulk .cnt{font-weight:700}
+.jd-empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.jd-img .byname{position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:var(--warn);color:#fff}
+.jd-score{display:inline-flex;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;background:var(--line2);color:var(--muted)}
+.jd-score.HIGH{background:var(--okbg);color:var(--ok)}.jd-score.MEDIUM{background:var(--warnbg);color:var(--warn)}
+@media (max-width:640px){.jd-bulk{position:static}.jd-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+</style>
+
+<div class="card" id="jd-top" data-job="{{ job.id }}">
+  <div class="jd-head">
+    <div>
+      <h2>{{ mode_labels.get(job.mode, job.mode) }} <span class="jd-status {{ progress.status }}" id="jd-status"><span class="dot"></span><span id="jd-status-text">{{ progress.status_label }}</span></span></h2>
+      <span class="sub">{{ job.created_by or '' }} · boshlangan {{ (job.started_at or job.created_at).strftime('%d.%m.%Y %H:%M') if (job.started_at or job.created_at) else '—' }}{% if category %} · kategoriya: {{ category.name }}{% endif %}{% if name_search %} · topilmasa nom bo‘yicha ham{% endif %}{% if pool_only %} · faqat platforma rasmlari{% endif %}{% if job.finished_at %} · tugagan {{ job.finished_at.strftime('%d.%m %H:%M') }}{% endif %}</span>
+    </div>
+    <div class="jd-actions">
+      <a class="btn ghost" href="/retail-admin/products/image-jobs">← Vazifalar</a>
+      {% if writable %}
+        {% if progress.status in ('RUNNING', 'QUEUED') %}
+        <form method="post" action="/retail-admin/products/image-jobs/{{ job.id }}/cancel" onsubmit="return confirm('Vazifa to‘xtatilsinmi? Qo‘yilgan rasmlar saqlanib qoladi.')"><button type="submit" class="ghost" style="color:var(--bad)">To‘xtatish</button></form>
+        {% elif progress.status in ('STALE', 'FAILED', 'CANCELLED') and counts.get('PENDING') %}
+        <form method="post" action="/retail-admin/products/image-jobs/{{ job.id }}/resume"><button type="submit">Davom ettirish · {{ counts.get('PENDING') }} ta qoldi</button></form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="jd-bar"><i id="jd-bar" style="width:{{ progress.percent }}%"></i></div>
+  <div class="jd-nums">
+    <span>Tekshirildi <b id="n-processed">{{ job.processed }}</b> / <b>{{ job.total }}</b></span>
+    <span>Topildi <b id="n-found">{{ job.found }}</b></span>
+    <span>Qo‘yildi <b id="n-applied">{{ job.applied }}</b></span>
+    <span>Topilmadi <b id="n-notfound">{{ job.not_found }}</b></span>
+    <span>Xato <b id="n-errors">{{ job.errors }}</b></span>
+    <span id="jd-msg" class="muted">{{ job.message or '' }}</span>
+  </div>
+  {% if progress.status == 'STALE' %}<div class="muted" style="margin-top:8px;font-size:12px">Server qayta ishga tushgan ko‘rinadi — vazifa to‘xtab qolgan. «Davom ettirish» qolgan tovarlardan boshlaydi.</div>{% endif %}
+  {% if job.status == 'REVIEW' %}<div class="muted" style="margin-top:8px;font-size:12px">Qidiruv tugadi. Topilgan rasmlarni ko‘rib chiqing: mos kelganini belgilab «Tanlanganlarni qo‘yish», mos kelmaganini «Rad etish». Bir nechta nomzod bo‘lsa kartadan tanlanadi.{% if name_search %} <b>«Nom bo‘yicha»</b> belgili rasmlar shtrix-kod bo‘yicha emas, tovar nomi bo‘yicha topilgan — ular o‘zi qo‘yilmaydi, mosligini albatta tekshiring.{% endif %}</div>{% endif %}
+</div>
+
+<div class="card">
+  <div class="jd-chips">
+    {% for key, label in (('', 'Hammasi'), ('FOUND', 'Topildi'), ('APPLIED', 'Qo‘yildi'), ('NOT_FOUND', 'Topilmadi'), ('ERROR', 'Xato'), ('SKIPPED', 'O‘tkazildi'), ('PENDING', 'Navbatda')) %}
+    <a class="jd-chip {{ 'on' if f == key or (key == '' and f == '' ) }}" href="?{{ qs(f=(key or none), page=none) }}">{{ label }}{% if key %} <b>{{ counts.get(key, 0) }}</b>{% else %} <b>{{ job.total }}</b>{% endif %}</a>
+    {% endfor %}
+  </div>
+
+  {% if rows %}
+  <form method="post" action="/retail-admin/products/image-jobs/{{ job.id }}/apply" id="jd-form">
+  <div class="jd-grid">
+    {% for it, p in rows %}
+    {% set c = it.candidate or {} %}
+    <div class="jd-item" data-id="{{ it.id }}">
+      <div class="jd-img">
+        {% if c.thumb_url %}<img src="{{ c.thumb_url }}" alt="" loading="lazy" id="img-{{ it.id }}">{% else %}<span class="ph">{{ 'Qidirilmoqda…' if it.status == 'PENDING' else 'Rasm topilmadi' }}</span>{% endif %}
+        <span class="tag jd-st {{ it.status }}">{{ item_labels.get(it.status, it.status) }}</span>
+        {% if c.match == 'NAME' %}<span class="byname" title="Shtrix-kod bo‘yicha topilmadi — tovar nomi bo‘yicha topilgan rasm">Nom bo‘yicha</span>{% endif %}
+        {% if c.pool_id %}<span class="byname" style="background:var(--ok)" title="Platformadagi boshqa do‘kon shu shtrix-kodga yuklagan rasm">Platforma</span>{% endif %}
+      </div>
+      <div class="jd-name"><a href="/retail-admin/products/{{ p.id }}" target="_blank" rel="noopener">{{ p.name }}</a></div>
+      <div class="jd-sub">#{{ p.id }}{% if p.external_id %} · 1C {{ p.external_id }}{% endif %}{% if it.barcode %} · {{ it.barcode }}{% endif %}</div>
+      {% if c %}<div class="jd-cand"><b>{{ c.name or '(nomsiz)' }}</b>{% if c.brand %} · {{ c.brand }}{% endif %}{% if c.quantity %} · {{ c.quantity }}{% endif %}<br><span class="muted">{{ c.source_name }}</span>{% if c.match == 'NAME' %} <span class="jd-score {{ c.confidence }}">moslik {{ ((c.score or 0) * 100)|round|int }}%</span>{% endif %}{% if c.pool_id and c.score is not none and c.score is defined %} <span class="jd-score {{ 'HIGH' if c.score >= 0.6 else ('MEDIUM' if c.score >= 0.4 else '') }}">nom mosligi {{ (c.score * 100)|round|int }}%</span>{% endif %}</div>{% endif %}
+      {% if it.status == 'FOUND' and it.candidates and it.candidates|length > 1 and writable %}
+      <select class="jd-pick" name="pick_{{ it.id }}" onchange="jdPick(this, {{ it.id }})">
+        {% for cc in it.candidates %}<option value="{{ loop.index0 }}" data-thumb="{{ cc.thumb_url }}">{{ loop.index }}. {{ cc.name or cc.source_name }}{% if cc.brand %} · {{ cc.brand }}{% endif %}{% if cc.match == 'NAME' %} · {{ ((cc.score or 0) * 100)|round|int }}%{% endif %}</option>{% endfor %}
+      </select>
+      {% endif %}
+      {% if it.message and (it.status in ('ERROR', 'SKIPPED', 'APPLIED') or (it.status == 'FOUND' and c.pool_id)) %}<div class="jd-sub">{{ it.message }}</div>{% endif %}
+      <div class="jd-item-foot">
+        {% if it.status == 'FOUND' and writable %}
+        <label><input type="checkbox" name="item_{{ it.id }}" onchange="jdSel()"> Tanlash</label>
+        <button type="submit" formaction="/retail-admin/products/image-jobs/{{ job.id }}/items/{{ it.id }}/skip" formmethod="post" class="ghost" title="Rasm mos emas — rad etish" name="next" value="/products/image-jobs/{{ job.id }}?f={{ f }}">Rad etish</button>
+        {% elif c.image_url %}
+        <a class="btn ghost" href="{{ c.image_url }}" target="_blank" rel="noopener" style="height:28px;font-size:11px">Katta rasm</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if writable and f == 'FOUND' %}
+  <div class="jd-bulk">
+    <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px"><input type="checkbox" onchange="jdAll(this)" style="width:auto"> Sahifadagi hammasini belgilash</label>
+    <span class="cnt" id="jd-cnt">0 ta tanlandi</span>
+    <span style="flex:1"></span>
+    <button type="submit" class="ghost" name="all" value="1" onclick="return confirm('Topilgan HAMMA rasm ({{ counts.get('FOUND', 0) }} ta) tovarlarga qo‘yilsinmi?')">Hammasini qo‘yish · {{ counts.get('FOUND', 0) }}</button>
+    <button type="submit" id="jd-apply" disabled>Tanlanganlarni qo‘yish</button>
+  </div>
+  {% endif %}
+  </form>
+  <div class="pager" style="margin-top:12px">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+  {% else %}
+  <div class="jd-empty">{% if f %}Bu holatda qator yo‘q.{% else %}Qatorlar yo‘q.{% endif %}</div>
+  {% endif %}
+</div>
+
+<script>
+function jdSel(){
+  var n = document.querySelectorAll('#jd-form input[name^="item_"]:checked').length;
+  var c = document.getElementById('jd-cnt'); if (c) c.textContent = n + ' ta tanlandi';
+  var b = document.getElementById('jd-apply'); if (b) b.disabled = !n;
+  document.querySelectorAll('#jd-form .jd-item').forEach(function(el){ var cb = el.querySelector('input[name^="item_"]'); el.classList.toggle('sel', !!(cb && cb.checked)); });
+}
+function jdAll(box){ document.querySelectorAll('#jd-form input[name^="item_"]').forEach(function(cb){ cb.checked = box.checked; }); jdSel(); }
+function jdPick(sel, id){ var img = document.getElementById('img-' + id); var o = sel.options[sel.selectedIndex]; if (img && o && o.dataset.thumb) img.src = o.dataset.thumb; }
+(function(){
+  var top = document.getElementById('jd-top'); if (!top) return;
+  var running = {{ 'true' if progress.running else 'false' }};
+  if (!running) return;
+  var jobId = top.dataset.job, last = {{ job.processed }};
+  function tick(){
+    fetch('/retail-admin/products/image-jobs/' + jobId + '/progress', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(p){
+        if (!p || p.error) return;
+        document.getElementById('jd-bar').style.width = p.percent + '%';
+        document.getElementById('n-processed').textContent = p.processed;
+        document.getElementById('n-found').textContent = p.found;
+        document.getElementById('n-applied').textContent = p.applied;
+        document.getElementById('n-notfound').textContent = p.not_found;
+        document.getElementById('n-errors').textContent = p.errors;
+        document.getElementById('jd-status-text').textContent = p.status_label;
+        var st = document.getElementById('jd-status'); st.className = 'jd-status ' + p.status;
+        if (!p.running) { setTimeout(function(){ location.reload(); }, 800); return; }
+        setTimeout(tick, 3000);
+      })
+      .catch(function(){ setTimeout(tick, 6000); });
+  }
+  setTimeout(tick, 2500);
+})();
+</script>
+{% endblock %}

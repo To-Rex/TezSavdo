@@ -198,6 +198,15 @@ CustomerTransaction.sale_external_id = column_property(
     .correlate_except(Sale)
     .scalar_subquery()
 )
+# Pul tushgan kassaning filiali — to'lov qaysi filialga tegishli (kassasiz to'lovda null)
+CustomerTransaction.branch_id = column_property(
+    select(Cashbox.branch_id)
+    .where(Cashbox.id == CustomerTransaction.cashbox_id)
+    .correlate_except(Cashbox)
+    .scalar_subquery()
+)
+# Operator ismi — sotuvdagi `cashier_name` bilan bir xil qoida
+CustomerTransaction.cashier_name = _cashier_name(CustomerTransaction.cashier_id)
 
 # ---------- Aksiya tarkibi ----------
 PromotionProduct.product_external_id = _ext(

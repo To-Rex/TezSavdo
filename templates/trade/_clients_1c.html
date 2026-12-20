@@ -1,0 +1,74 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C mijozlar guruhlari + akt sverka (Eski Distr `GetClientsbyGroup` / `akt_sverka`). #}
+<section class="tr-kpis" id="clKpis">
+  <div class="tr-kpi"><div class="lab">Guruhlar</div><div class="val" data-ck="groups">—</div>
+    <div class="sub">mijoz guruhlari</div><span class="ico">{{ ic('users', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Mijozlar</div><div class="val" data-ck="clients">—</div>
+    <div class="sub">guruhlardagi mijozlar</div><span class="ico">{{ ic('user', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Qarzdorlar</div><div class="val" data-ck="with_debt">—</div>
+    <div class="sub">qarzi bor mijozlar</div><span class="ico">{{ ic('chart', 18) }}</span></div>
+  <div class="tr-kpi tone-bad"><div class="lab">Jami qarz</div><div class="val" data-ck="debt_uzs">—</div>
+    <div class="sub">UZS bo‘yicha</div><span class="ico">{{ ic('wallet', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C mijozlar</h2>
+    <span class="sub" id="clMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="clQ" placeholder="Mijoz, INN, telefon, agent" autocomplete="off" aria-label="Qidirish"></label>
+      <select id="clGroup" class="tr-select" aria-label="Guruh"><option value="">Barcha guruhlar</option></select>
+      <select id="clSort" class="tr-select" aria-label="Saralash">
+        <option value="name">Nom</option><option value="debt">Qarz</option><option value="last">Oxirgi sotuv</option>
+      </select>
+      <button type="button" class="tr-btn sm" id="clDir" title="Tartib">ASC</button>
+      <a class="tr-btn" href="/trade/report/clients.xlsx">{{ ic('arrow', 15) }}Excel</a>
+      <button type="button" class="tr-btn" id="clRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="clBody">
+    <div class="tr-empty" id="clLoading"><b>Yuklanmoqda…</b>1C’dan mijozlar olinmoqda</div>
+    <div class="tr-empty" id="clError" hidden></div>
+    <div id="clGroups"></div>
+    <div class="tr-empty" id="clEmpty" hidden><b>Mijoz topilmadi</b>Filtr yoki qidiruvni o‘zgartirib ko‘ring.</div>
+  </div>
+</section>
+
+<dialog id="clClient" class="tr-dlg tr-dlg-wide">
+  <div class="tr-dlg-in">
+    <div class="tr-dlg-h"><div><b id="clName">Mijoz</b><small id="clGroupName"></small></div>
+      <button type="button" class="tr-dlg-x" data-close aria-label="Yopish">×</button></div>
+    <div class="tr-dlg-b">
+      <div class="tr-cl-grid">
+        <div><span>Yuridik nom</span><b id="clLegal">—</b></div>
+        <div><span>INN</span><b id="clInn">—</b></div>
+        <div><span>Telefon</span><b id="clPhone">—</b></div>
+        <div><span>Agent</span><b id="clAgent">—</b></div>
+        <div><span>Qarz (UZS)</span><b id="clDebt" class="bad">—</b></div>
+        <div><span>Oxirgi sotuv</span><b id="clLast">—</b></div>
+        <div><span>Kategoriya</span><b id="clCat">—</b></div>
+        <div><span>Holat</span><b id="clStatus">—</b></div>
+      </div>
+      <div class="tr-akt">
+        <div class="tr-akt-h"><b>Akt sverka</b>
+          <label class="tr-field"><span>Boshlanish</span><input type="date" id="clAktFrom"></label>
+          <label class="tr-field"><span>Tugash</span><input type="date" id="clAktTo"></label>
+          <button type="button" class="tr-btn" id="clAktLoad">Hisoblash</button>
+          <span class="sp"></span>
+          <a class="tr-btn" id="clAktXls" href="#" target="_blank" rel="noopener">{{ ic('arrow', 15) }}Excel</a>
+        </div>
+        <div class="tr-akt-totals" id="clAktTotals"></div>
+        <div class="tr-akt-msg" id="clAktMsg" hidden></div>
+        <div class="tr-table-wrap" id="clAktWrap" hidden>
+          <table class="tr-table tr-akt-table">
+            <thead><tr><th>Hujjat</th><th>Sana</th><th>Turi</th><th class="num">Debet</th>
+              <th class="num">Kredit</th><th class="num">Qoldiq</th><th></th></tr></thead>
+            <tbody id="clAktDocs"></tbody>
+          </table>
+        </div>
+        <div class="tr-empty" id="clAktEmpty" hidden><b>Akt sverka yo‘q</b>Bu davrda hujjat topilmadi.</div>
+      </div>
+    </div>
+    <div class="tr-dlg-a"><button type="button" class="tr-btn" data-close>Yopish</button></div>
+  </div>
+</dialog>

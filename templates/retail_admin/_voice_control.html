@@ -1,0 +1,171 @@
+{#- Ovozli boshqaruv — admin panelning har bir sahifasida (base.html → `vc_on`).
+    Mavjud funksiyalar saqlanadi: modul mustaqil (o'z DOM'i, `voice.css`, `voice.js`), faqat mavjud havola,
+    tugma va dialoglarni ishlatadi — yangi yozuvchi yo'l yo'q. `Alt+V` — gapirishni boshlash/to'xtatish.
+    Brauzer SpeechRecognition (tez, streaming) yoki server `/retail-admin/voice/transcribe` (mavjud tinyasr /
+    provayder) orqali matn oladi; buyruq `/retail-admin/voice/parse` da aniqlanadi. #}
+<script type="application/json" id="vc-config">{{ {
+  "parse": "/retail-admin/voice/parse",
+  "transcribe": "/retail-admin/voice/transcribe",
+  "stop": "/retail-admin/voice/stop",
+  "owner": "/retail-admin/voice/owner",
+  "verify": "/retail-admin/voice/verify",
+  "send": "/retail-admin/ai/send",
+  "decide": "/retail-admin/ai/actions/",
+  "speak": "/retail-admin/ai/voice/speak",
+  "voice_call": "/retail-admin/ai/voice",
+  "ai": (aiq_on is defined and aiq_on) or false,
+  "version": 3
+}|tojson }}</script>
+<div class="vc" id="vc" data-state="closed">
+  <div class="vc-blobs" id="vc-blobs" aria-hidden="true">
+    <i class="vc-blob b1"></i>
+    <i class="vc-blob b2"></i>
+    <i class="vc-blob b3"></i>
+    <i class="vc-blob b4"></i>
+    <i class="vc-blob b5"></i>
+  </div>
+  <button type="button" class="vc-fab" id="vc-fab" aria-controls="vc-overlay" aria-pressed="false"
+          aria-label="Ovozli boshqaruv (Alt+V) — uzoq bosib dialog" title="Ovozli boshqaruv — bosing va gapiring; uzoq bosib dialog">
+    <span class="vc-hold-ring" aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false">
+        <circle class="vc-hold-track" cx="24" cy="24" r="22"></circle>
+        <circle class="vc-hold-fill" cx="24" cy="24" r="22"></circle>
+      </svg>
+    </span>
+    <span class="vc-fab-ic" aria-hidden="true">
+      <span class="vc-fab-ring"></span>
+      <svg class="vc-fab-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3M8.5 21h7"/></svg>
+      <span class="vc-fab-stop"></span>
+    </span>
+    <span class="vc-fab-label" aria-hidden="true">Ovozli boshqaruv</span>
+    <span class="vc-fab-key" aria-hidden="true">Alt+V</span>
+  </button>
+  <div class="vc-overlay" id="vc-overlay" role="status" aria-live="polite" hidden>
+    <div class="vc-overlay-heard" id="vc-overlay-heard" hidden></div>
+    <div class="vc-overlay-answer" id="vc-overlay-answer" hidden></div>
+    <div class="vc-overlay-meta" id="vc-overlay-meta" hidden></div>
+    <div class="vc-overlay-actions" id="vc-overlay-actions" hidden></div>
+  </div>
+
+  <section class="vc-panel" id="vc-panel" role="dialog" aria-modal="false" aria-label="Ovozli boshqaruv" aria-hidden="true">
+    <header class="vc-head">
+      <div class="vc-title">
+        <span class="vc-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3M8.5 21h7"/></svg>
+        </span>
+        <div><b>Ovozli boshqaruv</b><small id="vc-status">Tayyor — gapirish uchun mikrofonni bosing</small></div>
+      </div>
+      <div class="vc-head-actions">
+        <button type="button" class="vc-icon" id="vc-settings-btn" aria-label="Ovozli boshqaruv sozlamalari" title="Sozlamalar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+        <button type="button" class="vc-icon" id="vc-close" aria-label="Ovozli boshqaruvni yopish" title="Yopish">×</button>
+      </div>
+    </header>
+
+    <div class="vc-body">
+      <div class="vc-live" id="vc-live">
+        <button type="button" class="vc-micbtn" id="vc-mic" aria-label="Gapirishni boshlash" aria-pressed="false" title="Gapirish / to'xtatish">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3M8.5 21h7"/></svg>
+        </button>
+        <div class="vc-mic-info">
+          <div class="vc-wave" id="vc-wave" aria-hidden="true">
+            <i style="--i:0;--h:0.42"></i><i style="--i:1;--h:0.72"></i><i style="--i:2;--h:0.55"></i><i style="--i:3;--h:0.9"></i>
+            <i style="--i:4;--h:0.63"></i><i style="--i:5;--h:1"></i><i style="--i:6;--h:0.5"></i><i style="--i:7;--h:0.82"></i>
+            <i style="--i:8;--h:0.46"></i><i style="--i:9;--h:0.74"></i><i style="--i:10;--h:0.58"></i><i style="--i:11;--h:0.88"></i>
+            <i style="--i:12;--h:0.48"></i><i style="--i:13;--h:0.65"></i><i style="--i:14;--h:0.4"></i>
+          </div>
+          <div class="vc-transcript" id="vc-transcript" aria-live="polite">
+            <span class="vc-placeholder" id="vc-placeholder">Mikrofonni bosing yoki <b>Alt+V</b> tugmasini bosing — buyruqni ayting.</span>
+            <span class="vc-final" id="vc-final"></span><span class="vc-interim" id="vc-interim"></span>
+          </div>
+        </div>
+        <span class="vc-timer" id="vc-timer" hidden>0:00</span>
+      </div>
+
+      <div class="vc-preview" id="vc-preview" hidden>
+      <span class="vc-preview-ic" id="vc-preview-ic" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+      <div class="vc-preview-main">
+      <b id="vc-preview-title"></b>
+      <small id="vc-preview-sub"></small>
+      <div class="vc-choices" id="vc-choices" hidden></div>
+      </div>
+      </div>
+
+
+      <div class="vc-ai" id="vc-ai" hidden>
+        <div class="vc-ai-head">
+          <span class="vc-ai-live"><i></i><b>Jonli suhbat</b></span>
+          <span class="vc-ai-chat" id="vc-ai-chat">MX Agent</span>
+          <span class="vc-ai-sp"></span>
+          <a class="vc-ai-link" id="vc-ai-full" href="/retail-admin/ai/voice" target="_top" title="To‘liq ekranli ovozli suhbat">To‘liq ekran</a>
+          <button type="button" class="vc-ai-new" id="vc-ai-new" title="Yangi suhbat">Yangi</button>
+        </div>
+        <div class="vc-ai-log" id="vc-ai-log" aria-live="polite"></div>
+        <div class="vc-ai-activity" id="vc-ai-activity" hidden>
+          <span class="vc-ai-spin" aria-hidden="true"></span><span id="vc-ai-activity-text">O‘ylayapman…</span>
+        </div>
+      </div>
+
+      <div class="vc-examples" id="vc-examples" aria-label="Buyruq namunasi">
+        <button type="button" class="vc-example" data-vc-example="Tovarlar sahifasini och">Tovarlar</button>
+        <button type="button" class="vc-example" data-vc-example="Yangi tovar">Yangi tovar</button>
+        <button type="button" class="vc-example" data-vc-example="Mijozlardan Ali qidir">Mijoz qidirish</button>
+        <button type="button" class="vc-example" data-vc-example="Qorong'i mavzu">Qorong'i mavzu</button>
+        <button type="button" class="vc-example" data-vc-example="Orqaga">Orqaga</button>
+      </div>
+
+      <div class="vc-history" id="vc-history" hidden>
+        <h4>Oxirgi buyruqlar</h4>
+        <div class="vc-history-list" id="vc-history-list"></div>
+      </div>
+    </div>
+
+    <div class="vc-foot">
+      <span class="vc-engine" id="vc-engine">Brauzer · tez</span>
+      <button type="button" class="vc-link" id="vc-help">Yordam</button>
+      <kbd>Alt</kbd>+<kbd>V</kbd>
+    </div>
+
+    <div class="vc-settings" id="vc-settings" hidden>
+      <div class="vc-set-row">
+        <label>Tanish usuli</label>
+        <div class="vc-seg" id="vc-engine-seg" role="group" aria-label="Tanish usuli">
+          <button type="button" data-vc-engine="auto">Avto</button>
+          <button type="button" data-vc-engine="browser">Brauzer</button>
+          <button type="button" data-vc-engine="server">Server</button>
+        </div>
+      </div>
+      <div class="vc-set-row">
+        <label for="vc-lang">Til</label>
+        <select id="vc-lang">
+          <option value="uz">O'zbekcha</option>
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="vc-set-row">
+        <label class="vc-check"><input type="checkbox" id="vc-chat"> Jonli suhbat (AI)</label>
+        <label class="vc-check"><input type="checkbox" id="vc-auto"> Darhol bajarish</label>
+        <label class="vc-check"><input type="checkbox" id="vc-speak"> Ovozli javob</label>
+      </div>
+      <div class="vc-set-row">
+        <label class="vc-check"><input type="checkbox" id="vc-continuous"> Doimiy tinglash</label>
+        <span style="font-size:10.5px;color:var(--muted)">Server rejimida har buyruq alohida yoziladi</span>
+      </div>
+      <div class="vc-owner" id="vc-owner-box">
+        <div class="vc-owner-head"><b>Ovoz egasi</b><small id="vc-owner-state">Tekshirilmoqda…</small></div>
+        <p class="vc-owner-note">Boshqa ovozlar e’tiborga olinmaydi. «Ha/yo‘q» tasdiqlari faqat sizning ovozingizda qabul qilinadi.</p>
+        <div class="vc-owner-actions">
+          <button type="button" class="vc-link" id="vc-owner-train">Ovozimni yozib olish (3 s)</button>
+          <button type="button" class="vc-link" id="vc-owner-reset" hidden>O‘chirish</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="vc-toast" id="vc-toast" role="status" aria-live="polite"></div>
+</div>
+<script src="/static/retail_admin/voice.js?v=18"></script>

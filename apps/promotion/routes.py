@@ -14,8 +14,9 @@ from apps.base.scoping import (
     scope_company,
     scope_promotion_refs,
 )
-from apps.product.models import Product
-from apps.promotion.models import Promotion, PromotionProduct
+from apps.product.models import Category, Product
+from apps.promotion import rules
+from apps.promotion.models import Promotion, PromotionCategory, PromotionProduct, PromotionTier
 from apps.promotion.schemas import (
     PromotionCreate,
     PromotionResponse,
@@ -24,6 +25,7 @@ from apps.promotion.schemas import (
 from apps.user.di import get_current_user_by_token
 from apps.user.models import User, UserType
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/promotions",
@@ -41,9 +43,47 @@ def _require_write(current_user: User):
 def _promotion_query():
     return (
         select(Promotion)
-        .options(selectinload(Promotion.products))
+        .options(selectinload(Promotion.products), selectinload(Promotion.categories),
+                 selectinload(Promotion.tiers))
         .where(Promotion.deleted_at.is_(None))
     )
+
+
+async def _save_tiers(session: AsyncSession, promotion: Promotion, tiers) -> None:
+    """TIERED pog'onalarini almashtiradi (berilsa to'liq, tartib bilan). Chaqiruvchi commit qiladi.
+
+    Pog'ona soni cheklangan (`rules.MAX_TIERS`); mantiq `validate_rule` da tekshirilgan.
+    To'liq almashtirish — `promotion_products` bilan bir naqsh (`updated_at` touch ham o'sha joyda).
+    """
+    for link in list(promotion.tiers):
+        await session.delete(link)
+    await session.flush()
+    for min_qty, price in rules.normalize_tiers(tiers):
+        session.add(PromotionTier(promotion_id=promotion.id, min_qty=min_qty, price=price))
+
+
+async def _validate_categories(session: AsyncSession, category_ids: list[int], current_user: User):
+    if not category_ids:
+        return
+    query = select(Category.id, Category.company_id).where(Category.id.in_(category_ids), Category.deleted_at.is_(None))
+    rows = (await session.execute(query)).all()
+    found = {r[0] for r in rows if is_superadmin(current_user) or company_ok(current_user, r[1])}
+    missing = set(category_ids) - found
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Categories not found: {sorted(missing)}")
+
+
+def _rule_ok(promotion: Promotion) -> None:
+    """Saqlashdan oldin yig'ilgan qoida mantiqli bo'lishi shart (PATCH da maydonlar bo'lak-bo'lak keladi)."""
+    err = rules.validate_rule(
+        kind=promotion.kind, discount_type=promotion.discount_type.value, value=promotion.value,
+        buy_qty=promotion.buy_qty, get_qty=promotion.get_qty, get_discount_percent=promotion.get_discount_percent,
+        min_qty=promotion.min_qty, min_amount=promotion.min_amount, max_discount=promotion.max_discount,
+        max_uses=promotion.max_uses, gift_product_id=promotion.gift_product_id, gift_qty=promotion.gift_qty,
+        scope=promotion.scope, tiers=[(t.min_qty, t.price) for t in promotion.tiers],
+    )
+    if err:
+        raise HTTPException(status_code=400, detail=err)
 
 
 async def _validate_products(
@@ -73,13 +113,26 @@ async def create_promotion(
     payload = data.model_dump()
     payload["company_id"] = bind_company(current_user, payload.get("company_id"))
     product_ids = payload.pop("product_ids", [])
+    category_ids = payload.pop("category_ids", [])
+    tiers = payload.pop("tiers", []) or []
+    for key in ("kind", "scope", "discount_type"):
+        payload[key] = getattr(payload[key], "value", payload[key])
     await _validate_products(session, product_ids, current_user)
+    await _validate_categories(session, category_ids, current_user)
+    if payload.get("gift_product_id"):
+        await _validate_products(session, [payload["gift_product_id"]], current_user)
+    else:
+        payload["gift_product_id"] = None
 
     promotion = Promotion(**payload)
     session.add(promotion)
     await session.flush()
     for product_id in set(product_ids):
         session.add(PromotionProduct(promotion_id=promotion.id, product_id=product_id))
+    for category_id in set(category_ids):
+        session.add(PromotionCategory(promotion_id=promotion.id, category_id=category_id))
+    if promotion.kind == "TIERED":
+        await _save_tiers(session, promotion, tiers)
     await session.commit()
 
     result = await session.execute(_promotion_query().where(Promotion.id == promotion.id))
@@ -95,6 +148,7 @@ async def list_promotions(
     skip: int = 0,
     limit: int = 100,
 ):
+    limit = clamp_limit(limit)
     query = scope_promotion_refs(
         scope_company(_promotion_query(), Promotion, current_user), current_user
     )
@@ -139,8 +193,19 @@ async def update_promotion(
     payload = data.model_dump(exclude_unset=True)
     check_company_field(current_user, payload)
     product_ids = payload.pop("product_ids", None)
+    category_ids = payload.pop("category_ids", None)
+    tiers = payload.pop("tiers", None)
+    for key in ("kind", "scope"):
+        if key in payload and payload[key] is not None:
+            payload[key] = getattr(payload[key], "value", payload[key])
+    if "gift_product_id" in payload:
+        if payload["gift_product_id"]:
+            await _validate_products(session, [payload["gift_product_id"]], current_user)
+        else:
+            payload["gift_product_id"] = None
     for field, value in payload.items():
         setattr(promotion, field, value)
+    _rule_ok(promotion)
 
     if product_ids is not None:
         await _validate_products(session, product_ids, current_user)
@@ -151,6 +216,18 @@ async def update_promotion(
             session.add(
                 PromotionProduct(promotion_id=promotion.id, product_id=product_id)
             )
+    if category_ids is not None:
+        await _validate_categories(session, category_ids, current_user)
+        for link in promotion.categories:
+            await session.delete(link)
+        await session.flush()
+        for category_id in set(category_ids):
+            session.add(PromotionCategory(promotion_id=promotion.id, category_id=category_id))
+    if promotion.kind == "TIERED" and tiers is not None:
+        await _save_tiers(session, promotion, tiers)
+        promotion.updated_at = datetime.now()
+    if product_ids is not None or category_ids is not None or (
+            promotion.kind == "TIERED" and tiers is not None):
         # Tarkib o'zgarishi POS delta sync'ga tushishi uchun ota yozuvni touch qilamiz
         promotion.updated_at = datetime.now()
 

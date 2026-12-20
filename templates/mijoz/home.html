@@ -1,0 +1,131 @@
+{% extends "mijoz/base.html" %}
+{% block title %}Bosh sahifa — MXSell{% endblock %}
+{% block content %}
+<style>
+.hello{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+.hello .big-avatar{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--display);font-weight:700;font-size:22px;flex:none;overflow:hidden}
+.hello .big-avatar.has-photo{background:var(--card2);border:1px solid var(--line)}
+.hello .big-avatar.has-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.hello h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(20px,3vw,26px);letter-spacing:-.02em}
+.hello .sub{color:var(--muted);font-size:13.5px;margin-top:3px}
+.hello .side{margin-left:auto;display:flex;align-items:center;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+.stat .s-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none}
+.stat .s-ic svg{width:18px;height:18px}
+.stat b{display:block;font-family:var(--display);font-weight:700;font-size:20px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted);font-weight:550}
+.ic-new{background:var(--brass-soft);color:var(--brass)}
+.ic-acc{background:var(--accent-soft);color:var(--accent)}
+.ic-courier{background:var(--violetbg);color:var(--violet)}
+.ic-done{background:var(--okbg);color:var(--ok)}
+.ccard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;display:flex;flex-direction:column;gap:12px;transition:box-shadow .2s,border-color .2s}
+.ccard:hover{box-shadow:var(--shadow-hover);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.ccard .c-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ccard .c-name{font-family:var(--display);font-weight:650;font-size:14.5px;letter-spacing:-.01em;line-height:1.3}
+.ccard .c-sub{color:var(--muted);font-size:12px;margin-top:3px}
+.ccard .c-bal{font-size:13px;font-weight:700}
+.c-bal.neg{color:var(--bad)} .c-bal.pos{color:var(--ok)}
+.ccard .c-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.recent-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px dashed var(--line);text-decoration:none;color:var(--ink)}
+.recent-row:hover b{color:var(--accent)}
+.recent-row:last-child{border-bottom:0}
+.recent-row b{font-size:14px}
+.recent-row .m{color:var(--muted);font-size:12.5px}
+.quick{display:flex;gap:10px;flex-wrap:wrap}
+.quick a{display:inline-flex;align-items:center;gap:9px;padding:11px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font-size:13.5px;font-weight:600}
+.quick a svg{width:16px;height:16px;color:var(--accent)}
+.quick a:hover{border-color:var(--accent);color:var(--ink)}
+</style>
+
+<div class="hello">
+  <span class="big-avatar{% if account_avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if account_avatar_url %}<img src="{{ account_avatar_url }}" alt="">{% else %}{{ (account.name or 'M')[0]|upper }}{% endif %}</span>
+  <div>
+    <h1>Salom, {{ account.name or 'mijoz' }}!</h1>
+    <div class="sub">{{ account.phone }}
+      {% if account.role != 'CUSTOMER' %}<span class="badge st-courier" style="margin-left:8px">{{ {'COURIER': 'Kuryer', 'SUPPLIER': 'Ta’minotchi'}.get(account.role, account.role) }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="side">
+    {% if account.role == 'COURIER' %}<a class="btn" href="/mijoz/kuryer">Yetkazib berishlar →</a>{% endif %}
+    <a class="btn ghost" href="/mijoz/profil#qr" title="Kassada skanerlash uchun">QR kodim</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="s-ic ic-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l2 6-3 2-3-2-4 4-1-1L5 8l-3 1L4 3z"/><path d="M2 21h20"/></svg></span><div><b>{{ counts.get('NEW', 0) }}</b><span>Yangi buyurtmalar</span></div></div>
+  <div class="stat"><span class="s-ic ic-acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 3 5h5l3 4 3-1 2 3h5l-1 7H4z"/><path d="M4 12h16"/></svg></span><div><b>{{ counts.get('ACCEPTED', 0) + counts.get('READY', 0) }}</b><span>Qabul qilingan</span></div></div>
+  <div class="stat"><span class="s-ic ic-courier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg></span><div><b>{{ counts.get('COURIER', 0) }}</b><span>Kuryerda</span></div></div>
+  <div class="stat"><span class="s-ic ic-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>{{ counts.get('DELIVERED', 0) }}</b><span>Yetkazilgan</span></div></div>
+</div>
+
+<div class="card">
+  <h2>Kompaniyalarim <small>{{ links|length }} ta</small></h2>
+  <p class="sub">Katalog, buyurtma va qarzingiz har bir kompaniyada alohida.</p>
+  {% if links %}
+  <div class="grid">
+    {% for l in links %}
+    <div class="ccard">
+      <div class="c-top">
+        <div style="display:flex;gap:10px;align-items:flex-start;min-width:0">
+          {% if l.logo_url %}<img src="{{ l.logo_url }}" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid rgba(0,0,0,.08);flex:none">{% endif %}
+          <div style="min-width:0">
+          <div class="c-name">{{ l.company_name }}</div>
+          <div class="c-sub">{% if l.role %}{{ {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'}.get(l.role, l.role) }}{% else %}Mijoz{% endif %}
+            {% if l.business_type == 'KITCHEN' %}<span class="badge st-courier" style="margin-left:6px" title="Oshxona — menyudan buyurtma">Oshxona</span>{% endif %}
+            {% if balance_rows and balance_rows.get(l.tenant_id) and balance_rows[l.tenant_id].is_supplier %}<span class="badge st-done" style="margin-left:6px" title="Bu kompaniyaga mahsulot ham yetkazib berasiz">Ta’minotchi</span>{% endif %}</div>
+          </div>
+        </div>
+        {% if balances.get(l.tenant_id) is not none %}
+          {% set bal = balances[l.tenant_id] %}
+          <span class="c-bal {{ 'neg' if bal < 0 else 'pos' }}">
+            {% if bal < 0 %}Qarz: −{{ (-bal)|money }} so‘m{% else %}Balans: {{ bal|money }} so‘m{% endif %}
+          </span>
+        {% endif %}
+      </div>
+      <div class="c-actions">
+        <a class="btn sm" href="/mijoz/kompaniya/{{ l.tenant_id }}">{{ 'Menyu · buyurtma' if l.business_type == 'KITCHEN' else 'Buyurtma berish' }}</a>
+        {% if l.role in ('HEAD', 'MANAGER') %}
+        <a class="btn ghost sm" href="/mijoz/xodimlar?tid={{ l.tenant_id }}">Xodimlar</a>
+        <a class="btn ghost sm" href="/mijoz/yetkazib?tid={{ l.tenant_id }}">Yetkazib beruvchilar</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><span class="e-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/></svg></span><b>Hozircha kompaniya yo'q</b>Sizni kassir yoki administrator mijoz sifatida qo'shganda, kompaniyalar shu yerda paydo bo'ladi.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Tezkor havolalar</h2>
+  <div class="quick" style="margin-top:12px">
+    <a href="/mijoz/manzillar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Mening manzillarim ({{ addresses|length }})</a>
+    <a href="/mijoz/buyurtmalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8"/></svg>Barcha buyurtmalar</a>
+    <a href="/mijoz/profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Oxirgi buyurtmalar <small><a href="/mijoz/buyurtmalar">barchasi →</a></small></h2>
+  {% if recent %}
+  <div>
+    {% for o in recent %}
+    <a class="recent-row" href="/mijoz/buyurtma/{{ o.id }}">
+      <div>
+        <b>№{{ o.id }} · {{ tenant_names.get(o.tenant_id) or ('#' ~ o.tenant_id) }}</b>
+        <div class="m">{{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <b>{{ o.total_amount|money }} so'm</b>
+        <span class="badge {{ statuses[o.status][1] }}">{{ statuses[o.status][0] }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><span class="e-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>Buyurtmalar yo'q</b>Kompaniyani tanlab, birinchi buyurtmani bering.</div>
+  {% endif %}
+</div>
+{% endblock %}

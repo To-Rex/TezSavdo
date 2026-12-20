@@ -1,0 +1,70 @@
+{% extends "mijoz/base.html" %}
+{% block title %}Yetkazib berish — MXSell{% endblock %}
+{% block content %}
+<style>
+.del{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.del-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.del-head .t{font-family:var(--display);font-weight:650;font-size:14.5px}
+.del-head .m{color:var(--muted);font-size:12.5px}
+.del-body{padding:14px 18px}
+.del-addr{font-size:15px;font-weight:600;line-height:1.45}
+.del-phone{color:var(--muted);font-size:13.5px;margin-top:4px}
+.del-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;background:var(--card2);border-top:1px dashed var(--line)}
+.maps{display:inline-flex;align-items:center;gap:7px}
+</style>
+<div class="page-head">
+  <div>
+    <h1>Yetkazib berishlar</h1>
+    <p>Qabul qilingan buyurtmalar kuryerga tayinlangach shu yerda paydo bo'ladi. Manzilni ochib, yetkazib bo'lgach holatni belgilang.</p>
+  </div>
+</div>
+
+{% if orders %}
+{% for o in orders %}
+<div class="del">
+  <div class="del-head">
+    <div>
+      <span class="t">Buyurtma №{{ o.id }}</span>
+      <span class="m"> · {{ tenant_names.get(o.tenant_id) or ('#' ~ o.tenant_id) }} · {{ o.created_at.strftime('%d.%m %H:%M') }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <b>{{ o.total_amount|money }} so'm</b>
+      <span class="badge {{ statuses[o.status][1] }}">{{ statuses[o.status][0] }}</span>
+    </div>
+  </div>
+  <div class="del-body">
+    <div class="del-addr">{{ o.address or 'Manzil ko‘rsatilmagan' }}</div>
+    <div class="del-phone">Mijoz: {{ phones.get(o.account_id, '—') }}</div>
+  </div>
+  <div class="del-actions">
+    {% if o.lat is not none and o.lng is not none %}
+    <a class="btn ghost sm maps" target="_blank" rel="noopener"
+       href="https://www.google.com/maps/search/?api=1&query={{ o.lat }},{{ o.lng }}">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      Google Maps
+    </a>
+    {% elif o.address %}
+    <a class="btn ghost sm maps" target="_blank" rel="noopener"
+       href="https://www.google.com/maps/search/?api=1&query={{ o.address|urlencode }}">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      Google Maps
+    </a>
+    {% endif %}
+    {% if o.status == 'COURIER' and o.courier_id is none %}
+    <form method="post" action="/mijoz/kuryer/{{ o.id }}/holat" style="margin:0">
+      <input type="hidden" name="status" value="COURIER">
+      <button class="btn sm" type="submit">Qabul qilish</button>
+    </form>
+    {% elif o.status == 'COURIER' %}
+    <form method="post" action="/mijoz/kuryer/{{ o.id }}/holat" style="margin:0">
+      <input type="hidden" name="status" value="DELIVERED">
+      <button class="btn sm" type="submit">Yetkazildi</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty"><b>Yetkazib berishlar yo'q</b>Administrator buyurtmani sizga tayinlaganda shu yerda paydo bo'ladi.</div></div>
+{% endif %}
+{% endblock %}

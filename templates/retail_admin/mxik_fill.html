@@ -1,0 +1,82 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MXIK'ni Tasnif'dan to'ldirish — MXSell Retail{% endblock %}
+{% block heading %}MXIK'ni Tasnif'dan to'ldirish{% endblock %}
+{% block content %}
+{% set has_old = plan.matched|selectattr('old_code')|list|length %}
+<div class="card">
+  <p class="muted" style="margin-top:0">Bo'sh yoki <b>noto'g'ri formatdagi</b> (17 ta raqam bo'lmagan, masalan MXIK katagiga skan qilib qo'yilgan
+    markirovka kodi) MXIK'li tovarlar markaziy Tasnif ma'lumotnomasi ({{ total_codes }} ta kod) bilan
+    <b>shtrix-kod</b> bo'yicha solishtirildi. Faqat haqiqiy GS1 kodlar (nazorat raqami to'g'ri; 2xx… ichki kodlar emas) hisobga olinadi.
+    Bir tovarga aynan <b>bitta</b> MXIK chiqsa — yoziladi (noto'g'ri qiymat almashtiriladi, eskisi jurnalda qoladi); ikki xil chiqsa — «noaniq», qo'lda tanlanadi.
+    To'g'ri 17 raqamli MXIK o'zgarmaydi, hech narsa o'chirilmaydi.</p>
+  <div class="toolbar">
+    <span class="count-pill">bir ma'noli: {{ plan.matched|length }}</span>
+    <span class="count-pill">noaniq: {{ plan.ambiguous|length }}</span>
+    <span class="count-pill">Tasnif'da yo'q: {{ plan.unmatched }}</span>
+    <span class="count-pill">GS1 kodsiz: {{ plan.no_gtin }}</span>
+    <span class="count-pill" title="MXIK maydonida 17 ta raqam bo'lmagan qiymat turgan tovarlar — kassa ularga fiskal chek bera olmaydi">noto'g'ri MXIK: {{ plan.bad|length }}{% if plan.bad %} (Tasnif'dan tuzatiladi: {{ plan.bad_fixable }}){% endif %}</span>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/retail-admin/products">← Tovarlar</a>
+    {% if (writable or mxik_writable) and plan.matched %}
+    <form method="post" action="/retail-admin/products/mxik-fill/apply" style="display:inline"
+          onsubmit="return confirm('{{ plan.matched|length }} ta tovarga MXIK yoziladi{% if has_old %} (shundan {{ has_old }} tasida noto\'g\'ri qiymat almashtiriladi){% endif %}. Davom etasizmi?')">
+      <button type="submit">Qo'llash ({{ plan.matched|length }})</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if plan.bad %}
+  <h3 id="bad-mxik">Noto'g'ri formatdagi MXIK — {{ plan.bad|length }} ta tovar</h3>
+  <p class="muted" style="margin-top:0;font-size:12px">Kassa bu qiymatni fiskal modulga <span class="mono">classCode</span> sifatida yuboradi va modul markirovkani/chekni rad etadi.
+    «Qo'llash» Tasnif'dan bir ma'noli topilganlarini almashtiradi; qolganlarini tovar sahifasida «Tasnif ▾» tanlagichidan qo'lda tanlang.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Tovar</th><th>Hozirgi qiymat</th><th>Nima bo'ladi</th></tr>
+    {% for b in plan.bad %}
+    <tr class="bad-mxik-row" data-status="{{ b.status }}">
+      <td><a href="/retail-admin/products/{{ b.product_id }}">{{ b.product_name }}</a></td>
+      <td><div class="mono" style="font-size:12px;word-break:break-all">{{ b.old_code }}</div><div class="muted" style="font-size:12px">{{ b.reason }}</div></td>
+      <td>
+        {% if b.status == 'matched' %}
+          <span class="badge b-ok">Tasnif'dan almashtiriladi</span>
+          <div class="mono" style="font-size:12px">{{ b.barcode }} → {{ b.new_code }} <span class="muted">· {{ b.mxik_name }}</span></div>
+        {% elif b.status == 'ambiguous' %}
+          <span class="badge b-warn">noaniq — qo'lda tanlanadi</span>
+          {% for c in b.candidates %}<div class="mono" style="font-size:12px">{{ c.barcode }} → {{ c.code }} <span class="muted">· {{ c.name }}</span></div>{% endfor %}
+        {% elif b.status == 'unmatched' %}
+          <span class="badge b-bad">shtrix-kodi Tasnif'da yo'q — qo'lda tanlanadi</span>
+          <div class="mono muted" style="font-size:12px">{{ b.barcode }}</div>
+        {% else %}
+          <span class="badge b-bad">haqiqiy GS1 shtrix-kodi yo'q — qo'lda tanlanadi</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+
+  <h3{% if plan.bad %} style="margin-top:18px"{% endif %}>Bir ma'noli mosliklar</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Tovar</th><th>Shtrix-kod</th>{% if has_old %}<th>Hozirgi MXIK</th>{% endif %}<th>MXIK kodi</th><th>Tasnif nomi</th></tr>
+    {% for m in plan.matched %}
+    <tr>
+      <td><a href="/retail-admin/products/{{ m.product_id }}">{{ m.product_name }}</a></td>
+      <td class="mono">{{ m.barcode }}</td>
+      {% if has_old %}<td class="mono" style="font-size:12px;word-break:break-all">{% if m.old_code %}<span class="badge b-bad" title="Noto'g'ri format — almashtiriladi">almashtiriladi</span> {{ m.old_code }}{% else %}<span class="muted">bo'sh</span>{% endif %}</td>{% endif %}
+      <td class="mono">{{ m.code }}</td>
+      <td class="muted" style="font-size:12px">{{ m.mxik_name }}</td>
+    </tr>
+    {% else %}<tr><td colspan="{{ 5 if has_old else 4 }}" class="muted">Bir ma'noli moslik yo'q</td></tr>{% endfor %}
+  </table></div>
+
+  <h3 style="margin-top:18px">Noaniq — qo'lda tanlanadi</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Tovar</th><th>Nomzodlar (shtrix-kod → MXIK · nomi)</th></tr>
+    {% for a in plan.ambiguous %}
+    <tr>
+      <td><a href="/retail-admin/products/{{ a.product_id }}">{{ a.product_name }}</a></td>
+      <td>{% for c in a.candidates %}<div class="mono" style="font-size:12px">{{ c.barcode }} → {{ c.code }} <span class="muted">· {{ c.name }}</span></div>{% endfor %}</td>
+    </tr>
+    {% else %}<tr><td colspan="2" class="muted">Noaniq moslik yo'q</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

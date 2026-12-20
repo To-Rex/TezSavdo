@@ -1,13 +1,8 @@
-"""API loglari — halqa bufer (ring buffer) + alohida 3 kunlik xatolar ombori.
+"""API loglari — halqa bufer (ring buffer).
 
 Nega bazaga emas: log yozuvi so'rovni sekinlashtirmasligi va baza
 shishmasligi kerak. Yozish O(1) va fon vazifasida bajariladi, bufer esa
 belgilangan uzunlikda kesib turiladi.
-
-Ikki alohida oqim:
-  * **Umumiy API loglari** (`api:logs`) — oxirgi 1500 tagacha so'rov (standart 24 soat TTL);
-  * **Xatolar logi** (`api:error_logs`) — alohida saqlanadi, 3 kungacha (72 soat) turadi,
-    oddiy so'rovlar ko'payib ketsa ham xatolar siqib chiqarilmaydi.
 
 Ikki saqlash joyi:
   * **Redis** bor bo'lsa — `LPUSH` + `LTRIM` + TTL. Loglar barcha
@@ -22,38 +17,36 @@ shuning uchun har so'rovda uzilgan Redis'ni kutib turmaymiz.
 
 import json
 import os
+import re
 import time
 import uuid
-from collections import deque
-from urllib.parse import urlsplit
+from collections import OrderedDict, deque
 
 from config.redis import get_redis
 
 LOG_KEY = "api:logs"
-ERROR_LOG_KEY = "api:error_logs"
 
-# Redis bo'lmasa — jarayon ichidagi halqa buferlar.
+# Redis bo'lmasa — jarayon ichidagi halqa bufer. Log hech qachon yo'qolib
+# ketmasligi kerak: Redis ixtiyoriy, u bor bo'lsa loglar barcha worker'lar
+# uchun umumiy bo'ladi, bo'lmasa shu jarayonники ko'rinadi.
 _MEMORY: deque = deque(maxlen=5000)
-_ERROR_MEMORY: deque = deque(maxlen=5000)
+# «Ko'rish» oynasi uchun har yozuvning tafsiloti ALOHIDA saqlanadi (2026-12-05, egasining shikoyati: «ba'zan tana
+# ko'rinmay qoladi, sahifani yangilash kerak»). Sabab: halqa bufer band serverda bir necha daqiqada aylanadi — sahifada
+# turgan qatorning yozuvi buferdan chiqib ketgach `get_entry` uni topa olmasdi. Endi tafsilot o'z kalitida
+# (`api:log:e:<id>`, `detail_ttl()` gacha) va xotirada (`_DETAILS`, Redis bo'lmasa) — bufer aylansa ham ochiladi.
+DETAIL_PREFIX = "api:log:e:"
+_DETAILS: "OrderedDict[str, dict]" = None  # type: ignore[assignment]
+_DETAILS_CAP = 1500             # faqat Redis yo'q paytda (jarayon xotirasi)
 _redis_ok: bool = True          # oxirgi urinish muvaffaqiyatlimi
 _redis_retry_at: float = 0.0    # qachon qayta urinib ko'ramiz
-_LAST_SEQ_ID: int = 0
-_WRITTEN_COUNT: int = 0
 REDIS_RETRY_SECONDS = 60.0
 
 # Maxfiy ma'lumot logga tushmasin
 _SECRET_HEADERS = {"authorization", "cookie", "set-cookie", "x-api-key"}
-_SECRET_FIELDS = {
-    "password", "user_1c_password", "access_token", "refresh_token",
-    "secret_key", "asl_belgi_token", "token",
-}
+_SECRET_FIELDS = {"password", "user_1c_password", "access_token", "refresh_token",
+                  "secret_key", "asl_belgi_token", "token", "bot_client_token",
+                  "secret", "work_key"}          # yuz terminali ko'prigi: ro'yxatga olish siri va ish kaliti
 _REDACTED = "***"
-
-DEFAULT_MAX_ENTRIES = 1500
-DEFAULT_ERROR_MAX_ENTRIES = 1500
-DEFAULT_TTL_SECONDS = 86400          # 24 soat
-DEFAULT_ERROR_TTL_SECONDS = 259200   # 3 kun (72 soat)
-DEFAULT_BODY_LIMIT = 32768           # 32 KB
 
 
 def enabled() -> bool:
@@ -62,37 +55,35 @@ def enabled() -> bool:
 
 def max_entries() -> int:
     try:
-        return max(50, min(int(os.getenv("API_LOG_MAX", str(DEFAULT_MAX_ENTRIES))), 5000))
+        return max(50, min(int(os.getenv("API_LOG_MAX", "500")), 5000))
     except ValueError:
-        return DEFAULT_MAX_ENTRIES
-
-
-def error_max_entries() -> int:
-    try:
-        return max(50, min(int(os.getenv("API_ERROR_LOG_MAX", str(DEFAULT_ERROR_MAX_ENTRIES))), 5000))
-    except ValueError:
-        return DEFAULT_ERROR_MAX_ENTRIES
+        return 500
 
 
 def ttl_seconds() -> int:
     try:
-        return max(300, int(os.getenv("API_LOG_TTL", str(DEFAULT_TTL_SECONDS))))
+        return max(300, int(os.getenv("API_LOG_TTL", "86400")))
     except ValueError:
-        return DEFAULT_TTL_SECONDS
+        return 86400
 
 
-def error_ttl_seconds() -> int:
+def detail_ttl() -> int:
+    """Yozuv tafsiloti (tanalar) qancha saqlanadi, soniya — standart 30 daqiqa (ochiq turgan sahifa uchun yetadi).
+    Uzoq qilma: har so'rov o'z kalitini oladi, Redis xotirasi «so'rovlar tezligi × muddat» ga teng o'sadi."""
     try:
-        return max(3600, int(os.getenv("API_ERROR_LOG_TTL", str(DEFAULT_ERROR_TTL_SECONDS))))
+        value = int(os.getenv("API_LOG_DETAIL_TTL", "1800"))
     except ValueError:
-        return DEFAULT_ERROR_TTL_SECONDS
+        value = 1800
+    return max(300, min(value, ttl_seconds()))
 
 
 def body_limit() -> int:
+    """Bitta tananing logda saqlanadigan qismi (belgi). Standart 16 KB (2026-12-05: 4 KB katta javoblarda juda oz edi —
+    «qisman ko'rish» uchun ko'proq qism saqlanadi); 500 yozuvda eng ko'pi ~16 MB, Redis uchun yengil."""
     try:
-        return max(256, min(int(os.getenv("API_LOG_BODY_LIMIT", str(DEFAULT_BODY_LIMIT))), 262144))
+        return max(256, min(int(os.getenv("API_LOG_BODY_LIMIT", "16384")), 262144))
     except ValueError:
-        return DEFAULT_BODY_LIMIT
+        return 16384
 
 
 def redact_headers(headers) -> dict:
@@ -102,39 +93,149 @@ def redact_headers(headers) -> dict:
     return out
 
 
-def clip_body(raw) -> str | None:
-    """Tanani matnga aylantiradi, maxfiy maydonlarni yashiradi va kesadi."""
+# MCP ulanishi kaliti (docs/MCP.md) — matnning QAYERIDA bo'lmasin (yashirin manzil `/mcp/k/<kalit>`, sozlama namunasi
+# ichidagi `Bearer …`) logga tushmaydi
+_MCP_TOKEN_RE = re.compile(r"mxmcp_live_[A-Za-z0-9_\-]+")
+
+
+def redact_tokens(text):
+    if not isinstance(text, str) or "mxmcp_live_" not in text:
+        return text
+    return _MCP_TOKEN_RE.sub("mxmcp_live_" + _REDACTED, text)
+
+
+def redact_path(path):
+    """Log yozuvidagi manzil: yashirin MCP manzilidagi kalit yashiriladi."""
+    return redact_tokens(path)
+
+
+# Tana to'liq o'qilmaydigan (kesilgan, JSON emas, forma) holatlar uchun: maxfiy maydon qiymatini matnning o'zida yashiradi
+_SECRET_JSON_RE = re.compile(
+    r'("(?:%s)"\s*:\s*)("(?:[^"\\]|\\.)*"?|[^\s,}\]]+)' % "|".join(sorted(re.escape(f) for f in _SECRET_FIELDS)), re.I)
+_SECRET_FORM_RE = re.compile(
+    r'(^|[&\s])((?:%s)=)[^&\s]*' % "|".join(sorted(re.escape(f) for f in _SECRET_FIELDS)), re.I)
+TRUNCATED_MARK = "qisqartirildi"
+
+
+def redact_text(text: str) -> str:
+    """JSON sifatida o'qib bo'lmaydigan matnda (kesilgan tana, forma) maxfiy maydonlar: `"password": "***"`, `password=***`."""
+    text = _SECRET_JSON_RE.sub(lambda m: m.group(1) + '"' + _REDACTED + '"', text)
+    return _SECRET_FORM_RE.sub(lambda m: m.group(1) + m.group(2) + _REDACTED, text)
+
+
+def clip_body(raw, total: int | None = None) -> str | None:
+    """Tanani matnga aylantiradi, maxfiy maydonlarni yashiradi va chegaragacha kesadi.
+
+    Tana chegaradan katta bo'lsa tashlab yuborilmaydi — boshidagi sig'gan qismi qoladi va oxirida to'liq hajmi
+    yoziladi. `total` — tananing to'liq hajmi (bayt), agar `raw` uning faqat boshi bo'lsa (middleware katta
+    tanani to'liq o'qimaydi, oqib o'tayotganda boshini oladi)."""
     if raw is None:
         return None
+    size = None
     if isinstance(raw, (bytes, bytearray)):
-        if len(raw) == 0:
-            return None
+        size = len(raw)
         try:
-            text = raw.decode("utf-8", errors="replace")
+            # kesilgan bo'lak ko'p baytli harfning o'rtasida tugashi mumkin — yarim harf tashlanadi
+            text = bytes(raw).decode("utf-8", errors="ignore" if total and total > size else "replace")
         except Exception:
             return f"<binary {len(raw)} bayt>"
     elif isinstance(raw, str):
-        if raw == "":
-            return None
         text = raw
     else:
         try:
             text = json.dumps(raw, ensure_ascii=False)
         except Exception:
             text = str(raw)
+    if size is None:
+        size = len(text.encode("utf-8", errors="ignore"))
+    partial = bool(total and total > size)
+    if not text and not partial:
+        return text
 
-    # JSON bo'lsa maxfiy maydonlarni yashiramiz
+    # To'liq JSON bo'lsa maxfiy maydonlar tuzilma bo'yicha yashiriladi; o'qib bo'lmasa (kesilgan, forma) — matnda
+    parsed = False
     stripped = text.lstrip()
-    if stripped[:1] in ("{", "["):
+    if not partial and stripped[:1] in ("{", "["):
         try:
             text = json.dumps(_redact(json.loads(text)), ensure_ascii=False)
+            parsed = True
         except Exception:
             pass
+    if not parsed:
+        text = redact_text(text)
+    text = redact_tokens(text)
 
     limit = body_limit()
-    if len(text) > limit:
-        return text[:limit] + f"... [{len(text)} bayt, qisqartirildi]"
+    full = total if partial else size
+    if len(text) > limit or partial:
+        shown = text[:limit]
+        return shown + f"... [jami {full} bayt, {TRUNCATED_MARK} — boshidagi qismi ko'rsatilgan]"
     return text
+
+
+def human_size(value) -> str:
+    """1536 → «1.5 KB»; noma'lum — bo'sh."""
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return ""
+    if n < 1024:
+        return f"{n} bayt"
+    for unit in ("KB", "MB", "GB"):
+        n /= 1024
+        if n < 1024 or unit == "GB":
+            return f"{n:.1f} {unit}".replace(".0 ", " ")
+    return ""
+
+
+_KINDS = (("spreadsheet", "Excel fayl"), ("excel", "Excel fayl"), ("zip", "ZIP arxiv"), ("pdf", "PDF fayl"),
+          ("image/", "Rasm"), ("video/", "Video"), ("audio/", "Audio"), ("octet-stream", "Fayl (ikkilik)"),
+          ("font", "Shrift"), ("multipart/form-data", "Fayl yuklash (multipart)"))
+
+
+def body_note(entry: dict, which: str) -> str | None:
+    """Tana logda yo'q bo'lsa — NIMA UCHUN (odam tilida): «-» o'rniga sahifada shu ko'rinadi. Tana bor — None.
+
+    `which` — "request" yoki "response". Eski yozuvlarda tur / hajm yo'q — umumiy izoh."""
+    body = entry.get(f"{which}_body")
+    if body not in (None, ""):
+        return None
+    ctype = str(entry.get(f"{which}_type") or "").split(";")[0].strip().lower()
+    size = entry.get(f"{which}_size")
+    if size in (None, "") and which == "request":
+        size = (entry.get("headers") or {}).get("content-length")
+    sized = human_size(size)
+    tail = f" · {sized}" if sized else ""
+    if which == "request":
+        method = str(entry.get("method") or "").upper()
+        if method in ("GET", "HEAD", "OPTIONS") and not size:
+            return f"{method} so'rovida tana bo'lmaydi — ma'lumot manzil va parametrlarda"
+        if str(size) in ("0", "") and not ctype:
+            return "Tana bo'sh (so'rov tanasiz yuborilgan)"
+    else:
+        if entry.get("error") and not entry.get(f"{which}_type"):
+            return "Javob yaratilmadi — server xatosi (pastdagi «Xato» qatoriga qarang)"
+        code = entry.get("status_code")
+        if code in (204, 304):
+            return f"Bo'sh javob ({code}) — tanasi bo'lmaydi"
+        if "event-stream" in ctype:
+            return "Jonli oqim (SSE) — uzluksiz bo'lgani uchun yozilmaydi"
+        if "text/html" in ctype:
+            return f"HTML sahifa{tail} — admin panel sahifasi, katta bo'lgani uchun yozilmaydi"
+        if str(size) == "0":
+            return "Javob tanasi bo'sh"
+    for key, label in _KINDS:
+        if key in ctype:
+            return f"{label}{tail} — matn emas, logga yozilmaydi"
+    if ctype:
+        return f"{ctype}{tail} — matn emas, logga yozilmaydi"
+    if entry.get(f"{which}_type") is None and "request_type" not in entry:
+        return "Tana saqlanmagan (eski yozuv — tur va hajm yozilmagan)"
+    return f"Tana yo'q{tail}"
+
+
+def is_truncated(text) -> bool:
+    return isinstance(text, str) and text.rstrip().endswith("]") and TRUNCATED_MARK in text[-120:]
 
 
 def _redact(value):
@@ -160,26 +261,13 @@ def _mark_redis(ok: bool) -> None:
         _redis_retry_at = time.time() + REDIS_RETRY_SECONDS
 
 
-def is_error(entry: dict) -> bool:
-    """Yozuv xato hisoblanadimi (4xx/5xx, tarmoq/istisno xatosi yoki status=None)."""
-    if entry.get("error"):
-        return True
-    code = entry.get("status_code")
-    if code is None:
-        return True
-    try:
-        return int(code) >= 400
-    except (TypeError, ValueError):
-        return True
-
-
-def _prune_error_memory(now: float | None = None) -> None:
-    cutoff = (now if now is not None else time.time()) - error_ttl_seconds()
-    while _ERROR_MEMORY and (_ERROR_MEMORY[-1].get("ts") or 0) < cutoff:
-        _ERROR_MEMORY.pop()
-    cap = error_max_entries()
-    while len(_ERROR_MEMORY) > cap:
-        _ERROR_MEMORY.pop()
+def _remember_detail(entry: dict) -> None:
+    global _DETAILS
+    if _DETAILS is None:
+        _DETAILS = OrderedDict()
+    _DETAILS[entry["id"]] = entry
+    while len(_DETAILS) > _DETAILS_CAP:
+        _DETAILS.popitem(last=False)
 
 
 def _remember(entry: dict) -> None:
@@ -189,42 +277,11 @@ def _remember(entry: dict) -> None:
         _MEMORY.pop()
 
 
-def _remember_error(entry: dict) -> None:
-    _ERROR_MEMORY.appendleft(entry)
-    _prune_error_memory(entry.get("ts"))
-
-
-def extract_request_id(response_body, response_headers=None) -> str | None:
-    """Javob sarlavhasi yoki yagona xato formatidan request_id ni ajratadi."""
-    if response_headers:
-        for k, v in response_headers.items():
-            if k.lower() == "x-request-id" and v:
-                return str(v)
-    body = response_body
-    if isinstance(body, (bytes, bytearray)):
-        try:
-            body = body.decode("utf-8", "replace")
-        except Exception:  # noqa: BLE001
-            return None
-    if isinstance(body, str) and body.lstrip().startswith("{"):
-        try:
-            data = json.loads(body)
-        except Exception:  # noqa: BLE001
-            return None
-        if isinstance(data, dict):
-            err = data.get("error")
-            if isinstance(err, dict) and err.get("request_id"):
-                return str(err["request_id"])
-            if data.get("request_id"):
-                return str(data["request_id"])
-    return None
-
-
 def summarize(status_code, response_body, error=None) -> str | None:
     """Bir qatorlik xulosa: nima bo'ldi. Ro'yxatda va tafsilotda ko'rinadi.
 
     - 4xx/5xx: javobdagi o'zbekcha `message`/`detail`;
-    - 200, lekin `errors[]` bo'sh emas (from-1c) yoki `success: false`;
+    - 200, lekin `errors[]` bo'sh emas (from-1c): nechta va birinchisi;
     - /sync/pos: nechta element xato;
     - istisno: matni.
     """
@@ -241,7 +298,7 @@ def summarize(status_code, response_body, error=None) -> str | None:
     try:
         data = json.loads(body)
     except Exception:  # noqa: BLE001
-        return None
+        return _summarize_partial(status_code, body)   # kesilgan (katta) javob — boshidan topilgani
     if not isinstance(data, dict):
         return None
     if status_code is not None and status_code >= 400:
@@ -249,84 +306,52 @@ def summarize(status_code, response_body, error=None) -> str | None:
         if isinstance(msg, dict):
             msg = msg.get("message") or json.dumps(msg, ensure_ascii=False)
         return str(msg)[:300] if msg else None
-    if data.get("success") is False and data.get("error"):
-        return f"1C xato: {str(data.get('error'))[:220]}"
     errs = data.get("errors")
     if isinstance(errs, list) and errs:
         first = errs[0] if isinstance(errs[0], str) else json.dumps(errs[0], ensure_ascii=False)
         return f"{len(errs)} ta xato: {first[:220]}" + (" …" if len(errs) > 1 else "")
-    bad = [
-        x for x in (data.get("sales") or []) + (data.get("returns") or [])
-        if isinstance(x, dict) and x.get("status") == "error"
-    ]
+    bad = [x for x in (data.get("sales") or []) + (data.get("returns") or [])
+           if isinstance(x, dict) and x.get("status") == "error"]
     if bad:
         return f"{len(bad)} ta element xato: {bad[0].get('external_id')}: {str(bad[0].get('error'))[:200]}"
     return None
 
 
-async def _trim_expired_redis_errors(r) -> None:
-    """Redis'dagi 3 kundan eski xatolarni oxiridan tozalaydi."""
-    cutoff = time.time() - error_ttl_seconds()
-    # Eng eski elementlardan bir nechtasini tekshirib, eskirgan bo'lsa olib tashlaymiz
-    for _ in range(20):
-        tail = await r.lindex(ERROR_LOG_KEY, -1)
-        if not tail:
-            break
-        try:
-            ts = json.loads(tail).get("ts") or 0
-        except Exception:
-            await r.rpop(ERROR_LOG_KEY)
-            continue
-        if ts < cutoff:
-            await r.rpop(ERROR_LOG_KEY)
-        else:
-            break
+_JSON_STR = r'"((?:[^"\\]|\\.)*)"'
+_MSG_RE = re.compile(r'"(?:message|detail)"\s*:\s*' + _JSON_STR)
+_ERRORS_RE = re.compile(r'"errors"\s*:\s*\[\s*' + _JSON_STR)
 
 
-def _next_seq_id(ts: float) -> int:
-    """JS safe-integer (< 2^53) doirasida noyob o'suvchi butun ID."""
-    global _LAST_SEQ_ID
-    candidate = int(ts * 1000) * 1000
-    if candidate <= _LAST_SEQ_ID:
-        candidate = _LAST_SEQ_ID + 1
-    _LAST_SEQ_ID = candidate
-    return candidate
+def _unescape(raw: str) -> str:
+    try:
+        return json.loads('"' + raw + '"')
+    except Exception:  # noqa: BLE001
+        return raw
 
 
-def written_count() -> int:
-    return _WRITTEN_COUNT
+def _summarize_partial(status_code, body: str) -> str | None:
+    """Javob chegaradan katta bo'lib kesilgan (JSON to'liq o'qilmaydi): xato matni yoki birinchi xato boshidagi
+    qismdan qidiriladi — katta javobda ham «nima bo'ldi» ko'rinsin."""
+    if status_code is not None and status_code >= 400:
+        m = _MSG_RE.search(body)
+        return _unescape(m.group(1))[:300] if m else None
+    m = _ERRORS_RE.search(body)
+    if m:
+        return f"xatolar bor: {_unescape(m.group(1))[:220]} …"
+    return None
 
 
 async def push(entry: dict) -> None:
-    """Log yozuvini umumiy buferga (1500 tagacha), xato bo'lsa alohida 3 kunlik
-    xatolar omboriga ham qo'shadi. Xatolar yutiladi."""
-    global _WRITTEN_COUNT
+    """Log yozuvini halqa buferga qo'shadi. Xatolar yutiladi."""
     if not enabled():
         return
-    ts = entry.setdefault("ts", time.time())
     entry.setdefault("id", uuid.uuid4().hex[:12])
-    entry.setdefault("seq_id", _next_seq_id(float(ts)))
-    _WRITTEN_COUNT += 1
+    entry.setdefault("ts", time.time())
     if not entry.get("summary"):
         try:
-            entry["summary"] = summarize(
-                entry.get("status_code"),
-                entry.get("response_body"),
-                entry.get("error"),
-            )
+            entry["summary"] = summarize(entry.get("status_code"), entry.get("response_body"), entry.get("error"))
         except Exception:  # noqa: BLE001
             entry["summary"] = None
-    if not entry.get("request_id"):
-        try:
-            entry["request_id"] = extract_request_id(
-                entry.get("response_body"),
-                entry.get("response_headers"),
-            )
-        except Exception:  # noqa: BLE001
-            entry["request_id"] = None
-
-    err_flag = is_error(entry)
-    entry["is_error"] = err_flag
 
     if _redis_available():
         try:
@@ -337,22 +362,16 @@ async def push(entry: dict) -> None:
                 pipe.lpush(LOG_KEY, raw)
                 pipe.ltrim(LOG_KEY, 0, max_entries() - 1)
                 pipe.expire(LOG_KEY, ttl_seconds())
-                if err_flag:
-                    pipe.lpush(ERROR_LOG_KEY, raw)
-                    pipe.ltrim(ERROR_LOG_KEY, 0, error_max_entries() - 1)
-                    pipe.expire(ERROR_LOG_KEY, error_ttl_seconds())
+                pipe.set(DETAIL_PREFIX + entry["id"], raw, ex=detail_ttl())     # «Ko'rish» — bufer aylansa ham
                 await pipe.execute()
-                if err_flag:
-                    await _trim_expired_redis_errors(r)
                 _mark_redis(True)
                 return
         except Exception:
             _mark_redis(False)
 
-    # Redis yo'q/xato — xotiradagi buferlarga yozamiz
+    # Redis yo'q/xato — xotiradagi buferga yozamiz
     _remember(entry)
-    if err_flag:
-        _remember_error(entry)
+    _remember_detail(entry)
 
 
 async def storage_name() -> str:
@@ -381,164 +400,51 @@ async def fetch(limit: int = 200) -> list[dict]:
     return list(_MEMORY)[:limit]
 
 
-async def fetch_errors(limit: int | None = None) -> list[dict]:
-    """Alohida saqlanayotgan oxirgi 3 kunlik xatolarni qaytaradi."""
-    limit = max(1, limit if limit is not None else error_max_entries())
-    cutoff = time.time() - error_ttl_seconds()
+async def get_entry(entry_id: str) -> dict | None:
+    """Bitta yozuv (tanalari bilan) — sahifadagi «Ko'rish» oynasi uchun. Avval o'z kalitidan (O(1), bufer aylansa ham
+    turadi), keyin shu jarayon xotirasidan, oxirida buferning o'zidan (eski yozuvlar)."""
+    if not entry_id:
+        return None
     if _redis_available():
         try:
             r = await get_redis()
             if r is not None:
-                rows = await r.lrange(ERROR_LOG_KEY, 0, limit - 1)
+                raw = await r.get(DETAIL_PREFIX + entry_id)
                 _mark_redis(True)
-                out = []
-                for row in rows:
-                    try:
-                        item = json.loads(row)
-                    except Exception:
-                        continue
-                    if (item.get("ts") or 0) >= cutoff:
-                        out.append(item)
-                if out or not _ERROR_MEMORY:
-                    return out
+                if raw:
+                    return json.loads(raw)
         except Exception:
             _mark_redis(False)
-    _prune_error_memory()
-    return [item for item in _ERROR_MEMORY if (item.get("ts") or 0) >= cutoff][:limit]
-
-
-async def fetch_combined() -> list[dict]:
-    """Umumiy 1500 ta log + alohida 3 kunlik xatolarni birlashtirib (takrorsiz) qaytaradi."""
-    general = await fetch(limit=max_entries())
-    errors = await fetch_errors(limit=error_max_entries())
-    seen: set[str] = set()
-    out: list[dict] = []
-    for row in general + errors:
-        key = str(row.get("id") or row.get("seq_id") or id(row))
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(row)
-    out.sort(key=lambda r: r.get("ts") or 0, reverse=True)
-    return out
-
-
-async def get_by_id(log_id: str | int) -> dict | None:
-    """Log yozuvini hex ID yoki raqamli seq_id bo'yicha topadi."""
-    if log_id is None or str(log_id) == "":
-        return None
-    target = str(log_id)
+    if _DETAILS is not None and entry_id in _DETAILS:
+        return _DETAILS[entry_id]
     for row in await fetch(limit=max_entries()):
-        if str(row.get("id")) == target or str(row.get("seq_id")) == target:
-            return row
-    for row in await fetch_errors(limit=error_max_entries()):
-        if str(row.get("id")) == target or str(row.get("seq_id")) == target:
+        if row.get("id") == entry_id:
             return row
     return None
 
 
-async def delete_matching(predicate, *, scope: str = "all") -> int:
-    """Shartga mos loglarni xotira va Redis'dan o'chiradi, o'chirilganlar sonini qaytaradi."""
-    scope = (scope or "all").lower()
-    do_logs = scope in ("all", "logs")
-    do_errs = scope in ("all", "errors")
-    removed_ids: set[str] = set()
-
-    if do_logs:
-        kept = []
-        for row in _MEMORY:
-            if predicate(row):
-                removed_ids.add(str(row.get("id") or row.get("seq_id")))
-            else:
-                kept.append(row)
-        _MEMORY.clear()
-        _MEMORY.extend(kept)
-
-    if do_errs:
-        kept_err = []
-        for row in _ERROR_MEMORY:
-            if predicate(row):
-                removed_ids.add(str(row.get("id") or row.get("seq_id")))
-            else:
-                kept_err.append(row)
-        _ERROR_MEMORY.clear()
-        _ERROR_MEMORY.extend(kept_err)
-
+async def clear() -> bool:
+    _MEMORY.clear()
+    if _DETAILS is not None:
+        _DETAILS.clear()
     if _redis_available():
         try:
             r = await get_redis()
             if r is not None:
-                for key, active, ttl in (
-                    (LOG_KEY, do_logs, ttl_seconds()),
-                    (ERROR_LOG_KEY, do_errs, error_ttl_seconds()),
-                ):
-                    if not active:
-                        continue
-                    raw_rows = await r.lrange(key, 0, -1)
-                    if not raw_rows:
-                        continue
-                    kept_raw = []
-                    for raw in raw_rows:
-                        try:
-                            item = json.loads(raw)
-                        except Exception:
-                            continue
-                        if predicate(item):
-                            removed_ids.add(str(item.get("id") or item.get("seq_id")))
-                        else:
-                            kept_raw.append(raw)
-                    if len(kept_raw) != len(raw_rows):
-                        pipe = r.pipeline()
-                        pipe.delete(key)
-                        if kept_raw:
-                            pipe.rpush(key, *kept_raw)
-                            pipe.expire(key, ttl)
-                        await pipe.execute()
-                _mark_redis(True)
-        except Exception:
-            _mark_redis(False)
-
-    return len(removed_ids)
-
-
-async def delete_by_id(log_id: str | int) -> int:
-    target = str(log_id)
-    return await delete_matching(
-        lambda r: str(r.get("id")) == target or str(r.get("seq_id")) == target,
-        scope="all",
-    )
-
-
-async def clear(scope: str = "all") -> bool:
-    """Loglarni qo'lda tozalash: 'all' (hammasi), 'logs' (umumiy), 'errors' (xatolar)."""
-    scope = (scope or "all").lower()
-    clear_logs = scope in ("all", "logs")
-    clear_errs = scope in ("all", "errors")
-
-    if clear_logs:
-        _MEMORY.clear()
-    if clear_errs:
-        _ERROR_MEMORY.clear()
-
-    if _redis_available():
-        try:
-            r = await get_redis()
-            if r is not None:
-                keys = []
-                if clear_logs:
-                    keys.append(LOG_KEY)
-                if clear_errs:
-                    keys.append(ERROR_LOG_KEY)
-                if keys:
-                    await r.delete(*keys)
+                await r.delete(LOG_KEY)
+                # tafsilot kalitlari ham — «Tozalash» dan keyin eski tana ochilmasin
+                batch = []
+                async for key in r.scan_iter(match=DETAIL_PREFIX + "*", count=500):
+                    batch.append(key)
+                    if len(batch) >= 500:
+                        await r.delete(*batch)
+                        batch = []
+                if batch:
+                    await r.delete(*batch)
                 _mark_redis(True)
         except Exception:
             _mark_redis(False)
     return True
-
-
-async def clear_errors() -> bool:
-    return await clear("errors")
 
 
 async def count() -> int:
@@ -553,10 +459,6 @@ async def count() -> int:
         except Exception:
             _mark_redis(False)
     return len(_MEMORY)
-
-
-async def count_errors() -> int:
-    return len(await fetch_errors(limit=error_max_entries()))
 
 
 # So'rov kimdan kelgani — panelda "Yo'nalish" ustunida ko'rinadi. 1C ning
@@ -599,46 +501,25 @@ async def log_outgoing(
     response_body=None,
     error: str | None = None,
     note: str | None = None,
-    request_headers=None,
-    response_headers=None,
-    response_size: int | str | None = None,
-    client: str | None = None,
+    tenant_id: int | None = None,
 ) -> None:
-    """Backend'dan TASHQARIGA ketgan so'rov (1C va boshqalar)."""
-    parts = urlsplit(url or "")
-    clean_url = f"{parts.scheme}://{parts.netloc}{parts.path}" if parts.scheme else (url or "")
-    query = parts.query or None
-
-    resp_headers = redact_headers(response_headers) if response_headers else None
-    resp_ctype = None
-    if resp_headers:
-        for k, v in resp_headers.items():
-            if k.lower() == "content-type":
-                resp_ctype = v
-                break
-
-    if response_size is None and response_body is not None:
-        if isinstance(response_body, (bytes, bytearray)):
-            response_size = len(response_body)
-        elif isinstance(response_body, str):
-            response_size = len(response_body.encode("utf-8", errors="ignore"))
-
+    """Backend'dan TASHQARIGA ketgan so'rov (1C va boshqalar). `tenant_id` berilmasa joriy
+    kompaniya (so'rov/worker konteksti) yoziladi — sahifada kompaniya bo'yicha ajratish uchun."""
+    if tenant_id is None:
+        try:
+            from config import tenancy as _tenancy
+            tenant_id = _tenancy.current_tenant_id()
+        except Exception:  # noqa: BLE001
+            tenant_id = None
     await push({
         "direction": "out",
-        "source": SOURCE_1C if (note in ("bridge", "1c", "sync") or "/hs/" in (url or "")) else SOURCE_OTHER,
+        "tenant": tenant_id,
         "method": method.upper(),
-        "path": clean_url,
-        "full_url": url,
-        "query": query,
+        "path": url,
         "status_code": status_code,
         "duration_ms": round(duration_ms, 1),
-        "client": client,
         "request_body": clip_body(request_body),
         "response_body": clip_body(response_body),
-        "response_size": str(response_size) if response_size is not None else None,
-        "response_content_type": resp_ctype,
-        "headers": redact_headers(request_headers) if request_headers else None,
-        "response_headers": resp_headers,
         "error": error,
         "note": note,
     })

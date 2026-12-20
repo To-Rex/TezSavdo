@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 
 from apps.activity.services.activity_service import ActivityService
-from apps.app_store.utils.response import success_response
+from utils.response import success_response
 
 router = APIRouter(
     prefix="/activity",

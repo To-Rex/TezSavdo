@@ -1,0 +1,85 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Kassa — Fitnes{% endblock %}
+{% block heading %}Kassa · smena{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+    <div class="ft-tile {% if shift %}t-ok{% else %}t-warn{% endif %}">
+      <span class="lbl">Smena</span>
+      <span class="num" style="font-size:17px">{% if shift %}Ochiq{% else %}Yopiq{% endif %}</span>
+      <span class="cap">{{ shift.opened_by_name if shift else 'to‘lov uchun smena kerak' }}</span>
+    </div>
+    {% if shift_info %}
+    <div class="ft-tile t-info"><span class="lbl">Naqd to'lovlar</span><span class="num">{{ "{:,.0f}".format(shift_info.payments) }}</span><span class="cap">shu smenada</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Kutilgan naqd</span><span class="num">{{ "{:,.0f}".format(shift_info.expected) }}</span><span class="cap">yopishda</span></div>
+    {% endif %}
+  </div>
+
+  <div class="ft-split">
+    <div class="ft-card{% if shift %} ft-accent{% endif %}" style="--c:{% if shift %}var(--ok){% else %}var(--warn){% endif %}">
+      {{ card_head('cashbox', 'Smena', shift.opened_at.strftime('%d.%m %H:%M') if shift else '') }}
+      {% if shift %}
+        <div class="ft-list">
+          <div class="ft-row"><span class="k">Ochgan</span><span class="v">{{ shift.opened_by_name or '—' }}</span></div>
+          <div class="ft-row"><span class="k">Ochilgan</span><span class="v">{{ shift.opened_at.strftime('%d.%m.%Y %H:%M') }}</span></div>
+          <div class="ft-row"><span class="k">Boshlang'ich naqd</span><span class="v">{{ "{:,.0f}".format(shift.opening_cash or 0) }} so'm</span></div>
+          {% if shift_info %}
+          <div class="ft-row"><span class="k">Naqd to'lovlar</span><span class="v">{{ "{:,.0f}".format(shift_info.payments) }} so'm</span></div>
+          {% if shift_info.debt_all %}
+          <div class="ft-row"><span class="k">shundan qarz to'lovlari</span><span class="v">{{ "{:,.0f}".format(shift_info.debt_cash) }} so'm naqd{% if shift_info.debt_all != shift_info.debt_cash %} · jami {{ "{:,.0f}".format(shift_info.debt_all) }} so'm{% endif %}</span></div>
+          {% endif %}
+          <div class="ft-row"><span class="k">Kutilgan naqd</span><span class="v">{{ "{:,.0f}".format(shift_info.expected) }} so'm</span></div>
+          {% endif %}
+        </div>
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/cashbox/close" class="ft-form" style="margin-top:14px">
+          <div><label>Haqiqiy naqd *</label><input name="actual_cash" type="number" min="0" required></div>
+          <div><label>Izoh</label><input name="comment" placeholder="kamomad/ortiqcha…"></div>
+          <div class="full"><button type="submit" class="btn">{{ ico('cashbox') }}&nbsp;Smenani yopish</button></div>
+        </form>
+        <p class="ft-hint">Farq = haqiqiy naqd − kutilgan. Yopilgach shu smenadagi to'lovlar o'zgarmaydi.</p>
+        {% endif %}
+      {% else %}
+        {{ empty('Smena yopiq', "To'lov qabul qilish uchun smena oching", true) }}
+        {% if writable %}
+        <form method="post" action="/retail-admin/fitness/cashbox/open" class="ft-form" style="margin-top:14px">
+          <div><label>Boshlang'ich naqd</label><input name="opening_cash" type="number" min="0" value="0"></div>
+          <div class="full"><button type="submit" class="btn">{{ ico('cashbox') }}&nbsp;Smena ochish</button></div>
+        </form>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="ft-card">
+      {{ card_head('clock', 'Smena tarixi', history|length ~ ' ta') }}
+      {% if history %}
+      <div class="ft-table-wrap">
+      <table class="ft-t stack">
+        <thead><tr><th class="nowrap">Ochilgan</th><th class="nowrap">Yopilgan</th>
+          <th class="ft-num">Kutilgan</th><th class="ft-num">Haqiqiy</th><th class="ft-num">Farq</th></tr></thead>
+        <tbody>
+        {% for h in history %}
+        <tr>
+          <td data-l="Ochilgan" class="muted nowrap" style="font-size:11.5px">{{ h.opened_at.strftime('%d.%m %H:%M') }}</td>
+          <td data-l="Yopilgan" class="muted nowrap" style="font-size:11.5px">{{ h.closed_at.strftime('%d.%m %H:%M') if h.closed_at else '—' }}</td>
+          <td data-l="Kutilgan" class="ft-num">{{ "{:,.0f}".format(h.expected_cash or 0) }}</td>
+          <td data-l="Haqiqiy" class="ft-num">{{ "{:,.0f}".format(h.actual_cash or 0) }}</td>
+          <td data-l="Farq" class="ft-num">
+            {% if h.difference is not none %}
+              <b style="color:{% if h.difference < 0 %}var(--bad){% elif h.difference > 0 %}var(--warn){% else %}var(--ok){% endif %}">{{ "{:,.0f}".format(h.difference) }}</b>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}{{ empty('Tarix yo‘q', 'Birinchi smena yopilgach shu yerda ko‘rinadi', true) }}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

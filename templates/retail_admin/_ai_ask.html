@@ -1,0 +1,396 @@
+{#- MX Agent — har admin sahifasida: appbar (topbar) ichidagi «MX Agent’dan so‘rash» tugmasi va paneli (`base.html` → `aiq_on`).
+    Panel ichida MX Agent'ning o'zi, ixcham ko'rinishda (`/retail-admin/ai?embed=1&page=<shu sahifa>&h=<sarlavha>`):
+    suhbat, amallar va tasdiq, diagramma, fayl, ovozli savol — hammasi o'sha sahifadagidek. Savol shu sahifa bilan boradi:
+    MX Agent avvalo shu sahifa bo'yicha javob beradi, boshqa bo'limlar haqida ham so'rash mumkin (`apps/ai_chat/page_context.py`).
+
+    Ikki ko'rinish (tanlov eslab qolinadi):
+      * YON PANEL — o'ng tomonga biriktirilgan; kenglik chap chetini sudrab o'zgartiriladi; yonida sahifa mazmuniga
+        (chap menyudan tashqari) kamida 900 px qolsa sahifa chapga suriladi, qolmasa panel ustidan chiqadi;
+      * SUZUVCHI OYNA — sahifa bo'ylab ko'chirib yuriladi: MX Agent sarlavhasidan sudraladi (biriktirilgan panelni sarlavhadan
+        tortib chiqarsa ham oynaga aylanadi), har chetidan va burchagidan o'lcham o'zgaradi, o'ng chetga olib borib qo'yib
+        yuborilsa yana yonga yopishadi (oldindan ko'rsatiladi). Sarlavhada ikki marta bosish yoki ⧉ tugmasi — almashtirish;
+        ko'chirish belgisi fokusda bo'lsa strelkalar siljitadi, Shift bilan — o'lcham. Oyna doim ko'rinadigan joyda qoladi.
+    Telefonda (≤ 640 px) — doim butun ekran. «MX Agent’dan so‘rash» tugmasi appbar (`.topbar`) ichida turadi;
+    oddiy bosish — panelni ochadi/yopadi, holat (javob tayyorlanmoqda / tayyor) shu tugmada ko‘rinadi.
+
+    Suhbat sahifadan sahifaga o'tganda davom etadi (brauzer oynasi davomida): panel ochiq qolgan bo'lsa keyingi sahifada
+    ham o'zi ochiladi (o'sha ko'rinishda, o'sha joyda), sahifa o'zgarganini MX Agent biladi. Panel yopiq paytda javob
+    tayyorlanayotgan bo'lsa tugmada halqa, tayyor bo'lsa — belgi. MX Agent tasdiqlangan amal bilan ma'lumotni o'zgartirsa —
+    «Sahifani yangilash» taklifi. Ichki oyna bilan xabarlashuv `postMessage` — faqat shu oynadan va shu manzildan. -#}
+<style>
+/* MX Agent tugmasi — appbar (topbar) ichida: ixcham, aksentli, holat belgisi bilan */
+.aiq-top-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;flex:none;
+  border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:10px;background:var(--accent-soft);
+  color:var(--accent-ink);cursor:pointer;
+  transition:background .18s,border-color .18s,color .18s,box-shadow .18s,transform .15s;-webkit-tap-highlight-color:transparent}
+.aiq-top-btn:hover,.aiq-top-btn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-ink);
+  box-shadow:0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+.aiq-top-btn.ready{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:var(--okbg);color:var(--ok)}
+.aiq-top-btn:active{transform:scale(.94)}
+.aiq-top-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.aiq-top-ic{position:relative;display:grid;place-items:center;width:18px;height:18px;flex:none}
+.aiq-top-ic svg{width:18px;height:18px;display:block;transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.aiq-top-btn:hover .aiq-top-ic svg{transform:rotate(18deg) scale(1.06)}
+.aiq-top-tx{display:none!important}
+.aiq-top-dot{position:absolute;top:-4px;right:-5px;width:10px;height:10px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 2px var(--accent-soft);animation:aiq-pop .3s ease-out}
+.aiq-top-btn:hover .aiq-top-dot,.aiq-top-btn[aria-expanded="true"] .aiq-top-dot{background:var(--on-ink);box-shadow:0 0 0 2px var(--accent)}
+.aiq-top-dot[hidden]{display:none}
+@keyframes aiq-pop{from{transform:scale(0)}to{transform:scale(1)}}
+.aiq-top-btn.busy .aiq-top-ic::after{content:"";position:absolute;inset:-3px;border-radius:50%;
+  border:2px solid color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor;animation:aiq-spin .9s linear infinite}
+@keyframes aiq-spin{to{transform:rotate(360deg)}}
+/* birinchi marta: qisqa eslatma (bir marta, brauzer eslab qoladi) — appbar tugmasi ostida */
+.aiq-hint{position:fixed;z-index:66;top:66px;right:22px;max-width:min(300px,calc(100vw - 44px));padding:12px 34px 12px 14px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink2);font-size:12.5px;line-height:1.5;
+  box-shadow:0 18px 44px -20px rgba(0,0,0,.45);animation:aiq-up2 .25s ease-out}
+.aiq-hint[hidden]{display:none}
+.aiq-hint b{display:block;margin-bottom:2px;color:var(--ink);font-size:13px}
+.aiq-hint::after{content:"";position:absolute;right:26px;top:-7px;width:12px;height:12px;background:var(--card);
+  border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.aiq-hint button{position:absolute;top:6px;right:6px;width:24px;height:24px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:16px;line-height:1;cursor:pointer}
+.aiq-hint button:hover{background:var(--line2);color:var(--ink)}
+@keyframes aiq-up2{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media (max-width:900px){
+  .aiq-top-btn{width:38px;height:38px}
+}
+html{--aiq-w:460px}   /* yon panel kengligi — sahifa ildizida: yonma-yon rejimda sahifa ham shuncha chapga suriladi */
+.aiq-shade{position:fixed;inset:0;z-index:69;background:rgba(10,15,18,.34);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+.aiq-panel{position:fixed;z-index:70;top:0;right:0;bottom:0;width:var(--aiq-w);max-width:100vw;display:flex;flex-direction:column;
+  background:var(--card);border-left:1px solid var(--line);box-shadow:-26px 0 60px -34px rgba(0,0,0,.5);
+  transform:translateX(104%);visibility:hidden}
+html.aiq-anim .aiq-panel{transition:transform .26s cubic-bezier(.4,0,.2,1),visibility 0s linear .26s}
+html.aiq-open .aiq-panel{transform:none;visibility:visible}
+html.aiq-anim.aiq-open .aiq-panel{transition:transform .26s cubic-bezier(.4,0,.2,1),visibility 0s}
+.aiq-win{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card)}
+.aiq-panel iframe{flex:1;display:block;width:100%;min-height:0;border:0;background:var(--card)}
+.aiq-grip{position:absolute;left:-5px;top:0;bottom:0;z-index:2;width:10px;cursor:ew-resize;touch-action:none}
+.aiq-grip::after{content:"";position:absolute;left:4px;top:50%;width:3px;height:46px;margin-top:-23px;border-radius:3px;background:var(--line-hover);opacity:0;transition:opacity .15s,background .15s}
+.aiq-grip:hover::after,.aiq.drag .aiq-grip::after{opacity:1;background:var(--accent)}
+.aiq.drag .aiq-panel iframe{pointer-events:none}
+.aiq.drag,.aiq.drag *{user-select:none}
+.aiq.drag .aiq-panel{transition:none!important}
+.aiq-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;
+  background:var(--card);color:var(--muted);font-size:12.5px;text-align:center}
+.aiq-cover[hidden]{display:none}
+.aiq-cover b{color:var(--ink);font-size:14px}
+.aiq-cover .aiq-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.aiq-orb{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:var(--on-ink);
+  background:var(--accent);animation:aiq-breathe 1.6s ease-in-out infinite}
+.aiq-orb svg{width:22px;height:22px}
+@keyframes aiq-breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.06);opacity:1}}
+/* ---------- suzuvchi oyna: sahifa bo'ylab ko'chiriladi, chetlaridan o'lchami o'zgaradi ---------- */
+.aiq-rs{position:absolute;z-index:3;display:none;touch-action:none}
+html.aiq-float .aiq-rs{display:block}
+html.aiq-float .aiq-grip{display:none}
+.aiq-rs[data-dir="n"]{top:-5px;left:14px;right:14px;height:10px;cursor:ns-resize}
+.aiq-rs[data-dir="s"]{bottom:-5px;left:14px;right:14px;height:10px;cursor:ns-resize}
+.aiq-rs[data-dir="e"]{right:-5px;top:14px;bottom:14px;width:10px;cursor:ew-resize}
+.aiq-rs[data-dir="w"]{left:-5px;top:14px;bottom:14px;width:10px;cursor:ew-resize}
+.aiq-rs[data-dir="ne"]{top:-6px;right:-6px;width:18px;height:18px;cursor:nesw-resize}
+.aiq-rs[data-dir="nw"]{top:-6px;left:-6px;width:18px;height:18px;cursor:nwse-resize}
+.aiq-rs[data-dir="se"]{bottom:-6px;right:-6px;width:18px;height:18px;cursor:nwse-resize}
+.aiq-rs[data-dir="sw"]{bottom:-6px;left:-6px;width:18px;height:18px;cursor:nesw-resize}
+html.aiq-float .aiq-panel{top:var(--aiq-fy,80px);left:var(--aiq-fx,auto);right:auto;bottom:auto;width:var(--aiq-fw,420px);height:var(--aiq-fh,620px);max-width:none;
+  border:0;background:transparent;box-shadow:none;transform:translateY(12px) scale(.97);opacity:0}
+html.aiq-float .aiq-win{border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:0 36px 90px -34px rgba(0,0,0,.6),0 10px 28px rgba(15,23,42,.14)}
+html.aiq-float.aiq-open .aiq-panel{transform:none;opacity:1}
+html.aiq-anim.aiq-float .aiq-panel{transition:transform .2s cubic-bezier(.4,0,.2,1),opacity .18s,visibility 0s linear .2s}
+html.aiq-anim.aiq-float.aiq-open .aiq-panel{transition:transform .2s cubic-bezier(.4,0,.2,1),opacity .18s,visibility 0s}
+.aiq.drag.moving .aiq-win{box-shadow:0 44px 110px -34px rgba(0,0,0,.68),0 14px 34px rgba(15,23,42,.18);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+/* o'ng chetga olib borilganda: «shu yerga qo'yilsa yonga yopishadi» */
+.aiq-dockhint{position:fixed;z-index:69;top:10px;right:10px;bottom:10px;width:var(--aiq-w);display:flex;align-items:center;justify-content:center;padding:20px;
+  border:2px dashed color-mix(in srgb,var(--accent) 65%,transparent);border-radius:18px;background:color-mix(in srgb,var(--accent) 12%,transparent);
+  color:var(--accent-ink);font-size:13px;font-weight:700;text-align:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s linear .15s;pointer-events:none}
+.aiq-dockhint.on{opacity:1;visibility:visible;transition:opacity .15s,visibility 0s}
+.aiq-toast{position:fixed;z-index:72;left:50%;bottom:22px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:9px 10px 9px 15px;
+  transform:translateX(-50%);border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:12.5px;
+  box-shadow:0 18px 50px -22px rgba(0,0,0,.55);animation:aiq-up .2s ease-out}
+.aiq-toast[hidden]{display:none}
+.aiq-toast svg{width:16px;height:16px;flex:none;color:var(--accent)}
+.aiq-toast button{height:32px;white-space:nowrap}
+.aiq-toast .x{width:30px;padding:0;background:transparent;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.aiq-toast .x:hover{background:var(--line2);color:var(--ink)}
+@keyframes aiq-up{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Yon panel: yonida sahifa mazmuniga (chap menyudan tashqari) kamida 900 px qolsa (`aiq-push`, skript hisoblaydi) — sahifa
+   chapga suriladi, sahifa va suhbat yonma-yon. Qolmasa — panel ustidan chiqadi; kompyuterda sahifa ishlayveradi (fon
+   xiralashmaydi), planshet va telefonda fon xiralashadi. Suzuvchi oynada sahifa joyida qoladi va xiralashmaydi */
+html.aiq-anim .layout{transition:margin-right .26s cubic-bezier(.4,0,.2,1)}
+html.aiq-open.aiq-push:not(.aiq-float) .layout{margin-right:var(--aiq-w)}
+html.aiq-open:not(.aiq-float) .aiq-toast{left:calc((100vw - var(--aiq-w)) / 2);max-width:calc(100vw - var(--aiq-w) - 32px)}
+@media (max-width:899.98px){
+  html.aiq-open:not(.aiq-push):not(.aiq-float) .aiq-shade{opacity:1;visibility:visible;transition:opacity .2s,visibility 0s}
+}
+@media (max-width:640px){
+  .aiq-top-btn{width:38px;height:38px;min-height:38px;padding:0}
+  .aiq-hint{right:14px;top:66px}
+  .aiq-panel{width:100vw;border-left:0}
+  .aiq-grip{display:none}
+  html.aiq-open .aiq-toast{left:50%;top:10px;bottom:auto;max-width:calc(100vw - 20px);flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){.aiq-panel,.aiq-shade,.layout,.aiq-top-btn,.aiq-top-ic svg{transition:none!important}.aiq-orb{animation:none}}
+@media print{.aiq-top-btn,.aiq-hint,.aiq-panel,.aiq-shade,.aiq-toast,.aiq-dockhint{display:none!important}html.aiq-open.aiq-push .layout{margin-right:0}}
+</style>
+<div class="aiq-hint" id="aiq-hint" role="status" hidden>
+  <b>Savolingiz bormi?</b>MX Agent shu sahifa bo'yicha yordam beradi — boshqa bo'limlar haqida ham so'rashingiz mumkin.
+  <button type="button" id="aiq-hint-x" aria-label="Yopish">×</button>
+</div>
+<div class="aiq" id="aiq">
+  <div class="aiq-shade" id="aiq-shade"></div>
+  <div class="aiq-dockhint" id="aiq-dockhint" aria-hidden="true">Qo'yib yuboring — panel yonga biriktiriladi</div>
+  <section class="aiq-panel" id="aiq-panel" role="dialog" aria-label="MX Agent — shu sahifa bo'yicha" aria-hidden="true">
+    <div class="aiq-grip" id="aiq-grip" title="Kengligini o'zgartirish — sudrang (ikki marta bosilsa — odatiy)"></div>
+    <div class="aiq-win" id="aiq-win">
+      <div class="aiq-cover" id="aiq-load">
+        <span class="aiq-orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
+        <span>MX Agent ochilmoqda…</span>
+      </div>
+      <div class="aiq-cover" id="aiq-fail" hidden>
+        <b>MX Agent ochilmadi</b>
+        <span>Kirish muddati tugagan bo'lishi mumkin. Sahifani yangilang yoki MX Agent'ni alohida oynada oching.</span>
+        <div class="aiq-acts">
+          <a class="btn ghost" id="aiq-fail-open" href="/retail-admin/ai" target="_blank" rel="noopener">Alohida oynada ochish</a>
+          <button type="button" class="ghost" id="aiq-fail-close">Yopish</button>
+        </div>
+      </div>
+    </div>
+    {%- for dir in ('n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw') %}
+    <div class="aiq-rs" data-dir="{{ dir }}" aria-hidden="true"></div>
+    {%- endfor %}
+  </section>
+  <div class="aiq-toast" id="aiq-toast" role="status" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    <span>MX Agent ma'lumotni o'zgartirdi — sahifadagi ko'rinish eskirgan bo'lishi mumkin.</span>
+    <button type="button" id="aiq-reload">Sahifani yangilash</button>
+    <button type="button" class="x" id="aiq-toast-x" aria-label="Yopish">×</button>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var root = document.documentElement, box = document.getElementById('aiq'), fab = document.getElementById('aiq-fab');
+  var panel = document.getElementById('aiq-panel'), win = document.getElementById('aiq-win');
+  var load = document.getElementById('aiq-load'), fail = document.getElementById('aiq-fail');
+  var dot = document.getElementById('aiq-dot'), hint = document.getElementById('aiq-hint'), dockHint = document.getElementById('aiq-dockhint');
+  if (!box || !fab || !panel) return;
+  var frame = null, ready = false, busyNow = false, pendingAsk = null, DEF_W = 460, MIN_W = 360, MAX_W = 920, ROOM = 900;
+  var FW = 420, FMIN_W = 340, FMIN_H = 400, EDGE = 8, DOCK_ZONE = 28;
+  function sideW(){ var s = document.getElementById('sidebar'); if (!s || getComputedStyle(s).position === 'fixed') return 0; return s.getBoundingClientRect().width; }
+  function ss(key, value){ try { if (value === undefined) return sessionStorage.getItem(key); if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch (e) { return null; } }
+  function ls(key, value){ try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; } }
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function clampW(w){ return Math.round(Math.max(MIN_W, Math.min(w || DEF_W, MAX_W, window.innerWidth - 300))); }
+  function setW(w, save){
+    w = clampW(w); root.style.setProperty('--aiq-w', w + 'px'); root.classList.toggle('aiq-push', window.innerWidth - w - sideW() >= ROOM);
+    if (save) ls('aiq.w', String(w));
+  }
+  setW(Number(ls('aiq.w')) || DEF_W);
+  function isOpen(){ return root.classList.contains('aiq-open'); }
+  function tell(type, extra){
+    if (!frame || !frame.contentWindow) return;
+    var m = {mx: 'aiq', type: type}; Object.keys(extra || {}).forEach(function(k){ m[k] = extra[k]; });
+    try { frame.contentWindow.postMessage(m, location.origin); } catch (e) {}
+  }
+  function flushAsk(){
+    if (!pendingAsk || !ready || !frame) return;
+    var p = pendingAsk; pendingAsk = null;
+    tell('ask', {text: p.text || '', chat_id: p.chatId || 0});
+  }
+
+  /* ---------- yon panel / suzuvchi oyna ---------- */
+  var floatPref = ls('aiq.mode') === 'float', rect = null, mv = null;
+  function canFloat(){ return window.innerWidth > 640; }
+  function isFloat(){ return floatPref && canFloat(); }
+  function savedRect(){ try { var r = JSON.parse(ls('aiq.rect') || 'null'); if (r && [r.x, r.y, r.w, r.h].every(function(v){ return typeof v === 'number'; })) return r; } catch (e) {} return null; }
+  function defaultRect(){
+    var w = Math.min(FW, window.innerWidth - 2 * EDGE), h = Math.min(640, window.innerHeight - 110);
+    return {w: w, h: h, x: window.innerWidth - w - 24, y: window.innerHeight - h - 92};
+  }
+  function fit(r){                                     // oyna doim ko'rinadigan joyda: o'lcham va joy ekranga sig'adi
+    var w = clamp(r.w, Math.min(FMIN_W, window.innerWidth - 2 * EDGE), Math.min(900, window.innerWidth - 2 * EDGE));
+    var h = clamp(r.h, Math.min(FMIN_H, window.innerHeight - 2 * EDGE), window.innerHeight - 2 * EDGE);
+    return {w: Math.round(w), h: Math.round(h), x: Math.round(clamp(r.x, EDGE, window.innerWidth - w - EDGE)), y: Math.round(clamp(r.y, EDGE, window.innerHeight - h - EDGE))};
+  }
+  function applyRect(save){
+    rect = fit(rect || savedRect() || defaultRect());
+    root.style.setProperty('--aiq-fx', rect.x + 'px'); root.style.setProperty('--aiq-fy', rect.y + 'px');
+    root.style.setProperty('--aiq-fw', rect.w + 'px'); root.style.setProperty('--aiq-fh', rect.h + 'px');
+    if (save) ls('aiq.rect', JSON.stringify(rect));
+  }
+  function applyMode(){
+    var f = isFloat();
+    root.classList.toggle('aiq-float', f);
+    if (f) applyRect(false);
+    panel.setAttribute('aria-label', f ? 'MX Agent — suzuvchi oyna (sarlavhadan sudrab ko‘chiring)' : 'MX Agent — shu sahifa bo‘yicha');
+    tell('mode', {floating: f, canFloat: canFloat()});
+  }
+  function setMode(float, save){ floatPref = !!float; if (save) ls('aiq.mode', floatPref ? 'float' : 'dock'); applyMode(); }
+  applyMode();
+
+  /* Shu sahifa: manzil (filtrlari bilan) va sarlavha; suhbat — brauzer oynasi davomida bitta (sahifadan sahifaga o'tadi) */
+  function pageUrl(){ return location.pathname + location.search; }
+  function src(){
+    var url = '/retail-admin/ai?embed=1&page=' + encodeURIComponent(pageUrl()) + '&h=' + encodeURIComponent(fab.dataset.heading || '');
+    var chat = Number(ss('aiq.chat')) || 0;
+    return chat ? url + '&chat=' + chat : url;
+  }
+  document.getElementById('aiq-fail-open').href = '/retail-admin/ai?page=' + encodeURIComponent(pageUrl()) + '&h=' + encodeURIComponent(fab.dataset.heading || '');
+  function build(){
+    frame = document.createElement('iframe');
+    frame.title = 'MX Agent'; frame.setAttribute('allow', 'microphone; clipboard-write');
+    frame.addEventListener('load', function(){
+      var ok = false;
+      try { ok = !!(frame.contentDocument && frame.contentDocument.getElementById('aic')); } catch (e) { ok = false; }
+      load.hidden = true; fail.hidden = ok; frame.style.visibility = ok ? '' : 'hidden';
+      if (ok && isOpen()) setTimeout(function(){ tell('focus'); }, 30);
+    });
+    frame.src = src();
+    win.appendChild(frame);
+  }
+  /* Panel yopiq paytda holat tugmaning o'zida: javob tayyorlanmoqda (halqa) / javob tayyor (belgi) — yozuvi bilan */
+  function syncFab(){
+    var closed = !isOpen(), busy = busyNow && closed, done = !dot.hidden && closed && !busy;
+    fab.classList.toggle('busy', busy); fab.classList.toggle('ready', done);
+    document.getElementById('aiq-fab-tx').textContent = busy ? 'Javob tayyorlanmoqda…' : done ? 'Javob tayyor' : 'MX Agent’dan so‘rash';
+    var label = busy ? 'MX Agent javob tayyorlamoqda…' : done ? 'MX Agent javobi tayyor — ochish' : 'MX Agent — shu sahifa bo‘yicha so‘rang';
+    fab.title = label; fab.setAttribute('aria-label', label);
+  }
+  function open(){
+    if (!frame) build();
+    hideHint(true);
+    root.classList.add('aiq-open'); panel.setAttribute('aria-hidden', 'false'); fab.setAttribute('aria-expanded', 'true');
+    ss('aiq.open', '1'); dot.hidden = true; syncFab();
+    if (ready) { setTimeout(function(){ tell('focus'); }, 60); flushAsk(); }
+  }
+  function close(byKey){
+    if (!isOpen()) return;
+    root.classList.remove('aiq-open'); panel.setAttribute('aria-hidden', 'true'); fab.setAttribute('aria-expanded', 'false');
+    ss('aiq.open', null); syncFab();
+    if (byKey) try { fab.focus({preventScroll: true}); } catch (e) {}     // klaviatura bilan yopilsa — fokus tugmaga qaytadi
+  }
+  fab.addEventListener('click', function(){
+    if (isOpen()) close(); else open();
+  });
+  document.getElementById('aiq-shade').addEventListener('click', function(){ close(); });
+  document.getElementById('aiq-fail-close').addEventListener('click', function(){ close(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && isOpen() && !e.defaultPrevented && !document.querySelector('dialog[open]')) close(true);
+  });
+
+  /* Sarlavhadan sudrash (MX Agent ichidan ekran koordinatalari keladi): suzuvchi oyna ko'chadi; biriktirilgan panel tortib
+     chiqarilsa — oynaga aylanadi; o'ng chetga olib borilsa — yonga yopishadi (oldindan ko'rsatiladi) */
+  function dragStart(d){
+    if (!canFloat() || !frame) return;
+    var fr = frame.getBoundingClientRect(), px = fr.left + (d.ox || 0), py = fr.top + (d.oy || 0);
+    box.classList.add('drag', 'moving');
+    if (!isFloat()){
+      var base = savedRect() || defaultRect();
+      rect = fit({w: base.w, h: base.h, x: px - Math.min(d.ox || 0, base.w - 90), y: py - Math.min(d.oy || 0, 26)});
+      setMode(true, true);
+    }
+    mv = {sx: d.sx, sy: d.sy, x: rect.x, y: rect.y, px: px};
+  }
+  function dragMove(d){
+    if (!mv) return;
+    var dx = d.sx - mv.sx, dy = d.sy - mv.sy;
+    rect = {x: mv.x + dx, y: mv.y + dy, w: rect.w, h: rect.h}; applyRect(false);
+    dockHint.classList.toggle('on', mv.px + dx >= window.innerWidth - DOCK_ZONE);
+  }
+  function dragEnd(){
+    if (!mv) return;
+    var dock = dockHint.classList.contains('on');
+    dockHint.classList.remove('on'); box.classList.remove('drag', 'moving'); mv = null;
+    if (dock) setMode(false, true); else applyRect(true);
+  }
+  function nudge(d){
+    if (!isFloat()) return;
+    rect = d.resize ? {x: rect.x, y: rect.y, w: rect.w + d.dx, h: rect.h + d.dy} : {x: rect.x + d.dx, y: rect.y + d.dy, w: rect.w, h: rect.h};
+    applyRect(true);
+  }
+  /* Suzuvchi oyna o'lchami: har chetidan va burchagidan (qarama-qarshi cheti joyida qoladi) */
+  Array.prototype.forEach.call(panel.querySelectorAll('.aiq-rs'), function(h){
+    h.addEventListener('pointerdown', function(e){
+      if (!isFloat() || e.button !== 0) return;
+      e.preventDefault(); h.setPointerCapture(e.pointerId); box.classList.add('drag');
+      var dir = h.dataset.dir, s = {x: e.clientX, y: e.clientY, r: {x: rect.x, y: rect.y, w: rect.w, h: rect.h}};
+      function move(ev){
+        var dx = ev.clientX - s.x, dy = ev.clientY - s.y, r = s.r, out = {x: r.x, y: r.y, w: r.w, h: r.h};
+        var maxW = Math.min(900, window.innerWidth - 2 * EDGE), maxH = window.innerHeight - 2 * EDGE;
+        if (dir.indexOf('e') >= 0) out.w = clamp(r.w + dx, FMIN_W, Math.min(maxW, window.innerWidth - EDGE - r.x));
+        if (dir.indexOf('w') >= 0){ out.w = clamp(r.w - dx, FMIN_W, Math.min(maxW, r.x + r.w - EDGE)); out.x = r.x + r.w - out.w; }
+        if (dir.indexOf('s') >= 0) out.h = clamp(r.h + dy, FMIN_H, Math.min(maxH, window.innerHeight - EDGE - r.y));
+        if (dir.indexOf('n') >= 0){ out.h = clamp(r.h - dy, FMIN_H, Math.min(maxH, r.y + r.h - EDGE)); out.y = r.y + r.h - out.h; }
+        rect = out; applyRect(false);
+      }
+      function up(){
+        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        box.classList.remove('drag'); applyRect(true);
+      }
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+  });
+
+  /* MX Agent (ichki oyna) xabarlari — faqat shu oynadan va shu manzildan */
+  var toast = document.getElementById('aiq-toast');
+  window.addEventListener('message', function(e){
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.mx !== 'aiq') return;
+    var d = e.data;
+    if (d.type === 'ready'){ ready = true; load.hidden = true; tell('mode', {floating: isFloat(), canFloat: canFloat()}); if (isOpen()) tell('focus'); flushAsk(); }
+    else if (d.type === 'close') close(!!d.key);
+    else if (d.type === 'chat') ss('aiq.chat', d.id ? String(d.id) : null);
+    else if (d.type === 'changed') toast.hidden = false;
+    else if (d.type === 'busy'){ busyNow = !!d.on; syncFab(); }
+    else if (d.type === 'answer'){ if (!isOpen()) dot.hidden = false; syncFab(); }
+    else if (d.type === 'mode-toggle'){ if (canFloat()) setMode(!isFloat(), true); }
+    else if (d.type === 'drag-start') dragStart(d);
+    else if (d.type === 'drag') dragMove(d);
+    else if (d.type === 'drag-end') dragEnd();
+    else if (d.type === 'nudge') nudge(d);
+  });
+  document.getElementById('aiq-toast-x').addEventListener('click', function(){ toast.hidden = true; });
+  document.getElementById('aiq-reload').addEventListener('click', function(){ ss('aiq.open', '1'); location.reload(); });
+  /* Yon panel kengligi: chap chetini sudrash; ikki marta bosish — odatiy kenglik */
+  var grip = document.getElementById('aiq-grip');
+  grip.addEventListener('pointerdown', function(e){
+    if (e.button !== 0 || isFloat()) return;
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); box.classList.add('drag');
+    function move(ev){ setW(window.innerWidth - ev.clientX, false); }
+    function up(ev){ grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      box.classList.remove('drag'); setW(window.innerWidth - ev.clientX, true); }
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', function(){ setW(DEF_W, true); });
+  var wasFloat = isFloat();
+  window.addEventListener('resize', function(){
+    setW(Number(ls('aiq.w')) || DEF_W, false);
+    if (isFloat() !== wasFloat){ wasFloat = isFloat(); applyMode(); }   // telefon o'lchamiga o'tganda — butun ekran
+    else if (isFloat()) applyRect(false);
+  });
+  var sbt = document.getElementById('sb-toggle');                 // chap menyu yig'ilsa / yoyilsa — joy qayta hisoblanadi
+  if (sbt) sbt.addEventListener('click', function(){ setTimeout(function(){ setW(Number(ls('aiq.w')) || DEF_W, false); }, 320); });
+  /* Birinchi marta: qisqa eslatma (bir marta) */
+  function hideHint(remember){ if (!hint.hidden) hint.hidden = true; if (remember) ls('aiq.hinted', '1'); }
+  document.getElementById('aiq-hint-x').addEventListener('click', function(){ hideHint(true); });
+  /* Ovozli boshqaruvdan MX Agent chatiga yo'naltirish: panelni ochadi va savolni chatga yuboradi
+     (chatId berilsa — o'sha suhbatni ochadi; matn bo'sh bo'lsa faqat suhbatni ochadi) */
+  window.MX_AGENT_CHAT = {
+    open: open,
+    close: close,
+    ask: function(text, chatId){
+      var txt = String(text == null ? '' : text).trim();
+      var id = Number(chatId) || 0;
+      if (id) ss('aiq.chat', String(id));
+      pendingAsk = {text: txt, chatId: id};
+      open();
+      flushAsk();
+    }
+  };
+  /* Oldingi sahifada panel ochiq qolgan bo'lsa (yoki «Sahifani yangilash») — shu suhbat bilan yana ochiladi */
+  if (ss('aiq.open') === '1' || root.classList.contains('aiq-open')) open();
+  else if (ls('aiq.hinted') !== '1' && window.innerWidth > 640) {
+    setTimeout(function(){ if (!isOpen() && ls('aiq.hinted') !== '1'){ hint.hidden = false; setTimeout(function(){ hideHint(true); }, 9000); } }, 1500);
+  }
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ root.classList.add('aiq-anim'); }); });
+})();
+</script>

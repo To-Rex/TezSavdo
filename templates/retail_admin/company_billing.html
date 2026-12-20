@@ -1,0 +1,141 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}To‘lovlar — {{ company.name }} — MXSell Retail{% endblock %}
+{% block heading %}To‘lovlar: {{ company.name }}{% endblock %}
+
+{% block content %}
+<style>
+.billing-status-note{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.55;margin-bottom:12px}
+.billing-status-note.ok{background:var(--okbg);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 20%,transparent)}
+.billing-status-note.warn{background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 20%,transparent)}
+.billing-status-note.bad{background:var(--badbg);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 20%,transparent)}
+.billing-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.billing-panel .card{margin:0}
+.billing-panel h2{margin-bottom:10px}
+.billing-panel form{display:grid;gap:9px}
+.billing-panel form .row{display:flex;gap:9px;flex-wrap:wrap}
+.billing-panel form .row>div{flex:1;min-width:130px}
+.billing-panel form input{width:100%}
+.billing-panel .btn,.billing-panel form>button{justify-self:start;width:auto;padding-left:18px;padding-right:18px}
+.billing-table td{font-size:11px}
+.billing-table .mono{font-size:10px}
+.billing-audit-details{max-width:520px}
+.billing-audit-details summary{cursor:pointer;color:var(--muted);font-size:10px}
+.billing-audit-details pre{white-space:pre-wrap;margin:6px 0 0;padding:8px;border-radius:7px;background:var(--card2);font-size:9.5px;max-height:180px;overflow:auto}
+.billing-empty{padding:16px 0;color:var(--muted);font-size:11px}
+@media(max-width:850px){.billing-panel{grid-template-columns:1fr}}
+</style>
+
+<div class="ui-kpis">
+  {{ kpi('Oylik to‘lov', (billing.monthly_price|money ~ " so‘m") if billing and billing.monthly_price else '—', 'narx kiritilmagan' if not billing or not billing.monthly_price else 'har oy', 'info' if billing and billing.monthly_price else '') }}
+  {{ kpi('Keyingi to‘lov', billing.next_due_date.strftime('%d.%m.%Y') if billing and billing.next_due_date else '—', state.label, 'bad' if state.phase == 'overdue' else ('warn' if state.phase in ('due', 'grace') else 'ok')) }}
+  {{ kpi('Oxirgi to‘lov', billing.last_paid_at.strftime('%d.%m.%Y') if billing and billing.last_paid_at else '—', (payments|length ~ ' ta yozuv'), 'violet') }}
+  {{ kpi('Kompaniya holati', 'Bloklangan' if company.is_blocked else 'Faol', ('sabab: ' ~ (company.block_source or 'qo‘lda')) if company.is_blocked else 'kirish ochiq', 'bad' if company.is_blocked else 'ok') }}
+</div>
+
+{% if state.phase == 'overdue' %}
+<div class="billing-status-note bad"><b>Muddat o‘tgan.</b> Grace tugagan — kompaniya avtomatik bloklanadi yoki allaqachon bloklangan. To‘lovni qabul qiling yoki billing sanasini yangilang.</div>
+{% elif state.phase == 'grace' %}
+<div class="billing-status-note warn"><b>Grace davri.</b> {{ state.label }}. 3 kun ichida to‘lov qilinmasa kompaniya bloklanadi.</div>
+{% elif state.phase == 'due' %}
+<div class="billing-status-note warn"><b>Bugun to‘lov kuni.</b> 3 kunlik grace bor. To‘lovni qabul qilsangiz keyingi oyga suriladi.</div>
+{% elif state.phase == 'no_date' %}
+<div class="billing-status-note warn"><b>To‘lov sanasi kiritilmagan.</b> Oylik narx bor, lekin keyingi to‘lov sanasini kiriting.</div>
+{% elif not state.enabled %}
+<div class="billing-status-note ok"><b>Billing o‘chirilgan.</b> Oylik narx kiritilmagan — bu kompaniyadan to‘lov undirilmaydi.</div>
+{% endif %}
+
+<div class="billing-panel">
+  <div class="card">
+    <h2>To‘lov sozlamalari</h2>
+    <form method="post" action="/retail-admin/companies/{{ company.id }}/billing/update">
+      <div class="row">
+        <div><label>Oylik narx (so‘m)</label><input name="monthly_price" type="number" min="0" step="0.01" value="{{ billing.monthly_price if billing and billing.monthly_price is not none else '' }}" placeholder="Bo‘sh — billing o‘chadi"></div>
+        <div><label>Keyingi to‘lov sanasi</label><input name="next_due_date" type="date" value="{{ billing.next_due_date.isoformat() if billing and billing.next_due_date else '' }}"></div>
+      </div>
+      <p class="muted" style="font-size:10px;margin:0">Narxni bo‘sh qoldirsangiz billing o‘chadi, lekin to‘lovlar tarixi saqlanadi. Narx bor bo‘lsa, sana bo‘sh bo‘lganda bir oydan keyin boshlanadi.</p>
+      <button type="submit">Saqlash</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>To‘lov qabul qilish</h2>
+    {% if state.enabled %}
+    <form method="post" action="/retail-admin/companies/{{ company.id }}/billing/pay">
+      <div class="row">
+        <div><label>Summa (so‘m)</label><input name="amount" type="number" min="0" step="0.01" value="{{ billing.monthly_price if billing and billing.monthly_price is not none else '' }}" required></div>
+        <div><label>To‘lov sanasi</label><input name="paid_at" type="date" value="{{ today.isoformat() }}" required></div>
+      </div>
+      <div><label>Izoh</label><input name="note" maxlength="500" placeholder="ixtiyoriy"></div>
+      <p class="muted" style="font-size:10px;margin:0">To‘lov keyingi sanani bir oyga suradi; billing sababli blok bo‘lsa ochiladi.</p>
+      <button type="submit">To‘lovni qabul qilish</button>
+    </form>
+    {% else %}
+    <p class="muted" style="font-size:11px;line-height:1.6;margin:0">Avval yuqoridagi bo‘limda oylik narxni kiriting. Narx kiritilmaguncha kompaniyadan to‘lov undirilmaydi.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="ui-section-head"><div><h2>To‘lovlar tarixi</h2><p>Har bir to‘lovning summasi, davri va kim qabul qilgani</p></div><span class="count-pill">{{ payments|length }} ta</span></div>
+  <div class="tablewrap"><table class="billing-table rtable">
+    <thead><tr><th>To‘lov sanasi</th><th class="num">Summa</th><th>Davr</th><th>Kim</th><th>Izoh</th><th></th></tr></thead>
+    <tbody>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.paid_at.strftime('%d.%m.%Y') if p.paid_at else '—' }}</td>
+      <td class="num"><b>{{ p.amount|money }} so‘m</b></td>
+      <td class="muted" style="font-size:10px">{{ p.period_from.strftime('%d.%m.%Y') if p.period_from else '—' }} → {{ p.period_to.strftime('%d.%m.%Y') if p.period_to else '—' }}</td>
+      <td>{{ p.recorded_by or '—' }}</td>
+      <td class="muted">{{ p.note or '—' }}</td>
+      <td class="act" data-label="Amallar"><button type="button" class="ghost" onclick="openBillingPaymentEdit(this)"
+        data-action="/retail-admin/companies/{{ company.id }}/billing/payments/{{ p.id }}/update"
+        data-amount="{{ p.amount }}"
+        data-paid_at="{{ p.paid_at.strftime('%Y-%m-%d') if p.paid_at else '' }}"
+        data-note="{{ p.note or '' }}">Tahrirlash</button></td>
+    </tr>
+    {% else %}<tr><td colspan="6"><div class="billing-empty">Hali to‘lov qayd etilmagan.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <div class="ui-section-head"><div><h2>O‘zgarishlar tarixi</h2><p>Narx, sana va to‘lov yozuvlarining barcha o‘zgarishlari</p></div></div>
+  {% set labels = {'billing_updated':'Narx/sana yangilandi', 'billing_disabled':'Billing o‘chirildi', 'payment_created':'To‘lov qo‘shildi', 'payment_updated':'To‘lov tahrirlandi', 'billing_auto_block':'Avtomatik blok', 'billing_auto_unblock':'Avtomatik blok ochildi', 'billing_unblocked':'Billing bloki ochildi'} %}
+  <div class="tablewrap"><table class="billing-table rtable">
+    <thead><tr><th>Vaqt</th><th>Amal</th><th>Kim</th><th>Batafsil</th></tr></thead>
+    <tbody>
+    {% for a in audits %}
+    <tr>
+      <td class="muted">{{ a.created_at.strftime('%d.%m.%Y %H:%M') if a.created_at else '—' }}</td>
+      <td><span class="badge {{ 'b-bad' if 'block' in a.action and 'unblock' not in a.action else ('b-warn' if 'payment' in a.action else 'b-info') }}">{{ labels.get(a.action, a.action) }}</span></td>
+      <td>{{ a.actor or '—' }}</td>
+      <td class="billing-audit-details">{% if a.details %}<details><summary>ko‘rish</summary><pre>{{ a.details|tojson(indent=2) }}</pre></details>{% else %}—{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="4"><div class="billing-empty">O‘zgarishlar yo‘q.</div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<dialog id="dlg-payment-edit">
+  <div class="dlg-head"><h3>To‘lov yozuvini tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div class="row"><div><label>Summa (so‘m)</label><input name="amount" type="number" min="0" step="0.01" required></div><div><label>To‘lov sanasi</label><input name="paid_at" type="date" required></div></div>
+      <div><label>Izoh</label><input name="note" maxlength="500"></div>
+      <p class="muted" style="font-size:10px;margin:0">Tahrir tarixi o‘zgarishlar jurnalida saqlanadi. Joriy keyingi to‘lov sanasi bu yerdan o‘zgarmaydi.</p>
+      <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+function openBillingPaymentEdit(btn){
+  var d=document.getElementById('dlg-payment-edit'), f=d.querySelector('form');
+  f.action=btn.dataset.action;
+  f.querySelector('[name=amount]').value=btn.getAttribute('data-amount') || '';
+  f.querySelector('[name=paid_at]').value=btn.getAttribute('data-paid_at') || '';
+  f.querySelector('[name=note]').value=btn.getAttribute('data-note') || '';
+  d.showModal();
+}
+</script>
+{% endblock %}

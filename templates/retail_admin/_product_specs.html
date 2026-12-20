@@ -1,0 +1,88 @@
+{# Tovar tavsiflari — admin formasi (egasining talabi 2026-12-10). Ro'yxat `apps/product/specs.py` da;
+   bu shablon faqat chizadi, ya'ni yangi maydon qo'shilsa faqat o'sha fayl o'zgaradi.
+   Rang: «Ranglar» — bir nechta (tayyor palitradan yoki qo'lda yozib); bitta «Rangi» maydoni YO'Q
+   (egasining talabi 2026-12-10) — ustunlar va 1C/Excel/API kontrakti o'zgarmagan (`specs.FORM_HIDDEN`). #}
+{% macro spec_fields(groups, values=None, palette=None) -%}
+{# Palitra BITTA joyda — `apps/product/specs.py` `PALETTE`; sahifa uni `spec_palette` bilan beradi #}
+{% set PALETTE = palette or spec_palette or [] %}
+<details class="spec-box">
+  <summary>
+    <span class="spec-sum-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/>
+      <path d="m4 7 8 4 8-4M12 11v10"/></svg></span>
+    <span>Xususiyatlar</span>
+    <span class="muted spec-sum-note">— o‘lcham, material, kafolat, model… (ixtiyoriy)</span>
+    <span class="spec-sum-count" data-spec-count></span>
+  </summary>
+  <input type="hidden" name="specs_present" value="1">
+  {% for group in groups %}
+  <section class="spec-group">
+    <div class="spec-title">{{ group.title }}</div>
+    <div class="spec-grid">
+      {% for f in group.fields %}
+        {% if f.name == 'colors' %}
+        <div class="spec-field spec-wide spec-colors-field" data-spec-colors>
+          <label>Ranglar <span class="muted">(bir nechta — tayyorini bosing yoki yangisini yarating)</span></label>
+          {# tanlangan ranglar: rangli nuqta + nom + × (JS chizadi) #}
+          <div class="spec-picked" data-spec-picked></div>
+          <div class="spec-colors">
+            {% for name, hex in PALETTE %}
+            <button type="button" class="spec-swatch" data-spec-multi="{{ name }}" data-hex="{{ hex }}"
+                    title="{{ name }}" aria-label="{{ name }}" style="--sw:{{ hex }}"><span></span></button>
+            {% endfor %}
+            <button type="button" class="spec-newcolor" data-spec-new title="Yangi rang yaratish">
+              <span aria-hidden="true">+</span> Yangi rang</button>
+          </div>
+          {# yangi rang: rang tanlagich + nom (egasining talabi 2026-12-10) #}
+          <div class="spec-newline" data-spec-newline hidden>
+            <label class="spec-hex"><input type="color" value="#2F6BFF" data-spec-newhex aria-label="Yangi rangning kodi"></label>
+            <input type="text" maxlength="40" placeholder="rang nomi — masalan, «Yashil neon»" data-spec-newname>
+            <button type="button" class="ghost" data-spec-newadd>Qo‘shish</button>
+            <button type="button" class="ghost spec-newcancel" data-spec-newcancel aria-label="Bekor qilish">×</button>
+          </div>
+          <input name="spec_colors" maxlength="2000" placeholder="yoki vergul bilan: qizil, ko‘k"
+                 value="{{ values and values.get('colors') and (values.get('colors')|join(', ')) or '' }}">
+          {# o'zi yaratilgan ranglarning HEX'i — nom → #RRGGBB (JSON) #}
+          <input type="hidden" name="spec_color_swatches" data-spec-swatches value="">
+        </div>
+        {% elif f.kind == 'bool' %}
+        <div class="spec-field">
+          <label>{{ f.label }}</label>
+          <label class="spec-switch-box">
+            <input type="checkbox" name="spec_{{ f.name }}" value="1"
+                   {% if values and values.get(f.name) %}checked{% endif %}>
+            <span class="spec-switch-track" aria-hidden="true"></span>
+            <span class="spec-switch-state"><i class="off">Yo‘q</i><i class="on">Ha</i></span>
+          </label>
+        </div>
+        {% else %}
+        <div class="spec-field{% if f.kind in ('long', 'dict') %} spec-wide{% endif %}">
+          <label>{{ f.label }}{% if f.unit and f.kind not in ('num', 'int') %} <span class="muted">({{ f.unit }})</span>{% endif %}</label>
+          {% if f.kind == 'long' %}
+            <textarea name="spec_{{ f.name }}" rows="2" maxlength="4000" placeholder="{{ f.hint }}">{{ (values or {}).get(f.name) or '' }}</textarea>
+          {% elif f.kind == 'dict' %}
+            <textarea name="spec_{{ f.name }}" rows="2" placeholder="kalit=qiymat; kalit2=qiymat2">{{ values and values.get(f.name) and (values.get(f.name)|tojson) or '' }}</textarea>
+          {% elif f.choices %}
+            <select name="spec_{{ f.name }}">
+              <option value="">—</option>
+              {% for c in f.choices %}<option value="{{ c }}"{% if values and values.get(f.name) == c %} selected{% endif %}>{{ c }}</option>{% endfor %}
+            </select>
+          {% elif f.kind == 'num' %}
+            <div class="spec-unit"><input type="number" step="any" min="0" name="spec_{{ f.name }}"
+              value="{{ (values or {}).get(f.name) or '' }}" placeholder="{{ f.hint }}">
+              {% if f.unit %}<span>{{ f.unit }}</span>{% endif %}</div>
+          {% elif f.kind == 'int' %}
+            <div class="spec-unit"><input type="number" step="1" min="0" name="spec_{{ f.name }}"
+              value="{{ (values or {}).get(f.name) or '' }}" placeholder="{{ f.hint }}">
+              {% if f.unit %}<span>{{ f.unit }}</span>{% endif %}</div>
+          {% else %}
+            <input name="spec_{{ f.name }}" maxlength="{{ f.max_len }}" value="{{ (values or {}).get(f.name) or '' }}" placeholder="{{ f.hint }}">
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</details>
+{%- endmacro %}

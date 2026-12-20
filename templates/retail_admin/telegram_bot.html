@@ -1,0 +1,472 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% block title %}Telegram bot (kuryer) — MXSell Retail{% endblock %}
+{% block heading %}Telegram bot — kuryerlar{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.tg-state{display:inline-flex;align-items:center;gap:7px;font-weight:650;white-space:nowrap;color:var(--muted)}
+.tg-state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.tg-state.ok{color:var(--ok)}
+.tg-state.ok::before{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
+.tg-state.wait{color:var(--warn)}
+.tg-photo-pend{margin-left:auto}
+/* kod oynasi */
+.tg-code{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:center}
+.tg-code-big{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:38px;line-height:1;font-weight:800;letter-spacing:.14em;color:var(--ink)}
+.tg-code-lbl{display:block;margin-bottom:6px;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tg-timer{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border-radius:999px;background:var(--warnbg);color:var(--warn);font-size:12px;font-weight:700}
+.tg-timer.dead{background:var(--badbg);color:var(--bad)}
+.tg-code .sx-steps{margin-top:14px}
+@media (max-width:640px){
+  .tg-code{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+  .tg-code .sx-qr{width:200px}
+  .tg-code .sx-steps{text-align:left}
+}
+</style>
+{% set own_ready = bot and not shared and bot.token_enc %}
+{% set g_ready = global_bot and global_bot.token_enc %}
+{% set g_running = global_bot and global_bot.status == 'RUNNING' %}
+{% set running = bot and bot.status == 'RUNNING' and (shared and g_running or (not shared and bot.token_enc)) %}
+{% set connected = bot and (shared or own_ready) %}
+{% set bot_handle = ('@' ~ global_bot.bot_username) if shared and global_bot and global_bot.bot_username else (('@' ~ bot.bot_username) if bot and bot.bot_username else '') %}
+{% set active_links = links|selectattr('status', 'equalto', 'ACTIVE')|list %}
+{% set tg_live = live if connected else none %}
+{% set photo_label = photo_modes.get(photo_mode, photo_mode) %}
+
+<div class="mk sx tg-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar · Telegram</span>
+    <h2>Kuryerlar boti</h2>
+    <p>Tayyor buyurtma kuryerning Telegramiga o‘zi boradi: birinchi «Olaman» bosgan olib ketadi va «Yetkazildi» deb belgilaydi. Hammasi uch qadam — quyida har birining hozirgi holati.</p>
+  </div>
+  <div class="mk-actions">
+    <span class="sx-live {{ '' if running else ('warn' if connected else 'off') }}">{{ 'Bot ishlayapti' if running else ('Bot to‘xtatilgan' if connected else 'Bot ulanmagan') }}</span>
+    {% if is_super %}<a class="mk-btn ghost" href="/retail-admin/telegram/global">{{ sx_icon('globe') }}Umumiy botni boshqarish</a>{% endif %}
+  </div>
+</header>
+
+{# ================= Diqqat talab qiladigan holat — oddiy tilda ================= #}
+{% if connected and shared and not g_running %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Umumiy bot hozir to‘xtatilgan.</b> Uni SUPERADMIN ishga tushiradi; shungacha kuryerlarga xabar bormaydi. Kutmaslik uchun o‘z botingizni ulashingiz mumkin.</span></div>
+{% elif tg_live and not tg_live.ok %}
+<div class="sx-alert bad">{{ sx_icon('alert') }}<span><b>Telegram bot javob bermayapti.</b> {{ tg_live.error }}. Token to‘g‘riligini tekshiring yoki birozdan keyin sahifani yangilang.</span></div>
+{% elif tg_live and tg_live.last_error %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Telegram xato qaytardi:</b> {{ tg_live.last_error }}</span></div>
+{% elif connected and not running and bot.last_error %}
+<div class="sx-alert bad">{{ sx_icon('alert') }}<span><b>Bot ishga tushmadi:</b> {{ bot.last_error }}</span></div>
+{% elif running and not shared and bot.mode == 'POLLING' and not polling_alive %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Bot hozir «uyquda».</b> Server qayta ishga tushganda o‘zi tiklanadi; kutmaslik uchun botni to‘xtatib, qayta ishga tushiring.</span></div>
+{% endif %}
+
+{# ================= 1. Bir qarashda: bot → kuryerlar → yetkazish ================= #}
+<ol class="sx-program" aria-label="Kuryer boti qanday ishlaydi">
+  <li class="sx-step {{ 't-ok' if running else ('t-warn' if connected else 't-off') }}">
+    <div class="sx-step-head">
+      <span class="sx-step-ic">{{ sx_icon('send') }}</span>
+      <div><span class="sx-step-k">1-qadam · Bot</span><span class="sx-step-t">Botni ulash</span></div>
+    </div>
+    <div class="sx-step-v">{% if running %}{{ bot_handle or 'Ishlayapti' }}{% elif connected %}To‘xtatilgan{% else %}Ulanmagan{% endif %}</div>
+    <p class="sx-step-d">
+      {%- if running and shared -%}<b>Umumiy bot</b> ishlayapti — kuryerlaringiz kod bilan shu botga ulanadi. Sozlash kerak emas.
+      {%- elif running -%}<b>O‘z botingiz</b> ishlayapti — kuryerlar kod bilan ulanadi, tayyor buyurtmalar ularga taklif qilinadi.
+      {%- elif connected and shared and not g_running -%}Umumiy bot SUPERADMIN tomonidan to‘xtatilgan. U ishga tushgach xabarlar yana boradi.
+      {%- elif connected and shared -%}Umumiy botga ulangansiz, lekin kompaniya uchun o‘chirib qo‘yilgan. «Yoqish»ni bosing.
+      {%- elif connected -%}Token saqlangan ({{ bot_handle or 'bot' }}), lekin bot ishga tushirilmagan. «Ishga tushirish»ni bosing.
+      {%- else -%}Kuryerlar buyurtmani Telegramda olishi uchun avval botni ulang — tayyor umumiy bot yoki o‘z botingiz.{%- endif -%}
+    </p>
+    <div class="sx-step-foot">
+      {% if writable and shared %}
+        {% if bot.status == 'RUNNING' %}
+        <form method="post" action="/retail-admin/telegram/stop" onsubmit="return confirm('Umumiy bot bu kompaniya uchun o‘chirilsinmi? Kuryerlarga yangi takliflar bormaydi.')"><button type="submit" class="mk-btn ghost sx-danger">O‘chirish</button></form>
+        {% else %}
+        <form method="post" action="/retail-admin/telegram/start"><input type="hidden" name="mode" value="SHARED"><button type="submit" class="mk-btn">Yoqish</button></form>
+        {% endif %}
+      {% elif writable and own_ready %}
+        {% if bot.status == 'RUNNING' %}
+        <form method="post" action="/retail-admin/telegram/stop" onsubmit="return confirm('Bot to‘xtatilsinmi? Kuryerlarga yangi takliflar bormaydi.')"><button type="submit" class="mk-btn ghost sx-danger">To‘xtatish</button></form>
+        {% else %}
+        <button type="button" class="mk-btn" onclick="openDlg('dlg-start')">Ishga tushirish</button>
+        {% endif %}
+      {% endif %}
+      <a class="mk-btn {{ 'ghost' if connected else '' }}" href="#bot">{{ 'Bot sozlamalari' if connected else 'Botni ulash' }}</a>
+    </div>
+  </li>
+
+  <li class="sx-step {{ 't-info' if stats.links else ('t-warn' if connected else 't-off') }}">
+    <div class="sx-step-head">
+      <span class="sx-step-ic">{{ sx_icon('users') }}</span>
+      <div><span class="sx-step-k">2-qadam · Kuryerlar</span><span class="sx-step-t">Kuryerlarni ulash</span></div>
+    </div>
+    <div class="sx-step-v">{{ stats.links }} ta ulangan</div>
+    <p class="sx-step-d">
+      {%- if not connected -%}Bot ulangach har bir kuryerga kod berasiz — u QR ni skanerlaydi yoki havolani ochadi.
+      {%- elif not stats.links -%}Hali hech kim ulanmagan. Kuryerga <b>kod bering</b> — u QR ni skanerlaydi yoki havolani ochadi, bot «Ulandi» deydi.
+      {%- else -%}Ulangan kuryerlar tayyor buyurtmalarni Telegramda oladi. Filialga biriktirilgani faqat o‘z filiali buyurtmalarini ko‘radi.{%- endif -%}
+      {%- if codes %} <b>{{ codes|length }} ta kod</b> kutilmoqda.{% endif -%}
+    </p>
+    <div class="sx-step-foot"><a class="mk-btn {{ '' if connected and not stats.links else 'ghost' }}" href="#kuryerlar">{{ 'Kuryer ulash' if writable else 'Kuryerlar' }}</a></div>
+  </li>
+
+  <li class="sx-step t-violet">
+    <div class="sx-step-head">
+      <span class="sx-step-ic">{{ sx_icon('truck') }}</span>
+      <div><span class="sx-step-k">3-qadam · Yetkazish</span><span class="sx-step-t">Buyurtmalar yo‘lda</span></div>
+    </div>
+    <div class="sx-mini">
+      <div class="{{ 'hot' if stats.ready }}"><b>{{ stats.ready }}</b><span title="Tayyor buyurtma — kuryer kutmoqda">Kutmoqda</span></div>
+      <div class="{{ 'go' if stats.on_road }}"><b>{{ stats.on_road }}</b><span>Yo‘lda</span></div>
+      <div class="{{ 'done' if stats.delivered_today }}"><b>{{ stats.delivered_today }}</b><span title="Bugun yetkazildi">Bugun</span></div>
+    </div>
+    <p class="sx-step-d">Kuryer kutayotgan, yo‘ldagi va bugun yetkazilgan buyurtmalar. Fotohisobot: <b>{{ photo_label|lower }}</b>{% if stats.photo_pending %} · {{ stats.photo_pending }} ta rasm kutilmoqda{% endif %}.{% if stats.ready %} Kuryer kutayotgan buyurtmani qayta yuborish mumkin.{% endif %}</p>
+    <div class="sx-step-foot"><a class="mk-btn ghost" href="#yetkazish">Buyurtmalar</a></div>
+  </li>
+</ol>
+
+{# ================= 2. Bot ================= #}
+<section id="bot">
+  {% if connected %}
+  <div class="mk-sec-head"><div><h3>Bot</h3><p>Kuryerlar kiradigan bot. Nomi, holati va boshqa botga o‘tish shu yerda.</p></div></div>
+  <div class="sx-panel">
+    <div class="sx-ident">
+      <span class="sx-ava {{ '' if running else 'off' }}">{{ sx_icon('send') }}</span>
+      <div class="sx-ident-main">
+        <h4 class="sx-ident-name">{{ (global_bot.bot_name if shared and global_bot else bot.bot_name) or 'Telegram bot' }}
+          {% if bot_handle %}<a href="https://t.me/{{ bot_handle[1:] }}" target="_blank" rel="noopener">{{ bot_handle }} ↗</a>{% endif %}
+          <span class="mk-state {{ 'running' if running else 'paused' }}">{{ 'ishlayapti' if running else 'to‘xtatilgan' }}</span></h4>
+        <p>{{ 'Umumiy MXSell boti — bir nechta kompaniya uchun bitta bot. Kuryer xabarida kompaniya nomi ko‘rinadi.' if shared else 'O‘z botingiz — o‘z nomi va rasmi bilan, faqat sizning kuryerlaringiz uchun.' }}</p>
+      </div>
+      {% if writable %}
+      <div class="sx-ident-acts">
+        {% if shared %}
+          <form method="post" action="/retail-admin/telegram/use-own" onsubmit="return confirm('O‘z botingizga o‘tilsinmi? Umumiy bot bu kompaniya uchun o‘chadi; kuryerlar o‘z botingizga qayta ulanadi.')"><button type="submit" class="mk-btn ghost">O‘z botimga o‘tish{% if bot.bot_username %} (@{{ bot.bot_username }}){% endif %}</button></form>
+          <button type="button" class="mk-btn ghost" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}O‘z bot tokenini kiritish</button>
+        {% else %}
+          <button type="button" class="mk-btn ghost" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}Tokenni almashtirish</button>
+          {% if g_ready %}<form method="post" action="/retail-admin/telegram/use-shared" onsubmit="return confirm('Umumiy botga o‘tilsinmi? O‘z botingiz to‘xtaydi (tokeni saqlanadi); kuryerlar umumiy botga kod bilan qayta ulanadi.')"><button type="submit" class="mk-btn ghost">Umumiy botga o‘tish</button></form>{% endif %}
+        {% endif %}
+        {% if active_links %}<form method="post" action="/retail-admin/telegram/test"><button type="submit" class="mk-btn ghost" title="Ulangan hamma kuryerga «Bot ishlayapti» degan sinov xabari yuboradi">{{ sx_icon('send') }}Sinov xabari (hamma kuryerga)</button></form>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="sx-facts">
+      <div class="sx-fact"><span class="l">Ulanish turi</span><span class="v">{{ 'Umumiy MXSell boti' if shared else 'O‘z boti' }}</span></div>
+      <div class="sx-fact"><span class="l">{{ 'Kompaniya yoqgan' if shared else 'Ishga tushgan' }}</span><span class="v">{{ bot.started_at.strftime('%d.%m.%Y %H:%M') if bot.started_at else '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Oxirgi faollik</span><span class="v">{{ bot.last_event_at.strftime('%d.%m.%Y %H:%M') if bot.last_event_at else 'hali yo‘q' }}</span></div>
+      <div class="sx-fact"><span class="l">Oxirgi xato</span><span class="v {{ 'bad' if bot.last_error else 'ok' }}">{{ bot.last_error or 'xato yo‘q' }}</span></div>
+    </div>
+    <details class="sx-tech">
+      <summary>Texnik ma’lumot <small>rejim, webhook, Telegram javobi</small></summary>
+      <div class="in">
+        {% if tg_live %}
+        <p class="sx-tech-line">{% if tg_live.ok %}<span class="sx-tag ok">Telegram: javob berdi</span> @{{ tg_live.username }}{% if tg_live.webhook_url %} · webhook o‘rnatilgan{% if tg_live.pending %} · kutilayotgan yangilanish <b>{{ tg_live.pending }}</b>{% endif %}{% else %} · polling (webhook yo‘q){% endif %}{% if tg_live.last_error %} · <span style="color:var(--bad)">Telegram xatosi: {{ tg_live.last_error }}</span>{% endif %}{% else %}<span class="sx-tag bad">Telegram javob bermadi</span> {{ tg_live.error }}{% endif %}</p>
+        {% endif %}
+        <div class="sx-facts">
+          {% if not shared %}<div class="sx-fact"><span class="l">Rejim</span><span class="v">{{ 'Webhook' if bot.mode == 'WEBHOOK' else 'Polling' }}{% if bot.status == 'RUNNING' and bot.mode == 'POLLING' %} <small>· {{ 'faol' if polling_alive else 'uyqu' }}</small>{% endif %}</span></div>
+          {% else %}<div class="sx-fact"><span class="l">Rejim</span><span class="v">umumiy bot <small>· SUPERADMIN boshqaradi</small></span></div>{% endif %}
+          <div class="sx-fact"><span class="l">Bot</span><span class="v">{{ (global_bot.bot_name if shared and global_bot else bot.bot_name) or '—' }}{% if bot_handle %} <small>· {{ bot_handle }}</small>{% endif %}</span></div>
+          {% if not shared and bot.mode == 'WEBHOOK' and bot.webhook_url %}<div class="sx-fact wide"><span class="l">Webhook manzili</span><span class="v"><span class="sx-code">{{ bot.webhook_url }}</span></span></div>{% endif %}
+        </div>
+      </div>
+    </details>
+  </div>
+  {% else %}
+  <div class="mk-sec-head"><div><h3>Botni ulash</h3><p>Ikki yo‘ldan birini tanlang. Keyin kuryerlarga kod berasiz — ular shu botga kiradi.</p></div></div>
+  <div class="sx-choice">
+    <div class="sx-opt {{ 'rec' if g_ready else '' }}">
+      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('globe') }}</span><h4>Umumiy MXSell boti</h4>{% if g_ready %}<span class="tag">tavsiya</span>{% endif %}</div>
+      {% if g_ready %}
+      <p>@{{ global_bot.bot_username }} — hozir {{ 'ishlayapti' if g_running else 'to‘xtatilgan' }}. Sozlash kerak emas: bir tugma bilan yoqasiz, kuryerlarga kod berasiz, ular shu botga kiradi. Kuryer bir nechta kompaniyada ishlasa bitta chatda hammasini ko‘radi (xabarda kompaniya nomi bor).</p>
+      {% else %}
+      <p>Hali sozlanmagan — SUPERADMIN «Umumiy botni boshqarish» da token kiritgach bu yerda «Yoqish» tugmasi paydo bo‘ladi. Hozircha o‘z botingizni ulashingiz mumkin.</p>
+      {% endif %}
+      <div class="cta">
+        {% if writable and g_ready %}<form method="post" action="/retail-admin/telegram/use-shared"><button type="submit" class="mk-btn">Umumiy botni yoqish</button></form>{% endif %}
+        {% if is_super %}<a class="mk-btn ghost" href="/retail-admin/telegram/global">Umumiy botni sozlash</a>{% endif %}
+      </div>
+    </div>
+    <div class="sx-opt {{ '' if g_ready else 'rec' }}">
+      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('bot') }}</span><h4>O‘z botim</h4></div>
+      <p>Alohida bot: o‘z nomi va avatari, faqat sizning kuryerlaringiz.</p>
+      <ol>
+        <li>Telegram'da <b>@BotFather</b> ga <span class="sx-code">/newbot</span> yozib bot yarating;</li>
+        <li>u bergan tokenni (<span class="sx-code">123456:ABC…</span>) shu yerga kiriting — tekshiriladi va shifrlab saqlanadi;</li>
+        <li>«Ishga tushirish»ni bosing — bot ishlay boshlaydi.</li>
+      </ol>
+      <div class="cta">{% if writable %}<button type="button" class="mk-btn {{ 'ghost' if g_ready else '' }}" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}O‘z botimni ulash (token)</button>{% endif %}</div>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{# ================= 3. Kuryerlar ================= #}
+<section id="kuryerlar">
+  <div class="mk-sec-head">
+    <div><h3>Kuryerlar <span class="muted">· {{ active_links|length }} ta ulangan</span></h3>
+      <p>Kuryer — «Xodimlar»dagi xodim (rol: Yetkazib beruvchi). Kod 10 daqiqa amal qiladi va bir marta ishlaydi.</p></div>
+  </div>
+  {% if writable %}
+  <ol class="sx-how" aria-label="Kuryer qanday ulanadi">
+    <li><span class="mk-n">1</span><span><b>«Kod berish»ni bosing</b> — kod, havola va QR chiqadi.</span></li>
+    <li><span class="mk-n">2</span><span><b>Kuryer QR ni skanerlaydi</b> yoki siz yuborgan havolani ochib «Start»ni bosadi.</span></li>
+    <li><span class="mk-n">3</span><span><b>Bot «Ulandi» deydi</b> — kuryer shu yerda yashil bo‘lib ko‘rinadi.</span></li>
+  </ol>
+  {% endif %}
+  <div class="sx-panel flush">
+    <div class="sx-bar">
+      <div class="sx-chips" aria-label="Kimlar ko‘rsatilsin">
+        <a class="sx-chip {{ 'on' if not all_roles }}" href="/retail-admin/telegram#kuryerlar">Yetkazib beruvchilar</a>
+        <a class="sx-chip {{ 'on' if all_roles }}" href="/retail-admin/telegram?all=1#kuryerlar" title="Yetkazib beruvchi rolida bo‘lmagan xodimga ham kod berish mumkin">Hamma xodimlar</a>
+      </div>
+      <span class="spacer"></span>
+      {% if users %}<label class="sx-search">{{ sx_icon('search') }}<input type="search" id="tg-user-q" placeholder="Xodim ismi…" aria-label="Xodim bo‘yicha qidirish"></label>{% endif %}
+    </div>
+    {% if users %}
+    <div class="tablewrap"><table id="tg-users" class="sx-table">
+      <tr><th>Xodim</th><th>Rol</th><th>Telegram</th><th>Ulangan</th><th class="num">Yetkazgan</th><th></th></tr>
+      {% for u in users %}{% set lnk = (links|selectattr('user_id', 'equalto', u.id)|selectattr('status', 'equalto', 'ACTIVE')|list|first) %}{% set pend = codes|selectattr('user_id', 'equalto', u.id)|list|first %}
+      {% set uname = user_names.get(u.id) %}
+      <tr data-name="{{ (uname ~ ' ' ~ u.username)|lower }}">
+        <td><div class="sx-who"><span class="sx-who-ava {{ 'on' if lnk }}" aria-hidden="true">{{ (uname or '?')[0]|upper }}</span><span><b>{{ uname }}</b><span class="sx-sub">{{ u.username }}</span></span></div></td>
+        <td><span class="sx-tag">{{ {'DELIVERER': 'Yetkazib beruvchi'}.get(u.user_type.value, u.user_type.value) }}</span></td>
+        <td>{% if lnk %}<span class="tg-state ok">ulangan</span><span class="sx-sub">{% if lnk.tg_username %}@{{ lnk.tg_username }}{% elif lnk.tg_name %}{{ lnk.tg_name }}{% endif %}</span>{% elif pend %}<span class="tg-state wait">kod kutilmoqda</span><span class="sx-sub">{{ pend.expires_at.strftime('%H:%M') }} gacha</span>{% else %}<span class="tg-state">ulanmagan</span>{% endif %}</td>
+        <td class="muted">{{ lnk.linked_at.strftime('%d.%m %H:%M') if lnk else '—' }}{% if lnk and lnk.last_seen_at %}<span class="sx-sub">faol {{ lnk.last_seen_at.strftime('%d.%m %H:%M') }}</span>{% endif %}</td>
+        <td class="num">{{ lnk.deliveries if lnk else '' }}</td>
+        <td class="act"><div class="sx-act">{% if writable %}
+          {% if not lnk %}<form method="post" action="/retail-admin/telegram/codes"><input type="hidden" name="user_id" value="{{ u.id }}"><button type="submit" class="sx-btn-sm {{ 'ghost' if pend else '' }}">{{ sx_icon('qr') }}{{ 'Yangi kod' if pend else 'Kod berish' }}</button></form>{% endif %}
+          {% call rmenu(uname) %}
+          <form method="post" action="/retail-admin/telegram/codes"><input type="hidden" name="user_id" value="{{ u.id }}"><button type="submit" class="rmenu-item">{{ ic('key') }}{{ 'Yangi kod (qayta ulash)' if lnk else 'Kod berish' }}</button></form>
+          {% if lnk %}
+          <form method="post" action="/retail-admin/telegram/test"><input type="hidden" name="link_id" value="{{ lnk.id }}"><button type="submit" class="rmenu-item">{{ ic('receipt') }}Sinov xabari</button></form>
+          <div class="rmenu-sep"></div>
+          <form method="post" action="/retail-admin/telegram/links/{{ lnk.id }}/unlink" onsubmit="return confirm('{{ uname }} botdan uzilsinmi?')"><button type="submit" class="rmenu-item danger">{{ ic('lock') }}Uzish</button></form>
+          {% endif %}
+          {% endcall %}{% endif %}</div></td>
+      </tr>
+      {% endfor %}
+      <tr id="tg-users-none" hidden><td colspan="6" class="muted">Bunday xodim topilmadi.</td></tr>
+    </table></div>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('users') }}</span>
+      <h4>Kuryer yo‘q</h4>
+      <p>«Xodimlar»da Yetkazib beruvchi (DELIVERER) rolidagi xodim yarating yoki «Hamma xodimlar»ni tanlang.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 4. Yetkazish ================= #}
+{% set n_ready = orders|selectattr('status', 'equalto', 'READY')|list|length %}
+{% set n_road = orders|selectattr('status', 'equalto', 'COURIER')|list|length %}
+{% set n_done = orders|selectattr('status', 'equalto', 'DELIVERED')|list|length %}
+<section id="yetkazish">
+  <div class="mk-sec-head">
+    <div><h3>Yetkazish <span class="muted">· {{ orders|length }} ta</span></h3><p>Oxirgi 3 kun: tayyor, yo‘lda va yetkazilgan buyurtmalar.</p></div>
+    {% if 'delivery-reports' in allowed %}<a class="mk-btn ghost" href="/retail-admin/delivery-reports">{{ sx_icon('camera') }}Fotohisobotlar →</a>{% endif %}
+  </div>
+  {% if bot %}
+  {# Fotohisobot rejimi: kuryer yetkazgach topshirilgan buyurtma rasmini yuboradi #}
+  <form method="post" action="/retail-admin/telegram/photo-mode" class="sx-panel tg-photo" id="tg-photo-form" style="margin-bottom:var(--mk-gap)">
+    <div class="sx-panel-h">
+      <div><h4>📸 Fotohisobot</h4><p>Kuryer «Yetkazildi» dan keyin topshirilgan buyurtma rasmini botga yuboradi — bahsli holatda isbot bo‘ladi. Tanlov darhol saqlanadi.</p></div>
+      {% if stats.photo_pending %}<span class="sx-tag warn tg-photo-pend">{{ stats.photo_pending }} ta rasm kutilmoqda</span>{% endif %}
+    </div>
+    <div class="sx-tiles3" role="radiogroup" aria-label="Fotohisobot rejimi">
+      {% set photo_hint = {'OFF': 'Rasm so‘ralmaydi.', 'ON': 'Kuryerdan rasm so‘raladi va eslatiladi.', 'REQUIRED': 'Rasm yubormaguncha kuryer yangi buyurtma ololmaydi.'} %}
+      {% for key, label in photo_modes.items() %}
+      <label class="sx-mode"><input type="radio" name="mode" value="{{ key }}" {% if photo_mode == key %}checked{% endif %} {% if not writable %}disabled{% endif %}><span><b>{{ label }}</b><small>{{ photo_hint.get(key, '') }}</small></span><span class="tick" aria-hidden="true"></span></label>
+      {% endfor %}
+    </div>
+    <noscript>{% if writable %}<button type="submit" class="ghost" style="margin-top:10px">Saqlash</button>{% endif %}</noscript>
+  </form>
+  {% endif %}
+  <div class="sx-panel flush">
+    {% if orders %}
+    <div class="sx-bar">
+      <div class="sx-chips" id="tg-ord-chips" aria-label="Buyurtma holati">
+        <button type="button" class="sx-chip on" data-st="">Hammasi <b>{{ orders|length }}</b></button>
+        {% if n_ready %}<button type="button" class="sx-chip" data-st="READY">Tayyor <b>{{ n_ready }}</b></button>{% endif %}
+        {% if n_road %}<button type="button" class="sx-chip" data-st="COURIER">Yo‘lda <b>{{ n_road }}</b></button>{% endif %}
+        {% if n_done %}<button type="button" class="sx-chip" data-st="DELIVERED">Yetkazildi <b>{{ n_done }}</b></button>{% endif %}
+      </div>
+    </div>
+    <div class="tablewrap"><table id="tg-orders" class="sx-table">
+      <tr><th>Holat</th><th>Buyurtma</th><th>Mijoz</th><th class="num">Summa</th><th>Kuryer</th><th>Mijoz tasdig‘i</th><th>Foto</th><th></th></tr>
+      {% for o in orders %}{% set a = accounts.get(o.account_id) %}
+      <tr data-st="{{ o.status }}">
+        <td><span class="sx-st {{ 'warn' if o.status == 'READY' else ('info' if o.status == 'COURIER' else 'ok') }}">{{ {'READY': 'tayyor', 'COURIER': 'yo‘lda', 'DELIVERED': 'yetkazildi'}.get(o.status, o.status) }}</span></td>
+        <td><a href="/retail-admin/customer-orders/{{ o.id }}"><b>#{{ o.id }}</b></a><span class="sx-sub">{{ o.created_at.strftime('%d.%m %H:%M') }}</span></td>
+        <td>{{ a.phone if a else '—' }}{% if a and a.name %} <span class="muted">{{ a.name }}</span>{% endif %}<span class="sx-sub">{{ o.address or 'manzil ko‘rsatilmagan' }}</span></td>
+        <td class="num"><b>{{ o.total_amount|money }}</b></td>
+        <td>{{ o.courier_name or '—' }}{% if o.delivered_at %}<span class="sx-sub">yetkazdi {{ o.delivered_at.strftime('%d.%m %H:%M') }}</span>{% elif o.status == 'READY' and not o.courier_user_id %}<span class="sx-sub">hali hech kim olmadi</span>{% endif %}</td>
+        <td>{% if o.customer_confirmed_at %}<span class="sx-tag ok">{{ o.customer_confirmed_at.strftime('%H:%M') }}</span>{% elif o.status == 'DELIVERED' %}<span class="sx-tag">kutilmoqda</span>{% else %}—{% endif %}</td>
+        <td>{% if o.photo_report == 'DONE' %}<a class="sx-tag ok" href="/retail-admin/customer-orders/{{ o.id }}">📷 {{ o.photo_count }}</a>{% elif o.photo_report == 'PENDING' %}<span class="sx-tag warn">kutilmoqda</span>{% else %}—{% endif %}</td>
+        <td class="act">{% if writable and o.status == 'READY' and not o.courier_user_id %}<form method="post" action="/retail-admin/telegram/orders/{{ o.id }}/offer"><button type="submit" class="sx-btn-sm ghost" title="Taklif kuryerlarga qayta yuboriladi">{{ sx_icon('send') }}Kuryerlarga yuborish</button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      <tr id="tg-orders-none" hidden><td colspan="8" class="muted">Bu holatda buyurtma yo‘q.</td></tr>
+    </table></div>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('truck') }}</span>
+      <h4>Tayyor / yetkazilayotgan buyurtma yo‘q</h4>
+      <p>Kassa buyurtmani «Tayyor» qilgach shu yerda ko‘rinadi va kuryerlarga taklif boradi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 5. Savol-javob ================= #}
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Ko‘p beriladigan savollar</h3><p>Bot qanday ishlashi — qisqa va sodda.</p></div></div>
+  <div class="sx-faq">
+    <details><summary>Kuryer botga qanday ulanadi?</summary>
+      <p>Kuryer — «Xodimlar»dagi xodim (rol <b>Yetkazib beruvchi</b>). «Kod berish»ni bosasiz — kod, tayyor havola va QR chiqadi. Kuryer QR ni skanerlaydi yoki havolani ochib «Start»ni bosadi. Qo‘lda ham bo‘ladi: botga <span class="sx-code">/start KOD</span> yuboradi. Kod 10 daqiqa amal qiladi va bir marta ishlaydi.</p></details>
+    <details><summary>Buyurtma kuryerga qanday boradi?</summary>
+      <p>Kassa buyurtmani «Tayyor» qilgach filial kuryerlariga taklif boradi. Birinchi «Olaman» bosgan oladi, qolganlarning xabari yangilanadi. Kuryer «Yetkazildi»ni bosgach mijoz ilovada tasdiqlaydi. Taklif bormagan bo‘lsa (masalan bot keyin yoqilgan), jadvaldagi «Kuryerlarga yuborish» bilan qayta yuboriladi.</p></details>
+    <details><summary>Umumiy bot va o‘z botimning farqi nima?</summary>
+      <p><b>Umumiy bot</b> — tayyor, sozlash kerak emas, bir tugma bilan yoqiladi; kuryer bir nechta kompaniyada ishlasa hammasini bitta chatda ko‘radi. <b>O‘z botim</b> — alohida nom va rasm, faqat sizning kuryerlaringiz; @BotFather'da bot yaratib tokenini kiritasiz. Istalgan payt biridan ikkinchisiga o‘tish mumkin — kuryerlar yangi botga kod bilan qayta ulanadi.</p></details>
+    <details><summary>Kuryer qaysi buyurtmalarni ko‘radi?</summary>
+      <p>Filialga biriktirilgan kuryer faqat o‘z filiali buyurtmalarini oladi; filialsiz kuryer — hamma filialnikini. Filial «Xodimlar» sahifasida xodimga biriktiriladi.</p></details>
+    <details><summary>Fotohisobot nima uchun kerak?</summary>
+      <p>Kuryer buyurtmani topshirgach rasmini botga yuboradi — mijoz «olmadim» desa isbot bo‘ladi. «So‘raladi» — bot rasmni so‘raydi va eslatadi; «Majburiy» — rasm yubormaguncha kuryer yangi buyurtma ololmaydi. Rasmlar «Fotohisobotlar» bo‘limida va buyurtma kartasida ko‘rinadi.</p></details>
+    <details><summary>Webhook va polling nima?</summary>
+      <p>Bu faqat o‘z botingiz uchun. <b>Webhook</b> — Telegram xabarni serverga o‘zi yetkazadi (tez, tavsiya; server internetdan HTTPS orqali ko‘rinishi kerak). <b>Polling</b> — server Telegramdan o‘zi so‘rab turadi; har qanday serverda ishlaydi. Umumiy botda rejimni SUPERADMIN boshqaradi.</p></details>
+  </div>
+</section>
+</div>
+
+{# ================= Dialoglar ================= #}
+{% if writable %}
+<dialog id="dlg-token">
+  <div class="dlg-head"><div><h3>{{ 'Bot tokenini almashtirish' if own_ready else 'O‘z botingizni ulash' }}</h3><p>Token — botning «kaliti». Uni Telegram'dagi @BotFather beradi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/telegram/token">
+    <div class="sx-dlg-err" hidden></div>
+    {% if not own_ready %}
+    <ol class="sx-steps">
+      <li>Telegram'da <b>@BotFather</b> ni oching va <span class="sx-code">/newbot</span> yuboring;</li>
+      <li>botga nom va <span class="sx-code">…bot</span> bilan tugaydigan manzil bering;</li>
+      <li>@BotFather bergan tokenni shu yerga qo‘ying.</li>
+    </ol>
+    {% endif %}
+    <div><label>Token (@BotFather) *</label><input name="token" required placeholder="123456789:AAH…" autocomplete="off" spellcheck="false">
+      <small class="muted" style="display:block;margin-top:6px">Token shifrlangan holda saqlanadi va sahifada ko‘rsatilmaydi. Almashtirilsa bot to‘xtaydi — qayta ishga tushiring; kuryerlar ulanishi saqlanadi.{% if shared %} Token kiritilgach kompaniya umumiy botdan o‘z botiga o‘tadi.{% endif %}</small></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash va tekshirish</button></div>
+  </form></div>
+</dialog>
+{% if own_ready %}
+<dialog id="dlg-start">
+  <div class="dlg-head"><div><h3>Botni ishga tushirish</h3><p>Bot xabarlarni qanday olishini tanlang — bilmasangiz birinchisini qoldiring.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/telegram/start" id="tg-start-form">
+    <div class="sx-dlg-err" hidden></div>
+    <div class="sx-modes" role="radiogroup" aria-label="Rejim">
+      <label class="sx-mode"><input type="radio" name="mode" value="WEBHOOK" {% if bot.mode != 'POLLING' %}checked{% endif %}>
+        <span><b>Webhook <span class="sx-tag info">tavsiya</span></b><small>Telegram xabarni serverga o‘zi yetkazadi — tez ishlaydi. Server internetdan HTTPS orqali ko‘rinishi kerak.</small></span><span class="tick" aria-hidden="true"></span></label>
+      <label class="sx-mode"><input type="radio" name="mode" value="POLLING" {% if bot.mode == 'POLLING' %}checked{% endif %}>
+        <span><b>Polling</b><small>Server Telegramdan o‘zi so‘rab turadi — har qanday serverda ishlaydi (masalan ichki tarmoqda).</small></span><span class="tick" aria-hidden="true"></span></label>
+    </div>
+    <div id="wh-row" {% if bot.mode == 'POLLING' %}hidden{% endif %}><label>Server manzili (HTTPS)</label><input name="public_base" value="{{ public_base }}" placeholder="https://market.mxsoft.uz">
+      <small class="muted" style="display:block;margin-top:6px;overflow-wrap:anywhere">Webhook: <span class="sx-code">{{ webhook_preview }}</span></small></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Ishga tushirish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endif %}
+
+{# Hozirgina berilgan kod: katta kod, tayyor havola va QR — kuryerga ko'rsatish uchun #}
+{% if fresh_code %}
+<dialog id="dlg-code" class="sx" data-expires="{{ fresh_code.expires_at.isoformat() }}">
+  <div class="dlg-head"><div><h3>{{ fresh_code.name }} uchun kod</h3><p>Kuryerga shu oynani ko‘rsating yoki havolani yuboring. Kod bir marta ishlaydi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body" style="display:grid;gap:18px">
+    <div class="tg-code">
+      {% if fresh_code.qr %}<div class="sx-qr" title="Telefon kamerasi bilan skanerlang">{{ fresh_code.qr|safe }}</div>{% endif %}
+      <div>
+        <span class="tg-code-lbl">Kod</span>
+        <div class="tg-code-big" id="tg-code-value">{{ fresh_code.code }}</div>
+        <span class="tg-timer" id="tg-code-timer">{{ fresh_code.expires_at.strftime('%H:%M') }} gacha amal qiladi</span>
+        <ol class="sx-steps">
+          {% if fresh_code.link %}
+          <li>Kuryer telefon kamerasini <b>QR ga qaratadi</b> — yoki siz unga pastdagi havolani yuborasiz;</li>
+          <li>Telegram ochiladi, kuryer <b>«Start»</b>ni bosadi;</li>
+          <li>bot <b>«Ulandi»</b> deb javob beradi.</li>
+          {% else %}
+          <li>Bot hali ulanmagan — avval «1-qadam»da botni ulang;</li>
+          <li>keyin kuryer botga <span class="sx-code">/start {{ fresh_code.code }}</span> yuboradi.</li>
+          {% endif %}
+        </ol>
+      </div>
+    </div>
+    {% if fresh_code.link %}
+    <div>
+      <span class="sx-field-l">Kuryerga yuboriladigan havola</span>
+      <div class="sx-copy"><input id="tg-code-link" readonly value="{{ fresh_code.link }}" onclick="this.select()" aria-label="Havola"><button type="button" id="tg-code-copy">Nusxalash</button></div>
+      <small class="muted" style="display:block;margin-top:6px">Qo‘lda ulash: @{{ fresh_code.bot }} botiga <span class="sx-code">/start {{ fresh_code.code }}</span> yuboriladi.</small>
+    </div>
+    {% endif %}
+    <div class="dlg-actions"><button type="button" onclick="this.closest('dialog').close()">Tayyor</button></div>
+  </div>
+</dialog>
+{% endif %}
+
+<script>
+(function(){
+  // ---- Kuryerlar: ism bo'yicha qidiruv ----
+  var uq = document.getElementById('tg-user-q'), ut = document.getElementById('tg-users');
+  if (uq && ut) uq.addEventListener('input', function(){
+    var text = uq.value.trim().toLowerCase(), shown = 0;
+    ut.querySelectorAll('tr[data-name]').forEach(function(tr){ var ok = !text || tr.dataset.name.indexOf(text) !== -1; tr.hidden = !ok; if (ok) shown++; });
+    document.getElementById('tg-users-none').hidden = shown > 0;
+  });
+  // ---- Buyurtmalar: holat bo'yicha filtr ----
+  var chips = document.getElementById('tg-ord-chips'), ot = document.getElementById('tg-orders');
+  if (chips && ot) chips.querySelectorAll('.sx-chip').forEach(function(b){ b.addEventListener('click', function(){
+    var st = b.dataset.st, shown = 0;
+    chips.querySelectorAll('.sx-chip').forEach(function(x){ x.classList.toggle('on', x === b); });
+    ot.querySelectorAll('tr[data-st]').forEach(function(tr){ var ok = !st || tr.dataset.st === st; tr.hidden = !ok; if (ok) shown++; });
+    document.getElementById('tg-orders-none').hidden = shown > 0;
+  }); });
+  // ---- Fotohisobot: tanlov darhol saqlanadi ----
+  var pf = document.getElementById('tg-photo-form');
+  if (pf) pf.querySelectorAll('input[name="mode"]').forEach(function(r){ r.addEventListener('change', function(){ pf.submit(); }); });
+  // ---- Ishga tushirish: server manzili faqat webhook uchun ----
+  var sf = document.getElementById('tg-start-form');
+  if (sf) sf.querySelectorAll('input[name="mode"]').forEach(function(r){ r.addEventListener('change', function(){
+    document.getElementById('wh-row').hidden = sf.querySelector('input[name="mode"]:checked').value !== 'WEBHOOK'; }); });
+  // Sahifa ochilishi bilan oyna ochish: `openDlg` asosiy skriptda (kontentdan keyin) — shu yerda to'g'ridan-to'g'ri
+  function show(dlg){ if (dlg && dlg.showModal && !dlg.open) dlg.showModal(); }
+  // ---- Xato bo'lsa (?err=…&dlg=…) o'sha oyna qayta ochiladi va xato ichida ko'rsatiladi ----
+  var p = new URLSearchParams(location.search), err = p.get('err'), which = p.get('dlg');
+  var id = {'token': 'dlg-token', 'start': 'dlg-start'}[which], dlg = id && document.getElementById(id);
+  if (err && dlg) { show(dlg); var box = dlg.querySelector('.sx-dlg-err'); if (box) { box.textContent = err; box.hidden = false; } }
+  // ---- Yangi kod oynasi: ochiladi, qolgan vaqtni sanaydi, havolani nusxalaydi ----
+  var cd = document.getElementById('dlg-code');
+  if (cd) {
+    show(cd);
+    var timer = document.getElementById('tg-code-timer'), until = new Date(cd.dataset.expires).getTime();
+    function tick(){
+      var left = Math.floor((until - Date.now()) / 1000);
+      if (left <= 0) { timer.textContent = 'Kod muddati tugadi — yangi kod bering'; timer.classList.add('dead'); return; }
+      timer.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + ' qoldi';
+      setTimeout(tick, 1000);
+    }
+    if (!isNaN(until)) tick();
+    var copy = document.getElementById('tg-code-copy'), link = document.getElementById('tg-code-link');
+    if (copy && link) copy.addEventListener('click', function(){
+      function done(){ copy.textContent = 'Nusxalandi ✓'; setTimeout(function(){ copy.textContent = 'Nusxalash'; }, 1800); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link.value).then(done, function(){ link.select(); document.execCommand('copy'); done(); });
+      else { link.select(); document.execCommand('copy'); done(); }
+    });
+    // Oyna yopilgach kod manzildan olib tashlanadi — sahifa yangilansa qayta ochilmaydi
+    cd.addEventListener('close', function(){
+      p.delete('code'); p.delete('uid'); p.delete('msg');
+      var q = p.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + '#kuryerlar');
+    });
+  }
+})();
+</script>
+{% endblock %}

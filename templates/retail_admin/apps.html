@@ -1,93 +1,156 @@
 {% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
 {% block title %}Mobil ilovalar — MXSell Retail{% endblock %}
 {% block heading %}Mobil ilovalar{% endblock %}
-{% macro th_sort(key, label) -%}
-<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
-   class="{{ 'on' if sort == key else '' }}">{{ label }}
-  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
-{%- endmacro %}
 
 {% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/apps">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Ilova nomi yoki tag…" style="width:200px"></div>
-    <div><label>Tartib</label>
-      <select name="sort" onchange="this.form.submit()">
-        <option value="id" {% if sort == 'id' %}selected{% endif %}>ID</option>
-        <option value="name" {% if sort == 'name' %}selected{% endif %}>Nomi</option>
-        <option value="tag" {% if sort == 'tag' %}selected{% endif %}>Tag</option>
-        <option value="created" {% if sort == 'created' %}selected{% endif %}>Yaratilgan</option>
-      </select></div>
-    <div><label>Yo'nalish</label>
-      <select name="dir" onchange="this.form.submit()">
-        <option value="asc" {% if dir == 'asc' %}selected{% endif %}>O'sish</option>
-        <option value="desc" {% if dir == 'desc' %}selected{% endif %}>Kamayish</option>
-      </select></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q %}<a class="btn ghost" href="/retail-admin/apps">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ apps|length }} ta ilova</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-    {% if writable %}<button type="button" onclick="openDlg('dlg-new-app')">+ Yangi ilova</button>{% endif %}
-  </form>
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:var(--mk-gap);align-items:stretch}
+.ap-card{gap:0}
+.ap-top{display:flex;align-items:flex-start;gap:14px;padding:18px var(--mk-pad) 0}
+.ap-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:var(--ink);color:var(--on-ink)}
+.ap-ic svg{width:21px;height:21px}
+.ap-name{flex:1;min-width:0}
+.ap-name h4{margin:0;font-size:16px;font-weight:750;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.ap-name .mk-chips{margin-top:6px}
+.ap-cur{flex:none;text-align:right}
+.ap-cur b{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.ap-cur small{display:block;margin-top:2px;font-size:11px;font-weight:650;color:var(--muted)}
+.ap-vers{margin:16px var(--mk-pad) 0;padding:0;list-style:none;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.ap-ver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line2);background:var(--card)}
+.ap-ver:first-child{border-top:0}
+.ap-ver.cur{background:var(--card2)}
+.ap-ver-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.ap-ver-main b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--ink)}
+.ap-ver-main .muted{font-size:12px}
+.ap-ver-sub{grid-column:1;font-size:12px;color:var(--ink2);overflow-wrap:anywhere}
+.ap-ver-sub a{font-weight:600}
+.ap-ver-side{grid-row:1/span 2;grid-column:2;display:flex;align-items:center;gap:6px}
+.ap-ver-side form{margin:0}
+.ap-ver-side .mk-icon-btn{width:30px;height:30px}
+.ap-none{padding:16px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+.ap-api{margin:12px var(--mk-pad) 16px;font-size:12px;color:var(--muted);line-height:1.6}
+.ap-card .mk-foot{flex-wrap:wrap}
+.ap-card .mk-foot .grow{flex:1}
+</style>
+{% set mandatory_ns = namespace(n=0, v=0) %}{% for a in apps %}{% for v in a.versions %}{% set mandatory_ns.v = mandatory_ns.v + 1 %}{% if v.force_update %}{% set mandatory_ns.n = mandatory_ns.n + 1 %}{% endif %}{% endfor %}{% endfor %}
+<div class="mk sx ap-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar</span>
+    <h2>Mobil ilovalar</h2>
+    <p>Telefon ilovalari uchun yangilanish xabari: ilova ochilganda shu ro‘yxatdan eng oxirgi qo‘shilgan versiyani so‘raydi. «Majburiy» belgilangan versiyada ilova foydalanuvchidan yangilashni talab qiladi.</p>
+  </div>
+  <div class="mk-actions">
+    <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): hamma ilova va versiyalari">{{ sx_icon('download') }}Excel</a>
+    {% if writable %}<button type="button" class="mk-btn" onclick="openDlg('dlg-new-app')">{{ sx_icon('plus') }}Yangi ilova</button>{% endif %}
+  </div>
+</header>
+
+<div class="mk-strip sx-nums n3" style="--n:3" aria-label="Mobil ilovalar raqamlari">
+  <div class="mk-cell is-upcoming"><span class="k"><i class="mk-dot"></i>Ilovalar</span><span class="v">{{ apps|length }}</span></div>
+  <div class="mk-cell is-running"><span class="k"><i class="mk-dot"></i>Versiyalar</span><span class="v">{{ mandatory_ns.v }}</span></div>
+  <div class="mk-cell is-paused"><span class="k"><i class="mk-dot"></i>Majburiy yangilanish</span><span class="v">{{ mandatory_ns.n }}</span></div>
 </div>
 
+<form class="mk-filters" method="get" action="/retail-admin/apps">
+  <label class="mk-search">{{ sx_icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Ilova nomi yoki tag…" aria-label="Qidirish"></label>
+  <label class="mk-pick">Tartib
+    <select name="sort" onchange="this.form.submit()">
+      <option value="id" {% if sort == 'id' %}selected{% endif %}>ID</option>
+      <option value="name" {% if sort == 'name' %}selected{% endif %}>Nomi</option>
+      <option value="tag" {% if sort == 'tag' %}selected{% endif %}>Tag</option>
+      <option value="created" {% if sort == 'created' %}selected{% endif %}>Yaratilgan</option>
+    </select></label>
+  <label class="mk-pick">Yo'nalish
+    <select name="dir" onchange="this.form.submit()">
+      <option value="asc" {% if dir == 'asc' %}selected{% endif %}>O'sish</option>
+      <option value="desc" {% if dir == 'desc' %}selected{% endif %}>Kamayish</option>
+    </select></label>
+  <button type="submit" class="sr-only">Qo'llash</button>
+  {% if q %}<a class="mk-clear" href="/retail-admin/apps">Tozalash</a>{% endif %}
+  <span class="spacer"></span>
+  <span class="mk-count">{{ apps|length }} ta ilova</span>
+</form>
+
+{% if apps %}
+<div class="ap-grid">
 {% for a in apps %}
-<div class="card">
-  <div class="toolbar" style="margin-bottom:8px">
-    <div>
-      <div style="font-weight:650;font-size:14px">{{ a.name }}
-        {% if a.tag %}<span class="badge b-info">{{ a.tag }}</span>{% endif %}</div>
-      <div class="muted" style="font-size:12px">Yaratilgan: {{ a.created_at.strftime('%d.%m.%Y') }} · {{ a.versions|length }} versiya</div>
+{# joriy — eng oxirgi qo'shilgani (ilova API'si ham shuni beradi: `latest-version`) #}
+{% set cur = (a.versions|sort(attribute='id')|last) if a.versions else none %}
+<article class="mk-card ap-card">
+  <div class="ap-top">
+    <span class="ap-ic">{{ sx_icon('phone') }}</span>
+    <div class="ap-name">
+      <h4>{{ a.name }}</h4>
+      <div class="mk-chips">
+        {% if a.tag %}<span class="mk-chip">{{ sx_icon('tag') }}{{ a.tag }}</span>{% endif %}
+        <span class="mk-chip">{{ a.versions|length }} versiya</span>
+        <span class="mk-chip">{{ sx_icon('clock') }}{{ a.created_at.strftime('%d.%m.%Y') }}</span>
+      </div>
     </div>
-    <div class="spacer"></div>
-    {% if writable %}<button type="button" class="ghost" onclick="openDlg('dlg-ver-{{ a.id }}')">+ Versiya</button>{% endif %}
+    <div class="ap-cur">
+      {% if cur %}<b>{{ cur.version }}</b><small>joriy · build {{ cur.build_number }}</small>
+      {% else %}<b>—</b><small>versiya yo‘q</small>{% endif %}
+    </div>
+  </div>
+  {% if a.versions %}
+  <ul class="ap-vers">
+    {% for v in a.versions | sort(attribute='build_number', reverse=true) %}
+    <li class="ap-ver {{ 'cur' if cur and v.id == cur.id }}">
+      <div class="ap-ver-main">
+        <b>{{ v.version }}</b><span class="muted">build {{ v.build_number }}</span>
+        {% if cur and v.id == cur.id %}<span class="sx-tag ok">joriy</span>{% endif %}
+        {% if v.force_update %}<span class="sx-tag bad">majburiy</span>{% endif %}
+        <span class="muted">· {{ v.created_at.strftime('%d.%m.%y') }}</span>
+      </div>
+      {% if v.title or v.update_url %}<div class="ap-ver-sub">{{ v.title or '' }}{% if v.update_url %}{{ ' · ' if v.title }}<a href="{{ v.update_url }}" target="_blank" rel="noopener" title="{{ v.update_url }}">yuklab olish havolasi ↗</a>{% endif %}</div>{% endif %}
+      {% if writable %}
+      <div class="ap-ver-side">
+        <form method="post" action="/retail-admin/apps/versions/{{ v.id }}/delete" onsubmit="return confirm('Versiya o\'chirilsinmi?')">
+          <button type="submit" class="mk-icon-btn danger" title="Versiyani o‘chirish" aria-label="Versiyani o‘chirish">{{ sx_icon('trash') }}</button>
+        </form>
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="ap-vers"><div class="ap-none">Versiya yo'q — ilova hozircha yangilanish haqida hech narsa olmaydi.</div></div>
+  {% endif %}
+  <p class="ap-api">Ilova so‘raydi: <span class="sx-code">GET /api/v1/apps/latest-version?app_type={{ a.name }}</span></p>
+  {% if writable or is_sa %}
+  <div class="mk-foot">
+    {% if writable %}<button type="button" class="mk-act" onclick="openDlg('dlg-ver-{{ a.id }}')">{{ sx_icon('plus') }}Versiya qo‘shish</button>{% endif %}
+    <span class="grow"></span>
     {% if is_sa %}
     <form method="post" action="/retail-admin/apps/{{ a.id }}/delete"
           onsubmit="return confirm('{{ a.name }} va barcha versiyalari o\'chirilsinmi?')">
-      <button type="submit" class="danger">O'chirish</button>
+      <button type="submit" class="mk-act danger">{{ sx_icon('trash') }}Ilovani o'chirish</button>
     </form>
     {% endif %}
   </div>
-  <div class="tablewrap"><table>
-    <tr><th>Versiya</th><th>Build</th><th>Majburiy</th><th>Sarlavha</th><th>URL</th><th>Sana</th>{% if writable %}<th></th>{% endif %}</tr>
-    {% for v in a.versions | sort(attribute='build_number', reverse=true) %}
-    <tr>
-      <td class="mono"><b>{{ v.version }}</b></td>
-      <td>{{ v.build_number }}</td>
-      <td>{% if v.force_update %}<span class="badge b-bad">majburiy</span>{% else %}<span class="badge b-mute">yo'q</span>{% endif %}</td>
-      <td>{{ v.title or '' }}</td>
-      <td class="mono muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ v.update_url or '' }}</td>
-      <td class="muted">{{ v.created_at.strftime('%d.%m.%y') }}</td>
-      {% if writable %}
-      <td>
-        <form method="post" action="/retail-admin/apps/versions/{{ v.id }}/delete"
-              onsubmit="return confirm('Versiya o\'chirilsinmi?')">
-          <button type="submit" class="ghost">O'chirish</button>
-        </form>
-      </td>
-      {% endif %}
-    </tr>
-    {% else %}<tr><td colspan="7" class="muted">Versiya yo'q</td></tr>{% endfor %}
-  </table></div>
-</div>
+  {% endif %}
+</article>
 
 {% if writable %}
 <dialog id="dlg-ver-{{ a.id }}">
-  <div class="dlg-head"><h3>{{ a.name }} — yangi versiya</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-head"><div><h3>{{ a.name }} — yangi versiya</h3><p>Qo‘shilgan versiya darhol «joriy» bo‘ladi — ilova keyingi ochilishida uni ko‘radi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
   <div class="dlg-body">
     <form method="post" action="/retail-admin/apps/{{ a.id }}/versions/create">
       <div class="row">
         <div><label>Versiya *</label><input name="version" required placeholder="1.2.0"></div>
-        <div><label>Build raqami</label><input name="build_number" value="1"></div>
+        <div><label>Build raqami</label><input name="build_number" value="1" inputmode="numeric"></div>
       </div>
-      <div><label>Sarlavha</label><input name="title"></div>
+      <div><label>Sarlavha</label><input name="title" placeholder="masalan: Yangi versiya chiqdi"></div>
       <div><label>Update URL</label><input name="update_url" placeholder="https://..."></div>
-      <div><label>Xabar</label><textarea name="message" rows="3" style="width:100%"></textarea></div>
-      <div><label style="display:flex;align-items:center;gap:8px;margin:0">
-        <input type="checkbox" name="force_update" value="1"> Majburiy yangilash</label></div>
+      <div><label>Xabar</label><textarea name="message" rows="3" style="width:100%" placeholder="Nima yangilandi — foydalanuvchiga ko‘rinadi"></textarea></div>
+      <label class="mk-switch"><span><b>Majburiy yangilash</b><small>Ilova eski versiya bilan ishlashni davom ettirmaydi — avval yangilashni so‘raydi</small></span>
+        <span class="mk-tg"><input type="checkbox" name="force_update" value="1"><i></i></span></label>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Qo'shish</button>
@@ -96,14 +159,23 @@
   </div>
 </dialog>
 {% endif %}
-{% else %}
-<div class="card"><p class="muted">Ilova yo'q</p></div>
 {% endfor %}
+</div>
+{% else %}
+<div class="mk-empty">
+  <span class="mk-empty-ic">{{ sx_icon('phone') }}</span>
+  {% if q %}<h4>Topilmadi</h4><p>Boshqa nom yoki tag bilan qidirib ko‘ring.</p>
+    <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/apps">Qidiruvni tozalash</a></div>
+  {% else %}<h4>Ilova yo'q</h4><p>Ilova qo‘shing (nomi ilova so‘rovidagi <span class="sx-code">app_type</span> bilan bir xil bo‘lsin), keyin unga versiyalar qo‘shasiz.</p>
+    {% if writable %}<div class="mk-actions"><button type="button" class="mk-btn" onclick="openDlg('dlg-new-app')">{{ sx_icon('plus') }}Yangi ilova</button></div>{% endif %}{% endif %}
+</div>
+{% endif %}
+</div>
 
 {% if writable %}
-<dialog id="dlg-new-app">
-  <div class="dlg-head"><h3>Yangi ilova</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+<dialog id="dlg-new-app" class="dlg-sm">
+  <div class="dlg-head"><div><h3>Yangi ilova</h3><p>Nomi ilova so‘rovidagi <b>app_type</b> bilan mos bo‘lsin (masalan «agent»).</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
   <div class="dlg-body">
     <form method="post" action="/retail-admin/apps/create">
       <div><label>Nomi *</label><input name="name" required></div>

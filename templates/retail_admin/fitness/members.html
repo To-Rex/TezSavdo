@@ -1,0 +1,378 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}A'zolar — Fitnes{% endblock %}
+{% block heading %}A'zolar{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+
+  <div class="ft-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))">
+    <div class="ft-tile t-info"><span class="lbl">Ko'rsatilgan</span><span class="num">{{ rows|length }}</span><span class="cap">filtr bo'yicha</span></div>
+    <div class="ft-tile t-ok"><span class="lbl">Faol</span><span class="num">{{ rows|selectattr('status','equalto','active')|list|length }}</span><span class="cap">abonementi bor</span></div>
+    <div class="ft-tile t-warn"><span class="lbl">Tugayotgan</span><span class="num">{{ rows|selectattr('status','equalto','expiring')|list|length }}</span><span class="cap">yaqin kunlarda</span></div>
+    <div class="ft-tile t-bad"><span class="lbl">Qarzdor</span><span class="num">{{ rows|selectattr('status','equalto','debtor')|list|length }}</span><span class="cap">qarz bor</span></div>
+  </div>
+
+  <div class="ft-card">
+    <form class="ft-toolbar" method="get" action="/retail-admin/fitness/members" style="margin-bottom:13px">
+      <div class="grow"><label>Qidirish</label>
+        <input name="q" value="{{ q }}" placeholder="Ism · telefon · 1C kod" style="width:100%"></div>
+      <div><label>Holat</label>
+        <select name="status" style="min-width:170px">
+          <option value="">Barchasi</option>
+          {% for key in ['active','expiring','debtor','pending','frozen','expired','no_sub'] %}
+          <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ status_labels.get(key, key) }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label>Yuz terminali</label>
+        <select name="face" style="min-width:160px">
+          <option value="">Barchasi</option>
+          <option value="no_photo" {% if face == 'no_photo' %}selected{% endif %}>Rasmi yo‘q</option>
+          <option value="error" {% if face == 'error' %}selected{% endif %}>Terminalda xato</option>
+        </select></div>
+      <button type="submit" class="btn">{{ ico('search') }}&nbsp;Ko'rish</button>
+      {% if writable %}
+      <div style="margin-left:auto">
+        <button type="button" class="btn" onclick="document.getElementById('dlg-new-member').showModal()">{{ ico('plus') }}&nbsp;Yangi a'zo</button>
+      </div>
+      {% endif %}
+    </form>
+
+    {% if rows %}
+    <div class="ft-table-wrap">
+    <table class="ft-t stack">
+      <thead><tr>
+        <th>A'zo</th><th>Telefon</th><th>Tarif</th><th>Holat</th>
+        <th class="nowrap">Qolgan</th><th class="ft-num">Qarz</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td data-l="A'zo">
+            <a href="/retail-admin/fitness/members/{{ r.member.id }}"><b>{{ r.member.name }}</b></a>
+            {% if r.card and r.card.card_uid %}
+              <div class="muted mono" style="font-size:10.5px">{{ r.card.card_uid }}</div>
+            {% endif %}
+          </td>
+          <td class="mono nowrap" style="font-size:12px" data-l="Telefon">{{ r.member.phone_number or '—' }}</td>
+          <td data-l="Tarif">{{ r.sub.tariff_name if r.sub else '—' }}</td>
+          <td class="nowrap" data-l="Holat">
+            {% if r.status == 'active' %}{{ chip(status_labels.get(r.status, r.status), 'g') }}
+            {% elif r.status in ('expiring','debtor','pending') %}{{ chip(status_labels.get(r.status, r.status), 'y') }}
+            {% elif r.status in ('expired','frozen') %}{{ chip(status_labels.get(r.status, r.status), 'r') }}
+            {% else %}{{ chip(status_labels.get(r.status, r.status), 'n') }}{% endif %}
+          </td>
+          <td class="nowrap" data-l="Qolgan">{% if r.days_left is not none %}{{ r.days_left }} kun
+            {% elif r.sub and r.sub.visits_left is not none %}{{ r.sub.visits_left }} tashrif
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="ft-num" data-l="Qarz">{% if r.debt > 0 %}<b style="color:var(--bad)">{{ "{:,.0f}".format(r.debt) }}</b>
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="nowrap" data-l="—">
+            <button type="button" class="btn sm ghost" data-visits="{{ r.member.id }}"
+                    data-vname="{{ r.member.name|e }}" title="Kirish va chiqishlar">Tashriflar</button>
+            <a class="btn sm ghost" href="/retail-admin/fitness/members/{{ r.member.id }}">Ochish</a>
+            {# O'chirish — faqat ADMIN/SUPERADMIN (resepshn emas); serverda ham tekshiriladi #}
+            {% if can_delete %}
+            <form method="post" action="/retail-admin/fitness/members/{{ r.member.id }}/delete"
+                  style="margin:0;display:inline"
+                  onsubmit="return confirm('A\'zo o\'chirilsinmi?\n\n{{ r.member.name|e }}\n\nTarix (sotuv, to\'lov) saqlanadi — yozuv faqat ro\'yxatdan olib tashlanadi.')">
+              <button class="btn sm ghost" style="color:var(--bad)" title="O'chirish">✕</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      {{ empty("A'zo yo'q", 'Filtrni o‘zgartiring yoki yangi a’zo qo‘shing') }}
+    {% endif %}
+  </div>
+</div>
+
+{# ================= A'ZO TASHRIFLARI (kirish / chiqish) =================
+   Ro'yxatdagi «Tashriflar» tugmasi shu oynani ochadi. Ma'lumot
+   `/members/{id}/visits` dan (JSON) — sahifa qayta yuklanmaydi. #}
+<dialog id="dlg-visits" style="max-width:min(760px,calc(100vw - 28px))">
+  <div class="dlg-head">
+    <h3 id="vis-title">Tashriflar</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button>
+  </div>
+  <div class="dlg-body" style="padding-top:6px">
+    <div class="ft-vis-sum" id="vis-sum"></div>
+    <div id="vis-body"></div>
+  </div>
+</dialog>
+
+<style>
+.ft-vis-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ft-vis-stat{flex:1;min-width:120px;padding:9px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--card2)}
+.ft-vis-stat span{display:block;font-size:9.5px;font-weight:750;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted)}
+.ft-vis-stat b{display:block;margin-top:2px;font-size:16px;font-weight:800;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.ft-vis-stat.is-inside{border-color:var(--ok);background:var(--okbg)}
+.ft-vis-stat.is-inside b{color:var(--ok)}
+.ft-vis-list{display:flex;flex-direction:column;max-height:min(56vh,440px);overflow:auto;
+  margin:0 -4px;padding:0 4px}
+.ft-vis-row{display:grid;gap:10px;align-items:center;padding:10px 0;
+  border-bottom:1px solid var(--line2);grid-template-columns:auto minmax(0,1fr)}
+.ft-vis-row:last-child{border-bottom:0}
+.ft-vis-day{flex:none;min-width:46px;text-align:center;font-size:11px;font-weight:750;
+  color:var(--muted);font-variant-numeric:tabular-nums}
+.ft-vis-main{min-width:0}
+/* HOLAT nishoni — bir qarashda: ZALDA / CHIQDI / BEKOR QILINGAN */
+.ft-vis-state{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+  font-size:9.5px;font-weight:800;letter-spacing:.055em;white-space:nowrap;margin-bottom:4px}
+.ft-vis-state::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.st-inside{background:var(--okbg);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.st-inside::before{animation:ft-vis-pulse 1.8s ease-in-out infinite}
+@keyframes ft-vis-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.st-out{background:var(--line2);color:var(--ink2);border:1px solid var(--line)}
+.st-cancel{background:var(--badbg);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 25%,transparent)}
+
+/* VAQT: «Kirdi 09:05 → Chiqdi 10:48» — yorliqli, aniq */
+.ft-vis-times{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.ft-vis-times .t-item{display:inline-flex;align-items:baseline;gap:5px}
+.ft-vis-times .t-item i{font-style:normal;font-size:9.5px;font-weight:750;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted)}
+.ft-vis-times .t-item b{font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+.ft-vis-times .t-item.is-open i{color:var(--ok)}
+.ft-vis-times .t-item.is-open b{color:var(--muted);font-weight:600}
+.ft-vis-times .arr{color:var(--muted);font-weight:600;font-size:12px}
+.ft-vis-times .t-dur{margin-left:auto;font-size:10.5px;font-weight:650;color:var(--muted);
+  padding:1px 7px;border-radius:999px;background:var(--line2);white-space:nowrap}
+.ft-vis-times .t-dur.is-open{color:var(--ok);background:var(--okbg)}
+.ft-vis-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px;font-size:10.5px;color:var(--muted)}
+.ft-vis-meta b{color:var(--ink2);font-weight:650}
+.ft-vis-row.is-open .ft-vis-main{position:relative}
+.ft-vis-row.is-cancel{opacity:.55}
+.ft-vis-empty{padding:28px 10px;text-align:center;color:var(--muted);font-size:12.5px}
+.ft-vis-err{padding:16px;text-align:center;color:var(--bad);font-size:12.5px}
+</style>
+
+<script>
+(function(){
+  'use strict';
+  var dlg = document.getElementById('dlg-visits');
+  if (!dlg) return;
+  var body = document.getElementById('vis-body');
+  var sum = document.getElementById('vis-sum');
+  var title = document.getElementById('vis-title');
+
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function dur(min){
+    if (min == null) return '';
+    // Manfiy bo'lmasin: chiqish kirishdan oldin yozilgan bo'lsa (vaqt tuzatilgan) — 0
+    var total = Math.max(0, Math.round(min));
+    if (total < 60) return total + ' daq';
+    var h = Math.floor(total / 60), m = total % 60;
+    return h + ' soat' + (m ? ' ' + m + ' daq' : '');
+  }
+
+  function render(j){
+    title.textContent = 'Tashriflar — ' + (j.member ? j.member.name : '');
+    var inside = !!j.inside;
+    var today = 0;
+    var t = new Date();
+    var stamp = ('0' + t.getDate()).slice(-2) + '.' + ('0' + (t.getMonth() + 1)).slice(-2);
+    (j.items || []).forEach(function(v){ if (v.in_day === stamp) today++; });
+
+    sum.innerHTML =
+      '<div class="ft-vis-stat' + (inside ? ' is-inside' : '') + '"><span>Hozir</span><b>'
+        + (inside ? 'ZALDA · ' + esc(j.inside) + ' dan' : 'ZALDA EMAS')
+        + '</b></div>'
+      + '<div class="ft-vis-stat"><span>Bugun</span><b>' + today + ' tashrif</b></div>'
+      + '<div class="ft-vis-stat"><span>Oxirgi ' + (j.items || []).length + ' tadan</span><b>'
+        + (j.total || 0) + ' ta</b></div>';
+
+    if (!j.items || !j.items.length){
+      body.innerHTML = '<div class="ft-vis-empty">Tashrif yo\u2018q — a\u2019zo hali check-in qilmagan</div>';
+      return;
+    }
+    body.innerHTML = '<div class="ft-vis-list">' + j.items.map(function(v){
+      var tone = v.cancelled ? ' is-cancel' : (v.open ? ' is-open' : '');
+      // HOLAT: bekor / zalda (kirdi, hali chiqmadi) / chiqdi
+      var state = v.cancelled
+        ? '<span class="ft-vis-state st-cancel">BEKOR QILINGAN</span>'
+        : (v.open
+            ? '<span class="ft-vis-state st-inside">HOZIR ZALDA</span>'
+            : '<span class="ft-vis-state st-out">CHIQDI</span>');
+      // VAQT: kirish va chiqish alohida, yorliqli
+      var times = '<div class="ft-vis-times">'
+        + '<span class="t-item"><i>Kirdi</i><b>' + esc(v.in_time) + '</b></span>'
+        + '<span class="arr">\u2192</span>'
+        + (v.open
+            ? '<span class="t-item is-open"><i>Hali chiqmagan</i></span>'
+            : '<span class="t-item"><i>Chiqdi</i><b>' + esc(v.out_time || '\u2014') + '</b></span>')
+        + (v.stayed != null
+            ? '<span class="t-dur">' + dur(v.stayed) + ' zalda</span>'
+            : '<span class="t-dur is-open">hali zalda</span>')
+        + '</div>';
+      var meta = '<div class="ft-vis-meta">'
+        + '<span>' + esc(v.result_label) + '</span>'
+        + (v.method_label ? '<span>' + esc(v.method_label) + '</span>' : '')
+        + (v.deducted ? '<span>tashrif ayirildi</span>' : '<span>ayirilmadi</span>')
+        + (v.visits_left != null ? '<span>qoldi <b>' + v.visits_left + '</b></span>' : '')
+        + (v.reason ? '<span><b>' + esc(v.reason) + '</b></span>' : '')
+        + (v.override ? '<span>override: ' + esc(v.override_by) + '</span>' : '')
+        + (v.terminal ? '<span>terminal</span>' : '')
+        + '</div>';
+      return '<div class="ft-vis-row' + tone + '">'
+        + '<div class="ft-vis-day">' + esc(v.in_day) + '</div>'
+        + '<div class="ft-vis-main">' + state + times + meta + '</div>'
+        + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function load(id, name){
+    title.textContent = 'Tashriflar — ' + (name || '');
+    sum.innerHTML = '';
+    body.innerHTML = '<div class="ft-vis-empty">Yuklanmoqda\u2026</div>';
+    fetch('/retail-admin/fitness/members/' + id + '/visits',
+          {credentials: 'same-origin', headers: {Accept: 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok){ body.innerHTML = '<div class="ft-vis-err">' + esc(j.error || 'Xato') + '</div>'; return; }
+        render(j);
+      })
+      .catch(function(){ body.innerHTML = '<div class="ft-vis-err">Server bilan aloqa yo\u2018q</div>'; });
+  }
+
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-visits]');
+    if (!b) return;
+    load(b.dataset.visits, b.dataset.vname);
+    dlg.showModal();
+  });
+})();
+</script>
+
+{% if writable %}
+<dialog id="dlg-new-member">
+  <div class="dlg-head"><h3>Yangi a'zo</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/fitness/members/create">
+      <div><label>F.I.O *</label><input name="name" required autocomplete="off"></div>
+      <div class="row">
+        <div><label>Telefon</label><input name="phone" placeholder="+998 90 123 45 67" inputmode="tel"></div>
+        <div><label>Jinsi</label><select name="gender"><option value="">—</option><option value="MALE">Erkak</option><option value="FEMALE">Ayol</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Karta UID</label><input name="card_uid" placeholder="RF100042" autocomplete="off"></div>
+        <div><label>Izoh</label><input name="notes" placeholder="ixtiyoriy"></div>
+      </div>
+      <p class="muted" style="font-size:10.5px;margin:4px 0 0">
+        Telefon — korporativ qilish va mijoz ilovasiga ulash uchun kerak; dublikat telefon rad etiladi.
+      </p>
+
+      {# Tarif — ixtiyoriy. Tanlansa abonement shu yerda (bitta tranzaksiyada) sotiladi. #}
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)">
+        <label style="margin-bottom:7px">Tarif (ixtiyoriy)</label>
+        <select name="tariff_id" id="nm-tariff">
+          <option value="">— tarifsiz (keyin kartochkadan sotiladi) —</option>
+          {% for t in tariffs %}
+          <option value="{{ t.id }}" data-price="{{ t.price|int }}"
+                  data-days="{{ t.duration_days or '' }}" data-visits="{{ t.visits_limit or '' }}">
+            {{ t.name }} — {{ "{:,.0f}".format(t.price or 0) }} so'm{% if t.duration_days %} · {{ t.duration_days }} kun{% endif %}{% if t.visits_limit %} · {{ t.visits_limit }} tashrif{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <div id="nm-tariff-box" hidden style="margin-top:10px">
+          <div class="row">
+            <div><label>Boshlanish</label>
+              <select name="start_mode">
+                <option value="today">Bugundan</option>
+                <option value="first_visit">Birinchi tashrifdan</option>
+              </select></div>
+            <div><label>To'lov (so'm)</label>
+              <input name="paid_now" id="nm-paid" value="0" inputmode="decimal" pattern="[0-9 ]*([.,][0-9]+)?"
+                     title="Faqat musbat summa"></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            {# Manfiy qiymat yozilmaydi (pattern) va server ham rad etadi — chegirma narxni oshirmasin (2026-12-04) #}
+            <div><label>Chegirma %</label><input name="discount_percent" id="nm-dp" value="0" inputmode="decimal"
+                   pattern="(100|[0-9]{1,2})([.,][0-9]+)?" title="0 dan 100 gacha"></div>
+            <div><label>Chegirma summa</label><input name="discount_amount" id="nm-da" value="0" inputmode="decimal"
+                   pattern="[0-9 ]*([.,][0-9]+)?" title="Faqat musbat summa"></div>
+          </div>
+          <div><label>Chegirma sababi <span class="muted" style="font-weight:600">(ixtiyoriy)</span></label>
+            <input name="discount_reason" id="nm-dr" placeholder="faqat chegirma bo'lsa"></div>
+          <div class="ft-st" id="nm-calc" style="margin-top:8px"></div>
+          {% if not has_shift %}
+          <div class="ft-st bad" style="margin-top:6px">
+            Ochiq smena yo'q — to'lov talab qiladigan tarif sotilmaydi. Kassada smena oching
+            yoki «0» to'lov qoldiring (qolgani qarz bo'ladi).
+          </div>
+          {% endif %}
+          <div class="ft-st" style="margin-top:6px">
+            Chegirma tasdiqsiz — abonement darhol sotiladi.
+          </div>
+        </div>
+      </div>
+
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit" id="nm-submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var sel = document.getElementById('nm-tariff');
+  var box = document.getElementById('nm-tariff-box');
+  if (!sel || !box) return;
+  var paid = document.getElementById('nm-paid');
+  var dp = document.getElementById('nm-dp');
+  var da = document.getElementById('nm-da');
+  var out = document.getElementById('nm-calc');
+  var submit = document.getElementById('nm-submit');
+
+  function num(el){ var v = parseFloat((el.value || '0').replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? 0 : v; }
+  function money(v){ return Math.round(v).toLocaleString('ru-RU').replace(/\u00a0/g, ' '); }
+
+  function calc(){
+    var opt = sel.options[sel.selectedIndex];
+    var price = opt ? Number(opt.dataset.price || 0) : 0;
+    if (!opt || !opt.value){ box.hidden = true; out.innerHTML = ''; return; }
+    box.hidden = false;
+
+    var pct = Math.max(0, Math.min(100, num(dp))), sum = Math.max(0, num(da));   // server bilan bir xil
+    var discount = Math.min(price, Math.round(price * pct / 100) + sum);
+    var total = Math.max(0, price - discount);
+
+    // To'lov maydoni bo'sh yoki «0» bo'lsa — hammasini to'lash taklif qilinadi (qulaylik).
+    // Buni HISOBdan OLDIN qilamiz: aks holda birinchi o'tishda «qarz = hammasi» ko'rinardi.
+    if (total > 0 && (paid.value === '' || num(paid) === 0)){
+      paid.value = String(Math.round(total));
+    }
+    var pay = Math.max(0, Math.min(num(paid), total));
+    var debt = total - pay;
+
+    var days = opt.dataset.days, visits = opt.dataset.visits;
+    var parts = ['Jami: <b>' + money(total) + ' so\'m</b>'];
+    if (discount > 0) parts.push('chegirma ' + money(discount));
+    if (pay > 0) parts.push('to\'lov ' + money(pay));
+    if (debt > 0) parts.push('<span style="color:var(--warn)">qarz ' + money(debt) + '</span>');
+    else parts.push('<span style="color:var(--ok)">to\'liq to\'langan</span>');
+    if (days) parts.push(days + ' kun');
+    if (visits) parts.push(visits + ' tashrif');
+    out.innerHTML = parts.join(' · ');
+  }
+
+  sel.addEventListener('change', function(){ paid.value = '0'; box.hidden = !sel.value; calc(); });
+  [paid, dp, da].forEach(function(el){ if (el) el.addEventListener('input', calc); });
+  calc();
+})();
+</script>
+{% endif %}
+{% endblock %}

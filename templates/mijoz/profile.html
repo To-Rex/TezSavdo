@@ -1,0 +1,394 @@
+{% extends "mijoz/base.html" %}
+{% block title %}Profil — MXSell{% endblock %}
+{% block content %}
+{% set ns = namespace(debt=0, credit=0, bonus=0) %}
+{% for r in balance_rows %}
+  {% if r.balance is not none and r.balance < 0 %}{% set ns.debt = ns.debt + (-r.balance) %}{% endif %}
+  {% if r.balance is not none and r.balance > 0 %}{% set ns.credit = ns.credit + r.balance %}{% endif %}
+  {% set ns.bonus = ns.bonus + (r.bonus_balance or 0) %}
+{% endfor %}
+<style>
+/* Profil — tekis, bitta komponent tili: oq kartalar, 1px chegara, 16px radius,
+   bitta accent rang; gradient yo'q. */
+.pf-hero{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.pf-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 22px 18px}
+.pf-ava-wrap{position:relative;flex:none;display:flex}
+.pf-avatar{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;flex:none;overflow:hidden;background:var(--accent-soft);color:var(--accent2);font-family:var(--display);font-weight:700;font-size:26px;border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line))}
+.pf-avatar.has-photo{padding:0;background:var(--card2)}
+.pf-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-ava-edit{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--accent2);box-shadow:0 2px 6px rgba(20,24,27,.12);transition:border-color .15s,background .15s}
+.pf-ava-edit:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.pf-ava-edit svg{width:14px;height:14px}
+.pf-photo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card2);margin-bottom:16px}
+.pf-photo .pf-avatar{width:54px;height:54px;font-size:21px}
+.pf-photo .tx{flex:1;min-width:180px}
+.pf-photo .tx b{display:block;font-size:14px}
+.pf-photo .tx span{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px}
+.pf-photo .tx #pf-file-name{color:var(--accent2);font-weight:600;overflow-wrap:anywhere}
+.pf-photo .acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pf-photo .acts form{position:relative;display:inline-flex;align-items:center;gap:8px;margin:0}
+.pf-photo label.btn{cursor:pointer}
+.pf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.pf-id{min-width:0}
+.pf-id h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(20px,3vw,25px);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-id .sub{color:var(--muted);font-size:13.5px;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pf-id .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.pf-jump{margin-left:auto;display:flex;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.pill:hover{border-color:var(--accent);color:var(--ink);background:var(--card)}
+.pill svg{width:15px;height:15px;color:var(--accent)}
+.pf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.pf-stat{padding:14px 22px;border-right:1px solid var(--line);min-width:0}
+.pf-stat:last-child{border-right:0}
+.pf-stat span{display:block;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.pf-stat b{display:block;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.15;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.pf-stat b small{font-family:var(--sans);font-size:12px;font-weight:600;color:var(--muted);margin-left:3px}
+.pf-stat.neg b{color:var(--bad)} .pf-stat.pos b{color:var(--ok)} .pf-stat.acc b{color:var(--accent2)}
+@media (max-width:860px){
+  .pf-top{padding:18px 16px 14px}
+  .pf-photo{padding:12px 13px}
+  .pf-photo .acts{width:100%}
+  .pf-photo .acts form{flex-wrap:wrap}
+  .pf-jump{margin-left:0;width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .pf-jump::-webkit-scrollbar{display:none}
+  .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-stat{padding:12px 16px}
+  .pf-stat:nth-child(2){border-right:0}
+  .pf-stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+
+/* tartib */
+.pf-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.pf-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.pf-grid .card+.card{margin-top:0}
+.pf-anchor{scroll-margin-top:84px}
+.card h2{display:flex;align-items:center;gap:10px}
+.card h2 .h-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent2);flex:none}
+.card h2 .h-ic svg{width:15px;height:15px}
+@media (max-width:860px){
+  .pf-grid{grid-template-columns:1fr}
+  .pf-col{display:contents}
+  #balans{order:1} #kashbek{order:2} #hisob{order:3}
+}
+
+/* kompaniya kartalari — balans va kashbek bir xil */
+.co-list{display:flex;flex-direction:column;gap:10px}
+.co{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card);transition:border-color .15s}
+.co:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.co-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.co-name{min-width:0}
+.co-name b{display:block;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co-name .m{color:var(--muted);font-size:12.5px;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.co-amt{text-align:right;flex:none}
+.co-amt b{display:block;font-family:var(--display);font-weight:700;font-size:18px;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.co-amt .st{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:11.5px;font-weight:650;padding:2px 9px;border-radius:999px}
+.co-amt .st::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.co.neg .co-amt b{color:var(--bad)} .co.neg .st{background:var(--badbg);color:var(--bad)}
+.co.pos .co-amt b{color:var(--ok)} .co.pos .st{background:var(--okbg);color:var(--ok)}
+.co.zero .co-amt b{color:var(--ink2)} .co.zero .st{background:var(--line2);color:var(--muted)}
+.co-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--line2);color:var(--ink2);font-size:12px;font-weight:600}
+.chip.neg{color:var(--bad)} .chip.bonus{background:var(--accent-soft);color:var(--accent2)}
+.co-link{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap;margin-left:auto}
+.co-link svg{width:14px;height:14px}
+.badge.b-sup{background:var(--okbg);color:var(--ok)}
+.co-note{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+
+/* kashbek */
+.cb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cb-head b{font-size:14.5px}
+.cb-bonus{display:inline-flex;align-items:baseline;gap:4px;padding:4px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent2);font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.cb-bonus small{font-family:var(--sans);font-size:11.5px;font-weight:600;opacity:.8}
+.cb-burn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.cb-burn small{flex-basis:100%;color:var(--muted);font-size:11.5px}
+.cb-burn-chip{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--line2,rgba(127,127,127,.12));font-size:11.5px;font-weight:650}
+.cb-burn-chip.soon{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.cb-rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cb-rule{background:var(--brass-soft);color:var(--brass);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+details.cb-tx{margin-top:8px}
+details.cb-tx summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.cb-tx summary::-webkit-details-marker{display:none}
+details.cb-tx summary::after{content:"›";transition:transform .15s;font-size:16px;line-height:1}
+details.cb-tx[open] summary::after{transform:rotate(90deg)}
+.cb-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.cb-row:last-child{border-bottom:0}
+.cb-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-row .plus{color:var(--ok);font-weight:700} .cb-row .minus{color:var(--bad);font-weight:700}
+
+/* QR dialog — tekis */
+dialog.qr-dlg{border:0;padding:0;background:transparent;max-width:min(92vw,380px);width:100%}
+dialog.qr-dlg::backdrop{background:rgba(16,21,26,.45)}
+.qr-sheet{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px;box-shadow:var(--shadow-hover);text-align:center;position:relative}
+.qr-close{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.qr-close:hover{border-color:var(--accent);color:var(--ink)}
+.qr-sheet h3{margin:0 0 4px;font-family:var(--display);font-weight:650;font-size:18px;letter-spacing:-.01em}
+.qr-sheet .lead{margin:0 0 14px;color:var(--muted);font-size:13px}
+.qr-box{display:inline-block;background:#fff;border-radius:16px;padding:12px;border:1px solid var(--line)}
+.qr-box img{display:block;width:min(240px,70vw);height:auto;aspect-ratio:1;image-rendering:pixelated}
+.qr-box.stale img{opacity:.35;filter:grayscale(1)}
+.qr-who{margin-top:12px;font-family:var(--display);font-weight:650;font-size:15px}
+.qr-who small{display:block;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:500;margin-top:2px}
+.qr-timer{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.qr-timer b{color:var(--ink);font-variant-numeric:tabular-nums}
+.qr-hint{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted);line-height:1.45}
+
+/* hisob */
+.acct-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}
+.acct-form .field{flex:1;min-width:200px;margin:0}
+.info-list{display:flex;flex-direction:column;margin-top:6px}
+.info-row{display:flex;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px dashed var(--line);font-size:14px}
+.info-row:last-child{border-bottom:0}
+.info-row .i-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;flex:none;background:var(--line2);color:var(--ink2)}
+.info-row .i-ic svg{width:17px;height:17px}
+.info-row b{display:block;font-size:14px}
+.info-row span{color:var(--muted);font-size:12.5px}
+.logout-zone{border-top:1px dashed var(--line);margin-top:14px;padding-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logout-zone p{margin:0;color:var(--muted);font-size:13px}
+.empty-sm{color:var(--muted);font-size:13.5px;padding:6px 0}
+</style>
+
+<div class="pf-hero">
+  <div class="pf-top">
+    <div class="pf-ava-wrap">
+      <span class="pf-avatar{% if account_avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if account_avatar_url %}<img src="{{ account_avatar_url }}" alt="">{% else %}{{ (account.name or 'M')[0]|upper }}{% endif %}</span>
+      <a class="pf-ava-edit" id="pf-ava-pick" href="#hisob-avatar" title="Profil suratini o'zgartirish" aria-label="Profil suratini o'zgartirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.1L8.7 6h6.6l1.6 2.5H20v10.5H4V8.5Z"/><circle cx="12" cy="13.3" r="3.2"/></svg></a>
+    </div>
+    <div class="pf-id">
+      <h1>{{ account.name or 'Mijoz' }}</h1>
+      <div class="sub">
+        <span class="mono">{{ account.phone }}</span>
+        <span class="badge {{ 'st-courier' if account.role == 'COURIER' else 'st-acc' }}">{{ {'CUSTOMER': 'Mijoz', 'COURIER': 'Kuryer', 'SUPPLIER': 'Ta’minotchi'}.get(account.role, account.role) }}</span>
+        {% if account.kind == 'CORPORATE' %}<span class="badge st-done">Korporativ</span>{% endif %}
+      </div>
+    </div>
+    <nav class="pf-jump" aria-label="Profil bo‘limlari">
+      <button type="button" class="pill" id="qr" data-open-qr><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v3M17 20h3M14 20h.01"/></svg>QR kodim</button>
+      <a class="pill" href="#balans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Balans</a>
+      <a class="pill" href="#kashbek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.5 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg>Kashbek</a>
+      <a class="pill" href="#hisob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Hisob</a>
+    </nav>
+  </div>
+  <div class="pf-stats">
+    <div class="pf-stat {{ 'neg' if ns.debt > 0 else '' }}"><span>Jami qarzim</span><b>{% if ns.debt > 0 %}−{{ ns.debt|money }}<small>so‘m</small>{% else %}0<small>so‘m</small>{% endif %}</b></div>
+    <div class="pf-stat {{ 'pos' if ns.credit > 0 else '' }}"><span>Qoldig‘im</span><b>{{ ns.credit|money }}<small>so‘m</small></b></div>
+    <div class="pf-stat acc"><span>Kashbek bonus</span><b>{{ ns.bonus|money }}<small>so‘m</small></b></div>
+    <div class="pf-stat"><span>Kompaniyalar</span><b>{{ balance_rows|length }}<small>ta</small></b></div>
+  </div>
+</div>
+
+<div class="pf-grid">
+  <div class="pf-col">
+
+    <div class="card pf-anchor" id="balans">
+      <h2><span class="h-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg></span>Balans <small>{{ balance_rows|length }} ta kompaniya</small></h2>
+      <p class="sub">Har kompaniyada hisobingiz alohida: qarz, qoldiq, valyutalar</p>
+      <div class="co-list">
+      {% for r in balance_rows %}
+      {% set bal = r.balance %}
+      {% set tone = 'zero' if bal is none or bal == 0 else ('neg' if bal < 0 else 'pos') %}
+      <div class="co {{ tone }}">
+        <div class="co-head">
+          <div class="co-name">
+            <b>{{ r.company_name }}</b>
+            <div class="m">
+              {% if r.role %}<span>{{ {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'}.get(r.role, r.role) }}</span>{% else %}<span>Mijoz</span>{% endif %}
+              {% if r.is_supplier %}<span class="badge b-sup" title="Siz bu kompaniyaga mahsulot ham yetkazib berasiz">Ta’minotchi</span>{% endif %}
+              {% if r.phone_number1 %}<span class="mono" title="Kompaniya yozib qo‘ygan qo‘shimcha telefon">· {{ r.phone_number1 }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="co-amt">
+            {% if bal is none %}<b>—</b><span class="st">hisob topilmadi</span>
+            {% elif bal < 0 %}<b>−{{ (-bal)|money }} so‘m</b><span class="st">qarzingiz</span>
+            {% elif bal > 0 %}<b>{{ bal|money }} so‘m</b><span class="st">{% if r.is_supplier %}kompaniya qarzdor{% else %}qoldig‘ingiz{% endif %}</span>
+            {% else %}<b>0 so‘m</b><span class="st">qarz yo‘q</span>{% endif %}
+          </div>
+        </div>
+        {% set others = r.balances.items()|rejectattr(0, 'equalto', 'UZS')|list %}
+        <div class="co-foot">
+          <div class="chips">
+            {% for code, amount in others %}<span class="chip {{ 'neg' if amount < 0 else '' }}">{{ code }} {{ '−' if amount < 0 else '' }}{{ (amount|abs)|money }}</span>{% endfor %}
+            {% if r.bonus_balance %}<span class="chip bonus">Kashbek {{ r.bonus_balance|money }}</span>{% endif %}
+          </div>
+          <a class="co-link" href="/mijoz/kompaniya/{{ r.tenant_id }}">Katalog <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        {% if r.is_supplier and bal is not none and bal > 0 %}<div class="co-note">Musbat summa — kompaniya sizga to‘lashi kerak (yetkazib bergan mahsulotlaringiz uchun). Hisobni kompaniyaning 1C buxgalteriyasi yuritadi.</div>{% endif %}
+      </div>
+      {% else %}
+      <div class="empty-sm">Hali kompaniya yo‘q — kassada telefon raqamingizni bering yoki <a href="#qr" data-open-qr>QR kodingizni</a> skanerlatsangiz, kompaniya shu yerda paydo bo‘ladi.</div>
+      {% endfor %}
+      </div>
+    </div>
+
+  </div>
+  <div class="pf-col right">
+
+    <div class="card pf-anchor" id="kashbek">
+      <h2><span class="h-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.5 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg></span>Kashbek</h2>
+      <p class="sub">Sotuvlardan qaytgan bonuslar — qarzdan alohida hisoblanadi</p>
+      <div class="co-list">
+      {% for row in cashback_rows %}
+      <div class="co zero">
+        <div class="cb-head">
+          <b>{{ row.company_name }}</b>
+          <span class="cb-bonus">{{ row.bonus|money }} <small>so‘m</small></span>
+        </div>
+        {% if row.expiry_label %}
+        <div class="cb-burn">
+          {% if row.burning %}
+          {% for b in row.burning %}<span class="cb-burn-chip {{ 'soon' if b.days_left <= 7 }}">{{ b.amount|money }} so‘m — {{ b.valid_until.strftime('%d.%m.%Y') }} gacha{% if b.days_left <= 7 %} · {{ 'bugun oxirgi kun' if b.days_left == 0 else b.days_left ~ ' kun qoldi' }}{% endif %}</span>{% endfor %}
+          {% endif %}
+          <small>{{ row.expiry_label }}</small>
+        </div>
+        {% endif %}
+        {% if row.rules %}
+        <div class="cb-rules">
+          {% for r in row.rules %}
+          <span class="cb-rule">
+            {% if r.fixed_amount %}{{ r.fixed_amount|money }} so‘m{% else %}{{ r.percent }}%{% endif %}
+            {%- if r.min_amount %} · {{ r.min_amount|money }} so‘mdan{% endif %}
+            {%- if r.min_qty %} · {{ r.min_qty }} {{ 'kg' if r.scope == 'PRODUCT' else 'dona' }}+{% endif %}
+          </span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if row.transactions %}
+        <details class="cb-tx">
+          <summary>Oxirgi harakatlar ({{ row.transactions|length }})</summary>
+          <div style="margin-top:6px">
+            {% for tx in row.transactions %}
+            <div class="cb-row">
+              <span class="n">{{ tx.note or tx.kind }}<small style="color:var(--muted)"> · {{ tx.created_at.strftime('%d.%m.%Y %H:%M') if tx.created_at else '' }}</small></span>
+              <span class="{{ 'plus' if tx.amount > 0 else 'minus' }}">{{ '+' if tx.amount > 0 else '−' }}{{ tx.amount|abs|money }} so‘m</span>
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+        {% else %}
+        <div class="empty-sm" style="padding-top:8px">Hali bonus harakati yo‘q — xarid qilganingizda qoidaga mos bonus shu yerda paydo bo‘ladi.</div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="empty-sm">Kompaniyalaringiz hali kashbek qoidasini yoqmagan.</div>
+      {% endfor %}
+      </div>
+    </div>
+
+    <div class="card pf-anchor" id="hisob">
+      <h2><span class="h-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Hisob</h2>
+      <p class="sub">Ismingiz va suratingiz kompaniyalar va kuryerlar uchun ko‘rinadi</p>
+      <div class="pf-photo" id="hisob-avatar">
+        <span class="pf-avatar{% if account_avatar_url %} has-photo{% endif %}" aria-hidden="true">{% if account_avatar_url %}<img src="{{ account_avatar_url }}" alt="">{% else %}{{ (account.name or 'M')[0]|upper }}{% endif %}</span>
+        <div class="tx"><b>Profil surati</b><span>Profil sahifasida va kabinet sarlavhasida ko‘rinadi. Kvadrat rasm eng yaxshi chiqadi — yuklaganda markazdan avtomatik kesiladi.</span><span id="pf-file-name"></span></div>
+        <div class="acts">
+          <form method="post" action="/mijoz/profil/avatar" enctype="multipart/form-data">
+            <input class="pf-file" id="pf-photo-file" name="photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+            <label class="btn ghost sm" for="pf-photo-file">{{ 'Suratni almashtirish' if account_avatar_url else 'Surat yuklash' }}</label>
+            <button class="btn sm" type="submit">Saqlash</button>
+          </form>
+          {% if account_avatar_url %}
+          <form method="post" action="/mijoz/profil/avatar/delete" onsubmit="return confirm('Profil surati o‘chirilsinmi?')">
+            <button class="btn danger sm" type="submit">O'chirish</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      <form method="post" action="/mijoz/profil" class="acct-form">
+        <div class="field">
+          <label for="name">Ism</label>
+          <input id="name" name="name" value="{{ account.name or '' }}" placeholder="Ismingiz">
+        </div>
+        <button class="btn" type="submit">Saqlash</button>
+      </form>
+      <div class="info-list">
+        <div class="info-row">
+          <span class="i-ic ic-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
+          <div><b style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">{{ account.phone }}</b><span>Telefon — hisobning kaliti, o'zgartirilmaydi</span></div>
+        </div>
+        <div class="info-row">
+          <span class="i-ic ic-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><b>{{ {'CUSTOMER': 'Mijoz', 'COURIER': 'Kuryer', 'SUPPLIER': 'Ta’minotchi'}.get(account.role, account.role) }}</b><span>Mobil ilovadagi vazifangiz — administrator belgilaydi</span></div>
+        </div>
+        <div class="info-row">
+          <span class="i-ic ic-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/></svg></span>
+          <div><b>{{ {'INDIVIDUAL': 'Jismoniy shaxs', 'CORPORATE': 'Korporativ'}.get(account.kind, account.kind) }}</b><span>Hisob turi</span></div>
+        </div>
+      </div>
+      <div class="logout-zone">
+        <p>Bu qurilmadan chiqish — hisobingiz o‘chmaydi.</p>
+        <form method="post" action="/mijoz/chiqish" style="margin:0">
+          <button class="btn danger" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Chiqish
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<dialog class="qr-dlg" id="qr-dlg" aria-labelledby="qr-title">
+  <div class="qr-sheet">
+    <button type="button" class="qr-close" id="qr-close" aria-label="Yopish">×</button>
+    <h3 id="qr-title">QR kodim</h3>
+    <p class="lead">Kassirga shu ekranni ko‘rsating</p>
+    <div class="qr-box" id="qr-box"><img id="qr-img" alt="Mijoz QR kodi" width="240" height="240"></div>
+    <div class="qr-who">{{ account.name or 'Mijoz' }}<small>{{ account.phone }}</small></div>
+    <div class="qr-timer">Kod <b id="qr-left">{{ qr_ttl }}</b> soniyadan keyin o‘zi yangilanadi · <a href="#" id="qr-refresh">hozir yangilash</a></div>
+    <div class="qr-hint">Xaridlar, nasiya va kashbek sizning hisobingizga yoziladi. Telefon raqamini aytish ham ishlaydi — QR shunchaki tezroq.</div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  // QR faqat so'ralganda: dialog ochilganda rasm yuklanadi va 60 s taymer yuradi,
+  // yopilganda to'xtaydi. `#qr` (bosh sahifa tugmasi, eski /mijoz/qr) dialogni ochadi.
+  var ttl = {{ qr_ttl }}, left = ttl, timer = null;
+  var dlg = document.getElementById('qr-dlg'), img = document.getElementById('qr-img'),
+      box = document.getElementById('qr-box'), out = document.getElementById('qr-left');
+  function refresh(){ box.classList.remove('stale'); img.src = '/mijoz/qr.svg?t=' + Date.now(); left = ttl; out.textContent = left; }
+  function tick(){
+    left -= 1;
+    if (left <= 0) { refresh(); return; }
+    if (left <= 5) box.classList.add('stale');
+    out.textContent = left;
+  }
+  function open(){
+    if (dlg.open) return;
+    refresh();
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    timer = setInterval(tick, 1000);
+  }
+  function close(){
+    if (timer) { clearInterval(timer); timer = null; }
+    if (dlg.open) dlg.close();
+    if (location.hash === '#qr') history.replaceState(null, '', location.pathname + location.search);
+  }
+  document.querySelectorAll('[data-open-qr]').forEach(function(el){
+    el.addEventListener('click', function(e){ e.preventDefault(); open(); });
+  });
+  document.getElementById('qr-close').addEventListener('click', close);
+  document.getElementById('qr-refresh').addEventListener('click', function(e){ e.preventDefault(); refresh(); });
+  dlg.addEventListener('click', function(e){ if (e.target === dlg) close(); });   // tashqariga bosish — yopish
+  dlg.addEventListener('close', function(){ if (timer) { clearInterval(timer); timer = null; } });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && dlg.open) refresh(); });
+  function fromHash(){ if (location.hash === '#qr') open(); }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+<script>
+(function(){
+  var input = document.getElementById('pf-photo-file');
+  var pick = document.getElementById('pf-ava-pick');
+  var name = document.getElementById('pf-file-name');
+  if (!input) return;
+  if (pick) pick.addEventListener('click', function(e){ e.preventDefault(); input.click(); });
+  input.addEventListener('change', function(){
+    var f = input.files && input.files[0];
+    if (name) name.textContent = f ? f.name : '';
+  });
+})();
+</script>
+{% endblock %}

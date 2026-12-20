@@ -1,4 +1,8 @@
-{% extends "retail_admin/base.html" %}
+{# partial (cheksiz ro'yxatning keyingi qismi): faqat qatorlar chiziladi — sahifa qobig'isiz #}
+{% extends ("retail_admin/_rows_only.html" if partial else "retail_admin/base.html") %}
+{% from "retail_admin/_infinite.html" import more as inf_more %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
 {% block title %}Mijozlar — MXSell Retail{% endblock %}
 {% block heading %}Mijozlar{% endblock %}
 
@@ -9,10 +13,211 @@
 {%- endmacro %}
 
 {% set view = request.query_params.get('view', 'table') %}
+{% set acc_roles = {'CUSTOMER': 'Mijoz', 'COURIER': 'Kuryer', 'SUPPLIER': "Ta'minotchi"} %}
+{% set acc_role_badges = {'CUSTOMER': 'b-info', 'COURIER': 'b-warn', 'SUPPLIER': 'b-ok'} %}
+{% set acc_kinds = {'INDIVIDUAL': 'Jismoniy', 'CORPORATE': 'Korporativ'} %}
+{% set acc_link_roles = {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'} %}
+
+{# Ro'yxat qatori — karta va jadval ko'rinishi. Birinchi yuklash ham, cheksiz ro'yxatning keyingi qismlari ham shu makroslardan #}
+{% macro cust_card(c) -%}
+    {% set acc = accounts_by_customer.get(c.id) %}
+    <div class="item-card" data-row-id="{{ c.id }}">
+      <div class="hd">
+        {% if acc and acc.avatar_url %}<span class="ui-avatar has-photo" aria-hidden="true"><img src="{{ acc.avatar_url }}" alt=""></span>{% else %}<span class="ui-avatar" aria-hidden="true">{{ (c.name or '?')[0]|upper }}</span>{% endif %}
+        <div><div class="t"><a href="/retail-admin/customers/{{ c.id }}">{{ c.name }}</a></div><div class="sub">Mijoz #{{ c.id }}{% if c.external_id %} · 1C {{ c.external_id }}{% else %} · {% if writable %}<form method="post" action="/retail-admin/customers/{{ c.id }}/push-1c" style="display:inline;margin:0"><button type="submit" class="badge b-warn" style="border:0;cursor:pointer;font-size:8px" title="1C ga qayta yuborish (Basic auth: kompaniya 1C logini/paroli)">1C ga yuborilmagan · yuborish</button></form>{% else %}<span class="badge b-warn" style="font-size:8px">1C ga yuborilmagan</span>{% endif %}{% endif %}</div></div>
+      </div>
+      <div class="kv"><span>Telefon</span><b>{{ c.phone_number or '—' }}{% if c.phone_number1 %} <small class="muted">· {{ c.phone_number1 }}</small>{% endif %}</b></div>
+      <div class="kv"><span>Karta</span><span class="mono">{{ c.card_number or '—' }}</span></div>
+      <div class="kv"><span>Jinsi · yoshi</span><span>{{ gender_labels.get(c.gender, '—') }}{% if c.birth_date %} · {{ c.age }} yosh <small class="muted">({{ c.birth_date.strftime('%d.%m.%Y') }})</small>{% endif %}</span></div>
+      {% if c.is_supplier %}<div class="kv"><span>Rol</span><span class="badge b-ok" title="Kompaniyaga mahsulot ham yetkazib beradi">Ta'minotchi</span></div>{% endif %}
+      {% if acc %}
+      <div class="kv"><span>Hisob</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+        {% if acc.role != 'CUSTOMER' %}<span class="badge {{ acc_role_badges.get(acc.role, 'b-info') }}">{{ acc_roles.get(acc.role, acc.role) }}</span>{% endif %}
+        {% if acc.link_role %}<span class="badge b-info">{{ acc_link_roles.get(acc.link_role, acc.link_role) }}</span>{% endif %}
+        {% if acc.role == 'CUSTOMER' and not acc.link_role %}<span class="badge b-info">Mijoz</span>{% endif %}
+        {% if acc.kind == 'CORPORATE' or acc.link_role %}<span class="badge b-ok">Korporativ</span>{% endif %}
+        {% if acc.status == 'BLOCKED' %}<span class="badge b-bad">Blok</span>{% endif %}
+        {% if acc.link_status == 'INACTIVE' %}<span class="badge b-mute">Nofaol</span>{% endif %}
+        {% if is_sa %}<a class="mono" style="font-size:10px;align-self:center" href="/retail-admin/customer-accounts/{{ acc.id }}" title="Global hisob">#{{ acc.id }}</a>{% endif %}
+      </span></div>
+      {% endif %}
+      <div class="foot">
+        {%- if c.is_supplier %}
+        {#- Ta'minotchi balansi TESKARI: musbat = KOMPANIYA qarzdor (mijozda musbat = mijoz qarzdor) -#}
+        <span class="badge {{ 'b-bad' if c.balance > 0 else 'b-ok' }}" title="Ta'minotchi: musbat = kompaniya qarzdor">
+          {%- if c.balance > 0 %}biz qarzdor {{ c.balance|money }}{% elif c.balance < 0 %}avans {{ (-c.balance)|money }}{% else %}qarz yo‘q{% endif %} so‘m</span>
+        {%- else %}
+        <span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ c.balance|money }} so‘m</span>
+        {%- endif %}
+        <div class="foot-actions">
+          <a class="pill-btn" href="/retail-admin/customers/{{ c.id }}">Batafsil</a>
+          {% if writable or kind_can_edit %}{% call rmenu(c.name) %}
+            {% if is_sa and acc %}
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-account', this)"
+              data-action="/retail-admin/customer-accounts/{{ acc.id }}/update"
+              data-role="{{ acc.role }}" data-kind="{{ acc.kind }}" data-status="{{ acc.status }}"
+              data-gender="{{ acc.gender or '' }}" data-birth_date="{{ acc.birth_date or '' }}" data-age="{{ acc.age if acc.age is not none else '' }}">{{ ic('users') }}Global hisob</button>
+            {% endif %}
+            {% if kind_can_edit %}
+            <form method="post" action="/retail-admin/customers/{{ c.id }}/kind" style="margin:0">
+              <input type="hidden" name="next" value="/customers">
+              <input type="hidden" name="kind" value="{{ 'INDIVIDUAL' if (acc and acc.kind == 'CORPORATE') else 'CORPORATE' }}">
+              <button type="submit" class="rmenu-item" role="menuitem"
+                      title="Tur global — bog'langan hamma kompaniya kassalariga yetkaziladi">{{ ic('users') }}{{ 'Jismoniy qilish' if (acc and acc.kind == 'CORPORATE') else 'Korporativ qilish' }}</button>
+            </form>
+            {% endif %}
+            {% if not c.external_id %}
+            <form method="post" action="/retail-admin/customers/{{ c.id }}/push-1c" style="margin:0">
+              <button type="submit" class="rmenu-item" role="menuitem"
+                      title="Basic auth: kompaniya 1C logini va paroli">{{ ic('link') }}1C ga yuborish</button>
+            </form>
+            {% endif %}
+            <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+              data-action="/retail-admin/customers/{{ c.id }}/update"
+              data-name="{{ c.name }}" data-phone_number="{{ c.phone_number or '' }}"
+              data-card_number="{{ c.card_number or '' }}" data-address="{{ c.address or '' }}"
+              data-phone_number1="{{ c.phone_number1 or '' }}"
+              data-gender="{{ c.gender or '' }}" data-birth_date="{{ c.birth_date or '' }}" data-age="{{ c.age if c.age is not none else '' }}"
+              data-is_supplier="{{ '1' if c.is_supplier else '0' }}">{{ ic('edit') }}Tahrirlash</button>
+            {% if can_delete_customers %}
+            <div class="rmenu-sep"></div>
+            <form method="post" action="/retail-admin/customers/{{ c.id }}/delete" style="margin:0"
+                  onsubmit="return confirm('Mijozni o‘chirish? 1C sozlangan bo‘lsa, 1C da ham o‘chiriladi.');">
+              <button type="submit" class="rmenu-item danger" role="menuitem">{{ ic('trash') }}O‘chirish</button>
+            </form>
+            {% endif %}
+          {% endcall %}{% endif %}
+        </div>
+      </div>
+    </div>
+{%- endmacro %}
+
+{% macro cust_tr(c) -%}
+    {% set acc = accounts_by_customer.get(c.id) %}
+    <tr data-row-id="{{ c.id }}">
+      <td>{{ c.id }}</td>
+      <td><div class="ui-namecell">{% if acc and acc.avatar_url %}<span class="ui-mini-avatar has-photo"><img src="{{ acc.avatar_url }}" alt=""></span>{% else %}<span class="ui-mini-avatar">{{ (c.name or '?')[0]|upper }}</span>{% endif %}<div><a href="/retail-admin/customers/{{ c.id }}"><b>{{ c.name }}</b></a><small>{% if c.external_id %}1C {{ c.external_id }}{% else %}{% if writable %}<form method="post" action="/retail-admin/customers/{{ c.id }}/push-1c" style="display:inline;margin:0"><button type="submit" class="badge b-warn" style="border:0;cursor:pointer;font-size:8px" title="1C ga qayta yuborish (Basic auth: kompaniya 1C logini/paroli)">1C ga yuborilmagan · yuborish</button></form>{% else %}<span class="badge b-warn" style="font-size:8px">1C ga yuborilmagan</span>{% endif %}{% endif %}</small></div></div></td>
+      <td>{{ c.phone_number or '' }}{% if c.phone_number1 %}<br><small class="muted">{{ c.phone_number1 }}</small>{% endif %}</td>
+      <td>{% if c.gender %}{{ gender_labels.get(c.gender, c.gender) }}{% endif %}{% if c.birth_date %}{% if c.gender %} · {% endif %}{{ c.age }} yosh <span class="muted">· {{ c.birth_date.strftime('%d.%m.%Y') }}</span>{% endif %}{% if not c.gender and not c.birth_date %}<span class="muted">—</span>{% endif %}</td>
+      <td class="mono">{{ c.card_number or '' }}</td>
+      <td>{% if c.is_supplier %}<span class="badge b-ok" title="Kompaniyaga mahsulot ham yetkazib beradi">Ta'minotchi</span> {% endif %}{% if acc %}
+        {% if acc.role != 'CUSTOMER' %}<span class="badge {{ acc_role_badges.get(acc.role, 'b-info') }}">{{ acc_roles.get(acc.role, acc.role) }}</span>{% endif %}
+        {% if acc.link_role %}<span class="badge b-info">{{ acc_link_roles.get(acc.link_role, acc.link_role) }}</span>{% endif %}
+        {% if acc.role == 'CUSTOMER' and not acc.link_role %}<span class="badge b-info">Mijoz</span>{% endif %}
+        {% if acc.kind == 'CORPORATE' or acc.link_role %}<span class="badge b-ok">Korporativ</span>{% endif %}
+        {% if acc.status == 'BLOCKED' %}<span class="badge b-bad">Blok</span>{% endif %}
+        {% if acc.link_status == 'INACTIVE' %}<span class="badge b-mute">Nofaol</span>{% endif %}
+        {% if is_sa %}<a class="mono" style="font-size:10px" href="/retail-admin/customer-accounts/{{ acc.id }}" title="Global hisob">#{{ acc.id }}</a>{% endif %}
+        {% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">{% if c.is_supplier %}<span class="badge {{ 'b-bad' if c.balance > 0 else 'b-ok' }}"
+        title="Ta'minotchi: musbat = kompaniya qarzdor">{{ c.balance|money }}{% if c.balance > 0 %} (biz){% endif %}</span>
+        {% else %}<span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ c.balance|money }}</span>{% endif %}</td>
+      {% if writable or kind_can_edit %}
+      <td class="act" data-label="Amallar">{% call rmenu(c.name) %}
+        {% if is_sa and acc %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-account', this)"
+          data-action="/retail-admin/customer-accounts/{{ acc.id }}/update"
+          data-role="{{ acc.role }}" data-kind="{{ acc.kind }}" data-status="{{ acc.status }}"
+          data-gender="{{ acc.gender or '' }}" data-birth_date="{{ acc.birth_date or '' }}" data-age="{{ acc.age if acc.age is not none else '' }}">{{ ic('users') }}Global hisob</button>
+        {% endif %}
+        {% if kind_can_edit %}
+        <form method="post" action="/retail-admin/customers/{{ c.id }}/kind" style="margin:0">
+          <input type="hidden" name="next" value="/customers">
+          <input type="hidden" name="kind" value="{{ 'INDIVIDUAL' if (acc and acc.kind == 'CORPORATE') else 'CORPORATE' }}">
+          <button type="submit" class="rmenu-item" role="menuitem"
+                  title="Tur global — bog'langan hamma kompaniya kassalariga yetkaziladi">{{ ic('users') }}{{ 'Jismoniy qilish' if (acc and acc.kind == 'CORPORATE') else 'Korporativ qilish' }}</button>
+        </form>
+        {% endif %}
+        {% if not c.external_id %}
+        <form method="post" action="/retail-admin/customers/{{ c.id }}/push-1c" style="margin:0">
+          <button type="submit" class="rmenu-item" role="menuitem"
+                  title="Basic auth: kompaniya 1C logini va paroli">{{ ic('link') }}1C ga yuborish</button>
+        </form>
+        {% endif %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+          data-action="/retail-admin/customers/{{ c.id }}/update"
+          data-name="{{ c.name }}" data-phone_number="{{ c.phone_number or '' }}"
+          data-card_number="{{ c.card_number or '' }}" data-address="{{ c.address or '' }}"
+          data-phone_number1="{{ c.phone_number1 or '' }}"
+          data-gender="{{ c.gender or '' }}" data-birth_date="{{ c.birth_date or '' }}" data-age="{{ c.age if c.age is not none else '' }}"
+          data-is_supplier="{{ '1' if c.is_supplier else '0' }}">{{ ic('edit') }}Tahrirlash</button>
+        {% if can_delete_customers %}
+        <div class="rmenu-sep"></div>
+        <form method="post" action="/retail-admin/customers/{{ c.id }}/delete" style="margin:0"
+              onsubmit="return confirm('Mijozni o‘chirish? 1C sozlangan bo‘lsa, 1C da ham o‘chiriladi.');">
+          <button type="submit" class="rmenu-item danger" role="menuitem">{{ ic('trash') }}O‘chirish</button>
+        </form>
+        {% endif %}
+      {% endcall %}</td>
+      {% endif %}
+    </tr>
+{%- endmacro %}
+
+{# Tasdiq kutayotgan ulanish — ro'yxatning O'ZIDA, oddiy mijoz itemidek; kichik belgi bilan.
+   Tasdiqlash — item menyusidan (kassa QR skanerining o'rnini bosadi; egasining talabi 2026-12-11). #}
+{% macro wait_tr(r) -%}
+    <tr class="cust-wait" data-wait-id="{{ r.id }}">
+      <td><span class="muted">—</span></td>
+      <td><div class="ui-namecell"><span class="ui-mini-avatar wait" aria-hidden="true">{{ (r.name or '?')[0]|upper }}</span><div><b>{{ r.name or 'Ism yo‘q' }}</b><small><span class="badge b-warn">Tasdiq kutilmoqda</span> · {{ 'Telegram bot' if r.source == 'BOT' else 'Mobil ilova' }}{% if r.branch_id and signup_branch_names %} · {{ signup_branch_names.get(r.branch_id, '') }}{% endif %} · {{ r.created_at.strftime('%d.%m %H:%M') if r.created_at else '' }}</small></div></div></td>
+      <td>{{ r.phone }}</td>
+      <td><span class="muted">—</span></td>
+      <td class="mono"><span class="muted">—</span></td>
+      <td><span class="badge b-info" title="Hali kompaniya mijozi emas — tasdiqlanmagan">Ulanmagan</span></td>
+      <td class="num"><span class="muted">—</span></td>
+      {% if writable or kind_can_edit %}<td class="act" data-label="Amallar">{% if signup_can_confirm %}{% call rmenu(r.name or r.phone) %}
+        <form method="post" action="/retail-admin/customers/signup-request/{{ r.id }}/confirm" style="margin:0">
+          <input type="hidden" name="next" value="/retail-admin/customers">
+          <button type="submit" class="rmenu-item" role="menuitem" title="Mijozni ochish (1C sozlangan bo‘lsa 1C da) va do‘konni ulash">{{ ic('check') }}Tasdiqlash</button>
+        </form>
+      {% endcall %}{% endif %}</td>{% endif %}
+    </tr>
+{%- endmacro %}
+
+{% macro wait_card(r) -%}
+    <div class="item-card cust-wait" data-wait-id="{{ r.id }}">
+      <div class="hd">
+        <span class="ui-avatar wait" aria-hidden="true">{{ (r.name or '?')[0]|upper }}</span>
+        <div><div class="t"><b>{{ r.name or 'Ism yo‘q' }}</b></div>
+        <div class="sub"><span class="badge b-warn">Tasdiq kutilmoqda</span> · {{ 'Telegram bot' if r.source == 'BOT' else 'Mobil ilova' }}</div></div>
+      </div>
+      <div class="kv"><span>Telefon</span><b>{{ r.phone }}</b></div>
+      <div class="kv"><span>So‘ralgan</span><span>{{ r.created_at.strftime('%d.%m.%Y %H:%M') if r.created_at else '—' }}</span></div>
+      {% if r.branch_id and signup_branch_names %}<div class="kv"><span>Filial</span><span>{{ signup_branch_names.get(r.branch_id, '—') }}</span></div>{% endif %}
+      <div class="foot">
+        <span class="badge b-info" title="Hali kompaniya mijozi emas — tasdiqlanmagan">Ulanmagan</span>
+        <div class="foot-actions">
+          {% if signup_can_confirm %}{% call rmenu(r.name or r.phone) %}
+            <form method="post" action="/retail-admin/customers/signup-request/{{ r.id }}/confirm" style="margin:0">
+              <input type="hidden" name="next" value="/retail-admin/customers">
+              <button type="submit" class="rmenu-item" role="menuitem" title="Mijozni ochish va do‘konni ulash">{{ ic('check') }}Tasdiqlash</button>
+            </form>
+          {% endcall %}{% endif %}
+        </div>
+      </div>
+    </div>
+{%- endmacro %}
 
 {% block content %}
+{% if partial %}{% for c in customers %}{% if view == 'grid' %}{{ cust_card(c) }}{% else %}{{ cust_tr(c) }}{% endif %}{% endfor %}{% else %}
+<style>
+/* Tasdiq kutayotgan qator — ro'yxatda oddiy item, lekin kichik belgi va chap chiziq bilan */
+.cust-wait .ui-avatar.wait,.cust-wait .ui-mini-avatar.wait{background:var(--warnbg);color:var(--warn)}
+#cust-table tr.cust-wait{box-shadow:inset 3px 0 0 var(--warn)}
+.cards .item-card.cust-wait{border-left:3px solid var(--warn)}
+.cust-wait .badge.b-warn{font-size:9px}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Jami mijozlar', total, 'filtr bo‘yicha') }}
+  {# ro'yxat pastga tushganda yuklanib boradi — bu uchtasi ko'rsatilgan mijozlar bo'yicha, har qism bilan yangilanadi #}
+  {{ kpi('Ko‘rsatilgan', customers|length, 'ro‘yxatda yuklangan yozuv', 'info', key='shown') }}
+  {{ kpi('Qarzdorlar', customers|selectattr('balance', 'lt', 0)|list|length, 'ko‘rsatilganlar ichida', 'bad', key='debtors') }}
+  {{ kpi('Balans yig‘indisi', customers|map(attribute='balance')|sum|money ~ " so‘m", 'ko‘rsatilganlar bo‘yicha', 'ok', key='balance') }}
+  {{ kpi('1C ga yuborilmagan', unsynced_count, 'sinxron emas', 'warn') }}
+</div>
 <div class="card">
   <form class="toolbar" method="get" action="/retail-admin/customers">
+    <input type="hidden" name="view" value="{{ view }}">
+    {% if show_accounts %}<input type="hidden" name="accounts" value="1">{% endif %}
     <div><label>Qidirish</label>
       <input name="search" placeholder="Nomi / telefon / karta…" value="{{ search }}" style="width:220px"></div>
     <div><label>Filtr</label>
@@ -20,62 +225,129 @@
         <option value="">Barchasi</option>
         <option value="1" {% if debt == '1' %}selected{% endif %}>Faqat qarzdorlar</option>
       </select></div>
+    <div><label>Ta'minotchi</label>
+      <select name="supplier" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="1" {% if supplier == '1' %}selected{% endif %}>Faqat ta'minotchilar</option>
+        <option value="0" {% if supplier == '0' %}selected{% endif %}>Ta'minotchi bo'lmaganlar</option>
+      </select></div>
+    <div><label>Hisob roli</label>
+      <select name="acc_role" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for r in acc_roles %}<option value="{{ r }}" {% if acc_role == r %}selected{% endif %}>{{ acc_roles[r] }}</option>{% endfor %}
+      </select></div>
+    <div><label>Hisob turi</label>
+      <select name="acc_kind" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for k, label in acc_kinds.items() %}<option value="{{ k }}" {% if acc_kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label>Hisob holati</label>
+      <select name="acc_status" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="ACTIVE" {% if acc_status == 'ACTIVE' %}selected{% endif %}>Faol</option>
+        <option value="BLOCKED" {% if acc_status == 'BLOCKED' %}selected{% endif %}>Bloklangan</option>
+      </select></div>
+    <div><label>1C holati</label>
+      <select name="onec" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="1" {% if onec == '1' %}selected{% endif %}>1C ga yuborilgan</option>
+        <option value="0" {% if onec == '0' %}selected{% endif %}>Yuborilmagan</option>
+      </select></div>
     <button type="submit" class="ghost">Qo'llash</button>
-    <div class="spacer"></div>
-    <span class="count-pill">{{ total }} ta</span>
-    <span class="view-toggle">
-      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
-      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
-    </span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi mijoz</button>{% endif %}
+    {% if search or debt == '1' or acc_role or acc_kind or acc_status or onec or supplier %}
+    <a class="btn ghost" href="/retail-admin/customers?view={{ view }}{% if show_accounts %}&accounts=1{% endif %}">Tozalash</a>
+    {% endif %}
+    {% if is_sa %}
+    <a class="btn {{ 'ghost' if not show_accounts else '' }}" {% if show_accounts %}style="background:var(--ink);color:var(--on-ink)"{% endif %} href="?{{ qs(accounts='' if show_accounts else '1', apage='') }}" title="Mobil ilovaning global hisoblari (hamma kompaniyalar bo‘yicha) — faqat SUPERADMIN" aria-pressed="{{ 'true' if show_accounts else 'false' }}">{{ 'Global hisoblarni yashirish' if show_accounts else 'Global hisoblar' }}</a>
+    {% endif %}
   </form>
+</div>
+
+{% if is_sa and (account_hits or show_accounts) %}
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Global hisoblar</h2><p>{% if show_accounts %}Mobil ilovaning hamma hisoblari (kompaniyalar bo‘ylab){% if search %} — «{{ search }}» bo‘yicha{% endif %}; hisob roli/turi/holati filtrlari shu ro‘yxatga ham qo‘llanadi. Kompaniyaga biriktirilmagan hisobni shu yerdan biriktirish mumkin.{% else %}Qidiruvga mos mobil hisoblar. Kompaniyaga biriktirilmagan hisobni shu yerdan biriktirish mumkin.{% endif %}</p></div>
+    <span class="count-pill">{{ accounts_total if show_accounts else account_hits|length }} ta</span>
+  </div>
+  {% if show_accounts and not account_hits %}<p class="muted" style="margin:10px 0 0">Hisob topilmadi.</p>{% endif %}
+  {% if account_hits %}
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>Telefon</th><th>Nomi</th><th>Jinsi · tug'ilgan sana</th><th>Rol</th><th>Turi</th><th>Holat</th><th>Amal</th></tr>
+    {% for a in account_hits %}
+    <tr>
+      <td class="mono"><a href="/retail-admin/customer-accounts/{{ a.id }}"><b>{{ a.phone }}</b></a></td>
+      <td><div class="ui-namecell">{% set av = (account_avatars or {}).get(a.id) %}{% if av %}<span class="ui-mini-avatar has-photo"><img src="{{ av }}" alt=""></span>{% else %}<span class="ui-mini-avatar">{{ (a.name or '?')[0]|upper }}</span>{% endif %}<span>{{ a.name or '—' }}</span></div></td>
+      <td>{% if a.gender %}{{ gender_labels.get(a.gender, a.gender) }}{% endif %}{% if a.birth_date %}{% if a.gender %} · {% endif %}{{ a.birth_date.strftime('%d.%m.%Y') }} <span class="muted">({{ a.age }} yosh)</span>{% endif %}{% if not a.gender and not a.birth_date %}<span class="muted">—</span>{% endif %}</td>
+      <td><span class="badge {{ acc_role_badges.get(a.role, 'b-info') }}">{{ acc_roles.get(a.role, a.role) }}</span></td>
+      <td>{{ acc_kinds.get(a.kind, a.kind) }}</td>
+      <td><span class="badge {{ 'b-ok' if a.status == 'ACTIVE' else 'b-bad' }}">{{ 'Faol' if a.status == 'ACTIVE' else 'Bloklangan' }}</span></td>
+      <td>
+        {% set linked_customer = account_hit_customers.get(a.id) %}
+        {% if linked_customer %}
+        <a class="pill-btn" href="/retail-admin/customers/{{ linked_customer }}">Mijoz kartasi</a>
+        {% else %}
+        <form method="post" action="/retail-admin/customer-accounts/{{ a.id }}/attach" style="display:inline">
+          <input type="hidden" name="tenant_id" value="{{ tenant_id }}">
+          <input type="hidden" name="name" value="{{ a.name or '' }}">
+          <input type="hidden" name="next" value="customers">
+          <button type="submit">Kompaniyaga biriktirish</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+  {% if show_accounts and (apage > 1 or accounts_has_next) %}
+  <div class="pager" style="display:flex;gap:8px;align-items:center;margin-top:10px">
+    {% if apage > 1 %}<a class="btn ghost" href="?{{ qs(accounts='1', apage=apage - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted">{{ apage }}-sahifa</span>
+    {% if accounts_has_next %}<a class="btn ghost" href="?{{ qs(accounts='1', apage=apage + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="ui-section-head">
+    <div><h2>Mijozlar ro‘yxati</h2><p>Telefon, karta va balans bo‘yicha qidiruv natijalari.</p></div>
+    <div class="ui-section-actions">
+      <span class="count-pill">{{ total }} ta</span>
+    <span class="view-toggle">
+      <a href="?{{ qs(view='table') }}" class="{{ 'on' if view == 'table' else '' }}" title="Jadval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span></a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span></a>
+    </span>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi mijoz</button>{% endif %}
+    </div>
+  </div>
+
 
   {% if view == 'grid' %}
-  <div class="cards">
-    {% for c in customers %}
-    <div class="item-card">
-      <div class="t"><a href="/retail-admin/customers/{{ c.id }}">{{ c.name }}</a></div>
-      <div class="kv"><span>Telefon</span><b>{{ c.phone_number or '—' }}</b></div>
-      <div class="kv"><span>Karta</span><span class="mono">{{ c.card_number or '—' }}</span></div>
-      <div class="foot">
-        <span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ c.balance|money }} so'm</span>
-      </div>
-    </div>
-    {% else %}<p class="muted">Mijoz topilmadi</p>{% endfor %}
+  <div class="cards" id="cust-cards">
+    {% for r in signup_waiting %}{{ wait_card(r) }}{% endfor %}
+    {% for c in customers %}{{ cust_card(c) }}
+    {% else %}{% if not signup_waiting %}<div class="ui-empty"><h3>Mijoz topilmadi</h3><p>Qidiruvni o‘zgartiring yoki yangi mijoz qo‘shing.</p></div>{% endif %}{% endfor %}
   </div>
   {% else %}
-  <div class="tablewrap" style="margin-top:10px"><table>
+  <div class="tablewrap" style="margin-top:10px"><table id="cust-table">
     <tr>
       <th>{{ th_sort('id', 'ID') }}</th>
       <th>{{ th_sort('name', 'Nomi') }}</th>
-      <th>Telefon</th><th>Karta</th>
-      <th class="num">{{ th_sort('balance', 'Balans') }}</th>{% if writable %}<th></th>{% endif %}
+      <th>Telefon</th><th>Jinsi · yoshi</th><th>Karta</th><th>Hisob</th>
+      <th class="num">{{ th_sort('balance', 'Balans') }}</th>{% if writable or kind_can_edit %}<th></th>{% endif %}
     </tr>
-    {% for c in customers %}
-    <tr>
-      <td>{{ c.id }}</td>
-      <td><a href="/retail-admin/customers/{{ c.id }}">{{ c.name }}</a></td>
-      <td>{{ c.phone_number or '' }}</td>
-      <td class="mono">{{ c.card_number or '' }}</td>
-      <td class="num"><span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ c.balance|money }}</span></td>
-      {% if writable %}
-      <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-        data-action="/retail-admin/customers/{{ c.id }}/update"
-        data-name="{{ c.name }}" data-phone_number="{{ c.phone_number or '' }}"
-        data-card_number="{{ c.card_number or '' }}" data-external_id="{{ c.external_id or '' }}"
-      >Tahrirlash</button></td>
-      {% endif %}
-    </tr>
-    {% else %}<tr><td colspan="6" class="muted">Mijoz topilmadi</td></tr>{% endfor %}
+    {% for r in signup_waiting %}{{ wait_tr(r) }}{% endfor %}
+    {% for c in customers %}{{ cust_tr(c) }}
+    {% else %}{% if not signup_waiting %}<tr><td colspan="8" class="muted">Mijoz topilmadi</td></tr>{% endif %}{% endfor %}
   </table></div>
   {% endif %}
 
-  <div class="pager">
-    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
-    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
-    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
-  </div>
+  {% if customers %}
+  {# Cheksiz ro'yxat (umumiy qism — _infinite.html): pastga tushganda keyingi qism o'zi yuklanadi (?part=rows) #}
+  {{ inf_more(list='#cust-table, #cust-cards', key='customers', page=page, has_next=has_next, page_from=page_from,
+              page_to=page_to, total=total, per_page=per_page, qs=qs) }}
+  {% endif %}
 </div>
 
 {% if writable %}
@@ -85,11 +357,43 @@
   <div class="dlg-body">
     <form method="post" action="/retail-admin/customers/create">
       <div><label>Nomi / F.I.Sh. *</label><input name="name" required></div>
+      <div><label>Mijoz turi *</label>
+        <select name="kind" id="new-customer-kind" onchange="newCustomerKindToggle()">
+          <option value="INDIVIDUAL">Oddiy mijoz</option>
+          <option value="CORPORATE">Korporativ mijoz</option>
+        </select></div>
       <div class="row">
         <div><label>Telefon</label><input name="phone_number" placeholder="+998..."></div>
+        <div><label>Qo'shimcha telefon</label><input name="phone_number1" placeholder="+998... (ixtiyoriy)"></div>
         <div><label>Karta raqami</label><input name="card_number"></div>
       </div>
-      <div><label>1C kontragent kodi (ixtiyoriy)</label><input name="external_id"></div>
+      <div><label>Manzil</label><input name="address" placeholder="Shahar, ko‘cha, uy…"></div>
+      <div class="row">
+        <div><label>Jinsi</label>
+          <select name="gender"><option value="">— ko'rsatilmagan —</option><option value="MALE">Erkak</option><option value="FEMALE">Ayol</option></select></div>
+        <div><label>Tug'ilgan sana</label><input name="birth_date" type="date" max="{{ today }}"></div>
+        <div><label>Yoshi</label><input name="age" type="number" min="0" max="150" placeholder="sana bo'lmasa"></div>
+      </div>
+      <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" name="is_supplier" value="1" style="width:auto"> Ta'minotchi — kompaniyaga mahsulot ham yetkazib beradi</label>
+        <p class="muted" style="font-size:10.5px;margin:2px 0 0">Xaridor sifatida hamma narsa avvalgidek; balansni 1C boshqaradi (musbat balans — kompaniya ta'minotchiga qarzdor).</p></div>
+      {% if corporate_customers %}
+      <div id="new-customer-corp">
+        <div class="row">
+          <div><label>Korporativ mijozga biriktirish (ixtiyoriy)</label>
+            <select name="parent_customer_id">
+              <option value="0">— Biriktirmaslik —</option>
+              {% for p in corporate_customers %}<option value="{{ p.id }}">{{ p.name }} (#{{ p.id }})</option>{% endfor %}
+            </select></div>
+          <div><label>Korporativ lavozim</label>
+            <select name="parent_role">
+              <option value="STAFF">Xodim</option>
+              <option value="MANAGER">Menejer</option>
+              <option value="HEAD">Rahbar</option>
+            </select></div>
+        </div>
+      </div>
+      {% endif %}
+      <p class="muted" style="font-size:10.5px;margin:2px 0 0">1C kodi avtomatik olinadi: kompaniyada 1C hisobi sozlangan bo‘lsa, mijoz <b>add_client</b> orqali 1C da ochiladi va 1C qaytargan <b>id</b> biriktiriladi. 1C javob bermasa mijoz lokal bazada saqlanadi va «1C ga yuborilmagan» deb belgilanadi. <b>Korporativ mijoz uchun telefon raqami majburiy.</b></p>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Qo'shish</button>
@@ -98,6 +402,16 @@
   </div>
 </dialog>
 {% endif %}
+
+<script>
+function newCustomerKindToggle(){
+  var kind = document.getElementById('new-customer-kind');
+  var box = document.getElementById('new-customer-corp');
+  if (!kind || !box) return;
+  box.style.display = (kind.value === 'CORPORATE') ? 'none' : '';
+}
+newCustomerKindToggle();
+</script>
 
 {% if writable %}
 <dialog id="dlg-edit">
@@ -108,9 +422,19 @@
       <div><label>Nomi / F.I.Sh. *</label><input name="name" required></div>
       <div class="row">
         <div><label>Telefon</label><input name="phone_number"></div>
+        <div><label>Qo'shimcha telefon</label><input name="phone_number1" placeholder="ixtiyoriy"></div>
         <div><label>Karta raqami</label><input name="card_number"></div>
       </div>
-      <div><label>1C kontragent kodi</label><input name="external_id"></div>
+      <div><label>Manzil</label><input name="address"></div>
+      <div class="row">
+        <div><label>Jinsi</label>
+          <select name="gender"><option value="">— ko'rsatilmagan —</option><option value="MALE">Erkak</option><option value="FEMALE">Ayol</option></select></div>
+        <div><label>Tug'ilgan sana</label><input name="birth_date" type="date" max="{{ today }}"></div>
+        <div><label>Yoshi</label><input name="age" type="number" min="0" max="150" placeholder="sana bo'lmasa"></div>
+      </div>
+      <p class="muted" style="font-size:10.5px;margin:2px 0 0">Tug'ilgan sana kiritilsa yosh shundan hisoblanadi; faqat yosh kiritilsa taxminiy sana saqlanadi; ikkalasi bo‘sh — tozalanadi.</p>
+      <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" name="is_supplier" value="1" style="width:auto"> Ta'minotchi — kompaniyaga mahsulot ham yetkazib beradi</label></div>
+      <p class="muted" style="font-size:10.5px;margin:2px 0 0">Mijoz 1C da mavjud bo‘lsa (1C kodi bor), o‘zgarishlar <b>edit_client</b> (PATCH) orqali 1C ga yuboriladi. 1C javob bermasa lokal ma’lumot saqlanadi va ogohlantirish chiqadi.</p>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Saqlash</button>
@@ -118,5 +442,44 @@
     </form>
   </div>
 </dialog>
+{% endif %}
+
+{% if writable and is_sa %}
+<dialog id="dlg-account">
+  <div class="dlg-head"><h3>Global hisob</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div class="row">
+        <div><label>Rol</label>
+          <select name="role">
+            {% for r in acc_roles %}<option value="{{ r }}">{{ acc_roles[r] }}</option>{% endfor %}
+          </select></div>
+        <div><label>Turi</label>
+          <select name="kind">
+            {% for k, label in acc_kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div><label>Holat</label>
+        <select name="status">
+          <option value="ACTIVE">Faol</option>
+          <option value="BLOCKED">Bloklangan</option>
+        </select></div>
+      <div class="row">
+        <div><label>Jinsi</label>
+          <select name="gender"><option value="">— ko'rsatilmagan —</option><option value="MALE">Erkak</option><option value="FEMALE">Ayol</option></select></div>
+        <div><label>Tug'ilgan sana</label><input name="birth_date" type="date" max="{{ today }}"></div>
+        <div><label>Yoshi</label><input name="age" type="number" min="0" max="150" placeholder="sana bo'lmasa"></div>
+      </div>
+      <p class="muted" style="font-size:10.5px;margin:4px 0 0">Jinsi va tug‘ilgan sana global — hisobda va mijoz bog‘langan har kompaniyaning mijoz qatorida yangilanadi.</p>
+      <p class="muted" style="font-size:10.5px;margin:4px 0 0">Bu sozlama mijozning mobil ilovadagi rolini va kompaniyalararo bog‘lanishini boshqaradi. To‘liq ma’lumot (kompaniyalar, yetkazib beruvchilar) — hisob kartasida.</p>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
 {% endif %}
 {% endblock %}

@@ -32,6 +32,10 @@ async def verify_password_async(plain_password, hashed_password) -> bool:
     return await asyncio.to_thread(verify_password, plain_password, hashed_password)
 
 
+async def get_password_hash_async(plain_password) -> str:
+    return await asyncio.to_thread(get_password_hash, plain_password)
+
+
 def needs_rehash(hashed_password: str) -> bool:
     return pwd_hasher.check_needs_rehash(hashed_password)
 

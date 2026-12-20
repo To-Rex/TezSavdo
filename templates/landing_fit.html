@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6f3" id="metaTheme">
+<script>
+  (function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
+</script>
+<meta name="description" content="MX Fit — fitnes zal uchun dastur: abonement va tariflar, check-in, muzlatish, kassa smenasi, trener maoshi va mijoz kabineti.">
+<link rel="canonical" href="https://fit.mxsoft.uz/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f3d2b'/%3E%3Ctext x='32' y='41' font-family='Menlo,monospace' font-size='22' font-weight='700' fill='white' text-anchor='middle'%3EMX%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MX Fit">
+<meta property="og:url" content="https://fit.mxsoft.uz/">
+<meta property="og:title" content="MX Fit — fitnes zal uchun dastur">
+<meta property="og:description" content="MX Fit — fitnes zal uchun dastur: abonement va tariflar, check-in, muzlatish, kassa smenasi, trener maoshi va mijoz kabineti.">
+<title>MX Fit — fitnes zal uchun dastur</title>
+<style>
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/unbounded-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/static/fonts/onest-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-latin-roman.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/static/fonts/jetbrains-cyrillic-roman.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+  :root{
+    --bg:#f5f6f3; --bg2:#e9ebe4; --surface:#ffffff; --surface2:#f1f3ed;
+    --ink:#12171a; --ink2:#39434a; --muted:#5c6660;
+    --line:#e0e5db; --line2:#ecf0e6;
+    --accent:#1f3d2b; --accent2:#2c5741; --accent-soft:#e3efdd; --on-accent:#ffffff;
+    --spark:#65a30d; --spark-soft:#eef7d9; --spark-ink:#3f6212;
+    --gold:#8a6d1f; --gold-soft:#f6efd6;
+    --bad:#b3261e; --bad-soft:#fbe4e1;
+    --shadow:0 30px 70px -34px rgba(28,40,30,.30);
+    --shadow-sm:0 14px 34px -22px rgba(28,40,30,.32);
+    --radius:20px;
+    --sans:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --display:'Unbounded','Onest',system-ui,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    color-scheme:light;
+  }
+  [data-theme="dark"]{
+    --bg:#0d1210; --bg2:#121815; --surface:#161d19; --surface2:#1c241f;
+    --ink:#edf2ee; --ink2:#c2ccc5; --muted:#8d9a92;
+    --line:#28332c; --line2:#202a24;
+    --accent:#a3e635; --accent2:#bef264; --accent-soft:#232f18; --on-accent:#0d1210;
+    --spark:#d9f99d; --spark-soft:#1d2713; --spark-ink:#d9f99d;
+    --gold:#e0c069; --gold-soft:#2c2612;
+    --bad:#f87171; --bad-soft:#3a1a18;
+    --shadow:0 34px 80px -34px rgba(0,0,0,.85);
+    --shadow-sm:0 16px 40px -24px rgba(0,0,0,.9);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:88px}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+  body{margin:0; font-family:var(--sans); background:var(--bg); color:var(--ink); font-size:16px;
+    line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    transition:background .35s ease, color .35s ease}
+  ::selection{background:var(--accent); color:var(--on-accent)}
+  a{color:inherit; text-decoration:none}
+  button{font-family:inherit}
+  svg{display:block}
+  h1,h2,h3,p{margin:0}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:8px}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 26px}
+  .skip{position:absolute; left:14px; top:-60px; z-index:100; background:var(--ink); color:var(--bg);
+    padding:10px 16px; border-radius:10px; font-size:14px; font-weight:650; transition:top .2s}
+  .skip:focus{top:14px}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+    clip:rect(0,0,0,0); white-space:nowrap; border:0}
+  .progress{position:fixed; top:0; left:0; height:3px; width:0; z-index:90;
+    background:linear-gradient(90deg, var(--accent), var(--spark))}
+  .glow{position:fixed; inset:0; z-index:-2; overflow:hidden; pointer-events:none}
+  .glow i{position:absolute; border-radius:50%; filter:blur(90px)}
+  .glow i:nth-child(1){width:54vw; height:54vw; top:-26vw; right:-14vw; opacity:.9;
+    background:radial-gradient(circle, var(--accent-soft), transparent 65%)}
+  .glow i:nth-child(2){width:46vw; height:46vw; top:66vh; left:-18vw; opacity:.7;
+    background:radial-gradient(circle, var(--spark-soft), transparent 62%)}
+  [data-theme="dark"] .glow i{opacity:.45}
+  .dots{position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.55;
+    background-image:radial-gradient(var(--line) 1.1px, transparent 1.5px); background-size:22px 22px;
+    mask-image:linear-gradient(#000, transparent 72%); -webkit-mask-image:linear-gradient(#000, transparent 72%)}
+
+  .nav{position:sticky; top:0; z-index:50; padding:12px 16px 0}
+  .nav-inner{max-width:1180px; margin:0 auto; padding:9px 10px 9px 16px; display:flex; align-items:center; gap:18px;
+    border-radius:18px; border:1px solid transparent;
+    transition:background .25s, border-color .25s, box-shadow .25s}
+  .nav.is-scrolled .nav-inner{background:color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2);
+    border-color:var(--line); box-shadow:var(--shadow-sm)}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:600;
+    letter-spacing:-.02em; font-size:17px}
+  .brand-mark{width:34px; height:34px; border-radius:11px; background:var(--accent); color:var(--on-accent);
+    display:grid; place-items:center; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.02em}
+  .brand b{color:var(--accent); font-weight:600}
+  .nav-links{display:flex; gap:4px; margin-left:10px; font-size:14px; color:var(--ink2)}
+  .nav-links a{white-space:nowrap; padding:8px 11px; border-radius:10px; transition:background .2s, color .2s}
+  .nav-links a:hover{background:var(--surface2); color:var(--ink)}
+  .nav-links a.is-here{color:var(--accent2); background:var(--accent-soft)}
+  .nav-actions{margin-left:auto; display:flex; align-items:center; gap:8px}
+  .seg{display:flex; gap:2px; padding:3px; border-radius:11px; background:var(--surface2); border:1px solid var(--line)}
+  .seg-btn{border:0; background:transparent; color:var(--muted); font-family:var(--mono); font-size:11px;
+    font-weight:700; letter-spacing:.04em; padding:5px 8px; border-radius:8px; cursor:pointer}
+  .seg-btn.is-on{background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .icon-btn{width:38px; height:38px; display:grid; place-items:center; border-radius:11px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink2); cursor:pointer}
+  .icon-btn svg{width:18px; height:18px}
+  [data-theme="light"] .i-moon{display:none}
+  [data-theme="dark"] .i-sun{display:none}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:42px; padding:0 18px;
+    border-radius:12px; border:1px solid transparent; font-size:14px; font-weight:650; cursor:pointer;
+    white-space:nowrap; transition:transform .15s, box-shadow .2s, background .2s}
+  .btn svg{width:17px; height:17px}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:var(--accent); color:var(--on-accent); box-shadow:0 12px 24px -14px var(--accent)}
+  .btn-primary:hover{background:var(--accent2); color:var(--on-accent)}
+  [data-theme="dark"] .btn-primary:hover{background:var(--accent); opacity:.9}
+  .btn-ghost{background:var(--surface); color:var(--ink); border-color:var(--line)}
+  .nav-admin{height:38px; padding:0 13px}
+  .menu-btn{display:none}
+  .menu-panel{display:none}
+
+  .hero{padding:64px 0 40px}
+  .hero-inner{display:grid; grid-template-columns:1.02fr .98fr; gap:44px; align-items:center}
+  .hero-title{font-family:var(--display); font-weight:600; letter-spacing:-.03em; line-height:1.04;
+    font-size:clamp(2rem,4.2vw,3.3rem)}
+  .hero-title .label{display:inline-block; margin-bottom:14px; font-family:var(--sans); font-size:12.5px;
+    font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent2)}
+  .hero-title .line{display:block}
+  .hero-title .accent{color:var(--accent)}
+  .hero-sub{margin-top:20px; max-width:33em; color:var(--ink2); font-size:1.06rem}
+  .hero-cta{display:flex; gap:10px; margin-top:26px; flex-wrap:wrap}
+  .hero-chips{display:flex; gap:8px; flex-wrap:wrap; margin:24px 0 0; padding:0; list-style:none}
+  .hero-chips li{font-size:12.8px; font-weight:600; color:var(--accent2); background:var(--accent-soft);
+    border:1px solid color-mix(in srgb, var(--accent) 22%, transparent); padding:6px 12px; border-radius:999px}
+
+  .stage{position:relative; min-height:400px; display:grid; place-items:center; padding-bottom:74px}
+  .ci{width:100%; max-width:340px; background:var(--surface); border:1px solid var(--line); border-radius:22px;
+    box-shadow:var(--shadow); padding:20px}
+  .ci-top{display:flex; align-items:center; gap:9px; color:var(--muted); font-size:12px; font-weight:650;
+    letter-spacing:.06em; text-transform:uppercase}
+  .ci-top i{width:7px; height:7px; border-radius:50%; background:var(--spark); box-shadow:0 0 0 3px var(--spark-soft)}
+  .ci-demo{margin-left:auto; font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted);
+    border:1px dashed var(--line); padding:2px 7px; border-radius:7px}
+  .ci-who{display:flex; align-items:center; gap:12px; margin-top:16px}
+  .ci-ava{width:44px; height:44px; flex:none; border-radius:14px; display:grid; place-items:center;
+    background:var(--accent-soft); color:var(--accent2); font-family:var(--display); font-weight:700; font-size:15px}
+  .ci-name{font-weight:700; font-size:16px; line-height:1.25}
+  .ci-plan{color:var(--muted); font-size:12.5px; margin-top:2px}
+  .ci-badge{margin-top:14px; display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:650;
+    color:var(--spark-ink); background:var(--spark-soft); border-radius:9px; padding:6px 11px}
+  .ci-badge svg{width:14px; height:14px}
+  .ci-rows{margin-top:16px; display:grid; gap:9px; font-size:13px}
+  .ci-row{display:flex; justify-content:space-between; gap:12px; padding-bottom:9px; border-bottom:1px dashed var(--line2)}
+  .ci-row:last-child{border-bottom:0; padding-bottom:0}
+  .ci-row span{color:var(--muted)}
+  .ci-row b{font-family:var(--mono); font-weight:600}
+  .ci-ok{margin-top:16px; width:100%; height:44px; border:0; border-radius:13px; cursor:default;
+    background:var(--accent); color:var(--on-accent); font-weight:700; font-size:14px; display:grid; place-items:center}
+  .notif{position:absolute; left:0; bottom:0; display:flex; gap:10px; align-items:center; max-width:300px;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow-sm); padding:11px 13px}
+  .notif-ico{width:32px; height:32px; flex:none; border-radius:10px; display:grid; place-items:center;
+    background:var(--spark-soft); color:var(--spark-ink)}
+  .notif-ico svg{width:16px; height:16px}
+  .notif b{display:block; font-size:13px}
+  .notif span{display:block; color:var(--muted); font-size:11.8px; margin-top:1px}
+
+  .sect{padding:56px 0}
+  .sect-head{max-width:38em; margin-bottom:28px}
+  .sect-head h2{font-family:var(--display); font-weight:600; letter-spacing:-.02em; font-size:clamp(1.5rem,2.6vw,2.05rem)}
+  .sect-head p{margin-top:10px; color:var(--ink2)}
+  .eyebrow{display:inline-block; margin-bottom:10px; font-size:11.8px; font-weight:700; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--accent2)}
+
+  .steps{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; counter-reset:s}
+  .step{position:relative; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+  .step:before{counter-increment:s; content:counter(s); display:grid; place-items:center; width:30px; height:30px;
+    border-radius:10px; background:var(--accent-soft); color:var(--accent2); font-family:var(--mono); font-size:12.5px;
+    font-weight:700; margin-bottom:12px}
+  .step h3{font-size:15px; font-weight:700}
+  .step p{margin-top:6px; color:var(--ink2); font-size:13.6px}
+
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px;
+    transition:border-color .2s, transform .2s}
+  .card:hover{border-color:color-mix(in srgb, var(--accent) 36%, var(--line)); transform:translateY(-2px)}
+  .card .ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center; margin-bottom:12px;
+    background:var(--accent-soft); color:var(--accent2)}
+  .card .ic svg{width:19px; height:19px}
+  .card h3{font-size:15px; font-weight:700}
+  .card p{margin-top:6px; color:var(--ink2); font-size:13.6px}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:6px}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:18px 20px}
+  .stat b{display:block; font-family:var(--display); font-size:1.7rem; font-weight:600; letter-spacing:-.02em;
+    color:var(--accent2); line-height:1.1}
+  .stat span{display:block; margin-top:6px; color:var(--muted); font-size:12.8px}
+
+  .roles{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .role{display:flex; gap:14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px}
+  .role .ic{width:40px; height:40px; flex:none; border-radius:13px; display:grid; place-items:center;
+    background:var(--spark-soft); color:var(--spark-ink)}
+  .role .ic svg{width:20px; height:20px}
+  .role h3{font-size:15px; font-weight:700}
+  .role p{margin-top:5px; color:var(--ink2); font-size:13.6px}
+
+  .faq{display:grid; gap:10px; max-width:62em}
+  .faq details{border:1px solid var(--line); border-radius:17px; background:var(--surface); padding:0 20px;
+    transition:border-color .2s, box-shadow .2s}
+  .faq details[open]{border-color:color-mix(in srgb, var(--accent) 40%, var(--line)); box-shadow:var(--shadow-sm)}
+  .faq summary{list-style:none; cursor:pointer; padding:18px 0; display:flex; align-items:center; gap:14px;
+    font-weight:650; font-size:15px}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:""; margin-left:auto; flex:none; width:24px; height:24px; border-radius:50%;
+    border:1px solid var(--line); position:relative;
+    background:linear-gradient(var(--muted),var(--muted)) center/10px 1.6px no-repeat,
+               linear-gradient(var(--muted),var(--muted)) center/1.6px 10px no-repeat}
+  .faq details[open] summary:after{transform:rotate(45deg)}
+  .faq details p{padding:0 38px 20px 0; color:var(--ink2); font-size:.96rem}
+
+  .cta{background:linear-gradient(135deg, var(--accent), var(--accent2)); border-radius:26px; padding:40px 34px;
+    color:var(--on-accent); display:flex; align-items:center; gap:24px; flex-wrap:wrap; box-shadow:var(--shadow)}
+  .cta h2{font-family:var(--display); font-weight:600; letter-spacing:-.02em; font-size:clamp(1.3rem,2.3vw,1.8rem)}
+  .cta p{margin-top:8px; opacity:.92; max-width:34em}
+  .cta .acts{margin-left:auto; display:flex; gap:10px; flex-wrap:wrap}
+  .cta .btn-primary{background:var(--on-accent); color:var(--accent2)}
+  .cta .btn-ghost{background:transparent; color:var(--on-accent); border-color:color-mix(in srgb, var(--on-accent) 42%, transparent)}
+
+  footer{border-top:1px solid var(--line); margin-top:56px; padding:34px 0 44px; color:var(--muted); font-size:13.5px}
+  .foot-grid{display:flex; gap:30px; flex-wrap:wrap; justify-content:space-between}
+  .foot-brand{display:flex; align-items:center; gap:10px; color:var(--ink); font-family:var(--display);
+    font-weight:600; font-size:16px}
+  .foot-brand b{color:var(--accent); font-weight:600}
+  .foot-links{display:flex; gap:22px; flex-wrap:wrap}
+  .foot-col b{display:block; color:var(--ink2); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+    margin-bottom:9px}
+  .foot-col a{display:block; padding:3px 0}
+  .foot-col a:hover{color:var(--accent2)}
+  .foot-bottom{margin-top:26px; padding-top:18px; border-top:1px solid var(--line2); display:flex;
+    gap:14px; flex-wrap:wrap; justify-content:space-between}
+
+  @media (max-width:1024px){
+    /* Menyu sig'masa — yig'iladi (gorizontal scroll bo'lmasin) */
+    .nav-links{display:none}
+    .menu-btn{display:grid}
+    .nav-admin{display:none}
+    .menu-panel{display:block; position:absolute; left:16px; right:16px; top:64px; z-index:60;
+      background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow);
+      padding:10px; opacity:0; transform:translateY(-8px); pointer-events:none; transition:opacity .2s, transform .2s}
+    .menu-panel.is-open{opacity:1; transform:none; pointer-events:auto}
+    .menu-panel a{display:block; padding:11px 12px; border-radius:10px; font-weight:600}
+    .menu-panel a:hover{background:var(--surface2)}
+    .menu-panel .btn{margin-top:6px; width:100%}
+  }
+  @media (max-width:960px){
+    .hero-inner{grid-template-columns:1fr; gap:34px}
+    .steps{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .roles{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .hero{padding-top:38px}
+    .steps,.grid,.stats{grid-template-columns:1fr}
+    .notif{position:static; margin:14px auto 0; max-width:none}
+    .cta{padding:28px 22px}
+    .cta .acts{margin-left:0; width:100%}
+    .cta .acts .btn{flex:1}
+    .faq details p{padding-right:0}
+  }
+  [data-reveal]{opacity:0; transform:translateY(14px); transition:opacity .5s ease, transform .5s ease}
+  [data-reveal].in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){
+    [data-reveal]{opacity:1; transform:none}
+    .ci-ok{transition:none}
+  }
+</style>
+<noscript><style>[data-reveal]{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="a11y.skip">Asosiy mazmunga o'tish</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="glow" aria-hidden="true"><i></i><i></i></div>
+<div class="dots" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">MX</span>
+      <span class="brand-text" aria-hidden="true">MX<b>Fit</b></span>
+      <span class="sr-only" data-i18n="nav.brand">MX Fit — bosh sahifa</span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Asosiy navigatsiya" data-i18n-aria="nav.aria">
+      <a href="#oqim" data-i18n="nav.flow">Ish oqimi</a>
+      <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+      <a href="#rollar" data-i18n="nav.roles">Rollar</a>
+      <a href="#platforma" data-i18n="nav.platform">Platforma</a>
+      <a href="#faq" data-i18n="nav.faq">Savollar</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="seg" role="group" aria-label="Til" data-i18n-aria="nav.lang">
+        <button type="button" class="seg-btn is-on" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" class="seg-btn" data-lang="ru" aria-pressed="false">RU</button>
+        <button type="button" class="seg-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Tun yoki kunduzgi mavzu" data-i18n-aria="nav.theme">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn-primary nav-admin" href="/retail-admin/login">
+        <span data-i18n="nav.admin">Admin panel</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Menyu" aria-expanded="false" aria-controls="menuPanel" data-i18n-aria="nav.menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="menu-panel" id="menuPanel">
+    <a href="#oqim" data-i18n="nav.flow">Ish oqimi</a>
+    <a href="#imkoniyatlar" data-i18n="nav.features">Imkoniyatlar</a>
+    <a href="#rollar" data-i18n="nav.roles">Rollar</a>
+    <a href="#platforma" data-i18n="nav.platform">Platforma</a>
+    <a href="#faq" data-i18n="nav.faq">Savollar</a>
+    <a class="btn btn-primary" href="/retail-admin/login" data-i18n="nav.admin">Admin panel</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span class="label" data-i18n="hero.label">Fitnes zal uchun dastur</span>
+          <span class="line" data-i18n="hero.t1">A'zodan</span>
+          <span class="line" data-i18n="hero.t2">to'lovgacha —</span>
+          <span class="line"><span class="accent" data-i18n="hero.t3">bitta tizimda.</span></span>
+        </h1>
+        <p class="hero-sub" data-i18n="hero.sub">MX Fit zal, abonement va kassani bitta tizimga ulaydi: a'zo QR bilan kiradi, tashrif shu zahoti hisoblanadi, abonement tugashi oldindan ko'rinadi, to'lov esa oddiy sotuv bo'lib ombor, qarz, fiskal chek va 1C ga yetib boradi.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#oqim">
+            <span data-i18n="hero.cta1">Qanday ishlashini ko'rish</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="/retail-admin/login" data-i18n="hero.cta2">Admin panel</a>
+        </div>
+        <ul class="hero-chips">
+          <li data-i18n="hero.chip1">Abonement va tariflar</li>
+          <li data-i18n="hero.chip2">Check-in va tashriflar</li>
+          <li data-i18n="hero.chip3">Kassa va smenalar</li>
+        </ul>
+      </div>
+
+      <div class="stage" role="img" aria-label="MX Fit namunasi: a'zo kartasi va check-in" data-i18n-aria="stage.aria">
+        <div class="ci" aria-hidden="true">
+          <div class="ci-top"><i></i><span data-i18n="ci.title">Kirish nazorati</span><span class="ci-demo" data-i18n="ci.demo">namuna</span></div>
+          <div class="ci-who">
+            <span class="ci-ava">DR</span>
+            <span>
+              <span class="ci-name" data-i18n="ci.name">Dilshod R.</span>
+              <span class="ci-plan" data-i18n="ci.plan">Tarif: 12 tashrif</span>
+            </span>
+          </div>
+          <div class="ci-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+            <span data-i18n="ci.status">Abonement faol</span>
+          </div>
+          <div class="ci-rows">
+            <div class="ci-row"><span data-i18n="ci.left">Qolgan tashrif</span><b data-i18n="ci.left.v">8 / 12</b></div>
+            <div class="ci-row"><span data-i18n="ci.until">Amal qiladi</span><b data-i18n="ci.until.v">28.02.2027</b></div>
+            <div class="ci-row"><span data-i18n="ci.debt">Qarz</span><b data-i18n="ci.debt.v">0</b></div>
+          </div>
+          <div class="ci-ok" data-i18n="ci.ok">Kirdi</div>
+        </div>
+        <div class="notif" aria-hidden="true">
+          <span class="notif-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/></svg></span>
+          <span><b data-i18n="notif.t">Check-in qabul qilindi</b><span data-i18n="notif.d">Dilshod R. — 8/12 tashrif</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="oqim">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="flow.eyebrow">Ish oqimi</span>
+        <h2 data-i18n="flow.title">To'rt qadam — ro'yxatdan hisobotgacha</h2>
+        <p data-i18n="flow.sub">Har qadam mavjud tizim ustiga qurilgan: yangi baza emas, bitta mijoz va bitta sotuv.</p>
+      </div>
+      <div class="steps">
+        <article class="step" data-reveal>
+          <h3 data-i18n="f1.t">Ro'yxatga olish</h3>
+          <p data-i18n="f1.d">A'zo bazaga qo'shiladi — u oddiy mijoz: 1C, mobil ilova va keshbek bilan bir xil.</p>
+        </article>
+        <article class="step" data-reveal>
+          <h3 data-i18n="f2.t">Tarif va abonement</h3>
+          <p data-i18n="f2.d">Tarif tanlanadi, chegirma hisoblanadi; abonement to'lovi oddiy sotuv sifatida o'tadi.</p>
+        </article>
+        <article class="step" data-reveal>
+          <h3 data-i18n="f3.t">Check-in</h3>
+          <p data-i18n="f3.d">QR yoki ism bo'yicha kirish: 16 pog'ona tekshiruv bir zumda — qarz, muzlatish, muddat.</p>
+        </article>
+        <article class="step" data-reveal>
+          <h3 data-i18n="f4.t">Nazorat va hisobot</h3>
+          <p data-i18n="f4.d">Smena kassasi, trener maoshi, xarajatlar va davomat — bitta joyda.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="imkoniyatlar">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="feat.eyebrow">Imkoniyatlar</span>
+        <h2 data-i18n="feat.title">Zalning kundalik ishi — bitta panelda</h2>
+        <p data-i18n="feat.sub">Abonement, tashrif, kassa va xodimlar bir-biriga bog'langan: bittasi o'zgarsa, qolgani o'zi hisoblanadi.</p>
+      </div>
+      <div class="grid">
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h16M4 17h8"/><path d="m17 5 3 2-3 2"/></svg></span>
+          <h3 data-i18n="k1.t">Kunlik tashriflar</h3>
+          <p data-i18n="k1.d">Har kirish bir marta ayiriladi; takroriy kirish limitni yemaydi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M12 6l-3-2M12 6l3-2M12 18l-3 2M12 18l3 2M6.5 9.5l-3-.5M6.5 14.5l-3 .5M17.5 9.5l3-.5M17.5 14.5l3 .5"/></svg></span>
+          <h3 data-i18n="k2.t">Muzlatish</h3>
+          <p data-i18n="k2.d">3 kundan 30 kungacha, jami 60 kun; erta ochilsa faqat kelmagan kunlar qaytariladi.</p>
+        </article>        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h7"/></svg></span>
+          <h3 data-i18n="k3.t">Qarz nazorati</h3>
+          <p data-i18n="k3.d">Qarz limiti va muddati kirishda avtomatik tekshiriladi — kassir eslab yurmaydi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <h3 data-i18n="k4.t">Nazoratli amallar</h3>
+          <p data-i18n="k4.d">To'lovni bekor qilish faqat rahbar va sabab bilan, kirishga istisno — direktor PIN bilan; har biri iz qoldiradi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg></span>
+          <h3 data-i18n="k5.t">Smena va kassa</h3>
+          <p data-i18n="k5.d">Ochilish va yopilish, kutilgan summa, kamomad va ortiqcha — hisob bir joyda.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/></svg></span>
+          <h3 data-i18n="k6.t">Trenerlar</h3>
+          <p data-i18n="k6.d">Mijozlar trenerga biriktiriladi; davomat va maosh shu asosda hisoblanadi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+          <h3 data-i18n="k7.t">Jadval va guruhlar</h3>
+          <p data-i18n="k7.d">Haftalik jadval: zal, trener va mashg'ulot vaqti bo'yicha band qilish.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 5.5h2M12 18h.01"/></svg></span>
+          <h3 data-i18n="k8.t">Mijoz kabineti</h3>
+          <p data-i18n="k8.d">A'zo abonementi, to'lovlari va tashriflarini mobil ilovada o'zi ko'radi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 16h14"/></svg></span>
+          <h3 data-i18n="k9.t">Tugayotgan abonement</h3>
+          <p data-i18n="k9.d">Kun yoki tashrif tugayotgani oldindan belgilanadi — resepshn o'zi qo'ng'iroq qiladi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <h3 data-i18n="k10.t">Avtomatik chiqish</h3>
+          <p data-i18n="k10.d">Belgilangan soatdan oshgan ochiq tashrif o'zi yopiladi — hisob buzilmaydi.</p>
+        </article>        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <h3 data-i18n="k11.t">Hisobotlar</h3>
+          <p data-i18n="k11.d">Davomat, kassa, maosh va xarajat — davr bo'yicha; Excelga chiqariladi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/></svg></span>
+          <h3 data-i18n="k12.t">PIN bilan ruxsat</h3>
+          <p data-i18n="k12.d">Qoidabuzarlikda kirish faqat direktor PIN va majburiy sabab bilan ochiladi.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat" data-reveal><b data-i18n="st1.v">16</b><span data-i18n="st1.l">Check-in pog'onasi</span></div>
+        <div class="stat" data-reveal><b data-i18n="st2.v">3–30</b><span data-i18n="st2.l">Kun muzlatish</span></div>
+        <div class="stat" data-reveal><b data-i18n="st3.v">4</b><span data-i18n="st3.l">Rol: admin, resepshn, trener, a'zo</span></div>
+        <div class="stat" data-reveal><b data-i18n="st4.v">1</b><span data-i18n="st4.l">Baza: a'zo — oddiy mijoz</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="rollar">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="roles.eyebrow">Rollar</span>
+        <h2 data-i18n="roles.title">Har kim faqat o'z ishini ko'radi</h2>
+        <p data-i18n="roles.sub">Ruxsatlar rol bo'yicha beriladi — ortiqcha tugma va ortiqcha ma'lumot yo'q.</p>
+      </div>
+      <div class="roles">
+        <article class="role" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+          <span>
+            <h3 data-i18n="r1.t">Administrator</h3>
+            <p data-i18n="r1.d">Tariflar, xodimlar, ruxsatlar, sozlamalar va hisobotlar.</p>
+          </span>
+        </article>
+        <article class="role" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span>
+            <h3 data-i18n="r2.t">Resepshn</h3>
+            <p data-i18n="r2.d">A'zo qabul qiladi, abonement sotadi va check-in qiladi.</p>
+          </span>
+        </article>
+        <article class="role" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12M6 12h12M6 19h12"/></svg></span>
+          <span>
+            <h3 data-i18n="r3.t">Trener</h3>
+            <p data-i18n="r3.d">Faqat o'z mijozlari va ularning davomati.</p>
+          </span>
+        </article>
+        <article class="role" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 5.5h2"/></svg></span>
+          <span>
+            <h3 data-i18n="r4.t">A'zo</h3>
+            <p data-i18n="r4.d">Mobil kabinet: abonement, to'lovlar va tashriflar — faqat o'ziniki.</p>
+          </span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="platforma">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="plat.eyebrow">Platforma</span>
+        <h2 data-i18n="plat.title">Mavjud tizim bilan birga ishlaydi</h2>
+        <p data-i18n="plat.sub">Yangi baza ochilmaydi: mijoz, tovar va to'lov allaqachon ishlab turgan yo'llar bilan ketadi.</p>
+      </div>
+      <div class="grid">
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h16M4 17h8"/><path d="m17 5 3 2-3 2"/></svg></span>
+          <h3 data-i18n="p1.t">1C almashinuvi</h3>
+          <p data-i18n="p1.d">Mijoz, tovar va to'lov mavjud almashinuv orqali yuboriladi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></span>
+          <h3 data-i18n="p2.t">Fiskal chek</h3>
+          <p data-i18n="p2.d">Har to'lov E-POS moduli orqali onlayn imzolanadi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/></svg></span>
+          <h3 data-i18n="p3.t">Ombor</h3>
+          <p data-i18n="p3.d">Tovar sotuvi oddiy sotuv: qoldiq atomar kamayadi, manfiyga tushmaydi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/></svg></span>
+          <h3 data-i18n="p4.t">Keshbek</h3>
+          <p data-i18n="p4.d">Mijoz turiga mos qoidalar bo'yicha ishlaydi — magazindagi bilan bir xil.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+          <h3 data-i18n="p5.t">Filiallar</h3>
+          <p data-i18n="p5.d">Har filial o'z zali, tariflari va xodimlari bilan; egasi hammasini bir joydan ko'radi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>
+          <h3 data-i18n="p6.t">Ruxsatlar</h3>
+          <p data-i18n="p6.d">Har rol uchun alohida: kim sotadi, kim chegirma beradi, kim hisobotni ko'radi.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="why.eyebrow">Nega MX Fit</span>
+        <h2 data-i18n="why.title">Hisob bir manbadan</h2>
+        <p data-i18n="why.sub">Abonement, qarz va kassa alohida jadvallarda emas — bitta sotuv hujjatidan hisoblanadi.</p>
+      </div>
+      <div class="grid">
+        <article class="card" data-reveal>
+          <h3 data-i18n="w1.t">Qarz yo'qolmaydi</h3>
+          <p data-i18n="w1.d">Abonement to'lovi sotuv bo'lib yoziladi; to'lanmagan qismi mijoz balansida qoladi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3 data-i18n="w2.t">Tashrif ikki marta ayirilmaydi</h3>
+          <p data-i18n="w2.d">Qisqa vaqt ichida qayta kirish yangi tashrif sifatida hisoblanmaydi.</p>
+        </article>
+        <article class="card" data-reveal>
+          <h3 data-i18n="w3.t">Yopilgan smena o'zgarmaydi</h3>
+          <p data-i18n="w3.d">Smena yopilgandan keyin o'sha kunning to'lovlari qimirlamaydi.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect" id="faq">
+    <div class="wrap">
+      <div class="sect-head" data-reveal>
+        <span class="eyebrow" data-i18n="faq.eyebrow">Savollar</span>
+        <h2 data-i18n="faq.title">Ko'p so'raladigan savollar</h2>
+        <p data-i18n="faq.sub">Qisqa javoblar — qolganini sinab ko'rish oson.</p>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary data-i18n="q1">A'zolar alohida bazadami?</summary>
+          <p data-i18n="a1">Yo'q. A'zo — oddiy mijoz: bir xil baza, 1C, mobil ilova, keshbek va qarz shu yerga bog'lanadi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q2">Abonement to'lovi qanday o'tadi?</summary>
+          <p data-i18n="a2">Har abonement oddiy sotuv: ombor, qarz, fiskal chek, 1C navbati va keshbek mavjud yo'li bilan ishlaydi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q3">Qarzdagi a'zo kira oladimi?</summary>
+          <p data-i18n="a3">Limitga qadar ha. Limitdan oshsa yoki muddati o'tsa kirish yopiladi; direktor PIN va sabab bilan ruxsat beradi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q4">Muzlatish qanday ishlaydi?</summary>
+          <p data-i18n="a4">Bir martada 3 kundan 30 kungacha, jami 60 kun. Erta ochilsa faqat kelmagan kunlar qaytariladi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q5">Kassa smenasi bormi?</summary>
+          <p data-i18n="a5">Ha. Ochilish va yopilish, kutilgan summa, kamomad va ortiqcha hisoblanadi; yopilgan smena o'zgarmaydi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q6">Trener maoshi qanday hisoblanadi?</summary>
+          <p data-i18n="a6">Davomat va trenerga biriktirilgan mijozlar asosida, davr bo'yicha hisoblanadi.</p>
+        </details>
+        <details>
+          <summary data-i18n="q7">A'zo o'z ma'lumotini ko'radimi?</summary>
+          <p data-i18n="a7">Ha, mobil kabinetda: abonement, to'lovlar, tashriflar va muzlatishlar. Faqat o'ziniki ko'rinadi.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sect">
+    <div class="wrap">
+      <div class="cta" data-reveal>
+        <div>
+          <h2 data-i18n="cta.title">Zalni bugun boshlang</h2>
+          <p data-i18n="cta.sub">Admin panelda tarif yaratib, birinchi abonementni soting — qolgani o'zi hisoblanadi.</p>
+        </div>
+        <div class="acts">
+          <a class="btn btn-primary" href="/retail-admin/login" data-i18n="cta.btn">Admin panelga kirish</a>
+          <a class="btn btn-ghost" href="#faq" data-i18n="cta.more">Savollarni ko'rish</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand"><span class="brand-mark" aria-hidden="true">MX</span><span>MX<b>Fit</b></span></div>
+        <p style="margin-top:10px; max-width:26em" data-i18n="foot.tag">Fitnes zal uchun abonement, tashrif va kassa tizimi — MX-Soft mahsuloti.</p>
+      </div>
+      <div class="foot-links">
+        <div class="foot-col">
+          <b data-i18n="foot.product">Mahsulotlar</b>
+          <a href="https://mxsell.uz/" data-i18n="foot.sell">MXSell — do'konlar uchun</a>
+          <a href="https://mxfood.uz/" data-i18n="foot.food">MX Food — oshxona uchun</a>
+        </div>
+        <div class="foot-col">
+          <b data-i18n="foot.enter">Kirish</b>
+          <a href="/retail-admin/login" data-i18n="foot.admin">Admin panel</a>
+          <a href="#faq" data-i18n="foot.help">Savollar</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span data-i18n="foot.made">O'zbekistonda ishlab chiqilgan</span>
+      <span data-i18n="foot.rights">© MX-Soft</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var I18N = {
+    uz: {},
+    ru: {
+      "a11y.skip":"Перейти к содержимому",
+      "nav.flow":"Как работает","nav.features":"Возможности","nav.roles":"Роли","nav.platform":"Платформа","nav.faq":"Вопросы",
+      "nav.admin":"Админ-панель","nav.aria":"Основная навигация","nav.brand":"MX Fit — на главную страницу",
+      "nav.lang":"Язык","nav.theme":"Тёмная или светлая тема","nav.menu":"Меню",
+      "hero.label":"Программа для фитнес-зала",
+      "hero.t1":"От клиента","hero.t2":"до оплаты —","hero.t3":"в одной системе.",
+      "hero.sub":"MX Fit объединяет зал, абонементы и кассу в одну систему: клиент входит по QR, посещение считается сразу, окончание абонемента видно заранее, а оплата идёт как обычная продажа — склад, долг, фискальный чек и 1С.",
+      "hero.cta1":"Посмотреть, как работает","hero.cta2":"Админ-панель",
+      "hero.chip1":"Абонементы и тарифы","hero.chip2":"Check-in и посещения","hero.chip3":"Касса и смены",
+      "stage.aria":"Пример MX Fit: карточка клиента и check-in",
+      "ci.title":"Контроль входа","ci.demo":"пример","ci.name":"Дильшод Р.","ci.plan":"Тариф: 12 посещений",
+      "ci.status":"Абонемент активен","ci.left":"Осталось посещений","ci.left.v":"8 / 12",
+      "ci.until":"Действует до","ci.until.v":"28.02.2027","ci.debt":"Долг","ci.debt.v":"0","ci.ok":"Вошёл",
+      "notif.t":"Check-in принят","notif.d":"Дильшод Р. — 8/12 посещений",
+      "flow.eyebrow":"Как работает","flow.title":"Четыре шага — от записи до отчёта",
+      "flow.sub":"Каждый шаг построен поверх существующей системы: не новая база, а один клиент и одна продажа.",
+      "f1.t":"Запись","f1.d":"Клиент добавляется в базу — это обычный покупатель: та же 1С, мобильное приложение и кешбэк.",
+      "f2.t":"Тариф и абонемент","f2.d":"Выбирается тариф, считается скидка; оплата абонемента проходит как обычная продажа.",
+      "f3.t":"Check-in","f3.d":"Вход по QR или имени: 16 ступеней проверки сразу — долг, заморозка, срок.",
+      "f4.t":"Контроль и отчёты","f4.d":"Касса смены, зарплата тренеров, расходы и посещаемость — в одном месте.",
+      "feat.eyebrow":"Возможности","feat.title":"Ежедневная работа зала — в одной панели",
+      "feat.sub":"Абонементы, посещения, касса и сотрудники связаны: меняется одно — остальное считается само.",
+      "k1.t":"Ежедневные посещения","k1.d":"Каждый вход списывается один раз; повторный вход не тратит лимит.",
+      "k2.t":"Заморозка","k2.d":"От 3 до 30 дней за раз, всего 60 дней; при досрочном открытии возвращаются только пропущенные дни.",
+      "k3.t":"Контроль долга","k3.d":"Лимит и срок долга проверяются при входе автоматически — кассиру не нужно помнить.",
+      "k4.t":"Контроль операций","k4.d":"Отмена оплаты — только руководителем и с причиной, исключение на входе — по PIN директора; каждое оставляет след.",
+      "k5.t":"Смена и касса","k5.d":"Открытие и закрытие, ожидаемая сумма, недостача и излишек — учёт в одном месте.",
+      "k6.t":"Тренеры","k6.d":"Клиенты закрепляются за тренером; посещаемость и зарплата считаются по этому.",
+      "k7.t":"Расписание и группы","k7.d":"Недельное расписание: зал, тренер и время занятия.",
+      "k8.t":"Кабинет клиента","k8.d":"Клиент видит абонемент, платежи и посещения в мобильном приложении.",
+      "k9.t":"Истекающий абонемент","k9.d":"Окончание по дням или посещениям видно заранее — ресепшн звонит сам.",
+      "k10.t":"Автоматический выход","k10.d":"Открытое посещение сверх заданных часов закрывается само — учёт не ломается.",
+      "k11.t":"Отчёты","k11.d":"Посещаемость, касса, зарплата и расходы за период; выгрузка в Excel.",
+      "k12.t":"Доступ по PIN","k12.d":"При нарушении вход открывает только PIN директора с обязательной причиной.",
+      "roles.eyebrow":"Роли","roles.title":"Каждый видит только свою работу",
+      "roles.sub":"Права выдаются по роли — лишних кнопок и лишних данных нет.",
+      "r1.t":"Администратор","r1.d":"Тарифы, сотрудники, права, настройки и отчёты.",
+      "r2.t":"Ресепшн","r2.d":"Принимает клиента, продаёт абонемент и делает check-in.",
+      "r3.t":"Тренер","r3.d":"Только свои клиенты и их посещаемость.",
+      "r4.t":"Клиент","r4.d":"Мобильный кабинет: абонемент, платежи и посещения — только свои.",
+      "plat.eyebrow":"Платформа","plat.title":"Работает вместе с существующей системой",
+      "plat.sub":"Новая база не заводится: клиент, товар и оплата идут уже работающими путями.",
+      "p1.t":"Обмен с 1С","p1.d":"Клиент, товар и оплата передаются существующим обменом.",
+      "p2.t":"Фискальный чек","p2.d":"Каждая оплата подписывается онлайн через модуль E-POS.",
+      "p3.t":"Склад","p3.d":"Продажа товара — обычная продажа: остаток уменьшается атомарно, в минус не уходит.",
+      "p4.t":"Кешбэк","p4.d":"Работает по правилам для типа клиента — так же, как в магазине.",
+      "p5.t":"Филиалы","p5.d":"У каждого филиала свой зал, тарифы и сотрудники; владелец видит всё из одного места.",
+      "p6.t":"Права","p6.d":"Отдельно для каждой роли: кто продаёт, кто даёт скидку, кто видит отчёт.",
+      "why.eyebrow":"Почему MX Fit","why.title":"Учёт из одного источника",
+      "why.sub":"Абонемент, долг и касса не в разных таблицах — считается из одного документа продажи.",
+      "w1.t":"Долг не теряется","w1.d":"Оплата абонемента пишется как продажа; неоплаченная часть остаётся в балансе клиента.",
+      "w2.t":"Посещение не спишется дважды","w2.d":"Повторный вход через короткое время не считается новым посещением.",
+      "w3.t":"Закрытая смена не меняется","w3.d":"После закрытия смены платежи того дня не двигаются.",
+      "faq.eyebrow":"Вопросы","faq.title":"Частые вопросы","faq.sub":"Короткие ответы — остальное легко проверить.",
+      "q1":"Клиенты в отдельной базе?","a1":"Нет. Клиент — обычный покупатель: одна база, 1С, мобильное приложение, кешбэк и долг привязаны сюда.",
+      "q2":"Как проходит оплата абонемента?","a2":"Каждый абонемент — обычная продажа: склад, долг, фискальный чек, очередь 1С и кешбэк идут существующим путём.",
+      "q3":"Может ли войти клиент с долгом?","a3":"До лимита — да. Сверх лимита или после срока вход закрыт; директор разрешает по PIN с причиной.",
+      "q4":"Как работает заморозка?","a4":"От 3 до 30 дней за раз, всего 60 дней. При досрочном открытии возвращаются только пропущенные дни.",
+      "q5":"Есть ли касса смены?","a5":"Да. Открытие и закрытие, ожидаемая сумма, недостача и излишек; закрытая смена не меняется.",
+      "q6":"Как считается зарплата тренера?","a6":"По посещаемости и закреплённым за тренером клиентам, за период.",
+      "q7":"Видит ли клиент свои данные?","a7":"Да, в мобильном кабинете: абонемент, платежи, посещения и заморозки. Только свои.",
+      "cta.title":"Начните зал сегодня","cta.sub":"Создайте тариф в админ-панели и продайте первый абонемент — остальное посчитается само.",
+      "cta.btn":"Войти в админ-панель","cta.more":"Посмотреть вопросы",
+      "foot.tag":"Система абонементов, посещений и кассы для фитнес-зала — продукт MX-Soft.",
+      "foot.product":"Продукты","foot.sell":"MXSell — для магазинов","foot.food":"MX Food — для кухни",
+      "foot.enter":"Вход","foot.admin":"Админ-панель","foot.help":"Вопросы",
+      "foot.made":"Разработано в Узбекистане","foot.rights":"© MX-Soft",
+      "st1.v":"16","st1.l":"Ступеней check-in","st2.v":"3–30","st2.l":"Дней заморозки",
+      "st3.v":"4","st3.l":"Роли: админ, ресепшн, тренер, клиент","st4.v":"1","st4.l":"База: клиент — обычный покупатель"
+    },
+    en: {
+      "a11y.skip":"Skip to content",
+      "nav.flow":"How it works","nav.features":"Features","nav.roles":"Roles","nav.platform":"Platform","nav.faq":"Questions",
+      "nav.admin":"Admin panel","nav.aria":"Main navigation","nav.brand":"MX Fit — go to the home page",
+      "nav.lang":"Language","nav.theme":"Dark or light theme","nav.menu":"Menu",
+      "hero.label":"Software for a fitness club",
+      "hero.t1":"From the member","hero.t2":"to the payment —","hero.t3":"in one system.",
+      "hero.sub":"MX Fit joins the floor, memberships and the till into one system: a member checks in by QR, the visit is counted at once, an ending membership shows up early, and the payment goes through as an ordinary sale — stock, debt, fiscal receipt and 1C.",
+      "hero.cta1":"See how it works","hero.cta2":"Admin panel",
+      "hero.chip1":"Memberships and plans","hero.chip2":"Check-in and visits","hero.chip3":"Till and shifts",
+      "stage.aria":"MX Fit example: member card and check-in",
+      "ci.title":"Entry control","ci.demo":"sample","ci.name":"Dilshod R.","ci.plan":"Plan: 12 visits",
+      "ci.status":"Membership active","ci.left":"Visits left","ci.left.v":"8 / 12",
+      "ci.until":"Valid until","ci.until.v":"28.02.2027","ci.debt":"Debt","ci.debt.v":"0","ci.ok":"Checked in",
+      "notif.t":"Check-in accepted","notif.d":"Dilshod R. — 8/12 visits",
+      "flow.eyebrow":"How it works","flow.title":"Four steps — from sign-up to report",
+      "flow.sub":"Every step is built on the existing system: not a new database, but one customer and one sale.",
+      "f1.t":"Sign-up","f1.d":"A member joins the database — an ordinary customer: same 1C, mobile app and cashback.",
+      "f2.t":"Plan and membership","f2.d":"A plan is chosen, the discount is calculated; the membership payment goes through as a common sale.",
+      "f3.t":"Check-in","f3.d":"Entry by QR or name: 16 checks at once — debt, freeze, expiry.",
+      "f4.t":"Control and reports","f4.d":"Shift till, trainer salary, expenses and attendance — in one place.",
+      "feat.eyebrow":"Features","feat.title":"The daily work of the club — on one panel",
+      "feat.sub":"Memberships, visits, the till and staff are linked: change one thing and the rest is recalculated.",
+      "k1.t":"Daily visits","k1.d":"Each entry is deducted once; a repeated entry does not use up the limit.",
+      "k2.t":"Freeze","k2.d":"From 3 to 30 days at a time, 60 days in total; opening early returns only the missed days.",
+      "k3.t":"Debt control","k3.d":"The debt limit and term are checked at the door automatically — no need to remember.",
+      "k4.t":"Controlled actions","k4.d":"Voiding a payment takes a manager and a reason, an entry override takes the director's PIN, and each leaves a trace.",
+      "k5.t":"Shift and till","k5.d":"Opening and closing, expected amount, shortage and surplus — all counted in one place.",
+      "k6.t":"Trainers","k6.d":"Members are assigned to a trainer; attendance and salary are counted from that.",
+      "k7.t":"Schedule and classes","k7.d":"A weekly schedule: hall, trainer and class time.",
+      "k8.t":"Member portal","k8.d":"The member sees the membership, payments and visits in the mobile app.",
+      "k9.t":"Expiring membership","k9.d":"An ending by days or visits is visible early — the front desk calls in time.",
+      "k10.t":"Automatic checkout","k10.d":"An open visit past the set hours closes itself — the records stay correct.",
+      "k11.t":"Reports","k11.d":"Attendance, till, salary and expenses for a period; exported to Excel.",
+      "k12.t":"PIN override","k12.d":"When a rule blocks the entry, only the director PIN with a mandatory reason opens it.",
+      "roles.eyebrow":"Roles","roles.title":"Everyone sees only their own work",
+      "roles.sub":"Rights are granted by role — no extra buttons and no extra data.",
+      "r1.t":"Administrator","r1.d":"Plans, staff, rights, settings and reports.",
+      "r2.t":"Front desk","r2.d":"Takes in a member, sells a membership and checks them in.",
+      "r3.t":"Trainer","r3.d":"Only their own members and their attendance.",
+      "r4.t":"Member","r4.d":"Mobile portal: membership, payments and visits — only their own.",
+      "plat.eyebrow":"Platform","plat.title":"Works with the system you already run",
+      "plat.sub":"No new database: the customer, the goods and the payment follow paths that already work.",
+      "p1.t":"1C exchange","p1.d":"Customers, goods and payments are sent through the existing exchange.",
+      "p2.t":"Fiscal receipt","p2.d":"Every payment is signed online through the E-POS module.",
+      "p3.t":"Stock","p3.d":"Selling goods is an ordinary sale: stock falls atomically and never goes negative.",
+      "p4.t":"Cashback","p4.d":"Works by rules for the customer kind — the same as in a shop.",
+      "p5.t":"Branches","p5.d":"Each branch has its own floor, plans and staff; the owner sees all from one place.",
+      "p6.t":"Rights","p6.d":"Separately per role: who sells, who gives a discount, who sees the report.",
+      "why.eyebrow":"Why MX Fit","why.title":"One source for the numbers",
+      "why.sub":"Membership, debt and the till are not in separate tables — they come from one sale document.",
+      "w1.t":"Debt is never lost","w1.d":"The membership payment is written as a sale; the unpaid part stays on the customer balance.",
+      "w2.t":"A visit is not taken twice","w2.d":"Entering again shortly after is not counted as a new visit.",
+      "w3.t":"A closed shift does not change","w3.d":"Once a shift is closed, that day's payments do not move.",
+      "faq.eyebrow":"Questions","faq.title":"Frequently asked questions","faq.sub":"Short answers — the rest is easy to try.",
+      "q1":"Are members in a separate database?","a1":"No. A member is an ordinary customer: one database, 1C, the mobile app, cashback and debt all connect here.",
+      "q2":"How is a membership payment handled?","a2":"Every membership is an ordinary sale: stock, debt, fiscal receipt, the 1C queue and cashback follow the existing path.",
+      "q3":"Can a member with a debt get in?","a3":"Up to the limit, yes. Above the limit or after the term the entry is closed; the director opens it by PIN with a reason.",
+      "q4":"How does a freeze work?","a4":"From 3 to 30 days at a time, 60 days in total. Opening early returns only the missed days.",
+      "q5":"Is there a shift till?","a5":"Yes. Opening and closing, expected amount, shortage and surplus; a closed shift does not change.",
+      "q6":"How is a trainer's salary counted?","a6":"From attendance and the members assigned to the trainer, over a period.",
+      "q7":"Do members see their own data?","a7":"Yes, in the mobile portal: membership, payments, visits and freezes. Only their own.",
+      "cta.title":"Start the club today","cta.sub":"Create a plan in the admin panel and sell the first membership — the rest is counted for you.",
+      "cta.btn":"Open the admin panel","cta.more":"See the questions",
+      "foot.tag":"Membership, attendance and till system for a fitness club — an MX-Soft product.",
+      "foot.product":"Products","foot.sell":"MXSell — for shops","foot.food":"MX Food — for kitchens",
+      "foot.enter":"Sign in","foot.admin":"Admin panel","foot.help":"Questions",
+      "foot.made":"Built in Uzbekistan","foot.rights":"© MX-Soft",
+      "st1.v":"16","st1.l":"Check-in steps","st2.v":"3–30","st2.l":"Freeze days",
+      "st3.v":"4","st3.l":"Roles: admin, front desk, trainer, member","st4.v":"1","st4.l":"Database: a member is a customer"
+    }
+  };
+  var META = {
+    uz:{title:"MX Fit — fitnes zal uchun dastur", desc:"MX Fit — fitnes zal uchun dastur: abonement va tariflar, check-in, muzlatish, kassa smenasi, trener maoshi va mijoz kabineti."},
+    ru:{title:"MX Fit — программа для фитнес-зала", desc:"MX Fit — программа для фитнес-зала: абонементы и тарифы, check-in, заморозка, касса смены, зарплата тренеров и кабинет клиента."},
+    en:{title:"MX Fit — software for a fitness club", desc:"MX Fit is fitness club software for Uzbekistan: memberships and plans, check-in, freezes, shift till, trainer salary and a member portal."}
+  };
+  var UZ = {};
+  /* Server sahifani manzildagi tilda tayyor beradi (/ru, /en): qaysi til ekani va o'zbekcha matnlar shu yerda */
+  var BOOT = window.__MX_LANDING || null;
+  function syncUrl(lang){
+    try{
+      if(!/^\/(ru|en)?$/.test(location.pathname) || !history.replaceState) return;
+      var want = lang === "uz" ? "/" : "/" + lang;
+      if(location.pathname !== want) history.replaceState(null, "", want + location.search + location.hash);
+    }catch(e){}
+  }
+  function $(s, r){ return (r||document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+
+  function captureUz(){
+    if(BOOT && BOOT.uz){ UZ = BOOT.uz; return; }
+    $$("[data-i18n]").forEach(function(el){ UZ[el.getAttribute("data-i18n")] = el.textContent; });
+    $$("[data-i18n-html]").forEach(function(el){ UZ[el.getAttribute("data-i18n-html")] = el.innerHTML; });
+    $$("[data-i18n-aria]").forEach(function(el){ UZ[el.getAttribute("data-i18n-aria")] = el.getAttribute("aria-label"); });
+  }
+  function t(key, lang){
+    if(lang === "uz") return UZ[key];
+    return (I18N[lang] && I18N[lang][key]) || UZ[key];
+  }
+  function applyLang(lang, fromUrl){
+    if(lang !== "uz" && lang !== "ru" && lang !== "en") lang = "uz";
+    document.documentElement.lang = lang;
+    $$("[data-i18n]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n"), lang); if(v != null) el.textContent = v;
+    });
+    $$("[data-i18n-html]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n-html"), lang); if(v != null) el.innerHTML = v;
+    });
+    $$("[data-i18n-aria]").forEach(function(el){
+      var v = t(el.getAttribute("data-i18n-aria"), lang); if(v != null) el.setAttribute("aria-label", v);
+    });
+    try{
+      var m = META[lang] || META.uz;
+      document.title = m.title;
+      var md = document.querySelector('meta[name="description"]');
+      if(md) md.setAttribute("content", m.desc);
+    }catch(e){}
+    $$("[data-lang]").forEach(function(b){
+      var on = b.getAttribute("data-lang") === lang;
+      b.classList.toggle("is-on", on);
+      if(b.classList.contains("seg-btn")) b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if(!fromUrl){ try{ localStorage.setItem("mx-lang", lang); }catch(e){} }
+    syncUrl(lang);
+  }
+
+  function applyTheme(theme){
+    var th = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", th);
+    var mt = $("#metaTheme");
+    if(mt) mt.setAttribute("content", th === "dark" ? "#0d1210" : "#f5f6f3");
+    try{ localStorage.setItem("mx-theme", th); }catch(e){}
+  }
+  (function initTheme(){
+    var saved = null; try{ saved = localStorage.getItem("mx-theme"); }catch(e){}
+    var prefersDark = false;
+    try{ prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }catch(e){}
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+  })();
+
+  var nav = $("#nav"), menuBtn = $("#menuBtn"), menuPanel = $("#menuPanel"), progress = $("#progress");
+  function onScroll(){
+    if(nav) nav.classList.toggle("is-scrolled", window.scrollY > 8);
+    if(progress){
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + "%";
+    }
+  }
+  window.addEventListener("scroll", onScroll, {passive:true}); onScroll();
+  if(menuBtn && menuPanel){
+    menuBtn.addEventListener("click", function(){
+      var open = menuPanel.classList.toggle("is-open");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    $$("a", menuPanel).forEach(function(a){
+      a.addEventListener("click", function(){
+        menuPanel.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+  var themeBtn = $("#themeBtn");
+  if(themeBtn) themeBtn.addEventListener("click", function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+  $$("[data-lang]").forEach(function(btn){
+    btn.addEventListener("click", function(){ applyLang(btn.getAttribute("data-lang")); });
+  });
+
+  var reduced = false;
+  try{ reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  var hasIO = "IntersectionObserver" in window;
+
+  var revealEls = $$("[data-reveal]");
+  if(!reduced && hasIO){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+      });
+    }, {threshold:.1, rootMargin:"0px 0px -6% 0px"});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  }
+
+  var links = $$("#navLinks a");
+  if(hasIO && links.length){
+    var byId = {};
+    links.forEach(function(a){ byId[a.getAttribute("href").slice(1)] = a; });
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(!e.isIntersecting) return;
+        links.forEach(function(a){ a.classList.remove("is-here"); });
+        var a = byId[e.target.id]; if(a) a.classList.add("is-here");
+      });
+    }, {rootMargin:"-45% 0px -50% 0px"});
+    Object.keys(byId).forEach(function(id){ var s = document.getElementById(id); if(s) spy.observe(s); });
+  }
+
+  captureUz();
+  var initial = "uz";
+  try{ initial = localStorage.getItem("mx-lang") || "uz"; }catch(e){}
+  if(BOOT && BOOT.lang) applyLang(BOOT.lang, true);   /* manzildagi til ustun, saqlangan tanlov o'zgarmaydi */
+  else applyLang(initial);
+
+  window.addEventListener("load", function(){
+    if(!location.hash) return;
+    try{
+      var el = document.querySelector(location.hash);
+      if(el) el.scrollIntoView({block:"start"});
+    }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{% from "trade/_icons.html" import ic %}
+{# 1C ombor — Eski Distr `Getproductsbygroup`. #}
+<section class="tr-kpis" id="whKpis">
+  <div class="tr-kpi"><div class="lab">Guruhlar</div><div class="val" data-wk="groups">—</div>
+    <div class="sub">tovar guruhlari</div><span class="ico">{{ ic('box', 18) }}</span></div>
+  <div class="tr-kpi tone-ok"><div class="lab">Tovarlar</div><div class="val" data-wk="products">—</div>
+    <div class="sub">tovar qatorlari</div><span class="ico">{{ ic('tag', 18) }}</span></div>
+  <div class="tr-kpi"><div class="lab">Omborlar</div><div class="val" data-wk="stores">—</div>
+    <div class="sub">ombor nomlari</div><span class="ico">{{ ic('store', 18) }}</span></div>
+  <div class="tr-kpi tone-warn"><div class="lab">Qoldiq</div><div class="val" data-wk="qty">—</div>
+    <div class="sub">jami miqdor</div><span class="ico">{{ ic('chart', 18) }}</span></div>
+  <div class="tr-kpi tone-bad"><div class="lab">Summa</div><div class="val" data-wk="amount">—</div>
+    <div class="sub">qoldiq × narx</div><span class="ico">{{ ic('wallet', 18) }}</span></div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>1C ombor</h2>
+    <span class="sub" id="whMeta">Yuklanmoqda…</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="whQ" placeholder="Tovar, artikul, brend, ombor" autocomplete="off" aria-label="Qidirish"></label>
+      <select id="whGroup" class="tr-select" aria-label="Guruh"><option value="">Barcha guruhlar</option></select>
+      <select id="whSort" class="tr-select" aria-label="Saralash">
+        <option value="name">Nom</option><option value="qty">Qoldiq</option><option value="price">Narx</option>
+      </select>
+      <button type="button" class="tr-btn sm" id="whDir" title="Tartib">ASC</button>
+      <a class="tr-btn" href="/trade/report/warehouse.xlsx">{{ ic('arrow', 15) }}Excel</a>
+      <button type="button" class="tr-btn" id="whRefresh" title="Yangilash">{{ ic('refresh', 15) }}<span class="mk-hide-sm">Yangilash</span></button>
+    </div>
+  </div>
+  <div class="tr-card-b" id="whBody">
+    <div class="tr-empty" id="whLoading"><b>Yuklanmoqda…</b>1C’dan ombor qoldiqlari olinmoqda</div>
+    <div class="tr-empty" id="whError" hidden></div>
+    <div id="whGroups"></div>
+    <div class="tr-empty" id="whEmpty" hidden><b>Tovar topilmadi</b>Filtr yoki qidiruvni o‘zgartirib ko‘ring.</div>
+  </div>
+</section>

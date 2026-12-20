@@ -1,4 +1,5 @@
 {% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
 {% block title %}Ish sessiyalari — MXSell Retail{% endblock %}
 {% block heading %}Ish sessiyalari{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -8,6 +9,12 @@
 {%- endmacro %}
 
 {% block content %}
+<div class="ui-kpis">
+  {{ kpi('Jami sessiyalar', total, 'filtr bo‘yicha') }}
+  {{ kpi('Shu sahifada', rows|length, 'ko‘rsatilgan yozuv', 'info') }}
+  {{ kpi('Xodimlar', session_users|length, 'faol kassirlar', 'violet') }}
+  {{ kpi('Ilovalar', apps_list|length, 'kuzatilayotgan ilova', 'ok') }}
+</div>
 <div class="card">
   <form class="toolbar" method="get" action="/retail-admin/sessions">
     <div><label>Qurilma</label><input name="q" value="{{ q }}" placeholder="Qurilma nomi…" style="width:160px"></div>
@@ -28,7 +35,7 @@
       <a class="btn ghost" href="/retail-admin/sessions">Tozalash</a>{% endif %}
     <div class="spacer"></div>
     <span class="count-pill">{{ total }} ta sessiya</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
   </form>
   <div class="tablewrap" style="margin-top:10px"><table>
     <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('user','Foydalanuvchi') }}</th>
@@ -39,7 +46,7 @@
     <tr>
       <td>{{ ws.id }}</td>
       <td><a href="/retail-admin/users/{{ ws.user_id }}">{{ username }}</a></td>
-      <td>{{ ws.session.strftime('%d.%m.%Y %H:%M') if ws.session else '—' }}</td>
+      <td>{{ local_time(ws.session).strftime('%d.%m.%Y %H:%M') if ws.session else '—' }}</td>
       <td>{{ ws.device_name }}</td>
       <td>{% if ws.app %}<span class="badge b-info">{{ ws.app }}</span>{% endif %}</td>
       <td>{% if ws.is_testing %}<span class="badge b-warn">test</span>{% else %}<span class="badge b-ok">faol</span>{% endif %}</td>

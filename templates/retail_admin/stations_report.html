@@ -1,0 +1,47 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Sotuv nuqtalari hisoboti — MXSell Retail{% endblock %}
+{% block heading %}Sotuv nuqtalari hisoboti{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/stations/report">
+    <div><label>Dan</label><input type="date" name="from" value="{{ from_ }}"></div>
+    <div><label>Gacha</label><input type="date" name="to" value="{{ to }}"></div>
+    <div><label>Filial</label>
+      <select name="branch">
+        <option value="">Barchasi</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total_sales }} chek · {{ total_revenue|money }} so'm</span>
+    <a class="btn ghost" href="?{{ qs(format='xlsx') }}">Excel</a>
+    <a class="btn ghost" href="/retail-admin/stations">Nuqtalar</a>
+  </form>
+  {% for r in rows %}
+  <div class="card" style="margin-top:12px">
+    <h2 style="display:flex;gap:10px;align-items:center">{{ r.name }}
+      <span class="muted" style="font-size:13px">{{ branch_names.get(r.branch_id, '') }}</span>
+      {% if not r.is_active %}<span class="badge b-mute">o'chiq</span>{% endif %}</h2>
+    <div class="grid cols4">
+      <div class="kv"><span>Cheklar</span><b>{{ r.sales }}</b></div>
+      <div class="kv"><span>Miqdor</span><b>{{ r['items']|money }}</b></div>
+      <div class="kv"><span>Tushum</span><b>{{ r.revenue|money }} so'm</b></div>
+      <div class="kv"><span>O'rtacha chek</span><b>{{ r.avg_check|money }} so'm</b></div>
+      <div class="kv"><span>Qaytarishlar</span><b>{{ r.returns }} · {{ r.returned|money }} so'm</b></div>
+    </div>
+    <div class="grid cols2" style="margin-top:8px">
+      <div>
+        <h3>To'lov turlari</h3>
+        <table>{% for p in r.by_payment %}<tr><td>{{ p.type }}</td><td class="num">{{ p.amount|money }}</td></tr>{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</table>
+      </div>
+      <div>
+        <h3>Kassirlar</h3>
+        <table><tr><th>Kim</th><th>Cheklar</th><th>Miqdor</th><th>Tushum</th></tr>
+          {% for c in r.by_cashier %}<tr><td>{{ c.name }}</td><td class="num">{{ c.sales }}</td><td class="num">{{ c['items']|money }}</td><td class="num">{{ c.revenue|money }}</td></tr>{% else %}<tr><td class="muted" colspan="4">—</td></tr>{% endfor %}
+        </table>
+      </div>
+    </div>
+  </div>
+  {% else %}<p class="muted" style="margin-top:12px">Davrda sotuv yo'q</p>{% endfor %}
+</div>
+{% endblock %}

@@ -5,16 +5,70 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.base.scoping import company_ok, company_user_ids, is_superadmin
+from apps.device import service as device_service
 from apps.device.models import Device
-from apps.device.schemas import DeviceCreate, DeviceUpdate, DeviceResponse
+from apps.device.schemas import (DeviceCheckIn, DeviceCheckInResponse, DeviceCreate, DeviceUpdate, DeviceResponse,
+                                 TillLogsIn, TillLogsOut)
 from apps.user.models import User, UserType
 from apps.user.di import get_current_user_by_token
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/devices",
     tags=["Devices"],
 )
+
+
+@router.post("/checkin", response_model=DeviceCheckInResponse)
+async def device_checkin(
+    data: DeviceCheckIn,
+    session: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_user_by_token),
+):
+    """Kassa dasturi o'zini bildiradi (har qanday rol, o'z tokeni bilan): qurilma `device_uuid` bo'yicha
+    yaratiladi yoki yangilanadi (`last_seen`, egasi — shu xodim); `start=true` — ish sessiyasi ham yoziladi.
+    Takror chaqirish xavfsiz. Admin panel: «Qurilmalar», «Ish sessiyalari»."""
+    device, created, working = await device_service.check_in(
+        session, current_user, device_uuid=data.device_uuid, name=data.name, platform=data.platform,
+        model=data.model, os_version=data.os_version, app_version=data.app_version, app=data.app,
+        start=data.start, is_testing=data.is_testing,
+    )
+    result = DeviceCheckInResponse(device_id=device.id, created=created,
+                                   session_id=working.id if working is not None else None, last_seen=device.last_seen)
+    await session.commit()
+    return result
+
+
+@router.post("/logs", response_model=TillLogsOut)
+async def device_logs(
+    data: TillLogsIn,
+    session: AsyncSession = Depends(get_async_session),
+    current_user: User = Depends(get_current_user_by_token),
+):
+    """Kassa o'z xatolar jurnalini bildiradi (har qanday rol, o'z tokeni bilan) — dasturchi xatoni kassaga bormasdan ko'radi.
+
+    Kassa buni FONDA yuboradi — sotuv kutmaydi; internet bo'lmasa navbatda turadi. `key` bo'yicha idempotent. Yozuv mazmuni
+    uchun rad javobi yo'q: yaroqsiz / uzun yozuv kesiladi yoki tashlab ketiladi, kaliti baribir qaytadi (kassa uni qayta
+    yubormasin). Parol / token niqoblanadi. Admin panel: «Kassa xatolari» (faqat SUPERADMIN)."""
+    from apps.branch.models import Branch
+    from apps.device import logs
+    from config import tenancy
+
+    name, branch_name = data.device_name, None
+    try:        # nom va filial — faqat ko'rsatish uchun; ularning xatosi yozuvni to'xtatmaydi
+        if not name and data.device_uuid:
+            name = (await session.execute(
+                select(Device.name).where(Device.device_uuid == data.device_uuid).limit(1))).scalar_one_or_none()
+        if current_user.branch_id:
+            branch_name = (await session.execute(
+                select(Branch.name).where(Branch.id == current_user.branch_id))).scalar_one_or_none()
+    except Exception:  # noqa: BLE001
+        pass
+    keys = await logs.ingest(tenancy.effective_tenant_id(), current_user, device_uuid=data.device_uuid, device_name=name,
+                             branch_name=branch_name, app_version=data.app_version, platform=data.platform,
+                             os_version=data.os_version, entries=data.entries)
+    return TillLogsOut(saved=len(keys), keys=keys)
 
 
 @router.post("/", response_model=DeviceResponse, status_code=status.HTTP_201_CREATED)
@@ -55,6 +109,7 @@ async def list_devices(
     skip: int = 0,
     limit: int = 100,
 ):
+    limit = clamp_limit(limit)
     query = select(Device)
     if not is_superadmin(current_user):
         # Kompaniya izolyatsiyasi: faqat o'z kompaniyasi xodimlarining qurilmalari

@@ -1,0 +1,9 @@
+{# «Fiskal cheklar» bo'limi sahifalari: cheklar, kassalarning E-POS bilan muammolari, noto'g'ri IKPU / o'ram kodli tovarlar, modul «sotilgan» deb topgan markirovka kodlari; SUPERADMIN uchun — hamma kompaniya kassalari. #}
+{% from "retail_admin/_nazorat.html" import ico %}
+<nav class="tabs nz-tabs" aria-label="Fiskal bo‘limi">
+  <a href="/retail-admin/fiscal" class="{{ 'on' if ftab == 'receipts' else '' }}">{{ ico('receipt') }}Cheklar</a>
+  <a href="/retail-admin/fiscal/problems" class="{{ 'on' if ftab == 'problems' else '' }}">{{ ico('bad') }}E-POS muammolari</a>
+  <a href="/retail-admin/fiscal/codes" class="{{ 'on' if ftab == 'codes' else '' }}">{{ ico('code') }}Tovar kodlari</a>
+  <a href="/retail-admin/fiscal/sold-codes" class="{{ 'on' if ftab == 'sold' else '' }}">{{ ico('box') }}Sotilgan kodlar</a>
+  {% if is_sa %}<a href="/retail-admin/fiscal/tills" class="{{ 'on' if ftab == 'tills' else '' }}">{{ ico('globe') }}Hamma kassalar</a>{% endif %}
+</nav>

@@ -1,0 +1,98 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import hint %}
+{% block title %}Buyurtma #{{ o.id }} — MXSell Retail{% endblock %}
+{% block heading %}<a href="/retail-admin/customer-orders" class="muted" style="text-decoration:none">Mobil buyurtmalar</a> › #{{ o.id }}{% endblock %}
+{% block content %}
+<style>
+.pick-FOUND{color:var(--ok);font-weight:600}.pick-PARTIAL{color:var(--warn);font-weight:600}.pick-MISSING{color:var(--bad);font-weight:600}.pick-SUBSTITUTED{color:var(--info);font-weight:600}.pick-PENDING{color:var(--muted)}
+.thumb{width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--card2);border:1px solid var(--line)}
+</style>
+<div class="card">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">Buyurtma #{{ o.id }}</h2>
+    <span class="badge {{ status_labels[o.status][1] }}">{{ status_labels[o.status][0] }}</span>
+    {% if tenant_name %}<span class="badge b-info">{{ tenant_name }}{% if branch_name %} · {{ branch_name }}{% endif %}</span>{% endif %}
+    {% if o.sale_external_id %}<span class="mono muted">sotuv {{ o.sale_external_id }}</span>{% endif %}
+    <div class="spacer"></div>
+    {% if writable %}
+      {% if o.status == 'PICKING' %}
+      <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/release" onsubmit="return confirm('Yig‘uvchi bo‘shatilsinmi? Qator belgilari tozalanadi.')"><button type="submit" class="ghost">Yig‘uvchini bo‘shatish</button></form>
+      {% endif %}
+      {% if o.status in ('NEW', 'PICKED') %}
+      <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/accept" onsubmit="return confirm('Buyurtmani qabul qilish? Kompaniya bazasida DEBT sotuv yoziladi.')"><input type="hidden" name="branch_id" value="{{ o.branch_id or '' }}"><button type="submit">Qabul qilish{% if o.status == 'PICKED' %} (yig‘ilgan bilan){% endif %}</button></form>
+      {% endif %}
+      {% if o.status in ('NEW', 'PICKING', 'PICKED') %}
+      <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/reject" onsubmit="return confirm('Buyurtma bekor qilinsinmi?')"><button type="submit" class="ghost" style="color:var(--bad)">Bekor qilish</button></form>
+      {% endif %}
+      {% if o.status in ('ACCEPTED', 'READY', 'COURIER') %}
+      <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/status" style="display:flex;gap:6px">
+        {% if o.status == 'ACCEPTED' %}<button type="submit" name="status" value="READY" class="ghost">Tayyor</button>{% endif %}
+        <button type="submit" name="status" value="DELIVERED" class="ghost">Yetkazildi</button>
+      </form>
+      {% if all_couriers %}
+      <form method="post" action="/retail-admin/customer-orders/{{ o.id }}/assign" style="display:flex;gap:6px;align-items:center">
+        <select name="courier_account_id">{% for c in all_couriers %}<option value="{{ c.id }}" {% if o.courier_id == c.id %}selected{% endif %}>{{ c.phone }}{% if c.name %} ({{ c.name }}){% endif %}</option>{% endfor %}</select>
+        <button type="submit" class="ghost">Kuryerda</button>
+      </form>
+      {% endif %}
+      {% endif %}
+    {% endif %}
+  </div>
+  <div class="grid cols4" style="margin-top:12px">
+    <div class="stat"><div class="n">{{ o.total_amount|money }}</div><div class="l">Hisob (so‘m){% if o.picked_total is not none and o.picked_total != ordered_total %} · buyurtma {{ ordered_total|money }}{% endif %}</div></div>
+    <div class="stat"><div class="n">{{ rows|length }}</div><div class="l">Qatorlar{% set missing = rows|selectattr('pick_status', 'eq', 'MISSING')|list|length %}{% if missing %} · {{ missing }} yo‘q{% endif %}{% set subs = rows|selectattr('pick_status', 'eq', 'SUBSTITUTED')|list|length %}{% if subs %} · {{ subs }} o‘rniga{% endif %}</div></div>
+    <div class="stat"><div class="n">{{ o.picker_name or '—' }}</div><div class="l">Yig‘uvchi{% if o.picked_at %} · yig‘ildi {{ o.picked_at.strftime('%d.%m %H:%M') }}{% elif o.picking_started_at %} · {{ o.picking_started_at.strftime('%H:%M') }} dan{% endif %}</div></div>
+    <div class="stat"><div class="n">{{ account.phone if account else '—' }}</div><div class="l">{{ (account.name if account and account.name else 'Mijoz') }}{% if courier %} · kuryer {{ courier.phone }}{% endif %}</div></div>
+  </div>
+  <p class="muted" style="margin:10px 0 0">Yaratilgan {{ o.created_at.strftime('%d.%m.%Y %H:%M') }}{% if o.address %} · manzil: {{ o.address }}{% endif %}{% if o.note %} · izoh: {{ o.note }}{% endif %}{% if o.pick_note %} · yig‘uvchi izohi: {{ o.pick_note }}{% endif %}</p>
+  {% if o.status == 'PICKED' %}{{ hint("Buyurtma yig‘ildi: qabul qilinganda sotuv yig‘ilgan miqdor va o‘rniga olingan tovarlar bilan yoziladi; yo‘q tovarlar sotuvga kirmaydi.") }}{% endif %}
+</div>
+
+{% if delivery_photos or o.photo_report %}
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">Yetkazish fotohisoboti</h2>
+    {% if o.photo_report == 'DONE' %}<span class="badge b-ok">{{ o.photo_count }} ta rasm</span>{% elif o.photo_report == 'PENDING' %}<span class="badge b-warn">kutilmoqda</span>{% endif %}
+    <span class="muted" style="font-size:11.5px">{% if o.courier_name %}kuryer {{ o.courier_name }}{% endif %}{% if o.delivered_at %} · yetkazildi {{ o.delivered_at.strftime('%d.%m.%Y %H:%M') }}{% endif %}{% if o.photo_reported_at %} · hisobot {{ o.photo_reported_at.strftime('%H:%M') }}{% endif %}</span>
+    <div class="spacer"></div>
+    {% if 'delivery-reports' in allowed %}<a class="btn ghost" href="/retail-admin/delivery-reports?q=%23{{ o.id }}&all=1" style="font-size:11.5px">Fotohisobotlar →</a>{% endif %}
+  </div>
+  {% if delivery_photos %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px">
+    {% for p in delivery_photos %}
+    <a href="{{ photo_url(p.id, 'large') }}" target="_blank" rel="noopener" title="{{ p.caption or '' }}" style="display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card2);text-decoration:none;color:inherit">
+      <img loading="lazy" src="{{ photo_url(p.id, 'thumb') }}" alt="Buyurtma #{{ o.id }} fotohisoboti, {{ loop.index }}-rasm" style="display:block;width:100%;aspect-ratio:1;object-fit:cover">
+      <div style="padding:5px 8px;font-size:10.5px" class="muted">{{ p.created_at.strftime('%d.%m %H:%M') }}{% if p.caption %} · {{ p.caption }}{% endif %}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted" style="margin:8px 0 0">Kuryer hali rasm yubormagan — Telegram bot unga eslatib turadi.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Qatorlar</h2>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>Tovar</th><th>Kod</th><th class="num">Buyurtma</th><th class="num">Narx</th><th class="num">Summa</th><th>Yig‘ish</th><th class="num">Yig‘ildi</th><th>O‘rniga</th><th class="num">Hisobga</th><th>Izoh</th></tr>
+    {% for r in rows %}
+    <tr {% if r.pick_status == 'MISSING' %}style="opacity:.6"{% endif %}>
+      <td>{% if r.thumb_url %}<img class="thumb" src="{{ r.thumb_url }}" alt="">{% endif %}</td>
+      <td><b>{{ r.name }}</b>{% if r.barcodes %}<div class="muted mono" style="font-size:11px">{{ r.barcodes|join(', ') }}</div>{% endif %}</td>
+      <td class="mono muted">{{ r.product_external_id or '—' }}</td>
+      <td class="num">{{ r.quantity|qty }}</td>
+      <td class="num">{{ r.price|money }}</td>
+      <td class="num">{{ r.amount|money }}</td>
+      <td><span class="pick-{{ r.pick_status }}">{{ pick_labels.get(r.pick_status, r.pick_status) }}</span></td>
+      <td class="num">{{ r.picked_quantity|qty if r.picked_quantity is not none else '—' }}</td>
+      <td>{% if r.substitute %}<b>{{ r.substitute.name }}</b><div class="muted" style="font-size:11px">{{ r.substitute.product_external_id }} · {{ r.substitute.price|money if r.substitute.price is not none else '' }}</div>{% else %}—{% endif %}</td>
+      <td class="num"><b>{{ r.effective_amount|money }}</b></td>
+      <td class="muted">{{ r.pick_note or '' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="11" class="muted">Qator yo‘q</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endblock %}

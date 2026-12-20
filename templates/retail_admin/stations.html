@@ -1,0 +1,108 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Sotuv nuqtalari — MXSell Retail{% endblock %}
+{% block heading %}Sotuv nuqtalari{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Sotuv nuqtalari', stations|length, 'filtr bo‘yicha') }}
+  {{ kpi('Ochiq smena', live.values()|selectattr('is_open')|list|length, 'hozir ishlayapti', 'ok') }}
+  {{ kpi('Yopiq smena', live.values()|rejectattr('is_open')|list|length, 'tanaffusda', 'warn') }}
+  {{ kpi('Filiallar', groups|length, 'nuqtalar guruhi', 'info') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/stations">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="none" {% if branch_filter == 'none' %}selected{% endif %}>— umumiy —</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="spacer"></div>
+    <span class="count-pill">{{ stations|length }} ta nuqta · {{ groups|length }} ta filial</span>
+    <a class="btn ghost" href="/retail-admin/stations/report">Hisobot</a>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi nuqta</button>{% endif %}
+  </form>
+  <p class="muted" style="margin:8px 0 0">Kassa dasturi sotishdan oldin shu ro'yxatdan o'z nuqtasini tanlaydi. Kassalar (Naqd, Karta) 1C'ga ketadi; sotuv nuqtasi esa faqat hisobot uchun — 1C'ga chiqmaydi. Nuqta ustiga bosib to'liq ma'lumotini oching.</p>
+</div>
+
+{% for g in groups %}
+<div class="card" style="margin-top:12px">
+  <h2 style="display:flex;gap:10px;align-items:center;margin:0 0 6px">
+    {{ g.branch_name }}
+    <span class="count-pill">{{ g.stations|length }} ta nuqta</span>
+    {% if g.branch_id is not none %}<a class="btn ghost" style="margin-left:auto" href="/retail-admin/stations/report?branch={{ g.branch_id }}">Filial hisoboti</a>{% endif %}
+  </h2>
+  <div class="tablewrap"><table>
+    <tr><th>ID</th><th>Nomi</th><th>O'rin</th><th>Holat</th><th>Smena</th><th>Hozir kassada</th><th class="num">Cheklar</th><th class="num">Tushum</th><th>Oxirgi sotuv</th><th></th></tr>
+    {% for st in g.stations %}{% set s = stats.get(st.id) %}{% set lv = live.get(st.id) %}
+    <tr class="rowlink" onclick="if(!event.target.closest('button,form,a'))location.href='/retail-admin/stations/{{ st.id }}'" style="cursor:pointer">
+      <td>{{ st.id }}</td>
+      <td><a href="/retail-admin/stations/{{ st.id }}"><b>{{ st.name }}</b></a></td>
+      <td>{{ st.sort_order }}</td>
+      <td>{% if st.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
+      <td>{% if lv and lv.is_open %}<span class="badge b-ok">ochiq</span>{% else %}<span class="badge b-warn">yopiq</span>{% endif %}</td>
+      <td>{% if lv and lv.occupant %}<b>{{ lv.occupant }}</b><div class="muted" style="font-size:11px">{{ lv.since.strftime('%H:%M') if lv.since else '' }} dan</div>{% else %}<span class="muted">bo'sh</span>{% endif %}</td>
+      <td class="num">{{ s.sales if s else 0 }}</td>
+      <td class="num">{{ (s.revenue if s else 0)|money }}</td>
+      <td class="muted">{{ s.last.strftime('%d.%m.%Y %H:%M') if s and s.last else '—' }}</td>
+      <td class="act" data-label="Amallar">{% call rmenu(st.name) %}
+        <a class="rmenu-item" role="menuitem" href="/retail-admin/stations/{{ st.id }}">{{ ic('branch') }}Batafsil</a>
+        {% if writable %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+          data-action="/retail-admin/stations/{{ st.id }}/update"
+          data-name="{{ st.name }}" data-branch_id="{{ st.branch_id or '' }}" data-sort_order="{{ st.sort_order }}">{{ ic('edit') }}Tahrirlash</button>
+        {% if lv and lv.is_open %}<form method="post" action="/retail-admin/stations/{{ st.id }}/close"><button type="submit" class="rmenu-item">{{ ic('receipt') }}Smenani yopish</button></form>{% else %}<form method="post" action="/retail-admin/stations/{{ st.id }}/open"><button type="submit" class="rmenu-item">{{ ic('restore') }}Smenani ochish</button></form>{% endif %}
+        <form method="post" action="/retail-admin/stations/{{ st.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if st.is_active else "Yoqish" }}</button></form>
+        <div class="rmenu-sep"></div>
+        <form method="post" action="/retail-admin/stations/{{ st.id }}/delete" onsubmit="return confirm('«{{ st.name }}» ro\'yxatdan olib tashlansinmi? Sotuvlar saqlanadi.')"><button type="submit" class="rmenu-item danger">{{ ic('trash') }}Olib tashlash</button></form>
+        {% endif %}
+      {% endcall %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% else %}
+<div class="card" style="margin-top:12px"><p class="muted">Sotuv nuqtasi yo'q</p></div>
+{% endfor %}
+
+{% if writable %}
+<dialog id="dlg-new">
+  <div class="dlg-head"><h3>Yangi sotuv nuqtasi</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/stations/create">
+      <div><label>Nomi *</label><input name="name" required placeholder="Kassa 2"></div>
+      <div><label>Filial</label>
+        <select name="branch_id"><option value="">— umumiy —</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Sotuv nuqtasini tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">— umumiy —</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div><label>O'rin</label><input name="sort_order" type="number" min="0" value="0"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

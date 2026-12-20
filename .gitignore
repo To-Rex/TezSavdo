@@ -17,7 +17,6 @@ backups/
 .env_example
 
 # App data (should not be committed)
-apps/app_store/data/
 apps/activity/data/
 config/config_notification.json
 # macOS metadata (exFAT sidecar files)

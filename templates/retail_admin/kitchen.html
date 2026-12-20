@@ -1,0 +1,200 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Xonalar va stollar — MXSell Oshxona{% endblock %}
+{% block heading %}Xonalar va stollar{% endblock %}
+{% block content %}
+<style>
+.kt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kt{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card,#fff);min-height:92px;display:flex;flex-direction:column;gap:4px}
+.kt.busy{border-color:#f59e0b;background:rgba(245,158,11,.08)}
+.kt.off{opacity:.55;border-style:dashed}
+.kt .nm{font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px}
+.kt .nm small{font-weight:500;color:var(--muted);font-size:11px}
+.kt .sum{font-weight:650}
+.kt .meta{font-size:11px;color:var(--muted)}
+.kt .act{position:absolute;top:6px;right:6px}
+</style>
+<div class="ui-kpis">
+  {{ kpi('Xonalar', stats.halls, 'filtr bo‘yicha') }}
+  {{ kpi('Stollar', stats.tables, stats.free ~ ' bo‘sh', 'info') }}
+  {{ kpi('Band stollar', stats.busy, 'ochiq buyurtma bor', 'warn' if stats.busy else '') }}
+  {{ kpi('Ochiq hisoblar', stats.open_orders, (stats.open_total|money) ~ ' so‘m', 'ok') }}
+  {{ kpi('Bronlar', reserved, '24 soat ichida', 'info' if reserved else '') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="none" {% if branch_filter == 'none' %}selected{% endif %}>— umumiy —</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/retail-admin/kitchen/orders">Ochiq hisoblar</a>
+    <a class="btn ghost" href="/retail-admin/kitchen/orders?status=CLOSED">Tarix</a>
+    <a class="btn ghost" href="/retail-admin/kitchen/floors{{ ('?branch=' ~ branch_filter) if branch_filter.isdigit() else '' }}">Qavatlar</a>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new-hall')">+ Yangi xona</button>{% endif %}
+  </form>
+  <p class="muted" style="margin:8px 0 0">Kassa va ofitsiant ilovasi joylar xaritasini shu yerdan oladi: qavat → xona (zal) → joy (stol / xona / so'ri). Joyga buyurtma ochiladi, taomlar oshxona bo'limlariga tushadi, hisob yopilganda oddiy sotuv yaratiladi (qoldiq, qarz, fiskal, 1C — sotuv qoidalari bilan). Band joyni (sariq) ustiga bosib buyurtmani oching.</p>
+</div>
+
+{% for g in groups %}
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">{{ g.hall.name }}</h2>
+    <span class="badge b-info">{{ g.branch_name }}</span>
+    {% if g.hall.floor_id %}<span class="badge b-mute">{{ floor_names.get(g.hall.floor_id, 'qavat') }}</span>{% endif %}
+    {% if g.hall.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}
+    <span class="count-pill">{{ g.tables|length }} ta stol{% if g.busy %} · {{ g.busy }} band{% endif %}</span>
+    {% if g.hall.note %}<span class="muted">{{ g.hall.note }}</span>{% endif %}
+    <div class="spacer"></div>
+    {% if writable %}
+    <button type="button" class="ghost" onclick="openEditDlg('dlg-new-table', this)" data-action="/retail-admin/kitchen/tables/create" data-hall_id="{{ g.hall.id }}">+ Stol</button>
+    {% call rmenu(g.hall.name) %}
+      <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit-hall', this)"
+        data-action="/retail-admin/kitchen/halls/{{ g.hall.id }}/update"
+        data-name="{{ g.hall.name }}" data-branch_id="{{ g.hall.branch_id or '' }}" data-sort_order="{{ g.hall.sort_order }}" data-note="{{ g.hall.note or '' }}" data-floor_id="{{ g.hall.floor_id or '' }}">{{ ic('edit') }}Tahrirlash</button>
+      <form method="post" action="/retail-admin/kitchen/halls/{{ g.hall.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if g.hall.is_active else "Yoqish" }}</button></form>
+      <div class="rmenu-sep"></div>
+      <form method="post" action="/retail-admin/kitchen/halls/{{ g.hall.id }}/delete" onsubmit="return confirm('«{{ g.hall.name }}» va uning stollari ro\'yxatdan olib tashlansinmi? Buyurtmalar tarixi saqlanadi.')"><button type="submit" class="rmenu-item danger">{{ ic('trash') }}Olib tashlash</button></form>
+    {% endcall %}
+    {% endif %}
+  </div>
+  {% if g.tables %}
+  <div class="kt-grid">
+    {% for x in g.tables %}{% set t = x.t %}{% set o = x.open %}
+    <div class="kt {% if o %}busy{% endif %} {% if not t.is_active %}off{% endif %}" {% if o %}onclick="if(!event.target.closest('button,form,a'))location.href='/retail-admin/kitchen/orders/{{ o.id }}'" style="cursor:pointer"{% endif %}>
+      <div class="nm">{{ t.name }} <small>{{ t.seats }} o'rin{% if t.place_type and t.place_type != 'TABLE' %} · {{ place_labels.get(t.place_type, t.place_type) }}{% endif %}</small></div>
+      {% if o %}
+        <div class="sum">{{ o.total_amount|money }} so'm</div>
+        <div class="meta">{{ o.opened_at.strftime('%H:%M') }} dan{% if o.waiter_name %} · {{ o.waiter_name }}{% endif %}{% if o.guests %} · {{ o.guests }} mehmon{% endif %}</div>
+      {% else %}
+        <div class="meta">{% if t.is_active %}bo'sh{% else %}o'chiq{% endif %}</div>
+      {% endif %}
+      {% if x.res_text %}<div class="meta" style="color:#b45309;font-weight:600">{{ x.res_text }}</div>{% endif %}
+      {% if writable %}<div class="act">{% call rmenu(t.name) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit-table', this)"
+          data-action="/retail-admin/kitchen/tables/{{ t.id }}/update"
+          data-name="{{ t.name }}" data-hall_id="{{ t.hall_id }}" data-seats="{{ t.seats }}" data-sort_order="{{ t.sort_order }}" data-place_type="{{ t.place_type or 'TABLE' }}">{{ ic('edit') }}Tahrirlash</button>
+        {% if o %}<a class="rmenu-item" role="menuitem" href="/retail-admin/kitchen/orders/{{ o.id }}">{{ ic('receipt') }}Buyurtma</a>{% endif %}
+        <form method="post" action="/retail-admin/kitchen/tables/{{ t.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if t.is_active else "Yoqish" }}</button></form>
+        <div class="rmenu-sep"></div>
+        <form method="post" action="/retail-admin/kitchen/tables/{{ t.id }}/delete" onsubmit="return confirm('Stol «{{ t.name }}» ro\'yxatdan olib tashlansinmi?')"><button type="submit" class="rmenu-item danger">{{ ic('trash') }}Olib tashlash</button></form>
+      {% endcall %}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted" style="margin:10px 0 0">Bu xonada stol yo'q{% if writable %} — «+ Stol» bilan qo'shing (raqam bersangiz bir yo'la bir nechta: 1, 2, 3 …){% endif %}.</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="card" style="margin-top:12px">{{ empty('Xona yo‘q', "Avval xona (zal) yarating, keyin unga stollar qo'shing. Kassa dasturi stol xaritasini shu yerdan oladi.") }}</div>
+{% endfor %}
+
+{% if takeaway %}
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 6px">Stolsiz ochiq buyurtmalar <span class="count-pill">{{ takeaway|length }}</span></h2>
+  <div class="tablewrap"><table>
+    <tr><th>#</th><th>Ochilgan</th><th>Ofitsiant</th><th>Mijoz</th><th class="num">Taomlar</th><th class="num">Hisob</th><th>Izoh</th></tr>
+    {% for o in takeaway %}
+    <tr class="rowlink" onclick="location.href='/retail-admin/kitchen/orders/{{ o.id }}'" style="cursor:pointer">
+      <td><a href="/retail-admin/kitchen/orders/{{ o.id }}"><b>{{ o.external_id }}</b></a></td>
+      <td>{{ o.opened_at.strftime('%d.%m %H:%M') }}</td><td>{{ o.waiter_name or '—' }}</td><td>{{ o.customer_name or '—' }}</td>
+      <td class="num">{{ o.items_count }}</td><td class="num">{{ o.total_amount|money }}</td><td class="muted">{{ o.note or '' }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+
+{% if writable %}
+<dialog id="dlg-new-hall">
+  <div class="dlg-head"><h3>Yangi xona (zal)</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/kitchen/halls/create">
+      <div><label>Nomi *</label><input name="name" required placeholder="Asosiy zal"></div>
+      <div class="row">
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">— umumiy —</option>
+            {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div><label>Qavat</label>
+          <select name="floor_id"><option value="">—</option>
+            {% for f in floors %}<option value="{{ f.id }}">{{ f.name }}{% if branches|length > 1 %} · {{ branch_names.get(f.branch_id, '') }}{% endif %}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div><label>Izoh</label><input name="note" placeholder="2-qavat, ayvon …"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-edit-hall">
+  <div class="dlg-head"><h3>Xonani tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">— umumiy —</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div><label>Qavat</label>
+          <select name="floor_id"><option value="">—</option>
+            {% for f in floors %}<option value="{{ f.id }}">{{ f.name }}{% if branches|length > 1 %} · {{ branch_names.get(f.branch_id, '') }}{% endif %}</option>{% endfor %}
+          </select></div>
+        <div><label>O'rin</label><input name="sort_order" type="number" min="0" value="0"></div>
+      </div>
+      <div><label>Izoh</label><input name="note"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-new-table">
+  <div class="dlg-head"><h3>Yangi stol</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Xona *</label>
+        <select name="hall_id" required>{% for h in halls %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}</select></div>
+      <div class="row">
+        <div><label>Nomi / raqami *</label><input name="name" required placeholder="1"></div>
+        <div><label>O'rindiq</label><input name="seats" type="number" min="0" max="500" value="4"></div>
+        <div><label>Nechta (ketma-ket)</label><input name="count" type="number" min="1" max="100" value="1"></div>
+        <div><label>Turi</label><select name="place_type"><option value="TABLE">Stol</option><option value="ROOM">Xona (kabinet)</option><option value="SUPA">So'ri</option></select></div>
+      </div>
+      <p class="muted" style="margin:4px 0 0">Nom raqam bo'lsa va «Nechta» 1 dan katta bo'lsa — 1, 2, 3 … ketma-ket stollar yaratiladi.</p>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-edit-table">
+  <div class="dlg-head"><h3>Stolni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi / raqami *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Xona</label>
+          <select name="hall_id">{% for h in halls %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}</select></div>
+        <div><label>O'rindiq</label><input name="seats" type="number" min="0" max="500" value="4"></div>
+        <div><label>O'rin</label><input name="sort_order" type="number" min="0" value="0"></div>
+        <div><label>Turi</label><select name="place_type"><option value="TABLE">Stol</option><option value="ROOM">Xona (kabinet)</option><option value="SUPA">So'ri</option></select></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

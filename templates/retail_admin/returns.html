@@ -1,64 +1,569 @@
 {% extends "retail_admin/base.html" %}
 {% block title %}Qaytarishlar — MXSell Retail{% endblock %}
 {% block heading %}Qaytarishlar{% endblock %}
+
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
    class="{{ 'on' if sort == key else '' }}">{{ label }}
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
+{% set view = request.query_params.get('view', 'table') %}
 {% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/returns">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Qaytarish / sotuv raqami…" style="width:200px"></div>
-    <div><label>Filial</label>
-      <select name="branch_id" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        {% for b in branches %}
-        <option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>
-        {% endfor %}
-      </select></div>
-    <div><label>1C</label>
-      <select name="synced" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="1" {% if synced == '1' %}selected{% endif %}>Yuborilgan</option>
-        <option value="0" {% if synced == '0' %}selected{% endif %}>Navbatda</option>
-      </select></div>
-    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
-    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or branch_id or synced or date_from or date_to %}
-      <a class="btn ghost" href="/retail-admin/returns">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ agg_count }} ta · {{ agg_sum|money }}</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-  </form>
+<style>
+.rts-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.rts-kpi{display:flex;align-items:center;gap:11px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.rts-kpi:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.rts-kpi-ic{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:10px;background:var(--warnbg);color:var(--warn)}
+.rts-kpi-ic svg{width:17px;height:17px}
+.rts-kpi>div{min-width:0}
+.rts-kpi b{display:block;font-size:clamp(19px,2vw,24px);font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rts-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rts-kpi em{display:block;margin-top:2px;color:var(--muted);font-size:9.5px;font-style:normal}
+.rts-kpi.ok .rts-kpi-ic{background:var(--okbg);color:var(--ok)}
+.rts-kpi.info .rts-kpi-ic{background:var(--infobg);color:var(--info)}
+.rts-kpi.bad .rts-kpi-ic{background:var(--badbg);color:var(--bad)}
+.rts-filter-card{padding:16px 18px}
+.rts-filter-grid{display:grid;grid-template-columns:minmax(170px,1.35fr) repeat(4,minmax(0,1fr));gap:10px}
+.rts-field{min-width:0}
+.rts-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:10.5px;font-weight:600}
+.rts-field input,.rts-field select{width:100%;height:37px;min-height:37px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.rts-filter-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}
+.rts-filter-actions button{height:34px;font-size:12px}
+.rts-periods{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line2)}
+.rts-periods .btn{height:30px;display:inline-flex;align-items:center;font-size:11.5px;padding:0 10px}
+.rts-periods .lbl{color:var(--muted);font-size:11px;margin-right:2px}
+.rts-results{padding:16px 18px}
+.rts-results-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rts-results-title h2{margin:0;font-size:14px;font-weight:700;letter-spacing:-.015em}
+.rts-results-title p{margin:3px 0 0;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.rts-results-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rts-results-actions .count-pill{height:32px;display:inline-flex;align-items:center}
+.rts-results-actions .view-toggle{height:32px}
+.rts-results-actions .view-toggle a{height:100%;display:inline-flex;align-items:center;gap:5px;font-size:11.5px}
+.rts-results-actions .view-toggle svg{width:14px;height:14px}
+.rts-tool{display:inline-flex;align-items:center;height:32px;padding:0 10px;font-size:11.5px}
+.rts-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+.rts-table th{position:sticky;top:0;z-index:1;background:var(--thead);padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rts-table td{padding:10px 9px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.rts-table tbody tr:hover td{background:var(--row-hover)}
+.rts-table tbody tr:last-child td{border-bottom:0}
+.rts-table td:first-child,.rts-table th:first-child{padding-left:12px}
+.rts-table td:last-child,.rts-table th:last-child{padding-right:12px}
+.rts-id{color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.rts-pos{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px}
+.rts-pos-link{color:var(--ink2);text-decoration:none;border-bottom:1px dashed var(--line-hover)}
+.rts-pos-link:hover{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.rts-row-hint{color:var(--muted);font-weight:400}
+.rts-table tbody tr[data-return-id],.rts-card[data-return-id]{cursor:pointer}
+.rts-table tbody tr[data-return-id]:focus-visible,.rts-card[data-return-id]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rts-amount{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rts-amount.is-cancelled{text-decoration:line-through;color:var(--muted);font-weight:500}
+.rts-discount-col{color:var(--muted);font-size:11px}
+.rts-pay{display:flex;gap:3px;flex-wrap:wrap}
+.rts-pay .badge{font-size:9px;padding:1px 6px}
+.rts-time{color:var(--muted);font-size:11px;white-space:nowrap}
+.rts-reason{max-width:230px;font-size:11.5px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rts-reason small{display:block;margin-top:2px;color:var(--muted);font-size:9.5px}
+.rts-once-c{display:none}
+.rts-card{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.rts-card:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.rts-card.is-cancelled{opacity:.72}
+.rts-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rts-card-pos{min-width:0}
+.rts-card-pos a{display:block;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:var(--ink2);text-decoration:none;overflow-wrap:anywhere}
+.rts-card-pos a:hover{color:var(--accent-ink);text-decoration:underline}
+.rts-card-pos small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+.rts-card-total{text-align:right;white-space:nowrap}
+.rts-card-total b{display:block;font-size:17px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rts-card-total small{display:block;margin-top:1px;color:var(--muted);font-size:9.5px}
+.rts-card-total.is-cancelled b{text-decoration:line-through;color:var(--muted);font-weight:500}
+.rts-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:10.5px}
+.rts-card-pay{display:flex;gap:4px;flex-wrap:wrap}
+.rts-card-pay .badge{font-size:9px}
+.rts-card-foot{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line2)}
+.rts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:11px}
+.rts-empty{padding:36px 16px;text-align:center}
+.rts-empty .ic{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:14px;background:var(--card2);color:var(--muted)}
+.rts-empty .ic svg{width:24px;height:24px}
+.rts-empty h3{margin:0 0 5px;font-size:14px;font-weight:700}
+.rts-empty p{margin:0 0 12px;color:var(--muted);font-size:11.5px}
+.rts-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding-top:12px;border-top:1px solid var(--line2)}
+.rts-pager .info{color:var(--muted);font-size:11px}
+.rts-pager .btns{display:flex;gap:6px}
+.rts-pager .btns .btn{height:30px;display:inline-flex;align-items:center;font-size:11.5px}
+/* Tezkor dialog — sotuvlar sahifasidagi bilan bir xil ko'rinish */
+.return-quick-dialog{max-width:960px;width:calc(100% - 34px);padding:0;border:0;border-radius:16px;overflow:hidden}
+.return-quick-dialog::backdrop{background:rgba(14,18,22,.58);backdrop-filter:blur(5px)}
+.rq-shell{display:flex;flex-direction:column;max-height:inherit;background:var(--card);color:var(--ink)}
+.rq-hero{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;background:linear-gradient(120deg,var(--warnbg),var(--card) 70%);border-bottom:1px solid var(--line2)}
+.rq-hero-main{min-width:0;flex:1}
+.rq-kicker{color:var(--muted);font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}
+.rq-title{margin:4px 0 6px;font-size:clamp(18px,2.2vw,25px);font-weight:780;letter-spacing:-.035em;overflow-wrap:anywhere}
+.rq-badges{display:flex;gap:4px;flex-wrap:wrap}
+.rq-amount{text-align:right;white-space:nowrap;padding-right:40px}
+.rq-amount b{display:block;font-size:clamp(20px,2.5vw,28px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.rq-amount small{display:block;margin-top:3px;color:var(--muted);font-size:10.5px}
+.rq-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:18px;line-height:1;z-index:2}
+.rq-close:hover{color:var(--ink);border-color:var(--line-hover)}
+.rq-scroll{overflow:auto;padding:14px 18px 16px;overscroll-behavior:contain}
+.rq-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:11px;align-items:start}
+.rq-stack{display:grid;gap:10px}
+.rq-card{min-width:0;border:1px solid var(--line2);border-radius:10px;background:var(--card);padding:11px 12px}
+.rq-card h3{margin:0 0 8px;font-size:11.5px;font-weight:700;letter-spacing:.01em}
+.rq-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.rq-card-head h3{margin:0}
+.rq-card-head span{color:var(--muted);font-size:9.5px}
+.rq-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.rq-meta-item{min-width:0}
+.rq-meta-item>span{display:block;color:var(--muted);font-size:8.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.rq-meta-item>b,.rq-meta-item>a{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ink2);text-decoration:none;overflow-wrap:anywhere}
+.rq-meta-item>a:hover{color:var(--accent-ink);text-decoration:underline}
+.rq-meta-item small{display:block;margin-top:2px;color:var(--muted);font-size:9px;line-height:1.35;overflow-wrap:anywhere}
+.rq-table{width:100%;border-collapse:separate;border-spacing:0;font-size:10.5px}
+.rq-table th{padding:5px 4px;font-size:8.5px;white-space:nowrap}
+.rq-table td{padding:6px 4px;border-bottom:1px solid var(--line2);vertical-align:top}
+.rq-table tr:last-child td{border-bottom:0}
+.rq-prod{display:block;color:var(--ink2);font-size:10.5px;font-weight:600;text-decoration:none}
+.rq-prod:hover{color:var(--accent-ink);text-decoration:underline}
+.rq-prod small{display:block;margin-top:2px;color:var(--muted);font-size:8.5px;font-weight:400}
+.rq-bundle{margin-top:3px;color:var(--muted);font-size:8.5px;line-height:1.5}
+.rq-total{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line2)}
+.rq-total-row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px}
+.rq-total-row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rq-total-row.is-main{color:var(--ink);font-size:12px;font-weight:700}
+.rq-total-row.is-main b{font-size:14px}
+.rq-pay{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:10.5px}
+.rq-pay:last-child{border-bottom:0}
+.rq-pay-main{display:flex;align-items:center;gap:5px;min-width:0}
+.rq-pay-main b{font-weight:650}
+.rq-pay-main small{color:var(--muted);font-size:9px}
+.rq-pay-amount{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rq-alert{margin-bottom:10px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--bad) 25%,transparent);border-radius:8px;background:var(--badbg);color:var(--bad);font-size:10px;line-height:1.45}
+.rq-loading{padding:36px 12px;text-align:center;color:var(--muted);font-size:12px}
+.rq-error{padding:24px 12px;text-align:center;color:var(--bad);font-size:11px}
+.rq-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 18px;border-top:1px solid var(--line2);background:var(--card2)}
+.rq-foot-note{color:var(--muted);font-size:9.5px}
+.rq-foot .btn{height:29px;font-size:10.5px}
+.rq-empty{padding:9px 0;color:var(--muted);font-size:10.5px}
+.rq-cancel-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.rq-cancel-form input{height:30px;font-size:11px;flex:1;min-width:140px}
+.rq-cancel-form button{height:30px;font-size:11px}
+@media (max-width:1200px){
+  .rts-table{min-width:0}
+  .rts-table th,.rts-table td{padding-left:6px;padding-right:6px}
+  .rts-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rq-grid{grid-template-columns:minmax(0,1fr)}
+  .rq-meta{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+  .rts-filter-grid{grid-template-columns:minmax(0,1fr)}
+  .rts-grid{grid-template-columns:minmax(0,1fr)}
+  .rts-summary{grid-template-columns:minmax(0,1fr)}
+  .rq-hero{padding:13px}
+  .rq-amount{padding-right:34px}
+}
+</style>
 
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('id','ID') }}</th><th>Raqam</th>
-        <th>{{ th_sort('sale','Sotuv') }}</th>
-        <th class="num">{{ th_sort('total','Summa') }}</th>
-        <th class="num">Chegirma</th>
-        <th>Sabab</th><th class="num">Pozitsiya</th><th>1C</th>
-        <th>{{ th_sort('created','Vaqt') }}</th></tr>
-    {% for r in returns %}
-    <tr>
-      <td>{{ r.id }}</td>
-      <td class="mono">{{ r.external_id }}</td>
-      <td><a href="/retail-admin/sales/{{ r.sale_id }}">#{{ r.sale_id }}</a></td>
-      <td class="num">{{ r.total_amount|money }}</td>
-      <td class="num">{{ r.discount_amount|money }}</td>
-      <td>{{ r.reason or '' }}</td>
-      <td class="num">{{ r.items|length }}</td>
-      <td>{% if r.synced_to_1c %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}</td>
-      <td class="muted">{{ r.created_at.strftime('%d.%m %H:%M') }}</td>
-    </tr>
-    {% else %}<tr><td colspan="9" class="muted">Qaytarish yo'q</td></tr>{% endfor %}
-  </table></div>
-  <div class="pager">
-    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
-    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+<div class="rts-summary">
+  <div class="rts-kpi ok">
+    <span class="rts-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
+    <div><b>{{ agg_count }}</b><small>qaytarish</small><em>filtr bo‘yicha · amalda</em></div>
+  </div>
+  <div class="rts-kpi">
+    <span class="rts-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 7H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+    <div><b>{{ agg_sum|money }}</b><small>so‘m · jami</small><em>qaytarilgan qiymat</em></div>
+  </div>
+  <div class="rts-kpi info">
+    <span class="rts-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+    <div><b>{{ ((agg_sum / agg_count) if agg_count else 0)|money }}</b><small>so‘m · o‘rtacha</small><em>bitta qaytarish</em></div>
+  </div>
+  <div class="rts-kpi {{ 'bad' if agg_cancelled else '' }}">
+    <span class="rts-kpi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+    <div><b>{{ agg_cancelled }}</b><small>bekor qilingan</small><em>storno — hisobga kirmaydi</em></div>
   </div>
 </div>
+
+<div class="card rts-filter-card">
+  <form class="rts-filter-form" method="get" action="/retail-admin/returns">
+    {% if view == 'grid' %}<input type="hidden" name="view" value="grid">{% endif %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="dir" value="{{ dir }}">
+    <div class="rts-filter-grid">
+      <div class="rts-field"><label>Qaytarish / sotuv raqami</label><input name="q" value="{{ q }}" placeholder="R-… yoki S-…"></div>
+      <div class="rts-field"><label>Filial</label>
+        <select name="branch_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="rts-field"><label>1C</label>
+        <select name="synced" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          <option value="1" {% if synced == '1' %}selected{% endif %}>Yuborilgan</option>
+          <option value="0" {% if synced == '0' %}selected{% endif %}>Navbatda</option>
+        </select></div>
+      <div class="rts-field"><label>Holat</label>
+        <select name="status" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          <option value="active" {% if status_f == 'active' %}selected{% endif %}>Amalda</option>
+          <option value="cancelled" {% if status_f == 'cancelled' %}selected{% endif %}>Bekor qilingan</option>
+        </select></div>
+      <div class="rts-field"><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+      <div class="rts-field"><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    </div>
+    <div class="rts-filter-actions">
+      <button type="submit" class="ghost">Qo‘llash</button>
+      {% if q or branch_id or synced or status_f or date_from or date_to %}
+      <a class="btn ghost" href="/retail-admin/returns">Tozalash</a>{% endif %}
+    </div>
+  </form>
+  <div class="rts-periods">
+    <span class="lbl">Davr:</span>
+    {% for key, label, f, t in periods %}
+      {% if key == 'all' %}
+      <a id="rperiod-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=none, date_to=none, all=1) }}">{{ label }}</a>
+      {% else %}
+      <a id="rperiod-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=f, date_to=t, all=none) }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if default_today %}<span class="badge b-info" style="margin-left:4px">bugun</span>{% endif %}
+  </div>
+</div>
+
+<div class="card rts-results">
+  <div class="rts-results-head">
+    <div class="rts-results-title">
+      <h2>Qaytarishlar ro‘yxati</h2>
+      <p>{{ agg_count }} ta qaytarish · {{ agg_sum|money }} so‘m{% if default_today %} · bugungi qaytarishlar{% endif %}
+        <span class="rts-row-hint">· qatorni bosing — tezkor ma’lumot, raqamni bosing — to‘liq sahifa</span></p>
+    </div>
+    <div class="rts-results-actions">
+      <span class="count-pill">{{ agg_count }} ta</span>
+      <div class="view-toggle" role="group" aria-label="Ko‘rinish">
+        <a class="{{ 'on' if view != 'grid' else '' }}" href="?{{ qs(view=none) }}" title="Jadval" aria-label="Jadval">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span>
+        </a>
+        <a class="{{ 'on' if view == 'grid' else '' }}" href="?{{ qs(view='grid') }}" title="Karta" aria-label="Karta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span>
+        </a>
+      </div>
+      <a class="btn ghost rts-tool" href="?{{ qs(format='xlsx') }}" title="Excel: filtrlar bo‘yicha to‘liq ma’lumot">Excel</a>
+    </div>
+  </div>
+
+  {% if not returns %}
+  <div class="rts-empty">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
+    <h3>Qaytarish topilmadi</h3>
+    <p>Tanlangan davr yoki filtrlarda qaytarish yo‘q.</p>
+    <a class="btn ghost" href="?{{ qs(date_from=none, date_to=none, all=1) }}">Barcha qaytarishlar</a>
+  </div>
+  {% elif view == 'grid' %}
+  <div class="rts-grid">
+    {% for r in returns %}
+    <article class="rts-card{{ ' is-cancelled' if r.is_cancelled }}" data-return-id="{{ r.id }}" tabindex="0" role="button"
+             aria-label="Qaytarish {{ r.external_id }} tafsilotlari">
+      <div class="rts-card-top">
+        <div class="rts-card-pos">
+          <a href="/retail-admin/returns/{{ r.id }}">{{ r.external_id }}</a>
+          <small>{{ (r.returned_at or r.created_at).strftime('%d.%m.%Y %H:%M') if (r.returned_at or r.created_at) else '' }} · #{{ r.id }}</small>
+        </div>
+        <div class="rts-card-total{{ ' is-cancelled' if r.is_cancelled }}">
+          <b>{{ r.total_amount|money }}</b><small>so‘m</small>
+        </div>
+      </div>
+      <div class="rts-card-meta">
+        <span>{{ r.items|length }} pozitsiya</span>
+        <span>·</span>
+        <span>sotuv <a href="/retail-admin/sales/{{ r.sale_id }}" style="color:inherit">#{{ r.sale_id }}</a></span>
+        {% if r.is_cancelled %}<span class="badge b-bad">bekor qilingan</span>{% endif %}
+      </div>
+      <div class="rts-card-pay">{% for p in r.payments %}<span class="badge b-info">{{ p.payment_type.value }} {{ p.amount|money }}</span>{% endfor %}</div>
+      {% if r.reason %}<div class="rts-reason">{{ r.reason }}</div>{% endif %}
+      <div class="rts-card-foot">
+        {% if r.is_cancelled %}<span class="badge b-mute">CANCELLED</span>
+        {% elif r.fiscal_status == 'DONE' %}<span class="badge b-ok">Amalda</span>
+        {% else %}<span class="badge b-warn">Amalda</span>{% endif %}
+        {% if r.synced_to_1c %}<span class="badge b-ok">1C ✓</span>{% else %}<span class="badge b-mute">1C navbatda</span>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="tablewrap" style="margin-top:2px">
+    <table class="rts-table" aria-label="Qaytarishlar jadvali">
+      <thead>
+        <tr>
+          <th scope="col">{{ th_sort('id', 'ID') }}</th>
+          <th scope="col">Raqam</th>
+          <th scope="col">{{ th_sort('sale', 'Sotuv') }}</th>
+          <th scope="col" class="num">{{ th_sort('total', 'Summa') }}</th>
+          <th scope="col" class="num rts-discount-col">Chegirma</th>
+          <th scope="col">To‘lovlar</th>
+          <th scope="col">Sabab</th>
+          <th scope="col">Holat</th>
+          <th scope="col" class="num">1C</th>
+          <th scope="col">{{ th_sort('created', 'Vaqt') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in returns %}
+        <tr data-return-id="{{ r.id }}" tabindex="0" role="button" aria-label="Qaytarish {{ r.external_id }} tafsilotlari"
+            {% if r.is_cancelled %}style="opacity:.66"{% endif %}>
+          <td data-label="ID"><span class="rts-id">#{{ r.id }}</span></td>
+          <td data-label="Raqam"><a class="rts-pos rts-pos-link" href="/retail-admin/returns/{{ r.id }}">{{ r.external_id }}</a></td>
+          <td data-label="Sotuv"><a class="rts-pos rts-pos-link" href="/retail-admin/sales/{{ r.sale_id }}">#{{ r.sale_id }}</a></td>
+          <td data-label="Summa" class="num"><span class="rts-amount{{ ' is-cancelled' if r.is_cancelled }}">{{ r.total_amount|money }}</span></td>
+          <td data-label="Chegirma" class="num rts-discount-col">{{ r.discount_amount|money }}</td>
+          <td data-label="To‘lovlar"><div class="rts-pay">{% for p in r.payments %}<span class="badge b-info">{{ p.payment_type.value }} {{ p.amount|money }}</span>{% endfor %}</div></td>
+          <td data-label="Sabab"><div class="rts-reason">{{ r.reason or '—' }}{% if r.approved_by_name %}<small>Tasdiqladi: {{ r.approved_by_name }}</small>{% endif %}</div></td>
+          <td data-label="Holat">
+            {% if r.is_cancelled %}<span class="badge b-mute">Bekor qilingan</span>
+            {% elif r.fiscal_status == 'DONE' %}<span class="badge b-ok">Amalda</span>
+            {% else %}<span class="badge b-warn">Amalda</span>{% endif %}
+          </td>
+          <td data-label="1C" class="num">{% if r.synced_to_1c %}<span class="badge b-ok" title="{{ r.onec_document_id or '' }}">✓</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}</td>
+          <td data-label="Vaqt"><span class="rts-time">{{ (r.returned_at or r.created_at).strftime('%d.%m %H:%M') if (r.returned_at or r.created_at) else '' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="rts-pager">
+    <span class="info">{{ page }}-sahifa · {{ agg_count }} ta natija</span>
+    <div class="btns">
+      {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+      {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+{# ============================ TEZKOR DIALOG ============================
+   Qatorni bosganda ochiladi — sahifa qayta yuklanmaydi. To'liq sahifa raqamni bosganda (yoki
+   «To'liq sahifa» tugmasida). Ma'lumot `GET /returns/{id}/quick.json` dan. #}
+<dialog class="return-quick-dialog" id="return-quick-dialog" aria-labelledby="rq-title">
+  <div class="rq-shell">
+    <div class="rq-hero">
+      <div class="rq-hero-main">
+        <div class="rq-kicker" id="rq-kicker">Qaytarish tafsiloti</div>
+        <h2 class="rq-title" id="rq-title">Yuklanmoqda…</h2>
+        <div class="rq-badges" id="rq-badges"></div>
+      </div>
+      <div class="rq-amount" id="rq-amount"></div>
+      <button type="button" class="rq-close" id="rq-close" aria-label="Yopish">×</button>
+    </div>
+    <div class="rq-scroll" id="rq-body">
+      <div class="rq-loading">Qaytarish ma’lumotlari yuklanmoqda…</div>
+    </div>
+    <div class="rq-foot">
+      <span class="rq-foot-note">Qatorni bosish orqali tezkor ko‘rinish. Raqamni bosish — to‘liq sahifa.</span>
+      <a class="btn ghost" id="rq-full" href="/retail-admin/returns">To‘liq sahifa →</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  var dlg = document.getElementById('return-quick-dialog');
+  var body = document.getElementById('rq-body');
+  var title = document.getElementById('rq-title');
+  var kicker = document.getElementById('rq-kicker');
+  var badges = document.getElementById('rq-badges');
+  var amount = document.getElementById('rq-amount');
+  var full = document.getElementById('rq-full');
+  var closeBtn = document.getElementById('rq-close');
+  if (!dlg || !body || !title) return;
+  var controller = null;
+  var currentId = null;
+
+  function fmt(v){ return Math.round(Number(v) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function qty(v){
+    var s = (Number(v) || 0).toFixed(3).replace(/\.?0+$/, '');
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return parts.join('.');
+  }
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function dt(v){
+    if (!v) return '—';
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return v;
+    function p(n){ return String(n).padStart(2, '0'); }
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function badge(text, cls){ return '<span class="badge ' + cls + '">' + esc(text) + '</span>'; }
+  function meta(label, value, sub, href){
+    var val = href ? '<a href="' + esc(href) + '">' + esc(value) + '</a>' : '<b>' + esc(value || '—') + '</b>';
+    return '<div class="rq-meta-item"><span>' + esc(label) + '</span>' + val + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+  }
+  function showLoading(id){
+    currentId = id;
+    kicker.textContent = 'Qaytarish tafsiloti';
+    title.textContent = 'Qaytarish #' + id;
+    badges.innerHTML = '';
+    amount.innerHTML = '';
+    full.href = '/retail-admin/returns/' + id;
+    body.innerHTML = '<div class="rq-loading">Qaytarish ma’lumotlari yuklanmoqda…</div>';
+  }
+  function showError(message){
+    body.innerHTML = '<div class="rq-error">' + esc(message || 'Ma’lumotni olishda xato.') +
+      '<br><button type="button" class="btn ghost" id="rq-retry" style="margin-top:9px">Qayta urinish</button></div>';
+    var retry = document.getElementById('rq-retry');
+    if (retry) retry.onclick = function(){ if (currentId) load(currentId); };
+  }
+  function load(id){
+    showLoading(id);
+    if (controller) controller.abort();
+    controller = new AbortController();
+    fetch('/retail-admin/returns/' + id + '/quick.json', {credentials:'same-origin', signal:controller.signal})
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(data){ render(data); })
+      .catch(function(err){
+        if (err && err.name === 'AbortError') return;
+        showError(err && err.message ? err.message : '');
+      });
+  }
+  function open(id){
+    if (!id) return;
+    if (!dlg.open) dlg.showModal();
+    load(id);
+  }
+
+  function render(d){
+    title.textContent = d.external_id || ('Qaytarish #' + d.id);
+    kicker.textContent = 'Qaytarish #' + d.id + (d.sale ? ' · sotuv ' + d.sale.external_id : '');
+    var b = '';
+    if (d.cancelled) b += badge('Bekor qilingan', 'b-bad');
+    else if (d.fiscal_status === 'DONE') b += badge('Amalda', 'b-ok') + badge('fiskal', 'b-mute');
+    else b += badge('Amalda', 'b-warn');
+    b += d.synced_to_1c ? badge('1C: yuborilgan', 'b-ok') : badge('1C: navbatda', 'b-mute');
+    if (d.currency && d.currency !== 'UZS') b += badge(d.currency + ' · kurs ' + d.currency_rate, 'b-info');
+    badges.innerHTML = b;
+    amount.innerHTML = '<b' + (d.cancelled ? ' style="text-decoration:line-through"' : '') + '>' + fmt(d.total_amount) +
+      '</b><small>so‘m · qaytarilgan</small>';
+    full.href = '/retail-admin/returns/' + d.id;
+
+    var html = '<div class="rq-grid"><div class="rq-stack">';
+    if (d.cancelled) {
+      html += '<div class="rq-alert"><b>Bekor qilingan.</b> ' + esc(dt(d.cancelled_at)) +
+        (d.cancelled_by ? ' · kim: ' + esc(d.cancelled_by) : '') +
+        (d.cancel_reason ? ' · sabab: ' + esc(d.cancel_reason) : '') + '</div>';
+    }
+
+    // — Tovarlar
+    html += '<div class="rq-card"><div class="rq-card-head"><h3>Tovarlar</h3><span>' + d.items.length + ' qator</span></div>';
+    if (d.items.length) {
+      html += '<table class="rq-table"><thead><tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th>' +
+              '<th class="num">Chegirma</th><th class="num">Summa</th></tr></thead><tbody>';
+      d.items.forEach(function(i){
+        var pm = [];
+        if (i.sku) pm.push('SKU ' + i.sku);
+        if (i.external_id) pm.push('1C ' + i.external_id);
+        var bundleHtml = '';
+        if (i.is_bundle && i.bundle && i.bundle.items) {
+          var rows = i.bundle.items.map(function(x){
+            return '· ' + esc(x.name || ('Tovar #' + x.product_id)) + ' × ' + qty((Number(x.quantity) || 0) * (Number(i.qty) || 0)) +
+              (x.mode === 'ADD' ? ' <span class="muted">(qo‘sh)</span>' : '');
+          }).join('<br>');
+          bundleHtml = '<span class="badge b-info" style="margin-top:3px;display:inline-block" title="To‘plam (sovg‘a to‘plami) qaytarilgan — tarkibi sotuv paytidagi surat bo‘yicha">to‘plam</span>' +
+            '<div class="rq-bundle">' + rows + '</div>';
+        }
+        html += '<tr><td><a class="rq-prod" href="/retail-admin/products/' + i.product_id + '">' + esc(i.name) +
+          '<small>' + esc(pm.join(' · ') || 'Tovar') + '</small></a>' + bundleHtml + '</td>' +
+          '<td class="num">' + qty(i.qty) + ' ' + esc(i.unit) + '</td>' +
+          '<td class="num">' + fmt(i.price) + '</td>' +
+          '<td class="num">' + fmt(i.discount) + '</td>' +
+          '<td class="num"><b>' + fmt(i.net) + '</b></td></tr>';
+      });
+      html += '</tbody></table>';
+    } else { html += '<div class="rq-empty">Tovar qatorlari yo‘q.</div>'; }
+    html += '<div class="rq-total">' +
+      '<div class="rq-total-row"><span>Qatorlar summasi</span><b>' + fmt(d.totals.gross) + '</b></div>' +
+      (d.totals.discount > 0 ? '<div class="rq-total-row"><span>Chegirma</span><b>−' + fmt(d.totals.discount) + '</b></div>' : '') +
+      '<div class="rq-total-row is-main"><span>Jami</span><b>' + fmt(d.total_amount) + ' so‘m</b></div></div></div>';
+
+    // — To'lovlar
+    html += '<div class="rq-card"><div class="rq-card-head"><h3>To‘lovlar</h3><span>' + (d.payments ? d.payments.length : 0) + ' usul</span></div>';
+    if (d.payments && d.payments.length) {
+      d.payments.forEach(function(p){
+        html += '<div class="rq-pay"><div class="rq-pay-main"><b>' + esc(p.label) + '</b><small>' + esc(p.cashbox || '') +
+          (p.status && p.status !== 'COMPLETED' ? ' · ' + esc(p.status) : '') + '</small></div>' +
+          '<span class="rq-pay-amount">' + fmt(p.amount) + ' so‘m</span></div>';
+      });
+    } else { html += '<div class="rq-empty">To‘lov yozuvi yo‘q.</div>'; }
+    html += '<div class="rq-total"><div class="rq-total-row"><span>Qarzdan ayirildi</span><b>' + fmt(d.debt_amount) + '</b></div>' +
+      '<div class="rq-total-row"><span>Pul bilan qaytarildi</span><b>' + fmt(d.paid_amount) + '</b></div></div></div>';
+
+    // — Sabab
+    if (d.reason || d.approved_by) {
+      html += '<div class="rq-card"><h3>Sabab va tasdiq</h3>';
+      if (d.reason) html += '<div style="font-size:10.5px;line-height:1.5;white-space:pre-wrap">' + esc(d.reason) + '</div>';
+      if (d.approved_by) html += '<div class="rq-meta" style="margin-top:6px">' + meta('Tasdiqladi', d.approved_by.name) + '</div>';
+      html += '</div>';
+    }
+
+    // — Bekor qilish formasi (faqat ruxsatli va holat ruxsat bergan bo'lsa — JS da tekshirib bo'lmaydi, sahifada bor)
+    if (d.cancel_allowed) {
+      html += '<div class="rq-card" style="border-color:color-mix(in srgb,var(--bad) 22%,transparent)"><h3 style="color:var(--bad)">Bekor qilish (storno)</h3>' +
+        '<form method="post" action="/retail-admin/returns/' + d.id + '/cancel" class="rq-cancel-form" ' +
+        'onsubmit="return confirm(\'' + esc(d.external_id) + ' qaytarishi bekor qilinsinmi? Tovar ombordan qayta chiqadi.\')">' +
+        '<input type="hidden" name="next" value="/returns/' + d.id + '">' +
+        '<input name="reason" maxlength="500" placeholder="Sabab" required>' +
+        '<button type="submit" class="ghost danger">Bekor qilish</button></form></div>';
+    }
+    html += '</div>';  // rq-stack (chap)
+
+    // — O'ng ustun
+    html += '<div class="rq-stack">';
+    html += '<div class="rq-card"><h3>Hujjat</h3><div class="rq-meta">' +
+      meta('Qaytarish', d.external_id) +
+      (d.sale ? meta('Asl sotuv', d.sale.external_id, '#' + d.sale.id, '/retail-admin/sales/' + d.sale.id) : meta('Asl sotuv', '—')) +
+      meta('Filial', d.branch ? d.branch.name : '—', d.branch && d.branch.external_id ? '1C: ' + d.branch.external_id : '') +
+      meta('1C hujjat', d.onec_document_id || '—') +
+      '</div></div>';
+
+    html += '<div class="rq-card"><h3>Kim qaytardi</h3>';
+    if (d.cashier) {
+      html += '<div class="rq-meta">' + meta('Kassir', d.cashier.name, '@' + d.cashier.username) + '</div>';
+    } else { html += '<div class="rq-empty">Kassir ko‘rsatilmagan.</div>'; }
+    if (d.customer) html += '<div class="rq-meta" style="margin-top:7px">' + meta('Mijoz', d.customer.name, d.customer.phone, '/retail-admin/customers/' + d.customer.id) + '</div>';
+    html += '</div>';
+
+    html += '<div class="rq-card"><h3>Vaqt va fiskal</h3><div class="rq-meta">' +
+      meta('Qaytarilgan', dt(d.returned_at), 'server: ' + dt(d.created_at)) +
+      meta('Fiskal', d.fiscal_status || 'NOT_REQUIRED', d.fiscal_number || '') +
+      meta('Terminal', d.terminal_id || '—') +
+      (d.cancelled ? meta('Bekor qilindi', dt(d.cancelled_at), d.cancelled_by || '') : '') +
+      '</div></div>';
+
+    html += '</div></div>';  // o'ng ustun, rq-grid
+    body.innerHTML = html;
+  }
+
+  function bindRows(){
+    document.querySelectorAll('[data-return-id]').forEach(function(el){
+      if (el.getAttribute('data-rq-bound')) return;
+      el.setAttribute('data-rq-bound', '1');
+      el.addEventListener('click', function(e){
+        // Raqam (yoki boshqa havola/forma/tugma) bosilsa — to'liq sahifa, dialog emas
+        if (e.target.closest('a,button,input,select,textarea,label,form')) return;
+        open(el.getAttribute('data-return-id'));
+      });
+      el.addEventListener('keydown', function(e){
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('a,button,input,select,textarea,label,form')) {
+          e.preventDefault();
+          open(el.getAttribute('data-return-id'));
+        }
+      });
+    });
+  }
+  bindRows();
+  if (closeBtn) closeBtn.onclick = function(){ dlg.close(); };
+  dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', function(){ if (controller) controller.abort(); });
+})();
+</script>
 {% endblock %}

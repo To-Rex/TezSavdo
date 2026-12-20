@@ -1,0 +1,96 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty, hint %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}Check-in — Fitnes{% endblock %}
+{% block heading %}Check-in{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+
+  {# ---- qidiruv: sahifaning asosiy amali — katta, bitta maydon (2026-12-04: resepshn paneli uslubida) ---- #}
+  <section class="ft-hero" aria-label="Check-in">
+    <form class="ft-hero-search" method="get" action="/retail-admin/fitness/checkin" role="search">
+      <div class="box">{{ ico('search') }}<input name="term" value="{{ term }}" placeholder="Karta UID, telefon (oxirgi 4–9 raqam) yoki ism" autofocus autocomplete="off" aria-label="A'zoni qidirish"></div>
+      <button type="submit">{{ ico('checkin') }} Tekshirish</button>
+    </form>
+    <div class="ft-hero-acts">
+      <a class="ft-hero-act" href="/retail-admin/fitness/guests"><span class="qic">{{ ico('ticket') }}</span><span><b>Bir martalik mijoz</b><small>ro'yxatsiz, kunlik tashrif</small></span></a>
+      <a class="ft-hero-act" href="/retail-admin/fitness/members"><span class="qic">{{ ico('members') }}</span><span><b>Yangi a'zo</b><small>ro'yxatga olish va abonement</small></span></a>
+      <a class="ft-hero-act" href="/retail-admin/fitness/terminals/access"><span class="qic">{{ ico('camera') }}</span><span><b>Kirish · chiqish</b><small>yuz terminali jurnali</small></span></a>
+    </div>
+  </section>
+
+  {% if term and not results %}
+    {{ empty("Topilmadi", "«" ~ term ~ "» bo'yicha a'zo topilmadi — karta, telefon yoki ismni tekshiring") }}
+  {% endif %}
+
+  {% if results %}
+  <div class="ft-page" style="gap:12px">
+  {% for r in results %}
+    {% set ev = r.eval %}
+    {% set tone = 'g' if ev.result == 'green' else ('y' if ev.result == 'yellow' else 'r') %}
+    <div class="ft-checkin is-{{ tone }}">
+      <div class="ft-checkin-head">
+        <div style="min-width:0">
+          <h2 class="ft-checkin-name">{{ r.member.name }}</h2>
+          <div class="ft-checkin-meta">
+            {% if r.member.phone_number %}<span>{{ ico('user') }} {{ r.member.phone_number }}</span>{% endif %}
+            {% if r.sub %}
+              <span>{{ ico('tariffs') }} {{ r.sub.tariff_name }}</span>
+              {% if r.sub.end_date %}<span>{{ ico('calendar') }} {{ r.sub.end_date.strftime('%d.%m.%Y') }} gacha</span>{% endif %}
+              {% if r.sub.visits_left is not none %}<span>{{ ico('checkin') }} {{ r.sub.visits_left }} tashrif qoldi</span>{% endif %}
+            {% else %}
+              <span class="ft-chip ft-n no-dot">abonement yo'q</span>
+            {% endif %}
+          </div>
+        </div>
+        <div style="flex:none">
+          {% if ev.result == 'green' %}{{ chip('✓ Kirish mumkin', 'g') }}
+          {% elif ev.result == 'yellow' %}{{ chip('⚠ Qarz bor — kirish mumkin', 'y') }}
+          {% else %}{{ chip('⛔ Bloklangan', 'r') }}{% endif %}
+        </div>
+      </div>
+
+      {% if ev.reason_code %}
+        <p class="ft-hint" style="margin-top:12px">
+          Sabab: <b>{{ ev.reason_code }}</b>{% if ev.is_repeat %} · takroriy kirish — tashrif ayirilmaydi{% endif %}
+        </p>
+      {% elif ev.is_repeat %}
+        <p class="ft-hint" style="margin-top:12px">
+          <b>Takroriy kirish</b> — shu vaqt ichida ikkinchi marta; tashrif limitidan ayirilmaydi.
+        </p>
+      {% endif %}
+
+      <div class="ft-actions">
+        {% if not ev.blocks_entry %}
+          <form method="post" action="/retail-admin/fitness/checkin" style="margin:0">
+            <input type="hidden" name="member_id" value="{{ r.member.id }}">
+            <button type="submit" class="btn">{{ ico('checkin') }}&nbsp;Kirishni yozish</button>
+          </form>
+        {% else %}
+          {# Override: PIN va sabab bir qatorda, tugma ular bilan bir chiziqda (avval uzun maydonlar
+             tugmani keyingi qatorga tashlab, panelni buzardi) #}
+          <form method="post" action="/retail-admin/fitness/checkin" class="ft-inline">
+            <input type="hidden" name="member_id" value="{{ r.member.id }}">
+            <div class="ft-field" style="width:118px"><label>Direktor PIN</label>
+              <input name="pin" type="password" placeholder="PIN" inputmode="numeric" autocomplete="off"></div>
+            <div class="ft-field" style="flex:1;min-width:200px"><label>Sabab (majburiy)</label>
+              <input name="override_reason" placeholder="Masalan: qarz kelishildi"></div>
+            <button type="submit" class="btn ghost">{{ ico('warning') }}&nbsp;Override</button>
+          </form>
+        {% endif %}
+        <a class="btn ghost" href="/retail-admin/fitness/members/{{ r.member.id }}">{{ ico('user') }}&nbsp;Kartochka</a>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  {% endif %}
+
+  <details class="ft-note muted" style="margin:0">
+    <summary style="cursor:pointer;font-weight:650">Kirish qanday baholanadi?</summary>
+    16 pog'ona: abonement mavjudligi, a'zo bloki, muzlatish, qarz chegarasi, tashrif limiti, ruxsat vaqti. Bloklangan holatda
+    faqat direktor PIN + sabab bilan kirish mumkin — PIN «Sozlamalar»da o'rnatiladi, o'rnatilmagan bo'lsa override yopiq.
+  </details>
+</div>
+{% endblock %}

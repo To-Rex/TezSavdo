@@ -1,0 +1,99 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Agent — Tekshiruv{% endblock %}
+{% block heading %}MX Agent — Tekshiruv{% endblock %}
+{% block content %}
+<style>
+.aa-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.aa-bar label{display:block;margin-bottom:4px;color:var(--muted);font-size:10.5px;font-weight:600}
+.aa-bar input,.aa-bar select{height:36px;font-size:12.5px;padding:0 10px}
+.aa-bar .grow{flex:1 1 200px;min-width:0}.aa-bar .grow input{width:100%}
+.aa-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.aa-seg a{padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink2);text-decoration:none;background:var(--card)}
+.aa-seg a.on{background:var(--accent);color:var(--on-ink)}
+.aa-item{border:1px solid var(--line);border-radius:11px;background:var(--card);margin-bottom:8px;overflow:hidden}
+.aa-item>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
+.aa-item>summary::-webkit-details-marker{display:none}
+.aa-item .who{flex:none;width:150px;min-width:0}
+.aa-item .who b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aa-item .who small{color:var(--muted);font-size:10.5px}
+.aa-item .what{flex:1;min-width:0;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aa-item .meta{flex:none;display:flex;gap:6px;align-items:center;color:var(--muted);font-size:11px;white-space:nowrap}
+.aa-body{padding:0 12px 12px;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.aa-body h4{margin:10px 0 4px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.aa-body pre{margin:0 0 6px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);font-size:11.5px;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto}
+@media (max-width:760px){.aa-item>summary{flex-wrap:wrap}.aa-item .who{width:auto}.aa-item .what{flex-basis:100%;order:3;white-space:normal}}
+</style>
+{% include "retail_admin/_ai_tabs.html" %}
+
+<div class="aa-seg" role="tablist">
+  <a href="?{{ qs(view='questions', status='', user='', page='') }}" class="{{ 'on' if view == 'questions' else '' }}">Savollar</a>
+  <a href="?{{ qs(view='actions', status='', user='', page='') }}" class="{{ 'on' if view == 'actions' else '' }}">Amallar</a>
+</div>
+
+<form method="get" class="aa-bar">
+  <input type="hidden" name="view" value="{{ view }}">
+  <div class="grow"><label for="aa-q">Qidirish</label><input id="aa-q" name="q" value="{{ q }}" placeholder="{{ ('savol, javob yoki SQL matni' if show_sql else 'savol yoki javob matni') if view == 'questions' else 'amal nomi yoki tafsiloti' }}"></div>
+  <div><label for="aa-u">{{ 'Foydalanuvchi' if view == 'questions' else 'Qaror qilgan' }}</label>
+    <select id="aa-u" name="user"><option value="">Hammasi</option>{% for u in users %}<option {{ 'selected' if u == who else '' }}>{{ u }}</option>{% endfor %}</select></div>
+  <div><label for="aa-s">Holat</label>
+    <select id="aa-s" name="status"><option value="">Hammasi</option>
+      {% if view == 'questions' %}<option value="ok" {{ 'selected' if state == 'ok' else '' }}>Muvaffaqiyatli</option><option value="error" {{ 'selected' if state == 'error' else '' }}>Xato bilan</option>
+      {% else %}{% for key, item in action_status.items() %}<option value="{{ key }}" {{ 'selected' if state == key else '' }}>{{ item[0] }}</option>{% endfor %}{% endif %}
+    </select></div>
+  <div><label for="aa-p">Davr</label>
+    <select id="aa-p" name="period">{% for key, label in periods %}<option value="{{ key }}" {{ 'selected' if period == key else '' }}>{{ label }}</option>{% endfor %}</select></div>
+  <button type="submit" style="height:36px">Ko‘rsatish</button>
+  <a class="btn ghost" href="?{{ qs(format='xlsx') }}" style="height:36px;display:inline-flex;align-items:center">Excel</a>
+</form>
+<p class="muted" style="margin:0 0 10px;font-size:12px">{{ since.strftime('%d.%m.%Y') }} — {{ until.strftime('%d.%m.%Y') }} · jami {{ total }} ta yozuv</p>
+
+{% for i in items %}
+  {% set r = i.row %}
+  {% if view == 'questions' %}
+  <details class="aa-item">
+    <summary>
+      <div class="who"><b>{{ r.username or '—' }}</b><small>{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</small></div>
+      <div class="what">{{ r.question }}</div>
+      <div class="meta">{% if i.sql %}<span>{{ i.sql|length }} {{ 'SQL' if show_sql else 'o‘qish' }}</span>{% endif %}<span>{{ r.steps }} qadam</span><span>{{ '%.1f'|format(r.duration_ms / 1000) }} s</span>
+        <span class="badge {{ 'b-ok' if r.ok else 'b-bad' }}">{{ 'OK' if r.ok else 'Xato' }}</span></div>
+    </summary>
+    <div class="aa-body">
+      <h4>Savol</h4><pre>{{ r.question }}</pre>
+      {% if r.error %}<h4>Xato</h4><pre>{{ r.error }}</pre>{% endif %}
+      {% if i.sql and show_sql %}<h4>O‘qilgan SQL so‘rovlar</h4>{% for s in i.sql %}<pre class="mono">{{ s }}</pre>{% endfor %}
+      {% elif i.sql %}<h4>O‘qishlar</h4><div>{{ i.sql|length }} marta ma’lumot o‘qildi. So‘rov matni faqat superadminga ko‘rinadi.</div>{% endif %}
+      {% if r.answer %}<h4>Javob</h4><pre>{{ r.answer }}</pre>{% endif %}
+      <div class="muted">Model: {{ r.model or '—' }}</div>
+    </div>
+  </details>
+  {% else %}
+  <details class="aa-item">
+    <summary>
+      <div class="who"><b>{{ i.owner }}</b><small>{{ r.created_at.strftime('%d.%m.%Y %H:%M') }}</small></div>
+      <div class="what">{{ r.title }}</div>
+      <div class="meta"><span>{{ 'SQL yozuv' if r.kind == 'sql_write' else ('MCP ulanishi' if (r.kind or '').startswith('mcp_') else 'Panel amali') }}</span>{% if r.payload.get('via') == 'MCP' %}<span>MCP «{{ r.payload.get('connection', '') }}»</span>{% endif %}{% if r.decided_by %}<span>{{ r.decided_by }}</span>{% endif %}
+        <span class="badge {{ i.status[1] }}">{{ i.status[0] }}</span></div>
+    </summary>
+    <div class="aa-body">
+      <h4>Suhbat</h4><div>{{ i.chat }}</div>
+      {% if r.payload.get('reason') %}<h4>Sabab (yordamchi yozgan)</h4><div>{{ r.payload.get('reason') }}</div>{% endif %}
+      {% if r.kind == 'sql_write' %}<h4>SQL</h4><pre class="mono">{{ r.payload.get('sql', '') }}</pre>
+      {% elif r.payload.get('path') %}<h4>Manzil</h4><pre class="mono">POST {{ r.payload.get('path', '') }}</pre><h4>Forma</h4><pre class="mono">{{ r.payload.get('form', {})|tojson(indent=1) }}</pre>
+      {% elif r.payload.get('form') %}<h4>Ma’lumot</h4><pre class="mono">{{ r.payload.get('form', {})|tojson(indent=1) }}</pre>{% endif %}
+      {% if r.result %}<h4>Natija</h4><pre>{{ r.result|tojson(indent=1) }}</pre>{% endif %}
+      {% if r.decided_at %}<div class="muted">Qaror: {{ r.decided_by or '—' }} · {{ r.decided_at.strftime('%d.%m.%Y %H:%M') }}</div>{% endif %}
+    </div>
+  </details>
+  {% endif %}
+{% else %}
+  <div class="card"><p class="muted" style="margin:0">Bu davrda yozuv topilmadi.</p></div>
+{% endfor %}
+
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+  <span class="muted">{{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,562 @@
+/* MXSell veb-kassa — kassa dasturi (NaqdSavdoMobile, «Klassik» ko'rinish) bilan bir xil dizayn.
+   Ranglar `lib/app/core/theme/app_palette.dart`, o'lchamlar `app_theme.dart` dan olingan — o'zgartirsangiz ikkalasini
+   birga o'zgartiring. Shriftlar (SIL OFL): Manrope — matn, Space Grotesk — sarlavha/raqam, Space Mono — summa/kod. */
+
+@font-face{font-family:"Manrope";font-weight:500;font-display:swap;src:url(fonts/manrope-500.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:600;font-display:swap;src:url(fonts/manrope-600.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:700;font-display:swap;src:url(fonts/manrope-700.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:800;font-display:swap;src:url(fonts/manrope-800.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:600;font-display:swap;src:url(fonts/spacegrotesk-600.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(fonts/spacegrotesk-700.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(fonts/spacemono-400.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(fonts/spacemono-700.woff2) format("woff2")}
+
+:root{
+  --bg:#F3F5F4; --card:#FFFFFF; --line:#E4E8E6; --ink:#10151A; --muted:#64707A;
+  --primary:#0E7A5C; --on-primary:#FFFFFF; --pc:#DCF2E9; --on-pc:#0A5C46;
+  --teal:#5B7FA6; --danger:#D9382C; --amber:#D98E04; --mint:#3ECF9A; --laser:#FF4438;
+  --input:rgba(0,0,0,.03); --inverse:#0B0E11;
+  --p10:color-mix(in srgb,var(--primary) 10%,transparent);
+  --p12:color-mix(in srgb,var(--primary) 12%,transparent);
+  --p8:color-mix(in srgb,var(--primary) 8%,transparent);
+  --d10:color-mix(in srgb,var(--danger) 10%,transparent);
+  --d14:color-mix(in srgb,var(--danger) 14%,transparent);
+  --shadow-soft:0 10px 24px rgba(0,0,0,.07);
+  --f-display:"Space Grotesk","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Space Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r-card:22px; --r-btn:18px; --r-sheet:30px; --r-stats:16px; --r-key:12px;
+  --panel-w:380px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#13181D; --card:#1B2127; --line:#2A323A; --ink:#ECF1EF; --muted:#8C969E;
+  --primary:#3ECF9A; --on-primary:#0B0E11; --pc:#0A5C46; --on-pc:#3ECF9A;
+  --input:rgba(255,255,255,.04); --inverse:#F3F5F4;
+  --shadow-soft:0 10px 24px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;
+  font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.mono{font-family:var(--f-mono);letter-spacing:.02em}
+.muted{color:var(--muted)}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============================== karkas ============================== */
+.wp{display:flex;height:100vh;height:100dvh;overflow:hidden}
+.wp[data-side="left"]{flex-direction:row-reverse}
+.wp-main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 16px 0}
+.wp-drag{flex:none;width:14px;display:grid;place-items:center;cursor:col-resize;touch-action:none}
+.wp-drag::after{content:"";width:4px;height:40px;border-radius:3px;background:var(--line)}
+.wp-drag:hover::after{background:var(--muted)}
+.wp-panel{position:relative;flex:none;width:var(--panel-w);padding:16px 16px 16px 4px;display:flex;min-height:0}
+.wp[data-side="left"] .wp-panel{padding:16px 4px 16px 16px}
+.wp-panel-card{position:relative;flex:1;display:flex;flex-direction:column;gap:12px;padding:20px;min-height:0;overflow:auto;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card)}
+.wp-flip{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+  background:var(--card);display:grid;place-items:center;color:var(--muted)}
+.wp[data-side="left"] .wp-flip{right:auto;left:10px}
+.wp-flip svg{width:15px;height:15px}
+
+/* ============================== sarlavha ============================== */
+.wp-head{display:flex;align-items:center;gap:14px;min-height:56px}
+.wp-hello h1{margin:0;font-family:var(--f-display);font-size:22px;font-weight:600;letter-spacing:-.4px;line-height:1.15}
+.wp-hello .sub{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.wp-scan{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:20px;background:var(--p10);
+  color:var(--primary);font-size:11px;font-weight:700}
+.wp-scan i{width:6px;height:6px;border-radius:50%;background:var(--primary);animation:wpPulse .9s ease-in-out infinite alternate}
+@keyframes wpPulse{from{opacity:.3}to{opacity:1}}
+.wp-head-gap{flex:1}
+.wp-link{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:20px;font-size:12.5px;font-weight:700;
+  background:color-mix(in srgb,var(--tone,var(--mint)) 12%,transparent);color:var(--tone,var(--mint))}
+.wp-link i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.wp-link.off{--tone:var(--danger)}
+.wp-link.warn{--tone:var(--amber)}
+.wp-tools{display:flex;gap:2px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.wp-tool{position:relative;width:42px;height:42px;border:0;border-radius:12px;background:transparent;color:var(--muted);
+  display:grid;place-items:center;transition:background .15s,color .15s}
+.wp-tool:hover{background:var(--card);color:var(--ink)}
+.wp-tool.on{background:var(--p12);color:var(--primary)}
+.wp-tool svg{width:21px;height:21px}
+.wp-tool .badge{position:absolute;top:5px;right:5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);
+  color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+.wp-avatar{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,#0E7A5C,#3ECF9A);color:#fff;font-family:var(--f-display);font-weight:700;font-size:17px}
+.wp-tip{position:relative}
+.wp-tip[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  white-space:nowrap;padding:5px 9px;border-radius:8px;background:var(--inverse);color:var(--bg);font-size:11.5px;font-weight:700;z-index:40}
+
+/* ============================== tablar + qidiruv ============================== */
+.wp-tabsearch{display:flex;align-items:center;gap:12px;margin-top:14px}
+.wp-tabs{display:flex;align-items:center;gap:6px;max-width:50%;overflow-x:auto;scrollbar-width:none;flex:none}
+.wp-tabs::-webkit-scrollbar{display:none}
+.wp-tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 12px;border-radius:8px;flex:none;
+  border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700;white-space:nowrap}
+.wp-tab.on{background:var(--p12);border-color:color-mix(in srgb,var(--primary) 45%,transparent);color:var(--primary)}
+.wp-tab .x{width:22px;height:22px;border-radius:6px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;font-size:14px;line-height:1}
+.wp-tab .x:hover{background:var(--d10);color:var(--danger)}
+.wp-tab-add{width:36px;height:36px;border-radius:50%;border:1px dashed var(--line);background:transparent;color:var(--primary);
+  display:grid;place-items:center;flex:none}
+.wp-search{position:relative;flex:1;min-width:0}
+.wp-search input{width:100%;height:44px;padding:0 112px 0 42px;border:1px solid var(--line);border-radius:var(--r-btn);
+  background:var(--card);font-size:14.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+.wp-search input:focus{border-color:var(--primary);box-shadow:0 0 0 1.6px var(--primary) inset}
+.wp-search .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.wp-search .cat{position:absolute;right:6px;top:6px;height:32px;padding:0 14px;border-radius:16px;border:0;
+  background:var(--p10);color:var(--primary);font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:6px}
+.wp-results{margin-top:8px;max-height:320px;overflow:auto;border-radius:18px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow-soft)}
+.wp-res{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border:0;border-bottom:1px solid var(--line);
+  background:transparent;text-align:left}
+.wp-res:last-child{border-bottom:0}
+.wp-res:hover,.wp-res.on{background:var(--p8)}
+.wp-res .nm{flex:1;min-width:0}
+.wp-res .nm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-res .nm small{font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.wp-res .pr{font-size:13.5px;font-weight:700;color:var(--primary);white-space:nowrap}
+.wp-res .add{color:var(--primary)}
+.wp-res-none{padding:16px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ============================== savat ============================== */
+.wp-cart{flex:1;min-height:0;overflow:auto;padding:14px 0 24px;scroll-behavior:smooth}
+.wp-cart.grid{display:grid;align-content:start;gap:8px;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}
+.wp-row{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:7px;padding:12px 8px 8px 12px;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);cursor:pointer;
+  animation:wpRowIn .35s ease;transition:background .15s,border-color .15s}
+.wp-cart.grid .wp-row{margin:0;min-height:120px;flex-direction:column;align-items:stretch}
+@keyframes wpRowIn{from{opacity:0;transform:translateY(-10%)}to{opacity:1;transform:none}}
+.wp-row.sel{background:var(--p10);border:1.6px solid var(--primary);padding:11.4px 7.4px 7.4px 11.4px}
+.wp-row.out{animation:wpRowOut .26s ease forwards}
+@keyframes wpRowOut{to{opacity:0;max-height:0;margin:0;padding:0;border-width:0}}
+.wp-row .body{flex:1;min-width:0}
+.wp-row .l1{display:flex;align-items:baseline;gap:10px}
+.wp-row .nm{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-row .sum{max-width:56%;font-size:15px;font-weight:800;color:var(--primary);white-space:nowrap}
+.wp-row .l2{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:12.5px;color:var(--muted);min-width:0}
+.wp-row .l2 .left{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.wp-row .code{font-family:var(--f-mono);font-size:11px}
+.wp-row .pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:7px;font-size:11px;font-weight:700}
+.wp-row .pill.bad{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.wp-row .calc{white-space:nowrap}
+.wp-row .calc .promo{color:var(--primary);font-weight:700}
+.wp-row .pill.set{background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)}
+.wp-weigh{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:18px;border:0;flex:none;
+  background:var(--p10);color:var(--primary);font-family:var(--f-body);font-size:13.5px;font-weight:800}
+.wp-weigh svg{width:16px;height:16px}
+.wp-row .laser{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.wp-row .laser::before{content:"";position:absolute;top:0;bottom:0;left:-20%;width:2px;background:var(--laser);
+  box-shadow:0 0 0 0 transparent,0 0 18px 6px color-mix(in srgb,var(--laser) 35%,transparent);animation:wpLaser .65s ease-out forwards}
+@keyframes wpLaser{to{left:110%}}
+.wp-row .del{display:none;width:34px;height:34px;border-radius:11px;border:0;background:var(--d10);color:var(--danger);place-items:center}
+.wp-row:hover .del{display:grid}
+.wp-cart.grid .wp-row .del{position:absolute;top:8px;right:8px}
+
+.wp-step{display:flex;align-items:center;gap:0;padding:4px;border-radius:14px;background:var(--p8);flex:none}
+.wp-step button{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--primary);
+  display:grid;place-items:center;transition:transform .1s}
+.wp-step button:active{transform:scale(.85)}
+.wp-step button svg{width:18px;height:18px}
+.wp-step .q{width:64px;text-align:center;font-family:var(--f-display);font-size:15px;font-weight:700;border:0;background:transparent;
+  outline:none;padding:0}
+.wp-step input.q{height:30px}
+
+.wp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;min-height:280px;
+  text-align:center;padding:20px}
+.wp-empty .glyph{display:flex;align-items:flex-end;gap:3px;height:52px;animation:wpBreathe 2.4s ease-in-out infinite}
+.wp-empty .glyph i{display:block;width:3px;height:52px;border-radius:2px;background:var(--muted);opacity:.55}
+.wp-empty .glyph i:nth-child(3n){width:6px}.wp-empty .glyph i:nth-child(4n){height:44px}
+@keyframes wpBreathe{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+.wp-empty h2{margin:6px 0 0;font-family:var(--f-display);font-size:19px;font-weight:600}
+.wp-empty p{margin:0;max-width:440px;color:var(--muted);font-size:13px;line-height:1.5}
+.wp-empty .acts{display:flex;gap:8px;margin-top:6px}
+
+/* ============================== yon panel ============================== */
+.wp-stats{display:flex;align-items:stretch;gap:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-stats);background:var(--bg)}
+.wp-stats>div{flex:1;min-width:0}
+.wp-stats .div{flex:none;width:1px;margin:0 14px;background:var(--line)}
+.wp-stats b{display:block;font-family:var(--f-display);font-size:19px;font-weight:600;letter-spacing:-.4px}
+.wp-stats span{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--muted)}
+.wp-stats .tot{cursor:pointer}
+.wp-stats .tot b{color:var(--primary)}
+.wp-stats .tot b small{font-family:var(--f-body);font-size:11px;font-weight:700;color:var(--muted);margin-left:3px}
+.wp-stats .gross{font-size:11.5px;color:var(--muted);text-decoration:line-through}
+.wp-stats .disc{font-size:11.5px;color:var(--danger);font-weight:700}
+.wp-station{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.wp-station svg{width:14px;height:14px;color:var(--muted)}
+.wp-station.bad{color:var(--danger)}
+.wp-station.bad svg{color:var(--danger)}
+.wp-station a,.wp-station button{margin-left:auto;font-size:12px;font-weight:800;color:var(--primary);background:none;border:0;padding:0}
+
+.wp-pad-head{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:1.1px;color:var(--muted)}
+.wp-pad-head svg{width:15px;height:15px}
+.wp-pad-head .tg{margin-left:auto;padding:2px 8px;border-radius:7px;border:0;background:var(--p12);color:var(--primary);font-size:11px;font-weight:800;letter-spacing:0}
+.wp-display{height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+  display:flex;align-items:center;justify-content:flex-end;font-family:var(--f-mono);font-size:18px;overflow:hidden}
+.wp-display.hint{justify-content:center;font-family:var(--f-body);font-size:12px;color:var(--muted)}
+.wp-display .ph{color:var(--muted);font-family:var(--f-body);font-size:13px}
+.wp-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wp-key{height:var(--kh,56px);border-radius:var(--r-key);border:0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.26);
+  font-family:var(--f-display);font-size:17px;font-weight:700;display:grid;place-items:center;transition:transform .08s,filter .15s}
+.wp-key:active{transform:scale(.95)}
+.wp-key:hover{filter:brightness(.97)}
+.wp-key.soft{background:color-mix(in srgb,var(--line) 55%,transparent);box-shadow:none}
+.wp-key.danger{background:var(--d10);color:var(--danger);box-shadow:none}
+.wp-key.tint{background:var(--p10);color:var(--primary);box-shadow:none;font-family:var(--f-body);font-size:11.5px;font-weight:800;
+  height:calc(var(--kh,56px)*.92);border-radius:11px;display:flex;flex-direction:column;gap:3px}
+.wp-key.tint svg{width:18px;height:18px}
+.wp-key.accent{background:var(--primary);color:var(--on-primary);box-shadow:none;font-family:var(--f-body);font-size:14px;font-weight:800}
+.wp-key svg{width:20px;height:20px}
+.wp-apply{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wp-apply.single{grid-template-columns:1fr}
+.wp-spacer{flex:1}
+.wp-actions{display:flex;gap:10px}
+.wp-cust{width:60px;height:60px;border-radius:14px;border:0;background:var(--p10);color:var(--primary);display:grid;place-items:center;flex:none;position:relative}
+.wp-cust svg{width:22px;height:22px}
+.wp-cust.on{background:var(--primary);color:var(--on-primary)}
+.wp-sell{flex:1;height:60px;border:0;border-radius:14px;background:var(--primary);color:var(--on-primary);font-size:15px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:filter .15s,transform .1s}
+.wp-sell:hover{filter:brightness(1.05)}
+.wp-sell:active{transform:scale(.99)}
+.wp-sell:disabled{background:color-mix(in srgb,var(--muted) 35%,var(--card));color:var(--card);box-shadow:none;cursor:not-allowed}
+.wp-sell .lock{font-size:12px;font-weight:700;opacity:.9}
+.wp-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:wpSpin .7s linear infinite}
+@keyframes wpSpin{to{transform:rotate(360deg)}}
+
+/* ============================== to'lov paneli ============================== */
+.wp-co{position:absolute;left:0;right:0;bottom:0;z-index:20;padding:0 16px 16px;display:flex;flex-direction:column;
+  animation:wpCoIn .32s ease}
+@keyframes wpCoIn{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:none}}
+.wp-co::before{content:"";position:absolute;inset:-14px 0 0;z-index:-1;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 20%,transparent),color-mix(in srgb,var(--bg) 45%,transparent))}
+.wp-co-handle{position:relative;height:32px;display:flex;align-items:center;justify-content:center;cursor:ns-resize;touch-action:none}
+.wp-co-handle::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line)}
+.wp-co-handle .x{position:absolute;right:0;top:1px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+  background:var(--card);color:var(--danger);display:grid;place-items:center;font-size:15px;line-height:1}
+.wp-co-card{height:var(--co-h,330px);min-height:150px;max-height:calc(100dvh - 140px);overflow:auto;padding:16px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-soft)}
+.wp-co-grid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+@container (max-width:773px){.wp-co-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wp-co-note{grid-column:1/-1}}
+@container (max-width:511px){.wp-co-grid{grid-template-columns:1fr}}
+.wp-co-card{container-type:inline-size}
+.wp-pc{min-height:200px;padding:11px 14px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg);
+  display:flex;flex-direction:column;gap:9px}
+.wp-pc-h{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.wp-pc-h svg{width:16px;height:16px}
+.wp-pc-h .pill{margin-left:auto;text-transform:none;letter-spacing:0}
+.wp-cpill{display:inline-flex;align-items:center;gap:6px;max-width:220px;height:28px;padding:0 11px;border-radius:14px;border:0;
+  background:var(--pc);color:var(--on-pc);font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-cpill.red{background:var(--danger);color:#fff}
+.wp-big{display:flex;align-items:baseline;gap:6px;cursor:pointer;user-select:none}
+.wp-big b{font-family:var(--f-mono);font-size:30px;font-weight:700;letter-spacing:.2px;line-height:1.1}
+.wp-big small{font-size:12px;font-weight:700;color:var(--muted)}
+.wp-big svg{width:16px;height:16px;color:var(--muted);align-self:center}
+.wp-gross{font-size:12px;color:var(--muted);text-decoration:line-through;margin-top:-4px}
+.wp-final{display:grid;gap:6px;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.wp-final label{font-size:11px;font-weight:800;color:var(--muted)}
+.wp-final .pct{font-size:12px;font-weight:800;color:var(--danger)}
+.wp-figs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wp-fig{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.wp-fig span{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+.wp-fig b{display:block;margin-top:2px;font-family:var(--f-mono);font-size:13px;font-weight:700}
+.wp-fig.ok b{color:var(--primary)}
+.wp-fig.bad{border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.wp-fig.bad b,.wp-fig.bad span{color:var(--danger)}
+.wp-due{display:grid;gap:6px}
+.wp-due-h{font-size:11.5px;font-weight:800}
+.wp-due-h small{font-weight:700;color:var(--muted)}
+.wp-due-h small.req{color:var(--danger)}
+.wp-chips{display:flex;gap:6px;flex-wrap:wrap}
+.wp-chip{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700}
+.wp-chip.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-family:var(--f-mono)}
+.wp-switches{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:800;color:var(--muted)}
+.wp-switch{display:inline-flex;align-items:center;gap:7px}
+.wp-sw{position:relative;width:38px;height:22px;border-radius:11px;border:0;background:var(--line);padding:0;transition:background .15s}
+.wp-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.wp-sw[aria-checked="true"]{background:var(--primary)}
+.wp-sw[aria-checked="true"]::after{transform:translateX(16px)}
+
+.wp-till{display:grid;grid-template-columns:20px minmax(64px,1fr) minmax(96px,128px) 36px;gap:7px;align-items:center;padding:6px 8px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.wp-till.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 6%,var(--card))}
+.wp-till svg{width:18px;height:18px;color:var(--muted)}
+.wp-till.on svg{color:var(--primary)}
+.wp-till .nm{font-size:12.5px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.wp-till .nm small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.wp-amt{position:relative}
+.wp-amt input{width:100%;height:36px;padding:0 34px 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--input);
+  text-align:right;font-family:var(--f-mono);font-size:14px;font-weight:700;outline:none}
+.wp-amt input:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+.wp-amt span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10.5px;font-weight:700;color:var(--muted)}
+.wp-rest{width:36px;height:36px;border-radius:10px;border:0;background:var(--p12);color:var(--primary);display:grid;place-items:center}
+.wp-rest svg{width:18px;height:18px}
+.wp-hints{display:grid;gap:3px;font-size:12px;font-weight:700;color:var(--danger)}
+.wp-quick{display:flex;gap:6px;flex-wrap:wrap}
+.wp-quick button{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-family:var(--f-mono);font-size:12px;font-weight:700}
+.wp-quick button:hover{border-color:var(--primary);color:var(--primary)}
+.wp-quick .lbl{font-family:var(--f-body);font-size:11px;font-weight:800;color:var(--muted);align-self:center}
+.wp-co-note textarea{width:100%;min-height:96px;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--input);font-size:13px;outline:none}
+.wp-co-note textarea:focus{border-color:var(--primary)}
+
+/* ============================== oynalar ============================== */
+dialog.wp-dlg{border:0;padding:0;border-radius:var(--r-sheet);background:var(--card);color:var(--ink);width:min(var(--dw,640px),94vw);
+  max-height:88dvh;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);overflow:hidden}
+dialog.wp-dlg[open]{display:flex;flex-direction:column;animation:wpDlg .2s ease}
+@keyframes wpDlg{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+dialog.wp-dlg::backdrop{background:rgba(8,12,14,.45);backdrop-filter:blur(2px)}
+.wp-dlg-h{display:flex;align-items:center;gap:10px;padding:18px 20px 12px}
+.wp-dlg-h h3{margin:0;font-family:var(--f-display);font-size:17px;font-weight:600;letter-spacing:-.2px}
+.wp-dlg-h .x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);
+  display:grid;place-items:center;color:var(--muted);font-size:16px;line-height:1}
+.wp-dlg-b{padding:4px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.wp-dlg-f{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px 18px;border-top:1px solid var(--line)}
+.wp-btn{height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.wp-btn:hover{border-color:var(--muted)}
+.wp-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.wp-btn.tonal{background:var(--p10);border-color:transparent;color:var(--primary)}
+.wp-btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.wp-btn:disabled{opacity:.45;cursor:not-allowed}
+.wp-btn svg{width:18px;height:18px}
+.wp-field{width:100%;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--input);font-size:14.5px;outline:none}
+.wp-field:focus{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+.wp-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.wp-li{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left}
+.wp-li:last-child{border-bottom:0}
+.wp-li:hover,.wp-li.on{background:var(--p8)}
+.wp-li .grow{flex:1;min-width:0}
+.wp-li b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-li small{display:block;font-size:12px;color:var(--muted)}
+.wp-li .tag{font-size:12px;font-weight:800;white-space:nowrap}
+.wp-li .tag.red{color:var(--danger)}
+.wp-li .tag.green{color:var(--primary)}
+.wp-ava{width:38px;height:38px;border-radius:12px;background:var(--p10);color:var(--primary);display:grid;place-items:center;font-weight:800;flex:none}
+.wp-filters{display:flex;gap:6px;flex-wrap:wrap}
+.wp-seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.wp-seg button{height:32px;padding:0 13px;border-radius:9px;border:0;background:transparent;font-size:12.5px;font-weight:700;color:var(--muted)}
+.wp-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.wp-day{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 4px;font-size:12px;font-weight:800;color:var(--muted)}
+.wp-sale{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.wp-sale:last-child{border-bottom:0}
+.wp-sale .t{font-family:var(--f-mono);font-size:12.5px;font-weight:700}
+.wp-sale .w b{display:block;font-size:13.5px;font-weight:700}
+.wp-sale .w small{display:block;font-size:11.5px;color:var(--muted)}
+.wp-sale .s{font-family:var(--f-mono);font-weight:700;white-space:nowrap}
+.wp-sale.cancel{opacity:.55}
+.wp-sale.cancel .s{text-decoration:line-through}
+.wp-sale .acts{display:flex;gap:6px}
+.wp-sale .acts button{height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:800}
+.wp-sale .acts button.red{color:var(--danger)}
+.wp-tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.wp-tile{position:relative;display:flex;flex-direction:column;gap:6px;min-height:118px;padding:10px;border:1px solid var(--line);border-radius:16px;
+  background:var(--card);text-align:left;transition:border-color .12s,transform .1s}
+.wp-tile:hover,.wp-tile.on{border-color:var(--primary)}
+.wp-tile:active{transform:scale(.98)}
+.wp-tile:disabled{opacity:.45;cursor:not-allowed}
+.wp-tile .im{height:64px;border-radius:10px;background:var(--bg) center/cover no-repeat;display:grid;place-items:center;color:var(--muted)}
+.wp-tile b{font-size:13px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wp-tile .pr{margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.wp-tile .pr strong{font-size:13.5px;font-weight:800;color:var(--primary)}
+.wp-tile .pr small{font-size:11px;color:var(--muted)}
+.wp-tile .in{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--primary);
+  color:var(--on-primary);font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.wp-catchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+/* ---------- Katalog dialogi (qayta dizayn 2026-12-08) ----------
+   Avval: qidiruv + gorizontal skrolldagi chiplar + yassi plitkalar — kategoriyalar ko'rinmay qolardi,
+   bo'sh holat ham yo'q edi. Endi: sarlavha ostida ixcham asboblar paneli (qidiruv + filtr + hisob),
+   chiplar SRAIGA tushadi (hammasi ko'rinadi), natija ustida sanoq va tozalash, chiroyli bo'sh holat. */
+dialog.wp-dlg.wp-catdlg{--dw:min(1120px,96vw);width:min(1120px,96vw)}
+.wp-catdlg .wp-dlg-b{padding:0;gap:0;overflow:hidden;display:flex;flex-direction:column;flex:1;min-height:0}
+.wp-cat-head{padding:16px 20px 12px;border-bottom:1px solid var(--line2);background:var(--card)}
+.wp-cat-search{display:flex;align-items:center;gap:10px}
+.wp-cat-search .ic{width:20px;height:20px;color:var(--muted);flex:none}
+.wp-cat-search input{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--input);color:var(--ink);font-size:14.5px;font-weight:600}
+.wp-cat-search input:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
+.wp-cat-clear{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.wp-cat-clear:hover{color:var(--ink);border-color:var(--line-hover)}
+.wp-cat-clear[hidden]{display:none}
+/* chiplar: gorizontal skrol EMAS — sig'masa keyingi qatorga tushadi (hammasi ko'rinadi) */
+.wp-cat-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-bottom:0;max-height:96px;overflow-y:auto}
+.wp-cat-chips button{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wp-cat-chips button:hover{border-color:var(--line-hover)}
+.wp-cat-chips button.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.wp-cat-chips button small{opacity:.65;font-weight:600;margin-left:4px}
+.wp-cat-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:12px}
+.wp-cat-meta b{color:var(--ink);font-weight:800}
+.wp-cat-meta .wp-kbd{margin-left:auto}
+.wp-cat-body{flex:1;min-height:0;overflow:auto;padding:14px 20px 18px;overflow-x:hidden}
+.wp-cat-empty{padding:40px 16px;text-align:center}
+.wp-cat-empty .ic{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 12px;border-radius:16px;
+  background:var(--p8);color:var(--primary)}
+.wp-cat-empty .ic svg{width:26px;height:26px}
+.wp-cat-empty h4{margin:0 0 6px;font-family:var(--f-display);font-size:16px;font-weight:700}
+.wp-cat-empty p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.wp-cat-empty .wp-btn{margin-top:14px}
+/* plitkalar — katalog dialogida zichroq va chiroyli */
+.wp-cat-body .wp-tiles{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.wp-cat-body .wp-tile{min-height:132px}
+.wp-cat-body .wp-tile.on{box-shadow:0 0 0 2px var(--primary) inset}
+@media (max-width:720px){
+  .wp-cat-head{padding:12px 14px 10px}
+  .wp-cat-body{padding:12px 14px 16px}
+  .wp-cat-body .wp-tiles{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .wp-cat-meta .wp-kbd{display:none}
+}
+
+.wp-catchips button{flex:none;height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:700}
+.wp-catchips button.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.wp-kbd{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.wp-kbd kbd{display:inline-block;min-width:20px;padding:1px 6px;margin-right:3px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;
+  background:var(--bg);font-family:var(--f-mono);font-size:10.5px;text-align:center}
+.wp-change{padding:18px;border-radius:18px;background:var(--pc);color:var(--on-pc);text-align:center}
+.wp-change b{display:block;font-family:var(--f-mono);font-size:34px;font-weight:700}
+.wp-change span{font-size:12px;font-weight:700}
+.wp-denoms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wp-denom{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:center;padding:6px 8px 6px 12px;border:1px solid var(--line);border-radius:12px}
+.wp-denom b{font-family:var(--f-mono);font-size:13px}
+.wp-denom input{height:34px;border-radius:9px;border:1px solid var(--line);background:var(--input);text-align:center;font-family:var(--f-mono);font-weight:700;outline:none}
+.wp-sum-line{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;border-radius:14px;background:var(--p10)}
+.wp-sum-line b{font-family:var(--f-mono);font-size:22px;color:var(--primary)}
+
+/* chek (chop etish va ko'rish) */
+.wp-receipt{width:300px;max-width:100%;margin:0 auto;padding:14px 12px;background:#fff;color:#000;border-radius:6px;
+  box-shadow:0 2px 10px rgba(0,0,0,.12);font-family:var(--f-mono);font-size:11.5px;line-height:1.45}
+.wp-receipt h4{margin:0;text-align:center;font-family:var(--f-body);font-size:14px;font-weight:800}
+.wp-receipt .c{text-align:center}
+.wp-receipt hr{border:0;border-top:1px dashed #000;margin:7px 0}
+.wp-receipt .r{display:flex;justify-content:space-between;gap:8px}
+.wp-receipt .it{margin:3px 0}
+.wp-receipt .big{font-size:14px;font-weight:700}
+.wp-receipt .cancel{text-align:center;font-weight:700;border:1px solid #000;padding:2px;margin:6px 0}
+@media print{
+  body *{visibility:hidden!important}
+  #wp-print,#wp-print *{visibility:visible!important}
+  #wp-print{position:absolute;left:0;top:0;width:72mm}
+  #wp-print .wp-receipt{box-shadow:none;width:72mm;padding:0}
+  @page{margin:4mm}
+}
+
+/* bildirishnomalar */
+.wp-toasts{position:fixed;top:16px;right:16px;z-index:100;display:flex;flex-direction:column;gap:8px;width:min(420px,calc(100vw - 32px));pointer-events:none}
+.wp-toast{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow-soft);font-size:13.5px;font-weight:700;pointer-events:auto;animation:wpToast .22s ease}
+.wp-toast svg{width:22px;height:22px;flex:none}
+.wp-toast.ok svg{color:var(--primary)}
+.wp-toast.err svg{color:var(--danger)}
+.wp-toast button{margin-left:auto;border:0;background:none;color:var(--primary);font-weight:800;font-size:12.5px}
+@keyframes wpToast{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* menyu (sozlamalar) */
+.wp-menu{position:absolute;z-index:50;min-width:240px;padding:8px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow-soft)}
+.wp-menu .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;font-size:13px;font-weight:700}
+.wp-menu a.row{color:inherit;text-decoration:none;border-radius:10px}
+.wp-menu a.row:hover{background:var(--p8)}
+.wp-menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+
+/* ============================== magazin kassasi (retail.js) ============================== */
+.rs-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.rs-err{padding:9px 12px;border-radius:12px;background:var(--d10);color:var(--danger);font-size:13px;font-weight:700}
+.rs-bad{color:var(--danger)!important;font-weight:700}
+.rs-big input{height:54px;font-family:var(--f-mono);font-size:22px;font-weight:700}
+.wp-ava svg{width:18px;height:18px}
+.rs-sum{font-family:var(--f-mono);font-size:18px;font-weight:700;text-align:right;min-height:24px}
+.rs-sm{height:34px!important;padding:0 12px!important;font-size:12.5px!important;border-radius:10px!important;flex:none}
+.rs-q{font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber);cursor:pointer;white-space:nowrap}
+.rs-q.bad{background:var(--d10);color:var(--danger)}
+.wp-li .tag.green{color:var(--primary)}
+.wp-li .tag.red{color:var(--danger)}
+.rs-pay{padding:5px 10px;border-radius:999px;background:var(--p10);color:var(--primary)!important;cursor:pointer}
+.rs-ret{flex-wrap:wrap}
+.rs-qty{width:132px;flex:none}
+.rs-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rs-row:last-child{border-bottom:0}
+.rs-row>span:first-child{min-width:0;flex:1}
+.rs-row b{display:block;font-size:14px;font-weight:700}
+.rs-row small{display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.4}
+.rs-sel{height:40px;width:auto;min-width:200px;max-width:100%;padding:0 10px}
+.rs-in{width:76px;height:40px;text-align:center;font-family:var(--f-mono);font-weight:700}
+.rs-seg{flex:none}
+.rs-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rs-set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;min-height:420px}
+.rs-tabs{display:flex;flex-direction:column;gap:4px;position:sticky;top:0}
+.rs-tabs button{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border-radius:12px;border:0;background:transparent;
+  font-size:13.5px;font-weight:700;color:var(--muted);text-align:left}
+.rs-tabs button svg{width:17px;height:17px;flex:none}
+.rs-tabs button:hover{background:var(--p8);color:var(--ink)}
+.rs-tabs button.on{background:var(--p10);color:var(--primary)}
+.rs-pane{min-width:0;display:flex;flex-direction:column}
+.rs-lock{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:6px;border-radius:14px;background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:13px;font-weight:700}
+.rs-lock svg{width:18px;height:18px;color:var(--amber);flex:none}
+.rs-lock span{flex:1}
+.rs-tpl{margin:8px 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rs-tpl-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--input)}
+.rs-tpl-h b{font-size:13.5px}
+.rs-tpl-h small{flex:1;color:var(--muted);font-size:12px}
+.rs-tpl-b{display:flex;flex-direction:column;gap:8px;padding:12px;font-size:13px;white-space:pre-line}
+.rs-tpl-b small{display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.rs-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.rs-stats div{padding:14px 12px;border-radius:16px;background:var(--input);text-align:center}
+.rs-stats b{display:block;font-family:var(--f-mono);font-size:20px}
+.rs-stats small{font-size:12px;color:var(--muted);font-weight:700}
+.rs-about b{font-family:var(--f-display);font-size:18px}
+.rs-about p{margin:8px 0 0;font-size:13.5px;line-height:1.55}
+.wp-menu button.row{width:100%;border:0;background:transparent;border-radius:10px;color:inherit;text-align:left;cursor:pointer;justify-content:flex-start}
+.wp-menu button.row:hover{background:var(--p8)}
+.wp-menu button.row svg{width:16px;height:16px;color:var(--muted);flex:none}
+.wp-menu a.row svg{width:16px;height:16px}
+.wp-receipt .rs-logo img{max-width:70%;max-height:70px;object-fit:contain}
+.wp-receipt .rs-dim{font-size:.92em;opacity:.8}
+.wp-receipt.w58{width:220px}
+@media print{
+  #wp-print:has(.w58){width:48mm}
+  #wp-print .wp-receipt.w58{width:48mm}
+}
+@media (max-width:720px){
+  .rs-set{grid-template-columns:1fr;min-height:0}
+  .rs-tabs{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px;scrollbar-width:none}
+  .rs-tabs button{flex:none;height:38px}
+  .rs-row{flex-wrap:wrap}
+  .rs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rs-qty{width:110px}
+}
+
+/* ============================== tor ekran ============================== */
+@media (max-width:899px){
+  .wp{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
+  .wp[data-side="left"]{flex-direction:column}
+  .wp-main{padding:12px 12px 0;min-height:60dvh}
+  .wp-drag,.wp-flip{display:none}
+  .wp-panel{width:auto!important;padding:0 12px 12px}
+  .wp[data-side="left"] .wp-panel{padding:0 12px 12px}
+  .wp-tabsearch{flex-direction:column;align-items:stretch}
+  .wp-tabs{max-width:none}
+  .wp-hello h1{font-size:19px}
+  /* sarlavha tor ekranda sig'masa o'raladi (fitnesda qo'shimcha «mehmon» tugmasi bor) — sahifa yon tomonga siljimasin */
+  .wp-head{flex-wrap:wrap;gap:10px}
+  .wp-hello{flex:1 1 160px;min-width:0}
+  .wp-head-gap{display:none}
+  .wp-tools .wp-tool:not(.keep){display:none}
+  /* kassa dasturining telefon ko'rinishi: pastda shisha «dok» — mijoz + Sotish doim qo'l ostida */
+  body{padding-bottom:92px}
+  .wp-actions{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;padding:10px;border-radius:26px;
+    background:color-mix(in srgb,var(--card) 65%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--line);box-shadow:var(--shadow-soft)}
+  .wp-cust{width:54px;height:54px}
+  .wp-sell{height:54px}
+  .wp-spacer{display:none}
+  /* klaviatura tor ekranda yig'iladi — «TEZ KIRITISH» ni bosib ochiladi */
+  .wp[data-pad="off"] #wp-display,.wp[data-pad="off"] #wp-keys,.wp[data-pad="off"] #wp-apply{display:none}
+  .wp-pad-head{cursor:pointer}
+  .wp-co{position:fixed;padding:0 8px 0;bottom:84px}
+  .wp-co-card{max-height:70dvh;height:auto}
+  .wp-link span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

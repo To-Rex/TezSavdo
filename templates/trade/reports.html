@@ -1,0 +1,102 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Hisobotlar{% endblock %}
+{% block page_title %}Hisobotlar{% endblock %}
+{% block page_sub %}1C hisoboti va lokal grafiklar{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Hisobotlar</h2><span class="sub">1C hisoboti va lokal grafiklar</span>
+    <div class="right tr-seg" id="rpTabs">
+      <button type="button" data-tab="onec"{% if onec_ready %} class="on"{% endif %}>1C hisoboti</button>
+      <button type="button" data-tab="local"{% if not onec_ready %} class="on"{% endif %}>Lokal</button>
+    </div>
+  </div>
+</section>
+<div id="rpOnecPane"{% if not onec_ready %} hidden{% endif %}>
+  {% if onec_ready %}{% include "trade/_reports_1c.html" %}{% else %}
+  <section class="tr-card"><div class="tr-empty"><b>1C sozlanmagan</b>Kompaniya formasida 1C manzili va login/parolni to‘ldiring.</div></section>
+  {% endif %}
+</div>
+<div id="rpLocalPane"{% if onec_ready %} hidden{% endif %}>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  <div class="tr-seg">
+    {% for d in [7, 14, 30, 90] %}<a class="{% if days == d %}on{% endif %}" href="/trade/reports?days={{ d }}">{{ d }} kun</a>{% endfor %}
+  </div>
+  <span class="tr-badge accent" style="margin-left:auto">Jami: {{ data.daily|sum(attribute='amount')|money }} so‘m</span>
+</div>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Kunlik sotuv</h2><span class="sub">so‘mda</span></div>
+  <div class="tr-card-b">
+    {% set ns = namespace(mx=1) %}
+    {% for d in data.daily %}{% if d.amount|float > ns.mx %}{% set ns.mx = d.amount|float %}{% endif %}{% endfor %}
+    {% if data.daily %}
+    <div class="tr-chart">
+      {% for d in data.daily %}
+        <div class="bar" style="height:{{ ((d.amount|float / ns.mx) * 100)|round(1) }}%"><span>{{ d.amount|money }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="tr-axis">
+      {% for d in data.daily %}<span>{{ d.day[5:] }}</span>{% endfor %}
+    </div>
+    {% else %}<div class="tr-empty"><b>Ma’lumot yo‘q</b>Bu davrda sotuv bo‘lmagan.</div>{% endif %}
+  </div>
+</section>
+
+<div class="tr-grid-2">
+  <section class="tr-card">
+    <div class="tr-card-h"><h2>Eng ko‘p sotilgan tovarlar</h2></div>
+    <div class="tr-table-wrap">
+      {% if data.top_products %}
+      <table class="tr-table">
+        <thead><tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Summa</th></tr></thead>
+        <tbody>
+        {% for name, qty, amount in data.top_products %}
+          <tr><td class="nm">{{ name }}</td><td class="num">{{ qty|qty }}</td><td class="num">{{ amount|money }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="tr-empty"><b>Ma’lumot yo‘q</b></div>{% endif %}
+    </div>
+  </section>
+  <section class="tr-card">
+    <div class="tr-card-h"><h2>Eng faol mijozlar</h2></div>
+    <div class="tr-table-wrap">
+      {% if data.top_customers %}
+      <table class="tr-table">
+        <thead><tr><th>Mijoz</th><th class="num">Cheklar</th><th class="num">Summa</th></tr></thead>
+        <tbody>
+        {% for name, amount, cnt in data.top_customers %}
+          <tr><td class="nm">{{ name }}</td><td class="num">{{ cnt }}</td><td class="num">{{ amount|money }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="tr-empty"><b>Ma’lumot yo‘q</b></div>{% endif %}
+    </div>
+  </section>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if onec_ready %}<script>window.RP_ONEC_READY = true;</script>
+<script src="/static/trade/reports_1c.js?v=1"></script>{% endif %}
+
+<script>
+(function () {
+  var tabs = document.getElementById('rpTabs');
+  if (!tabs) return;
+  var panes = { onec: 'rpOnecPane', local: 'rpLocalPane' };
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]');
+    if (!b) return;
+    var key = b.getAttribute('data-tab');
+    Array.prototype.forEach.call(tabs.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = k !== key;
+    });
+  });
+})();
+</script>
+{% endblock %}

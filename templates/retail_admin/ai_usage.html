@@ -1,0 +1,147 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Agent — Xarajatlar{% endblock %}
+{% block heading %}MX Agent — Xarajatlar{% endblock %}
+{% block content %}
+{% include "retail_admin/_ai_chart.html" %}
+<style>
+.au-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.au-kpi{min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.au-kpi b{display:block;font-size:clamp(18px,1.9vw,23px);font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.au-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.au-bar .btn{height:32px;display:inline-flex;align-items:center;font-size:12px}
+.au-bar .btn.on{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+.au-bar form{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.au-bar input[type=date]{height:32px;font-size:12px;padding:0 8px}
+.au-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.au-head h2{flex:1;margin:0;font-size:14px;font-weight:700}
+.au-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.au-t th{background:var(--thead);padding:8px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-size:11.5px}
+.au-t td{padding:9px;border-bottom:1px solid var(--line2);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:middle}
+.au-t th:first-child,.au-t td:first-child{text-align:left}
+.au-t td small{display:block;color:var(--muted);font-size:10.5px}
+.au-share{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.au-share i{display:block;width:90px;height:6px;border-radius:4px;background:var(--line2);overflow:hidden}
+.au-share i u{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.au-lim summary{cursor:pointer;color:var(--accent-ink);font-weight:600;list-style:none;font-size:12px}
+.au-lim summary::-webkit-details-marker{display:none}
+.au-lim form{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
+.au-lim label{display:block;color:var(--muted);font-size:10px;text-align:left}
+.au-lim input{width:110px;height:30px;font-size:12px;padding:0 8px}
+.au-lim button{height:30px;padding:0 10px;font-size:11.5px}
+.au-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.au-grid label{display:block;margin-bottom:4px;color:var(--muted);font-size:11px;font-weight:600}
+.au-grid input,.au-grid select{width:100%;height:36px;font-size:12.5px;padding:0 10px}
+.au-note{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.55}
+.au-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.au-scroll{overflow:auto}
+@media (max-width:900px){.au-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.au-two{grid-template-columns:minmax(0,1fr)}.au-bar form{margin-left:0}}
+</style>
+{% include "retail_admin/_ai_tabs.html" %}
+
+<div class="au-bar">
+  {% for key, label in periods %}<a class="btn ghost {{ 'on' if period == key else '' }}" href="?period={{ key }}">{{ label }}</a>{% endfor %}
+  <form method="get">
+    <input type="hidden" name="period" value="custom">
+    <input type="date" name="from" value="{{ since.strftime('%Y-%m-%d') }}" aria-label="Boshlanish sanasi">
+    <input type="date" name="to" value="{{ until.strftime('%Y-%m-%d') }}" aria-label="Tugash sanasi">
+    <button type="submit" class="ghost" style="height:32px;font-size:12px">Ko‘rsatish</button>
+  </form>
+</div>
+
+<div class="au-kpis">
+  <div class="au-kpi"><b>{{ fmt_cost(data.total.cost) }}</b><small>Taxminiy summa · {{ since.strftime('%d.%m') }} — {{ until.strftime('%d.%m.%Y') }}</small></div>
+  <div class="au-kpi"><b>{{ fmt_tokens(data.total.tokens) }}</b><small>Token (kirish {{ fmt_tokens(data.total.input) }} · chiqish {{ fmt_tokens(data.total.output) }})</small></div>
+  <div class="au-kpi"><b>{{ '%.0f'|format(data.total.cached * 100 / data.total.input) if data.total.input else 0 }}%</b><small>Kirish keshdan o‘qildi ({{ fmt_tokens(data.total.cached) }} token) — arzonroq</small></div>
+  <div class="au-kpi"><b>{{ data.users|length }}</b><small>Foydalanuvchi · {{ fmt_tokens(data.total.calls) }} model chaqiruvi</small></div>
+</div>
+{% if data.total.unpriced %}
+<div class="flash" style="background:var(--warnbg);color:var(--warn)">{{ fmt_tokens(data.total.unpriced) }} token uchun narx noma’lum — summa ularsiz hisoblangan. Narxni MX Agent → Sozlamalar → provayderni tahrirlashda kiriting (1 mln token uchun, AQSh dollarida).</div>
+{% endif %}
+
+{% if chart %}<div class="card" style="padding:0;border:0;background:none"><div id="au-chart"></div></div>
+<script type="application/json" id="au-chart-data">{{ chart|tojson }}</script>
+<script>MXChart.render(document.getElementById('au-chart'), JSON.parse(document.getElementById('au-chart-data').textContent), {exportUrl: '?{{ qs(format="xlsx", what="days")|safe }}'});</script>
+{% endif %}
+
+<div class="card">
+  <div class="au-head"><h2>Kim qancha sarfladi</h2>
+    <a class="btn ghost" href="?{{ qs(format='xlsx', what='users') }}" style="height:32px;display:inline-flex;align-items:center;font-size:11.5px">Excel</a></div>
+  {% if data.users %}
+  <div class="au-scroll"><table class="au-t">
+    <tr><th>Foydalanuvchi</th><th>So‘rovlar</th><th>Kirish</th><th>Chiqish</th><th>Jami token</th><th>Taxminiy summa</th><th>Ulushi</th><th>Cheklov (token)</th></tr>
+    {% for u in data.users %}
+    <tr>
+      <td><b>{{ u.username or ('#' ~ u.user_id) }}</b><small>{{ role_labels.get(u.role or '', u.role or '') }} · oxirgi: {{ u.last.strftime('%d.%m %H:%M') if u.last else '—' }}</small></td>
+      <td>{{ fmt_tokens(u.calls) }}</td><td>{{ fmt_tokens(u.input) }}</td><td>{{ fmt_tokens(u.output) }}</td>
+      <td><b>{{ fmt_tokens(u.tokens) }}</b></td>
+      <td><b>{{ fmt_cost(u.cost) }}</b>{% if u.unpriced %}<small>+ narxsiz {{ fmt_tokens(u.unpriced) }}</small>{% endif %}</td>
+      {% set pct = (u.tokens * 100 / data.total.tokens) if data.total.tokens else 0 %}
+      <td><div class="au-share"><span>{{ '%.0f'|format(pct) }}%</span><i><u style="width:{{ '%.1f'|format(pct) }}%"></u></i></div></td>
+      <td>
+        {% if u.role == 'SUPERADMIN' %}<span class="muted">cheklanmaydi</span>{% else %}
+        <details class="au-lim">
+          <summary>{% if u.daily_limit or u.monthly_limit %}{{ 'kun ' ~ fmt_tokens(u.daily_limit) if u.daily_limit else '' }}{{ ' · ' if u.daily_limit and u.monthly_limit else '' }}{{ 'oy ' ~ fmt_tokens(u.monthly_limit) if u.monthly_limit else '' }}{% else %}cheklov yo‘q{% endif %}{{ ' (o‘zi uchun)' if u.own_limit else '' }}</summary>
+          <form method="post" action="/retail-admin/ai/limits/user">
+            <input type="hidden" name="user_id" value="{{ u.user_id }}">
+            <div><label>Kunlik</label><input name="daily_tokens" inputmode="numeric" value="{{ u.daily_limit if u.own_limit and u.daily_limit else '' }}" placeholder="0 — yo‘q"></div>
+            <div><label>Oylik</label><input name="monthly_tokens" inputmode="numeric" value="{{ u.monthly_limit if u.own_limit and u.monthly_limit else '' }}" placeholder="0 — yo‘q"></div>
+            <button type="submit">Saqlash</button>
+            {% if u.own_limit %}<button type="submit" name="clear" value="1" class="ghost">Umumiyga qaytarish</button>{% endif %}
+          </form>
+        </details>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p class="muted">Bu davrda AI ishlatilmagan.</p>{% endif %}
+</div>
+
+<div class="au-two">
+  <div class="card">
+    <div class="au-head"><h2>Modellar bo‘yicha</h2>
+      <a class="btn ghost" href="?{{ qs(format='xlsx', what='models') }}" style="height:32px;display:inline-flex;align-items:center;font-size:11.5px">Excel</a></div>
+    {% if data.models %}<div class="au-scroll"><table class="au-t">
+      <tr><th>Model</th><th>So‘rovlar</th><th>Jami token</th><th>Keshdan</th><th>Taxminiy summa</th></tr>
+      {% for m in data.models %}<tr><td><b>{{ m.model or '—' }}</b><small>{{ m.provider or '' }}</small></td><td>{{ fmt_tokens(m.calls) }}</td>
+        <td>{{ fmt_tokens(m.tokens) }}</td><td>{{ '%.0f'|format(m.cached * 100 / m.input) if m.input else 0 }}%</td><td><b>{{ fmt_cost(m.cost) if not (m.unpriced and not m.cost) else 'narx kiritilmagan' }}</b></td></tr>{% endfor %}
+    </table></div>{% else %}<p class="muted">Ma’lumot yo‘q.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="au-head"><h2>Nimaga sarflandi</h2></div>
+    {% if data.sources %}<div class="au-scroll"><table class="au-t">
+      <tr><th>Manba</th><th>So‘rovlar</th><th>Jami token</th><th>Taxminiy summa</th></tr>
+      {% for x in data.sources %}<tr><td><b>{{ sources.get(x.source, x.source) }}</b></td><td>{{ fmt_tokens(x.calls) }}</td><td>{{ fmt_tokens(x.tokens) }}</td><td><b>{{ fmt_cost(x.cost) }}</b></td></tr>{% endfor %}
+    </table></div>{% else %}<p class="muted">Ma’lumot yo‘q.</p>{% endif %}
+    <p class="au-note" style="margin-top:10px">Shu oyda kompaniya bo‘yicha jami: <b>{{ fmt_tokens(month.tokens) }}</b> token, taxminan <b>{{ fmt_cost(month.cost) }}</b>.</p>
+  </div>
+</div>
+
+<div class="card" id="limits">
+  <div class="au-head"><h2>Cheklovlar</h2><span class="badge {{ 'b-warn' if has_limits else 'b-ok' }}">{{ 'cheklov qo‘yilgan' if has_limits else 'cheklov yo‘q' }}</span></div>
+  <p class="au-note">Standart holatda cheklov yo‘q — hamma xohlagancha ishlatadi. Istasangiz chegara qo‘ying: unga yetganda yangi so‘rov qabul qilinmaydi va foydalanuvchiga sababi aytiladi. <b>0 yoki bo‘sh — cheklov yo‘q.</b> SUPERADMIN cheklanmaydi. Alohida foydalanuvchi uchun chegara — yuqoridagi jadvalda, «Cheklov» ustunida.</p>
+  <form method="post" action="/retail-admin/ai/limits/save">
+    <div class="au-grid">
+      <div><label for="l1">Bir foydalanuvchi — kuniga (token)</label><input id="l1" name="user_daily_tokens" inputmode="numeric" value="{{ limits.user_daily_tokens or '' }}" placeholder="cheklov yo‘q"></div>
+      <div><label for="l2">Bir foydalanuvchi — oyiga (token)</label><input id="l2" name="user_monthly_tokens" inputmode="numeric" value="{{ limits.user_monthly_tokens or '' }}" placeholder="cheklov yo‘q"></div>
+      <div><label for="l3">Bir foydalanuvchi — oyiga ($)</label><input id="l3" name="user_monthly_cost" inputmode="decimal" value="{{ limits.user_monthly_cost or '' }}" placeholder="cheklov yo‘q"></div>
+      <div><label for="l4">Kompaniya — oyiga (token)</label><input id="l4" name="company_monthly_tokens" inputmode="numeric" value="{{ limits.company_monthly_tokens or '' }}" placeholder="cheklov yo‘q"></div>
+      <div><label for="l5">Kompaniya — oyiga ($)</label><input id="l5" name="company_monthly_cost" inputmode="decimal" value="{{ limits.company_monthly_cost or '' }}" placeholder="cheklov yo‘q"></div>
+    </div>
+    <button type="submit">Cheklovlarni saqlash</button>
+  </form>
+</div>
+
+<div class="card" id="privacy">
+  <div class="au-head"><h2>Maxfiylik rejimi</h2><span class="badge {{ 'b-ok' if mask != 'OFF' else '' }}">{{ 'yoqilgan' if mask != 'OFF' else 'o‘chiq' }}</span></div>
+  <p class="au-note">Yordamchi o‘qigan ma’lumot tanlangan AI provayderga (tashqi xizmatga) yuboriladi. Rejim yoqilsa shaxsiy ma’lumot modelga niqoblangan holda boradi (masalan <span class="mono">+998•••••••67</span>); foydalanuvchining o‘zi sahifadagi «batafsil» jadvalda va Excelda haqiqiy ma’lumotni ko‘raveradi. Foydalanuvchi o‘zi yozgan xabar va biriktirgan fayl niqoblanmaydi.</p>
+  <form method="post" action="/retail-admin/ai/privacy/save" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <select name="mask" aria-label="Maxfiylik rejimi" style="height:36px;max-width:100%">
+      {% for key, label in mask_levels.items() %}<option value="{{ key }}" {{ 'selected' if key == mask else '' }}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit">Saqlash</button>
+  </form>
+</div>
+
+<p class="au-note">Summa — <b>taxminiy</b>: token soni provayder javobidan, narx esa provayder sozlamasidan yoki ma’lum modellar uchun ichki jadvaldan olinadi ({{ prices|length }} ta model). Aniq hisob — provayderning o‘z kabinetida.</p>
+{% endblock %}

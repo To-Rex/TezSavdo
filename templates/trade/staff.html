@@ -1,0 +1,32 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Xodimlar{% endblock %}
+{% block page_title %}Xodimlar{% endblock %}
+{% block page_sub %}{{ rows|length }} ta xodim · rol va jonli holat{% endblock %}
+{% block content %}
+<section class="tr-card">
+  <div class="tr-card-h"><h2>Jamoa</h2><span class="sub">GPS oxirgi nuqtasi bilan</span></div>
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>Xodim</th><th>Rol</th><th>Telefon</th><th>Holat</th><th class="num">Oxirgi nuqta</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:9px">
+            <span class="tr-avatar">{{ (r.name or '?')[:1]|upper }}</span>
+            <div><a class="nm" href="/trade/map?user_id={{ r.user.id }}">{{ r.name }}</a>
+              <small class="mut" style="display:block">{{ r.user.username }}</small></div>
+          </div></td>
+          <td>{{ r.role }}</td>
+          <td>{{ r.user.phone_number or '—' }}</td>
+          <td>{% if r.online %}<span class="tr-badge ok"><span class="tr-dot on"></span> Onlayn</span>
+              {% else %}<span class="tr-badge">Oflayn</span>{% endif %}</td>
+          <td class="num mut">{{ r.loc.created_at|dt if r.loc else '—' }}</td>
+          <td class="num"><a class="tr-btn sm" href="/trade/map?user_id={{ r.user.id }}">{{ ic('pin', 14) }} Xarita</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

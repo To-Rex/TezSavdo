@@ -1,0 +1,101 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
+{% block title %}Kassa xatolari — MXSell Retail{% endblock %}
+{% block heading %}Kassa xatolari{% endblock %}
+{%- set KIND_TONE = {'flutter': 'bad', 'dart': 'bad', 'startup': 'bad', 'abort': 'bad', 'scanner': 'warn', 'basket': 'warn', 'print': 'warn', 'sync': 'info', 'start': 'ok'} -%}
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+.tl-who small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px}
+.tl-who a{color:inherit;text-decoration:none}
+.tl-who a:hover{color:var(--accent)}
+.tl-msg{max-width:560px}
+.tl-live{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;user-select:none}
+.tl-live input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+</style>
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Monitoring · faqat SUPERADMIN</span>
+      <h2>Kassa xatolari</h2>
+      <p>Hamma kompaniyaning kassalari o‘z xatolar jurnalidan yuborgan yozuvlar: dastur xatolari, to‘satdan yopilish, tashlab yuborilgan skan sababi. Kassa xatoni fonda darhol yuboradi; internet bo‘lmasa — ulanganda. Yozuvlar {{ keep_days }} kun saqlanadi.</p>
+    </div>
+  </header>
+
+  <nav class="mk-strip" aria-label="Umumiy ko‘rsatkichlar">
+    <a class="mk-cell is-bad{{ ' hot' if problems }}{{ ' on' if kind == 'problems' }}" href="?{{ qs(kind=('' if kind == 'problems' else 'problems'), page=1) }}"><span class="k"><i class="mk-dot"></i>Muammolar</span><span class="v">{{ problems }}</span><small>tanlangan davrda</small></a>
+    <a class="mk-cell is-warn{{ ' on' if kind == 'scanner' }}" href="?{{ qs(kind=('' if kind == 'scanner' else 'scanner'), page=1) }}"><span class="k"><i class="mk-dot"></i>Skaner</span><span class="v">{{ by_kind.get('scanner', 0) }}</span><small>tashlab yuborilgan skan</small></a>
+    <a class="mk-cell is-violet{{ ' on' if kind == 'abort' }}" href="?{{ qs(kind=('' if kind == 'abort' else 'abort'), page=1) }}"><span class="k"><i class="mk-dot"></i>To‘satdan yopilgan</span><span class="v">{{ by_kind.get('abort', 0) }}</span><small>dastur o‘zi yopilib qolgan</small></a>
+    <div class="mk-cell"><span class="k">Kassalar</span><span class="v">{{ tills }}</span><small>yozuv yuborgan</small></div>
+    <div class="mk-cell"><span class="k">Kompaniyalar</span><span class="v">{{ companies|length }}</span><small>yozuv yuborgan</small></div>
+  </nav>
+
+  {% if kinds %}
+  <div class="nz-chips" aria-label="Tur bo‘yicha">
+    <span class="nz-chips-k">Tur</span>
+    <a href="?{{ qs(kind='', page=1) }}" class="{{ '' if kind else 'on' }}">Hammasi</a>
+    {% for k in kinds %}
+    <a href="?{{ qs(kind=('' if kind == k.kind else k.kind), page=1) }}" class="{{ 'on' if kind == k.kind else '' }}">{{ k.title }} <b>{{ k.count }}</b></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/till-logs">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Xato matni, kassa, kassir, versiya…" aria-label="Qidirish"></label>
+      {% if companies %}
+      <label class="mk-pick{{ ' set' if tenant }}">Kompaniya
+        <select name="tenant" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for tid, name, n in companies %}<option value="{{ tid }}" {{ 'selected' if tenant == tid else '' }}>{{ name }} ({{ n }})</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <label class="mk-pick{{ ' set' if not defaulted }}">Sanadan<input type="date" name="date_from" value="{{ date_from }}"></label>
+      <label class="mk-pick{{ ' set' if date_to }}">Sanagacha<input type="date" name="date_to" value="{{ date_to }}"></label>
+      {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+      {% if device %}<input type="hidden" name="device" value="{{ device }}">{% endif %}
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if q or kind or device or tenant or not defaulted %}<a class="mk-clear" href="/retail-admin/till-logs">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <label class="tl-live" title="Har 10 soniyada yangilanadi (faqat birinchi sahifada)"><input type="checkbox" id="tl-live"> Jonli</label>
+      <span class="mk-count">{{ total }} ta yozuv</span>
+    </form>
+    {% if device %}<div class="nz-note t-info">{{ ico('info') }}<span>Faqat bitta kassaning yozuvlari ko‘rsatilmoqda. <a href="?{{ qs(device='', page=1) }}">Hamma kassalar</a></span></div>{% endif %}
+    <div class="tablewrap"><table>
+      <tr><th>Vaqt</th><th>Kompaniya</th><th>Kassa</th><th>Tur</th><th>Xabar</th></tr>
+      {% for it in items %}
+      {% set r = it.row %}
+      <tr>
+        <td class="nz-when">{{ r.at.strftime('%d.%m %H:%M:%S') }}{% if it.late %}<span class="nz-sub" title="Serverga kelgan vaqti">keldi {{ r.created_at.strftime('%d.%m %H:%M') }}</span>{% endif %}</td>
+        <td><span class="nz-main">{{ it.company }}</span></td>
+        <td class="tl-who"><a class="nz-main" href="?{{ qs(device=r.device_uuid, tenant=r.tenant_id, page=1) }}" title="Faqat shu kassa">{{ r.device_name or r.device_uuid[:8] }}</a>
+          <small>{{ r.branch_name or '' }}{% if r.branch_name and r.username %} · {% endif %}{{ r.username or '' }}{% if r.app_version %} · v{{ r.app_version }}{% endif %}{% if r.platform %} · {{ r.platform }}{% endif %}</small></td>
+        <td><span class="mk-state s-{{ KIND_TONE.get(r.kind, 'mute') }}">{{ it.kind }}</span></td>
+        <td class="nz-err tl-msg"><span class="nz-clip" title="{{ r.message }}">{{ r.message }}</span>
+          {% if r.stack or r.message|length > 160 %}
+          <details><summary>batafsil</summary>
+            {% if r.message|length > 160 %}<pre>{{ r.message }}</pre>{% endif %}
+            {% if r.stack %}<pre>{{ r.stack }}</pre>{% endif %}
+            {% if r.os_version %}<div style="margin-top:4px">{{ r.os_version }}</div>{% endif %}
+          </details>{% endif %}</td>
+      </tr>
+      {% else %}{{ none_row(5, 'Yozuv yo‘q', ('Filtrni o‘zgartirib ko‘ring.' if (q or kind or device or tenant or not defaulted) else 'Yangilangan kassada xato chiqsa yoki skan tashlab yuborilsa, shu yerda ko‘rinadi.')) }}{% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
+</div>
+<script>
+(function () {
+  // «Jonli»: birinchi sahifa har 10 soniyada qayta yuklanadi; tanlov brauzerda eslab qolinadi, ochiq «batafsil» bo'lsa kutadi
+  var box = document.getElementById('tl-live'), KEY = 'tl.live';
+  try { box.checked = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  box.addEventListener('change', function () { try { localStorage.setItem(KEY, box.checked ? '1' : '0'); } catch (e) {} });
+  setInterval(function () {
+    if (!box.checked || document.hidden || {{ page }} !== 1 || document.querySelector('details[open]')) return;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;
+    location.reload();
+  }, 10000);
+})();
+</script>
+{% endblock %}

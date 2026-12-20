@@ -75,10 +75,10 @@ ENTITY_UZ = {
     "location": "Joylashuv", "app": "Ilova", "version": "Versiya", "security key": "Xavfsizlik kaliti",
     "marking code": "Markirovka kodi", "fiscal receipt": "Fiskal chek", "queue item": "Navbat yozuvi",
     "working session": "Ish sessiyasi", "alembic version": "Alembic versiyasi", "stock": "Qoldiq",
-    "price": "Narx", "payment": "To'lov", "token": "Token",
+    "price": "Narx", "payment": "To'lov", "token": "Token", "transaction": "Tranzaksiya",
 }
 
-DOC_UZ = {"sale": "sotuv", "return": "qaytarish"}
+DOC_UZ = {"sale": "sotuv", "return": "qaytarish", "payment": "to'lov"}
 
 
 def _entity(name: str) -> str:
@@ -113,6 +113,29 @@ RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: f"{'Kompaniya' if m.group(1) == 'Company' else 'Ilova'} ID si mos kelmaydi: URL dagi va tanadagi id bir xil bo'lishi kerak."),
     (re.compile(r"^Invalid company_id$"), "COMPANY_NOT_FOUND",
      lambda m: "company_id noto'g'ri: bunday kompaniya yo'q."),
+    (re.compile(r"^Warehouse with external_id '(.+?)' not found$"), "WAREHOUSE_NOT_FOUND",
+     lambda m: f"'{m.group(1)}' kodli ombor topilmadi (yoki arxivlangan / boshqa kompaniyaniki)."),
+    (re.compile(r"^Warehouse (.+?) is archived$"), "WAREHOUSE_ARCHIVED",
+     lambda m: f"Ombor {m.group(1)} arxivlangan — unga qoldiq yozib bo'lmaydi."),
+    (re.compile(r"^(product_id or product_external_id|warehouse_id or warehouse_external_id|quantity or absolute_quantity) required$"), "REQUIRED_FIELDS",
+     lambda m: {"product_id or product_external_id": "Tovar ko'rsatilmagan: product_id yoki product_external_id yuboring.",
+                "warehouse_id or warehouse_external_id": "Ombor ko'rsatilmagan: warehouse_id yoki warehouse_external_id yuboring.",
+                "quantity or absolute_quantity": "Miqdor ko'rsatilmagan: quantity (farq) yoki absolute_quantity (tenglash) yuboring."}[m.group(1)]),
+    (re.compile(r"^Product with external_id '(.+?)' not found$"), "PRODUCT_NOT_FOUND",
+     lambda m: f"'{m.group(1)}' kodli tovar topilmadi (yoki boshqa kompaniyaniki)."),
+    (re.compile(r"^(Category|Brand) with external_id '(.+?)' not found$"), "REF_NOT_FOUND",
+     lambda m: f"'{m.group(2)}' kodli {'kategoriya' if m.group(1) == 'Category' else 'brend'} topilmadi."),
+    (re.compile(r"^(Category|Brand) (\d+) not found$"), "REF_NOT_FOUND",
+     lambda m: f"{m.group(2)} id li {'kategoriya' if m.group(1) == 'Category' else 'brend'} topilmadi."),
+    (re.compile(r"^Product external_id '(.+?)' already exists$"), "ALREADY_EXISTS",
+     lambda m: f"'{m.group(1)}' 1C kodi boshqa tovarda band."),
+    (re.compile(r"^barcode (\S+) belongs to another product \(id=(\d+)(?:, ext=(.*))?\)$"), "BARCODE_TAKEN",
+     lambda m: f"Shtrix-kod {m.group(1)} boshqa tovarda (id={m.group(2)}"
+               f"{', 1C kodi=' + m.group(3) if m.group(3) and m.group(3) != '-' else ''}) band."),
+    (re.compile(r"^Barcode already exists$"), "BARCODE_TAKEN",
+     lambda m: "Bu shtrix-kod allaqachon boshqa tovarda band."),
+    (re.compile(r"^(name|unit) must not be empty$"), "REQUIRED_FIELDS",
+     lambda m: ("Tovar nomi" if m.group(1) == "name" else "O'lchov birligi") + " bo'sh bo'lishi mumkin emas."),
     (re.compile(r"^Products not found: (.+)$"), "PRODUCT_NOT_FOUND",
      lambda m: f"Tovarlar topilmadi: {m.group(1)}. items[].product_id bazadagi mavjud tovarga ishora qilishi kerak."),
     (re.compile(r"^Cashboxes not found: (.+)$"), "CASHBOX_NOT_FOUND",
@@ -121,7 +144,24 @@ RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: f"'{m.group(1)}' kodli filial topilmadi."),
     (re.compile(r"^Branch external_id '(.+?)' already exists$"), "ALREADY_EXISTS",
      lambda m: f"'{m.group(1)}' kodli filial allaqachon bor."),
-    (re.compile(r"^cashbox (\d+) \((.+?)\) belongs to branch (.+?), but the (sale|return) is for branch (.+?)\."), "CASHBOX_BRANCH_MISMATCH",
+    # MX Food: qarz to'lovi idempotentligi, kassa talabi, sahifalash kursori
+    (re.compile(r"^Idempotency-Key already used with a different request"), "IDEMPOTENCY_CONFLICT",
+     lambda m: "Bu Idempotency-Key avval BOSHQA so'rov bilan ishlatilgan. Yangi to'lov uchun yangi kalit yuboring; "
+               "avvalgi natijani olish uchun GET /api/v1/customers/transactions/by-key/{key}."),
+    (re.compile(r"^Idempotency-Key invalid"), "IDEMPOTENCY_KEY_INVALID",
+     lambda m: "Idempotency-Key noto'g'ri: 1–100 belgi, bo'sh bo'lmasin; sarlavha va tanadagi kalit bir xil bo'lsin."),
+    (re.compile(r"^cashbox (\d+) \((.+?)\) is inactive$"), "PAYMENT_ACCOUNT_INACTIVE",
+     lambda m: f"Kassa {m.group(1)} ({m.group(2)}) faol emas — unga qarz to'lovi qabul qilinmaydi. Faol kassani tanlang."),
+    (re.compile(r"^payment_type (\w+) does not match cashbox (\d+) \((.+?)\) type (\w+)$"), "PAYMENT_TYPE_MISMATCH",
+     lambda m: f"To'lov turi {m.group(1)} kassa {m.group(2)} ({m.group(3)}) turiga ({m.group(4)}) mos emas — "
+               "hisobni to'g'ri tanlang yoki payment_type ni yubormang (kassa turidan olinadi)."),
+    (re.compile(r"^Cashbox required"), "CASHBOX_REQUIRED",
+     lambda m: "Qarz to'lovi uchun kassa (cashbox_id) ko'rsatilmadi va kassir filialida yagona kassa topilmadi. "
+               "To'lov qaysi kassaga tushganini yuboring (GET /api/v1/cashboxes/)."),
+    (re.compile(r"^Cursor invalid"), "CURSOR_INVALID",
+     lambda m: "Sahifalash kursori noto'g'ri yoki eskirgan: `next_cursor` ni javobdan o'zgartirmasdan yuboring, "
+               "birinchi sahifa uchun kursorsiz so'rang."),
+    (re.compile(r"^cashbox (\d+) \((.+?)\) belongs to branch (.+?), but the (sale|return|payment) is for branch (.+?)\."), "CASHBOX_BRANCH_MISMATCH",
      lambda m: (f"Kassa {m.group(1)} ({m.group(2)}) {m.group(3)} filialiga tegishli, {DOC_UZ[m.group(4)]} esa "
                 f"{m.group(5)} filialiniki. {DOC_UZ[m.group(4)].capitalize()}ni faqat o'z filialingiz kassasi bilan yuboring "
                 f"(kassa dasturida kassani qayta tanlang yoki 1C dan shu filialga kassa yuboring).")),
@@ -131,6 +171,38 @@ RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: f"Bu external_id bilan {DOC_UZ[m.group(1)]} allaqachon qabul qilingan (parallel so'rov). Qayta yuborish shart emas."),
     (re.compile(r"^Product (\d+) is not in the original sale$"), "RETURN_PRODUCT_MISMATCH",
      lambda m: f"{m.group(1)} tovar asl sotuvda yo'q — faqat shu sotuvda sotilgan tovarni qaytarish mumkin."),
+    (re.compile(r"^DEBT return requires a customer$"), "RETURN_DEBT_NO_CUSTOMER",
+     lambda m: "Qarzdan ayirish uchun sotuvda mijoz bo'lishi kerak — mijozsiz sotuvda qaytarish faqat pul bilan. "
+               "Mijozni (customer_id / customer_external_id) yuboring yoki qaytarishni pul qatorlari bilan qiling "
+               "(DEBT qatorini olib tashlang)."),
+    (re.compile(r"^debt_amount (\S+) exceeds customer debt (\S+)$"), "RETURN_DEBT_EXCEEDS",
+     lambda m: f"Qarzdan ayirish {m.group(1)} mijozning joriy qarzidan ({m.group(2)}) ko'p — qolganini pul bilan qaytaring."),
+    (re.compile(r"^debt_amount (\S+) exceeds total_amount (\S+)$"), "RETURN_DEBT_EXCEEDS",
+     lambda m: f"Qarzdan ayirish {m.group(1)} qaytarish summasidan ({m.group(2)}) ko'p."),
+    (re.compile(r"^debt_amount (\S+) does not match DEBT payments (\S+)$"), "RETURN_PAYMENTS_MISMATCH",
+     lambda m: f"debt_amount ({m.group(1)}) payments[] dagi DEBT qatorlari yig'indisiga ({m.group(2)}) teng emas."),
+    (re.compile(r"^return payments (\S+) do not match total_amount (\S+)$"), "RETURN_PAYMENTS_MISMATCH",
+     lambda m: f"Qaytarish to'lovlari yig'indisi ({m.group(1)}) total_amount ({m.group(2)}) ga teng emas: "
+               "qarzdan ayirilgani + pul qatorlari = total_amount bo'lishi kerak."),
+    # Oshxona: stol buyurtmalari
+    (re.compile(r"^kitchen table (\d+) is busy: open order (\d+)$"), "KITCHEN_TABLE_BUSY",
+     lambda m: f"Stol band — unda {m.group(2)}-buyurtma ochiq. Shu buyurtmaga taom qo'shing yoki boshqa stol tanlang."),
+    (re.compile(r"^kitchen table (\d+) has an open order$"), "KITCHEN_TABLE_BUSY",
+     lambda m: "Stolda ochiq buyurtma bor — avval uni yoping yoki boshqa stolga ko'chiring."),
+    (re.compile(r"^kitchen hall (\d+) has open orders$"), "KITCHEN_HALL_BUSY",
+     lambda m: "Xonaning stollarida ochiq buyurtmalar bor — avval ularni yoping."),
+    (re.compile(r"^kitchen order (\d+) is not open \((\w+)\)$"), "KITCHEN_ORDER_NOT_OPEN",
+     lambda m: f"Buyurtma ochiq emas (holati {m.group(2)}) — yopilgan yoki bekor qilingan buyurtma o'zgartirilmaydi."),
+    (re.compile(r"^kitchen order has no items$"), "KITCHEN_ORDER_EMPTY",
+     lambda m: "Buyurtmada taom yo'q — bo'sh hisobni yopib bo'lmaydi (bekor qiling yoki taom qo'shing)."),
+    (re.compile(r"^kitchen order payments required$"), "KITCHEN_PAYMENTS_REQUIRED",
+     lambda m: "To'lov ko'rsatilmagan: payments[] yuboring (mijozsiz buyurtma qarzga yopilmaydi)."),
+    (re.compile(r"^kitchen payments (\S+) do not match total_amount (\S+)$"), "KITCHEN_PAYMENTS_MISMATCH",
+     lambda m: f"To'lovlar yig'indisi ({m.group(1)}) hisob summasiga ({m.group(2)}) teng emas."),
+    (re.compile(r"^kitchen order (\d+) uses workflow version 2$"), "WORKFLOW_VERSION_MISMATCH",
+     lambda m: "Bu buyurtma oshxona v2 oqimida — v1 yo'li bilan o'zgartirilmaydi, /api/v1/kitchen/v2 ishlating."),
+    (re.compile(r"^Duplicate kitchen order conflict$"), "DUPLICATE",
+     lambda m: "Bu external_id bilan buyurtma allaqachon ochilgan (parallel so'rov). Qayta yuborish shart emas."),
     (re.compile(r"^Unknown entity_type '(.+?)'\. Supported: (.+)$"), "UNKNOWN_ENTITY_TYPE",
      lambda m: f"Noma'lum entity_type '{m.group(1)}'. Mumkin bo'lganlari: {m.group(2)}."),
     (re.compile(r"^PATCH supports only (.+?), got '(.+?)'$"), "UNSUPPORTED_ENTITY",
@@ -219,18 +291,152 @@ def _looks_uzbek(text: str) -> bool:
 SYNC_ENTITY_UZ = {
     "branch": "filial", "brand": "brend", "cashbox": "kassa", "category": "kategoriya",
     "customer": "mijoz", "price": "narx", "product": "tovar", "promotion": "aksiya",
-    "stock": "qoldiq", "transfer": "ko'chirish", "warehouse": "ombor",
+    "stock": "qoldiq", "transfer": "ko'chirish", "write_off": "hisobdan chiqarish",
+    "supplier_return": "ta'minotchiga qaytarish", "supplier_payment": "ta'minotchi to'lovi",
+    "inventory": "reviziya", "warehouse": "ombor",
     "sale_cancel": "sotuvni bekor qilish", "barcode": "shtrix-kod", "scale_plu": "tarozi sloti",
+    "shelf_life": "yaroqlilik muddati", "bundle_break": "to'plamni sochish",
 }
 _SYNC_HEAD = re.compile(
-    r"^(?P<entity>branch|brand|cashbox|category|customer|price|product|promotion|stock|transfer|warehouse|sale_cancel)"
+    r"^(?P<entity>branch|brand|cashbox|category|customer|price|product|promotion|stock|transfer|write_off|supplier_return|supplier_payment|inventory|warehouse|sale_cancel|shelf_life|bundle_break)"
     r"(?:\s+\((?P<pitem>product [^)]+)\)|\s+(?P<item>[^:]+?))?:\s*(?P<reason>.*)$", re.S)
-_SYNC_BARCODE = re.compile(r"^barcode (\S+) belongs to another product \(id=(\d+)\)$")
-_SYNC_PLU = re.compile(r"^scale_plu (\d+) is already used by product (\d+) in this company$")
+_SYNC_BARCODE = re.compile(r"^barcode (\S+) belongs to another product \(id=(\d+)(?:, ext=(.*))?\)$")
+_SYNC_PLU = re.compile(r"^scale_plu (\d+) is already used by product (\d+) \(ext=(.*)\) in this company$")
 _SYNC_SALE = re.compile(r"^(?P<item>[A-Za-z0-9_\-./]+|sale_id=\S+):\s*(?P<reason>.+)$", re.S)
 
 # sabab → (kod, o'zbekcha). Tartib muhim: aniqroq qoidalar oldinda.
 SYNC_REASON_RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
+    # Aksiya (PROMOTION) — 1C dan kelgan noto'g'ri maydon/qoida: har biri aniq o'zbekcha sabab bilan.
+    (re.compile(r"^item must be an object: (.*)$", re.S), "INVALID_ITEM",
+     lambda m: f"element obyekt (JSON {{...}}) bo'lishi kerak: {m.group(1)}"),
+    (re.compile(r"^external_id required: (.*)$", re.S), "REQUIRED_FIELDS",
+     lambda m: f"external_id (1C kodi) majburiy: {m.group(1)}"),
+    (re.compile(r"^external_id (.+?) not found or already deleted: (.*)$", re.S), "NOT_FOUND",
+     lambda m: f"'{m.group(1)}' kodli aksiya topilmadi yoki allaqachon o'chirilgan"),
+    (re.compile(r"^product_ids/product_external_ids must be a list$"), "INVALID_VALUE",
+     lambda m: "product_ids va product_external_ids ro'yxat (massiv) bo'lishi kerak"),
+    (re.compile(r"^category_ids/category_external_ids must be a list$"), "INVALID_VALUE",
+     lambda m: "category_ids va category_external_ids ro'yxat (massiv) bo'lishi kerak"),
+    (re.compile(r"^invalid value: (.*)$", re.S), "INVALID_VALUE",
+     lambda m: f"value noto'g'ri son: {m.group(1)} — masalan 10 yoki 12000"),
+    (re.compile(r"^(max_uses|priority) must be a whole number$"), "INVALID_VALUE",
+     lambda m: f"{m.group(1)} butun son bo'lishi kerak"),
+    (re.compile(r"^(time_from|time_to) must be HH:MM$"), "INVALID_VALUE",
+     lambda m: f"{m.group(1)} vaqti HH:MM formatida bo'lishi kerak (masalan 09:00)"),
+    (re.compile(r"^gift product not found: (.*)$", re.S), "PRODUCT_NOT_FOUND",
+     lambda m: f"sovg'a tovari topilmadi: {m.group(1)} — avval tovarni (PRODUCT) yuboring yoki kodni tekshiring"),
+    (re.compile(r"^unknown discount_type (.+)$"), "INVALID_VALUE",
+     lambda m: f"discount_type noma'lum: {m.group(1)} — PERCENT, AMOUNT yoki FIXED_PRICE bo'lishi kerak"),
+    (re.compile(r"^discount_type must be one of (.+)$"), "INVALID_VALUE",
+     lambda m: f"discount_type quyidagilardan biri bo'lishi kerak: {m.group(1)}"),
+    (re.compile(r"^quantities and amounts cannot be negative$"), "INVALID_VALUE",
+     lambda m: "miqdorlar va summalar manfiy bo'lmasligi kerak"),
+    (re.compile(r"^max_uses cannot be negative$"), "INVALID_VALUE",
+     lambda m: "max_uses manfiy bo'lmasligi kerak"),
+    (re.compile(r"^PERCENT: value must be between 0 and 100$"), "INVALID_VALUE",
+     lambda m: "PERCENT uchun value 0 dan katta va 100 dan oshmasligi kerak"),
+    (re.compile(r"^AMOUNT: value \(so'm off\) must be > 0$"), "INVALID_VALUE",
+     lambda m: "AMOUNT uchun value (so'mdagi chegirma) 0 dan katta bo'lishi kerak"),
+    (re.compile(r"^FIXED_PRICE: value \(the new price\) cannot be negative$"), "INVALID_VALUE",
+     lambda m: "FIXED_PRICE uchun value (yangi narx) manfiy bo'lmasligi kerak"),
+    (re.compile(r"^BUY_X_GET_Y: buy_qty and get_qty must be > 0.*$"), "INVALID_VALUE",
+     lambda m: "BUY_X_GET_Y uchun buy_qty va get_qty 0 dan katta bo'lishi kerak (masalan 1+1: buy_qty 1, get_qty 1)"),
+    (re.compile(r"^BUY_X_GET_Y: get_discount_percent must be between 0 and 100.*$"), "INVALID_VALUE",
+     lambda m: "BUY_X_GET_Y uchun get_discount_percent 0 dan 100 gacha bo'lishi kerak (100 — bepul)"),
+    (re.compile(r"^CART: min_amount.*must be > 0$"), "INVALID_VALUE",
+     lambda m: "CART uchun min_amount (chegirma boshlanadigan savat summasi) 0 dan katta bo'lishi kerak"),
+    (re.compile(r"^CART: discount_type must be PERCENT or AMOUNT.*$"), "INVALID_VALUE",
+     lambda m: "CART uchun discount_type PERCENT yoki AMOUNT bo'lishi kerak (FIXED_PRICE savatga mos emas)"),
+    (re.compile(r"^CART: PERCENT value must be ≤ 100$"), "INVALID_VALUE",
+     lambda m: "CART uchun PERCENT value 100 dan oshmasligi kerak"),
+    (re.compile(r"^CART: give a value.*$"), "INVALID_VALUE",
+     lambda m: "CART uchun value (PERCENT/AMOUNT chegirma) yoki sovg'a (gift_product_id + gift_qty) ko'rsatilishi kerak"),
+    (re.compile(r"^BUNDLE: value must be the set's price \(> 0\)$"), "INVALID_VALUE",
+     lambda m: "BUNDLE uchun value to'plam narxi bo'lishi kerak (0 dan katta)"),
+    (re.compile(r"^BUNDLE: scope must be PRODUCTS.*$"), "INVALID_VALUE",
+     lambda m: "BUNDLE uchun scope PRODUCTS bo'lishi kerak (to'plam — ro'yxatdagi tovarlar)"),
+    (re.compile(r"^TIERED: at least one tier.*$"), "INVALID_VALUE",
+     lambda m: "TIERED uchun kamida bitta pog'ona (min_qty + price) kerak"),
+    (re.compile(r"^TIERED: at most (\d+) tiers$"), "INVALID_VALUE",
+     lambda m: f"TIERED uchun ko'pi bilan {m.group(1)} ta pog'ona bo'ladi"),
+    (re.compile(r"^TIERED: tier (\d+) min_qty must be > 0$"), "INVALID_VALUE",
+     lambda m: f"{m.group(1)}-pog'onada min_qty 0 dan katta bo'lishi kerak"),
+    (re.compile(r"^TIERED: tier (\d+) price must be > 0$"), "INVALID_VALUE",
+     lambda m: f"{m.group(1)}-pog'onada narx 0 dan katta bo'lishi kerak"),
+    (re.compile(r"^TIERED: price must fall as the quantity grows \(tier (\d+) price (.+) is not below (.+)\)$"), "INVALID_VALUE",
+     lambda m: f"TIERED: narx miqdor oshgani sari pasayishi kerak — {m.group(1)}-pog'ona narxi {m.group(2)} oldingi {m.group(3)} dan past emas"),
+    (re.compile(r"^TIERED: the first tier must start at 1.*$"), "INVALID_VALUE",
+     lambda m: "TIERED: birinchi pog'ona 1 dan boshlanishi kerak (aks holda kichik miqdorga narx qolmaydi)"),
+    (re.compile(r"^TIERED: scope must be PRODUCTS or CATEGORIES.*$"), "INVALID_VALUE",
+     lambda m: "TIERED uchun scope PRODUCTS yoki CATEGORIES bo'lishi kerak (pog'onali narx tovarlar uchun)"),
+    (re.compile(r"^(start_date|end_date) noto'g'ri format \((.*)\), ISO 8601 kutiladi$", re.S), "INVALID_VALUE",
+     lambda m: f"{m.group(1)} sanasi noto'g'ri: {m.group(2)} — ISO 8601 kutiladi (masalan 2026-10-01 yoki 2026-10-01T23:59:59)"),
+    (re.compile(r"^end_date start_date dan oldin$"), "INVALID_VALUE",
+     lambda m: "end_date start_date dan oldin bo'lishi mumkin emas"),
+    # Qarz to'lovi mijozsiz (SALE_UPDATE) — eski inglizcha matn kelsa ham o'zbekcha, to'liq izoh
+    (re.compile(r"^(?:.*?:\s*)?DEBT payment requires a customer$"), "SALE_DEBT_NO_CUSTOMER",
+     lambda m: "qarzga sotish uchun mijoz kerak — payments[] da DEBT (qarz) to'lovi bor, sotuvda esa mijoz yo'q. "
+               "customer_id yoki customer_external_id (1C kodi) yuboring, yoki DEBT qatorini naqd/karta "
+               "(CASH/CARD/P2P) ga almashtiring, yoki qatorni payments[] dan olib tashlang"),
+    # Qaytarishda qarzdan ayirish mijozsiz (eski inglizcha matn)
+    (re.compile(r"^(?:.*?:\s*)?DEBT return requires a customer$"), "RETURN_DEBT_NO_CUSTOMER",
+     lambda m: "qarzdan ayirish uchun sotuvda mijoz bo'lishi kerak — mijozsiz sotuvda qaytarish faqat pul bilan; "
+               "mijozni (customer_id / customer_external_id) yuboring yoki DEBT qatorini olib tashlang"),
+    # To'plam (sovg'a to'plami, apps/product/bundles.py) — PRODUCT ning `bundle` kaliti va BUNDLE_BREAK
+    (re.compile(r"^bundle must be an object$"), "BUNDLE_INVALID",
+     lambda m: "bundle — obyekt bo'lishi kerak: {\"quantity\": …, \"warehouse_external_id\": …, \"items\": […]} — to'plam yozilmadi"),
+    (re.compile(r"^bundle items must be a list$"), "BUNDLE_INVALID",
+     lambda m: "bundle.items — ro'yxat bo'lishi kerak (ichidagi tovarlar) — to'plam yozilmadi"),
+    (re.compile(r"^bundle items required$"), "BUNDLE_ITEMS_REQUIRED",
+     lambda m: "bundle.items majburiy — to'plam ichidagi tovarlarni yuboring (tovar hali to'plam emas) — to'plam yozilmadi"),
+    (re.compile(r"^bundle has too many items \(max (\d+)\)$"), "BUNDLE_INVALID",
+     lambda m: f"to'plamda tovarlar juda ko'p (ko'pi bilan {m.group(1)} ta) — to'plam yozilmadi"),
+    (re.compile(r"^bundle quantity must be a whole number >= 0: (.*)$", re.S), "INVALID_QUANTITY",
+     lambda m: f"bundle.quantity — to'plamlar soni, butun son (0 yoki musbat) bo'lishi kerak, kelgan: {m.group(1)} — to'plam yozilmadi"),
+    (re.compile(r"^bundle item must be an object: (.*)$", re.S), "BUNDLE_INVALID",
+     lambda m: f"bundle.items elementi obyekt bo'lishi kerak: {m.group(1)} — to'plam yozilmadi"),
+    (re.compile(r"^bundle item needs product_external_id: (.*)$", re.S), "REQUIRED_FIELDS",
+     lambda m: f"to'plam ichidagi tovarda product_external_id (1C kodi) majburiy: {m.group(1)} — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) quantity must be > 0: (.*)$", re.S), "INVALID_QUANTITY",
+     lambda m: f"to'plamdagi {m.group(1)} tovarining miqdori 0 dan katta bo'lishi kerak, kelgan: {m.group(2)} — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) mode must be SUBTRACT or ADD: (.*)$", re.S), "BUNDLE_MODE_INVALID",
+     lambda m: f"to'plamdagi {m.group(1)} tovarining mode kaliti SUBTRACT (ayir) yoki ADD (qo'sh) bo'lishi kerak, kelgan: {m.group(2)} — to'plam yozilmadi"),
+    (re.compile(r"^bundle product cannot be marked or weighted$"), "BUNDLE_INVALID",
+     lambda m: "to'plamning o'zi markirovkali yoki tarozili tovar bo'la olmaydi — to'plam yozilmadi"),
+    (re.compile(r"^bundle is already an item of another bundle$"), "BUNDLE_NESTED",
+     lambda m: "bu tovar boshqa to'plam ichida turibdi — to'plam ichida to'plam bo'lmaydi — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) not found$"), "BUNDLE_ITEM_NOT_FOUND",
+     lambda m: f"to'plam ichidagi {m.group(1)} tovari topilmadi — avval tovarning o'zini (PRODUCT) yuboring — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) is the bundle itself$"), "BUNDLE_NESTED",
+     lambda m: f"to'plam o'zining ichida bo'la olmaydi ({m.group(1)}) — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) is a bundle$"), "BUNDLE_NESTED",
+     lambda m: f"to'plam ichidagi {m.group(1)} — o'zi to'plam; to'plam ichida to'plam bo'lmaydi — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) is inactive$"), "BUNDLE_ITEM_INACTIVE",
+     lambda m: f"to'plam ichidagi {m.group(1)} tovari nofaol — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) is marked$"), "BUNDLE_ITEM_MARKED",
+     lambda m: f"to'plam ichidagi {m.group(1)} — markirovkali tovar; markirovkali tovar to'plamga qo'shilmaydi — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) has no mxik_code$"), "BUNDLE_ITEM_NO_MXIK",
+     lambda m: f"to'plam ichidagi {m.group(1)} tovarida IKPU kodi (mxik_code) yo'q — fiskal chekka kirmaydi; avval kodni yuboring — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) is listed twice$"), "BUNDLE_INVALID",
+     lambda m: f"to'plam ichida {m.group(1)} tovari ikki marta yozilgan — bitta qatorga jamlang — to'plam yozilmadi"),
+    (re.compile(r"^bundle item (\S+) has no price$"), "BUNDLE_ITEM_NO_PRICE",
+     lambda m: f"to'plam ichidagi {m.group(1)} tovariga narx o'rnatilmagan — avval narxni (PRICE) yuboring — to'plam yozilmadi"),
+    (re.compile(r"^bundle warehouse (\S+) not found$"), "WAREHOUSE_NOT_FOUND",
+     lambda m: f"to'plam ombori {m.group(1)} topilmadi — hech narsa yozilmadi"),
+    (re.compile(r"^bundle warehouse required \(warehouse_external_id\)$"), "BUNDLE_WAREHOUSE_REQUIRED",
+     lambda m: "to'plam qaysi omborda turganini yuboring (warehouse_external_id) — omborlar bir nechta — hech narsa yozilmadi"),
+    (re.compile(r"^not enough stock for bundle item (\S+) in warehouse (\S+): have (\S+), need (\S+)$"), "BUNDLE_STOCK_SHORT",
+     lambda m: f"to'plamdagi {m.group(1)} tovari uchun {m.group(2)} omborda bo'sh qoldiq yetmaydi: bor {m.group(3)}, kerak "
+               f"{m.group(4)} — to'plam yozilmadi (qoldiqni yuboring, to'plamlar sonini kamaytiring yoki tovarga qoldiqsiz "
+               f"sotishga ruxsat bering: allow_negative)"),
+    (re.compile(r"^quantity must be a whole number > 0: (.*)$", re.S), "INVALID_QUANTITY",
+     lambda m: f"quantity — nechta to'plam sochilgani, butun musbat son bo'lishi kerak, kelgan: {m.group(1)}"),
+    (re.compile(r"^product_external_id required$"), "REQUIRED_FIELDS",
+     lambda m: "product_external_id (to'plamning 1C kodi) majburiy"),
+    (re.compile(r"^product (\S+) is not a bundle$"), "NOT_A_BUNDLE",
+     lambda m: f"{m.group(1)} tovari to'plam emas — sochib bo'lmaydi"),
+    (re.compile(r"^only (\S+) bundles of (\S+) in warehouse (\S+), cannot break (\S+)$"), "BUNDLE_COUNT_SHORT",
+     lambda m: f"{m.group(3)} omborda {m.group(2)} to'plamidan faqat {m.group(1)} ta bor — {m.group(4)} tasini sochib bo'lmaydi"),
     (re.compile(r"^external_id/name/value required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
      lambda m: "external_id, name va value maydonlari majburiy" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
     (re.compile(r"^external_id/name required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
@@ -239,15 +445,38 @@ SYNC_REASON_RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: "product_external_id (yoki product_id) va price (yoki scale_plu) majburiy" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
     (re.compile(r"^product, warehouse, quantity required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
      lambda m: "product_external_id, warehouse_external_id va quantity majburiy" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
+    (re.compile(r"^document_id required — a snapshot cannot be deleted, send a new snapshot instead(?:: (.*))?$", re.S),
+     "SNAPSHOT_NOT_DELETABLE",
+     lambda m: "hujjatsiz qoldiq (surat) bekor qilinmaydi — hujjat raqamini (document_id) bering "
+               "yoki to'g'ri miqdor bilan yangi surat yuboring"),
     (re.compile(r"^document_id required for correction(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
      lambda m: "tuzatish (PATCH) uchun document_id majburiy — qaysi hujjat tuzatilayotganini ko'rsating"),
     (re.compile(r"^document_id required$"), "REQUIRED_FIELDS", lambda m: "document_id (hujjat raqami) majburiy"),
+    (re.compile(r"^document_id required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
+     lambda m: "document_id (hujjat raqami) majburiy" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
+    (re.compile(r"^quantity must be > 0(?:: (.*))?$", re.S), "INVALID_QUANTITY",
+     lambda m: "quantity musbat bo'lishi kerak — chiqim miqdori" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
+    (re.compile(r"^quantity must be >= 0 \(counted amount\)(?:: (.*))?$", re.S), "INVALID_QUANTITY",
+     lambda m: "quantity — sanalgan miqdor, 0 yoki musbat bo'lishi kerak" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
+    (re.compile(r"^document_id (\S+) row is unreadable, resend as a new document(?:: (.*))?$", re.S), "DOCUMENT_UNREADABLE",
+     lambda m: f"{m.group(1)} hujjat qatori o'qilmadi — yangi hujjat raqami bilan qayta yuboring"),
+    (re.compile(r"^quantity must be >= 0 \(0 cancels the document\)(?:: (.*))?$", re.S), "INVALID_QUANTITY",
+     lambda m: "quantity 0 yoki musbat bo'lishi kerak (0 — hujjatni bekor qilish)" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
     (re.compile(r"^items required$"), "REQUIRED_FIELDS", lambda m: "items ro'yxati bo'sh bo'lmasligi kerak"),
     (re.compile(r"^invalid (balance|vat_rate|price|quantity): (.*)$", re.S), "INVALID_VALUE",
      lambda m: f"{ {'balance': 'balans', 'vat_rate': 'QQS stavkasi (vat_rate)', 'price': 'narx', 'quantity': 'miqdor'}[m.group(1)] } noto'g'ri: {m.group(2)} — son kutiladi"),
     (re.compile(r"^invalid amount for '(.+?)': (.*)$", re.S), "INVALID_VALUE",
      lambda m: f"'{m.group(1)}' valyutasi uchun summa noto'g'ri: {m.group(2)}"),
     (re.compile(r"^invalid currency code '(.*?)'$"), "INVALID_VALUE", lambda m: f"valyuta kodi noto'g'ri: '{m.group(1)}' (masalan UZS, USD)"),
+    # Valyutadagi narx (apps/currency/prices.py): kurs yuklanmaguncha narx yozilmaydi
+    (re.compile(r"^currency (\S+) has no rate loaded$"), "CURRENCY_RATE_MISSING",
+     lambda m: f"{m.group(1)} kursi yuklanmagan — narx yozilmadi. Avval kursni yuboring (CURRENCY_RATE) yoki admin "
+               f"panel → «Valyuta kurslari» da kiriting, keyin narxni qayta yuboring"),
+    (re.compile(r"^currency (\S+) has no company-wide rate loaded$"), "CURRENCY_RATE_MISSING",
+     lambda m: f"{m.group(1)} uchun kompaniya kursi (filialsiz) yuklanmagan — narx yozilmadi. Kompaniya narxi "
+               f"(branch_id: 0) kompaniya kursi bilan o'giriladi: kursni filialsiz yuboring yoki narxni filial bo'yicha"),
+    (re.compile(r"^currency (\S+) price needs a company$"), "CURRENCY_NEEDS_COMPANY",
+     lambda m: f"{m.group(1)} dagi narx kompaniyasiz (umumiy) yozilmaydi — umumiy narx faqat so'mda"),
     (re.compile(r"^invalid (item|document): (.*)$", re.S), "INVALID_ITEM",
      lambda m: f"{'element' if m.group(1) == 'item' else 'hujjat'} noto'g'ri (JSON obyekt kutiladi): {m.group(2)}"),
     (re.compile(r"^branch_external_id (\S+) and branch_id (\S+)\s+point to different branches(?:: (.*))?$", re.S), "BRANCH_MISMATCH",
@@ -258,7 +487,8 @@ SYNC_REASON_RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: f"branch_id {m.group(1)} boshqa kompaniyaniki"),
     (re.compile(r"^branch_id (\S+) not found in branches$"), "BRANCH_NOT_FOUND",
      lambda m: f"branch_id {m.group(1)} filial topilmadi"),
-    (re.compile(r"^belongs to another company$"), "COMPANY_MISMATCH", lambda m: "boshqa kompaniyaniki — faqat o'z kompaniyangiz yozuvlarini yuborish mumkin"),
+    (re.compile(r"^belongs to another company(?:: (.*))?$", re.S), "COMPANY_MISMATCH",
+     lambda m: "boshqa kompaniyaniki — faqat o'z kompaniyangiz yozuvlarini yuborish yoki o'chirish mumkin"),
     (re.compile(r"^product belongs to another company$"), "COMPANY_MISMATCH", lambda m: "tovar boshqa kompaniyaniki"),
     (re.compile(r"^warehouse belongs to another company(?:: (.*))?$", re.S), "COMPANY_MISMATCH", lambda m: "ombor boshqa kompaniyaniki"),
     (re.compile(r"^company_id (\S+) not found in companies$"), "COMPANY_NOT_FOUND", lambda m: f"company_id {m.group(1)} kompaniya topilmadi"),
@@ -268,6 +498,10 @@ SYNC_REASON_RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
      lambda m: f"scale_plu 1 dan {m.group(1)} gacha butun son bo'lishi kerak, kelgan: {m.group(2)}"),
     (re.compile(r"^warehouse (\S+) does not belong\s+to branch (\S+) — nothing written(?:: (.*))?$", re.S), "BRANCH_MISMATCH",
      lambda m: f"{m.group(1)} ombori {m.group(2)} filialiga tegishli emas — hech narsa yozilmadi (ombor filialini WAREHOUSE bilan tuzating yoki to'g'ri filialni yuboring)"),
+    (re.compile(r"^document_id (\S+) not found or already deleted(?:: (.*))?$", re.S), "DOCUMENT_NOT_FOUND",
+     lambda m: f"{m.group(1)} hujjati topilmadi yoki allaqachon o'chirilgan"),
+    (re.compile(r"^(product|warehouse) (\S+) not found(?:: (.*))?$", re.S), "NOT_FOUND",
+     lambda m: ("tovar" if m.group(1) == "product" else "ombor") + f" {m.group(2)} topilmadi"),
     (re.compile(r"^document_id (\S+) not found for this product/warehouse(?:: (.*))?$", re.S), "DOCUMENT_NOT_FOUND",
      lambda m: f"{m.group(1)} hujjati bu tovar/ombor uchun topilmadi — avval POST bilan yuborilgan bo'lishi kerak"),
     (re.compile(r"^document (\S+) already exists for other warehouses$"), "DOCUMENT_CONFLICT",
@@ -278,8 +512,62 @@ SYNC_REASON_RULES: list[tuple[re.Pattern, str, Callable[[re.Match], str]]] = [
     (re.compile(r"^warehouse (\S+) not found$"), "WAREHOUSE_NOT_FOUND", lambda m: f"{m.group(1)} ombori topilmadi"),
     (re.compile(r"^product_id (\S+) not found$"), "PRODUCT_NOT_FOUND", lambda m: f"product_id {m.group(1)} tovar topilmadi"),
     (re.compile(r"^product not found: (.*)$", re.S), "PRODUCT_NOT_FOUND", lambda m: f"tovar topilmadi: {m.group(1)}"),
+    (re.compile(r"^currency (\S+) has no rate loaded for (\d{4}-\d{2}-\d{2})(?:: (.*))?$", re.S), "CURRENCY_RATE_MISSING",
+     lambda m: f"{m.group(1)} kursi {m.group(2)} sanasiga yuklanmagan — element yozilmadi. Tannarx kirim kunidagi kurs "
+               f"bilan so'mga o'giriladi: avval kursni yuboring (CURRENCY_RATE, valid_from shu sanadan kech bo'lmasin) "
+               f"yoki admin panel → «Valyuta kurslari» da kiriting, yoki tannarxni so'mda yuboring"
+               + (f" ({m.group(3)})" if m.group(3) else "")),
+    # Hujjat sarlavhasi va ta'minotchi hujjatlari — gibrid rejim (apps/customer/supplier_docs.py)
+    (re.compile(r"^supplier (\S+) not found — send it as a CUSTOMER first; document (\S+) was not written(?:: (.*))?$", re.S),
+     "SUPPLIER_NOT_FOUND",
+     lambda m: f"ta'minotchi topilmadi: {m.group(1)} — {m.group(2)} hujjati yozilmadi (qoldiq ham, qarz ham). Avval "
+               f"ta'minotchini mijoz sifatida yuboring (CUSTOMER), keyin hujjatni qayta yuboring"),
+    (re.compile(r"^total_amount is required with supplier_external_id \(it is the supplier's debt for document (\S+)\) — nothing written(?:: (.*))?$", re.S),
+     "REQUIRED_FIELDS",
+     lambda m: f"{m.group(1)} hujjatida ta'minotchi (supplier_external_id) hujjat summasisiz keldi — total_amount "
+               f"majburiy: ta'minotchi qarzi shu summada yoziladi; hujjat yozilmadi"),
+    (re.compile(r"^document (\S+) carries different (\S+) on its lines — nothing written(?:: (.*))?$", re.S),
+     "INVALID_VALUE",
+     lambda m: f"{m.group(1)} hujjatining qatorlarida {m.group(2)} har xil — bitta hujjatda u bir xil bo'lishi kerak; "
+               f"hujjat yozilmadi"),
+    (re.compile(r"^works only in the hybrid mode — .*?nothing written(?:: (.*))?$", re.S), "HYBRID_ONLY",
+     lambda m: "ta'minotchi to'lovi hujjati faqat gibrid rejimda qabul qilinadi («1C boshqaradi» rejimida ta'minotchi "
+               "balansi mijozning `balance` maydoni bilan keladi) — yozilmadi"),
+    (re.compile(r"^external_id and supplier_external_id required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
+     lambda m: "external_id (hujjat raqami) va supplier_external_id (ta'minotchining 1C kodi) majburiy"),
+    (re.compile(r"^invalid line total_amount: (.*?) — .*? is expected(?:: (.*))?$", re.S), "INVALID_VALUE",
+     lambda m: f"qator summasi (line_total / amount / total_amount) noto'g'ri: {m.group(1)} — 0 yoki undan katta son kutilgan"),
+    (re.compile(r"^document header #\d+: document_id is required$"), "REQUIRED_FIELDS",
+     lambda m: "hujjat sarlavhasida document_id (hujjat raqami) majburiy"),
+    (re.compile(r"^document header #\d+ must be an object$"), "INVALID_ITEM",
+     lambda m: "hujjat sarlavhasi JSON obyekt bo'lishi kerak"),
+    (re.compile(r"^document (\S+) is declared more than once with different header values — nothing written(?:: .*)?$", re.S),
+     "INVALID_VALUE",
+     lambda m: f"{m.group(1)} hujjati documents[] da ikki marta har xil sarlavha bilan kelgan — hujjat yozilmadi"),
+    (re.compile(r"^document (\S+) is not declared in documents\[\] — .*$", re.S), "REQUIRED_FIELDS",
+     lambda m: f"{m.group(1)} hujjati uchun sarlavha documents[] da yo'q — uni qo'shing yoki eski per-qator usulidan foydalaning"),
+    (re.compile(r"^invalid (cost_price|expiry_date|received_at|currency|allow_below_cost|total_amount|document_date|amount): (.*?) — .*? is expected(?:: (.*))?$", re.S),
+     "INVALID_VALUE",
+     lambda m: {"cost_price": "tannarx (cost_price) noto'g'ri — 0 yoki undan katta son kutilgan",
+                "total_amount": "hujjat summasi (total_amount) noto'g'ri — 0 yoki undan katta son kutilgan",
+                "document_date": "hujjat sanasi (document_date / paid_at) noto'g'ri — 'YYYY-MM-DD' yoki "
+                                 "'YYYY-MM-DDTHH:MM:SS' kutilgan, kelajak sana bo'lmasin",
+                "amount": "to'lov summasi (amount) noto'g'ri — 0 dan farqli son kutilgan",
+                "currency": "tannarx valyutasi (currency) noto'g'ri — valyuta kodi kutilgan (UZS, USD, EUR …)",
+                "allow_below_cost": "tannarxdan past sotish belgisi (allow_below_cost) noto'g'ri — true yoki false kutilgan",
+                "expiry_date": "yaroqlilik muddati (expiry_date) noto'g'ri — 'YYYY-MM-DD' kutilgan",
+                "received_at": "kirim sanasi (received_at) noto'g'ri — 'YYYY-MM-DD' yoki 'YYYY-MM-DDTHH:MM:SS' "
+                               "kutilgan, kelajak sana bo'lmasin"}[m.group(1)]
+               + f": {m.group(2)} — element yozilmadi" + (f" ({m.group(3)})" if m.group(3) else "")),
     (re.compile(r"^quantity must be > 0(?:: (.*))?$", re.S), "INVALID_VALUE",
      lambda m: "miqdor 0 dan katta bo'lishi kerak" + (f": {m.group(1)}" if m.group(1) else "")),
+    (re.compile(r"^production_date or end_date required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
+     lambda m: "ishlab chiqarilgan yoki tugash sanasidan kamida bittasi majburiy"
+               + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
+    (re.compile(r"^(production_date|end_date) noto'g'ri: (.*)$", re.S), "INVALID_VALUE",
+     lambda m: f"{m.group(1)} sanasi noto'g'ri — ISO 'YYYY-MM-DD' yoki 'YYYY-MM-DDTHH:MM:SS' kutilgan: {m.group(2)}"),
+    (re.compile(r"^product_id or product_external_id required(?:: (.*))?$", re.S), "REQUIRED_FIELDS",
+     lambda m: "product_id yoki product_external_id majburiy" + (f" (kelgan: {m.group(1)})" if m.group(1) else "")),
     (re.compile(r"^not found$"), "NOT_FOUND", lambda m: "topilmadi"),
 ]
 
@@ -309,12 +597,16 @@ def explain_sync_error(raw: str) -> dict:
     text = (raw or "").strip()
     m = _SYNC_BARCODE.match(text)
     if m:
+        ext = m.group(3)
+        ext_part = f", 1C kodi={ext}" if ext and ext != "-" else ""
         return {"entity": "shtrix-kod", "item": m.group(1), "code": "BARCODE_TAKEN",
-                "message": f"shtrix-kod {m.group(1)} boshqa tovarga (id={m.group(2)}) biriktirilgan — bir kod bitta tovarda bo'ladi", "raw": text}
+                "message": f"shtrix-kod {m.group(1)} boshqa tovarga (id={m.group(2)}{ext_part}) biriktirilgan — bir kod bitta tovarda bo'ladi", "raw": text}
     m = _SYNC_PLU.match(text)
     if m:
+        ext = m.group(3)
+        ext_part = f", 1C kodi={ext}" if ext and ext != "-" else ""
         return {"entity": "tarozi sloti", "item": m.group(1), "code": "SCALE_PLU_TAKEN",
-                "message": f"tarozi sloti {m.group(1)} bu kompaniyada allaqachon {m.group(2)} tovarga berilgan — bo'sh slot tanlang", "raw": text}
+                "message": f"tarozi sloti {m.group(1)} bu kompaniyada allaqachon {m.group(2)} tovarga{ext_part} berilgan — bo'sh slot tanlang", "raw": text}
     m = _SYNC_HEAD.match(text)
     if m:
         entity = SYNC_ENTITY_UZ.get(m.group("entity"), m.group("entity"))
@@ -362,6 +654,9 @@ def explain(detail: Any, status: int) -> tuple[str, str]:
             return text, fallback_code
         return f"{head}: {text}", fallback_code
     if isinstance(detail, dict):
+        # Tuzilgan xato: {"code": ..., "message": ..., "details": {...}} — kod va matn aynan shu (qarz undirish B01/B02)
+        if isinstance(detail.get("code"), str) and detail.get("code"):
+            return str(detail.get("message") or head), detail["code"]
         errs = detail.get("errors")
         if isinstance(errs, list) and errs:
             doc = detail.get("document_id")
@@ -421,7 +716,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
     message, code = explain(detail, status)
     if status >= 500:
         logger.warning("HTTP %s %s %s → %s", status, request.method, request.url.path, detail)
-    return _response(request, status, code, message, detail, headers=getattr(exc, "headers", None))
+    extra = None
+    if isinstance(detail, dict) and isinstance(detail.get("code"), str) and detail.get("code"):
+        # Tuzilgan xato: `detail`/`message` — o'zbekcha matn (eski klientlar matn kutadi),
+        # `error.details` — dastur uchun qiymatlar (outstanding_debt, requested_amount, currency …)
+        extra = {"details": detail.get("details") or {}}
+        detail = message
+    return _response(request, status, code, message, detail, headers=getattr(exc, "headers", None), extra=extra)
 
 
 # ---------- Validatsiya (422 → 400, har maydon izohi bilan) ----------
@@ -471,6 +772,39 @@ def friendly_validation_message(err: dict) -> str:
     return err.get("msg", "qiymat noto'g'ri")
 
 
+def validation_reason(err: dict) -> str:
+    """Maydon nega rad etilgani — qisqa, mashinaga tushunarli kalit (max_length 64, required, allowed_values …)."""
+    etype = err.get("type", "")
+    ctx = err.get("ctx", {}) or {}
+    if etype == "missing":
+        return "required"
+    if etype == "string_too_long":
+        return f"max_length {ctx.get('max_length')}"
+    if etype in ("string_too_short", "too_short"):
+        return f"min_length {ctx.get('min_length')}"
+    if etype == "extra_forbidden":
+        return "extra_forbidden"
+    if etype in ("literal_error", "enum"):
+        return f"allowed_values: {ctx.get('expected', '')}"
+    if etype in ("int_parsing", "int_type", "int_from_float"):
+        return "integer_expected"
+    if etype in ("float_parsing", "float_type", "decimal_parsing", "decimal_type"):
+        return "number_expected"
+    if etype in ("bool_parsing", "bool_type"):
+        return "boolean_expected"
+    if etype in ("string_type",):
+        return "string_expected"
+    if etype in ("list_type",):
+        return "array_expected"
+    if etype in ("dict_type", "model_type", "model_attributes_type"):
+        return "object_expected"
+    if etype in ("greater_than", "greater_than_equal", "less_than", "less_than_equal"):
+        return str(err.get("msg") or etype)
+    if etype == "value_error":
+        return str(ctx.get("error") or err.get("msg", "invalid")).replace("Value error, ", "")
+    return str(err.get("msg") or etype or "invalid")
+
+
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     errors = []
     for err in exc.errors():
@@ -481,8 +815,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
                 value = value[:200] + "…"
         except Exception:  # noqa: BLE001
             value = str(err.get("input"))[:200]
+        field = ".".join(loc) or "body"
         errors.append({
-            "field": ".".join(loc) or "body",
+            "field": field,
+            "reason": validation_reason(err),
             "problem": friendly_validation_message(err),
             "value": value,
         })
@@ -490,8 +826,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     if len(errors) > 5:
         summary += f" (+{len(errors) - 5} ta)"
     message = f"So'rov ma'lumotlari xato — {summary}"
+    details: dict[str, Any] = {"fields": errors}
+    if errors:
+        # Bitta maydon uchun qulay shakl: {"field": "error", "reason": "max_length 64"} (MX Food printeri)
+        details["field"] = errors[0]["field"]
+        details["reason"] = errors[0]["reason"]
+        details["errors"] = errors
     return _response(request, 400, "VALIDATION", message, message,
-                     top={"errors": errors}, extra={"fields": errors})
+                     top={"errors": errors}, extra={"fields": errors, "details": details})
 
 
 # ---------- Bazaviy cheklov (IntegrityError) ----------

@@ -1,0 +1,40 @@
+{# Bir martalik mijoz qatori (`guests.html`) — `g` = `fitness_guest_pages.guest_row` #}
+{%- from "retail_admin/fitness/_icons.html" import ico, chip -%}
+<div class="gs-item{% if g.cancelled %} cancelled{% endif %}" data-guest="{{ g.id }}">
+  {% if photo_ok %}
+  <button type="button" class="gs-ph{% if not g.event_id %} wait{% endif %}" data-act="photo" title="{{ 'Terminal surati — boshqasini tanlash' if g.event_id else 'Surat hali yo‘q — terminal mehmonni notanish deb suratga olgach o‘zi bog‘lanadi. Bosib qo‘lda tanlang.' }}">
+    {% if g.event_id %}<img loading="lazy" alt="Mehmon surati" src="/retail-admin/fitness/terminals/events/{{ g.event_id }}/photo?size=thumb">{% else %}{{ ico('camera', 18) }}{% endif %}
+  </button>
+  {% else %}
+  <span class="gs-ph wait" title="Suratni administrator va menejer ko‘radi">{{ ico('user', 18) }}</span>
+  {% endif %}
+  <div class="gs-main">
+    <div class="gs-line1">
+      <b>{{ g.name or 'Mehmon' }}</b>
+      <span class="gs-amt">{{ g.amount_text }} so‘m</span>
+      {% if g.cancelled %}{{ chip('Bekor qilingan', 'r') }}
+      {% elif g.inside %}{{ chip('Zalda', 'g') }}
+      {% elif g.out %}{{ chip('Chiqdi ' ~ g.out, 'n') }}
+      {% else %}{{ chip('Ketgan', 'n') }}{% endif %}
+    </div>
+    <div class="gs-line2">
+      <span>{{ ico('clock', 12) }} {{ g.time }}</span>
+      <span>{{ g.price_name }}</span>
+      <span>{{ g.payment }}</span>
+      {% if g.phone %}<span>{{ g.phone }}</span>{% endif %}
+      {% if g.sold_by %}<span>kassir: {{ g.sold_by }}</span>{% endif %}
+      {% if g.door %}<span>eshik ochildi {{ g.door }}</span>{% endif %}
+      {% if g.note %}<span>«{{ g.note }}»</span>{% endif %}
+      {% if g.cancelled and g.cancel_reason %}<span>sabab: {{ g.cancel_reason }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="gs-acts">
+    {% if not g.cancelled and writable %}
+      {% if g.inside %}
+      <button type="button" class="ft-btn ft-btn-sm" data-act="door" title="Eshikni masofadan ochish">{{ ico('lock', 12) }} Eshik</button>
+      <button type="button" class="ft-btn ft-btn-sm" data-act="out">{{ ico('arrow', 12) }} Chiqdi</button>
+      {% endif %}
+      {% if can_cancel %}<button type="button" class="ft-btn ft-btn-sm ft-btn-danger" data-act="cancel" title="Bekor qilish (pul qaytadi)">✕</button>{% endif %}
+    {% endif %}
+  </div>
+</div>

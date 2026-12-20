@@ -1,0 +1,289 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Rasmlarni ommaviy topish — MXSell Retail{% endblock %}
+{% block heading %}Rasmlarni ommaviy topish{% endblock %}
+
+{% block content %}
+<style>
+.ij-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ij-head h2{margin:0;font-size:16px}.ij-head .sub{display:block;margin-top:2px;color:var(--muted);font-size:12px;max-width:720px}
+.ij-form{display:grid;gap:12px;margin-top:12px}
+.ij-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.ij-mode{position:relative;display:block;padding:14px 14px 12px 44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);cursor:pointer}
+.ij-mode input{position:absolute;left:14px;top:16px;width:auto;margin:0}
+.ij-mode b{display:block;font-size:13.5px}.ij-mode small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.4}
+.ij-mode:has(input:checked){border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft)}
+.ij-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.ij-row>div{min-width:200px}
+.ij-note{padding:10px 12px;border-radius:9px;background:var(--infobg);color:var(--info);font-size:12px;line-height:1.45}
+.ij-jobs td,.ij-jobs th{vertical-align:middle}
+.ij-bar{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;min-width:120px}
+.ij-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.ij-status{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.ij-status.RUNNING,.ij-status.QUEUED{background:var(--infobg);color:var(--info)}
+.ij-status.REVIEW{background:var(--warnbg);color:var(--warn)}
+.ij-status.DONE{background:var(--okbg);color:var(--ok)}
+.ij-status.CANCELLED,.ij-status.STALE{background:var(--line2);color:var(--muted)}
+.ij-status.FAILED{background:var(--badbg);color:var(--bad)}
+.ij-mini{color:var(--muted);font-size:11px}
+.ij-opt{position:relative;display:block;padding:12px 14px 12px 44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);cursor:pointer}
+.ij-opt input{position:absolute;left:14px;top:14px;width:auto;margin:0}
+.ij-opt b{display:block;font-size:13.5px}.ij-opt small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.45}
+.ij-opt:has(input:checked){border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft)}
+.ib{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.ib-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--line2);color:var(--muted)}
+.ib-ic svg{width:22px;height:22px}
+.ib.ready .ib-ic{background:var(--okbg);color:var(--ok)}.ib.running .ib-ic{background:var(--infobg);color:var(--info)}.ib.failed .ib-ic{background:var(--badbg);color:var(--bad)}
+.ib-body{flex:1;min-width:260px}
+.ib-body h2{margin:0;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib-body p{margin:4px 0 0;color:var(--ink2);font-size:12.5px;line-height:1.5;max-width:760px}
+.ib-body p.muted{color:var(--muted);font-size:11.5px}
+.ib-tag{display:inline-flex;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--line2);color:var(--muted)}
+.ib.ready .ib-tag{background:var(--okbg);color:var(--ok)}.ib.running .ib-tag{background:var(--infobg);color:var(--info)}.ib.failed .ib-tag{background:var(--badbg);color:var(--bad)}
+.ib-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ib-acts form{margin:0}
+.ib-bar{height:8px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:10px;max-width:520px}
+.ib-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-ink));border-radius:99px;transition:width .4s}
+</style>
+
+<div class="ui-kpis">
+  {{ kpi('Rasmsiz tovarlar', no_image_total, 'kompaniyada', 'warn') }}
+  {{ kpi('Qidirish mumkin', without, 'rasmsiz va shtrix-kodli', 'info') }}
+  {{ kpi('Shtrix-kodsiz', no_barcode, 'nom bo‘yicha qidiriladi') }}
+  {{ kpi('Vazifalar', jobs|length, 'oxirgi 30 ta') }}
+</div>
+
+<div class="card">
+  <div class="ib {{ 'ready' if pool.others else 'none' }}">
+    <div class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2.5-5 5-5s5 2 5 5M12 20c0-3 2.5-5 5-5s5 2 5 5"/></svg></div>
+    <div class="ib-body">
+      <h2>Platforma rasmlari <span class="ib-tag">{% if pool.matches %}{{ pool.matches }} ta tovaringizga rasm bor{% elif pool.others %}{{ pool.others }} ta rasm{% else %}Hali rasm yo‘q{% endif %}</span></h2>
+      <p>Platformadagi boshqa do‘konlar yuklagan rasmlar <b>shtrix-kod bo‘yicha</b> sizning tovarlaringizga taklif qilinadi — bepul va mahalliy tovarlar uchun eng aniq manba (aynan o‘sha tovar). Har qidiruvda birinchi shu yer tekshiriladi.{% if pool.matches %} Hozir rasmsiz tovarlaringizdan <b>{{ pool.matches }} tasiga</b> tayyor rasm bor.{% elif pool.others %} Hozir sizning rasmsiz tovarlaringizga mos keladigani yo‘q — do‘konlar rasm yuklagani sari ko‘payadi.{% endif %}</p>
+      <p class="muted">Faqat rasm, tovar nomi va shtrix-kod ulashiladi — narx, qoldiq va do‘kon nomi ko‘rinmaydi. Do‘konning ichki (2… bilan boshlanadigan) kodlari ulashilmaydi. Platformada boshqalar ulashgan {{ pool.others }} ta rasm, sizdan {{ pool.mine }} ta{% if pool.synced_at %} · indeks yangilangan {{ pool.synced_at }}{% endif %}.</p>
+      {% if writable %}
+      <form method="post" action="/retail-admin/products/image-jobs/pool/share" style="margin-top:8px">
+        <input type="hidden" name="share" value="{{ '0' if pool.sharing else '1' }}">
+        <label style="display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12.5px;cursor:pointer"><input type="checkbox" style="width:auto" {{ 'checked' if pool.sharing }} onchange="this.form.submit()"> Bizning rasmlarimiz ham boshqa do‘konlarga taklif qilinsin</label>
+      </form>
+      {% endif %}
+    </div>
+    <div class="ib-acts">
+      {% if writable and pool.matches %}
+      <form method="post" action="/retail-admin/products/image-jobs/pool/start"><input type="hidden" name="mode" value="REVIEW"><button type="submit">Ko‘rib chiqib qo‘yish · {{ pool.matches }}</button></form>
+      <form method="post" action="/retail-admin/products/image-jobs/pool/start" onsubmit="return confirm('{{ pool.matches }} ta tovarga platformadagi rasm darhol qo‘yilsinmi? Nomi o‘xshamaganlari baribir tasdiq kutadi.')"><input type="hidden" name="mode" value="AUTO"><button type="submit" class="ghost">Hammasini qo‘yish</button></form>
+      {% endif %}
+      {% if is_super %}<form method="post" action="/retail-admin/products/image-jobs/pool/sync"><button type="submit" class="ghost" title="Hamma kompaniyaning rasmli tovarlarini indeksga qayta yig‘ish">Indeksni yangilash</button></form>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% set ib_state = 'running' if base.running else ('ready' if base.ready else ('failed' if base.status == 'FAILED' or base.stale else 'none')) %}
+<div class="card" id="ib-card" data-running="{{ '1' if base.running else '0' }}">
+  <div class="ib {{ ib_state }}">
+    <div class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+    <div class="ib-body">
+      <h2>Tez qidiruv bazasi
+        <span class="ib-tag" id="ib-tag">{% if base.running %}Yuklanmoqda{% elif base.ready %}Yoqilgan{% elif base.stale %}To‘xtab qolgan{% elif base.status == 'FAILED' %}Yuklanmadi{% else %}Yuklanmagan{% endif %}</span></h2>
+      {% if base.running %}
+      <p>Open Food Facts oilasining rasmiy eksporti yuklanmoqda. Bu bir necha daqiqa oladi — tugaguncha qidiruv avvalgidek ishlayveradi{% if base.ready %}, hozirgi baza ham joyida{% endif %}.</p>
+      <div class="ib-bar"><i id="ib-bar" style="width:{{ base.percent }}%"></i></div>
+      <p class="muted"><span id="ib-msg">{{ base.message }}</span> · <span id="ib-mb">{{ base.mb_done }} / {{ base.mb_total }} MB</span>{% if base.started_by %} · boshlagan: {{ base.started_by }}{% endif %}</p>
+      {% elif base.ready %}
+      <p><b>{{ '{:,}'.format(base.rows).replace(',', ' ') }} ta rasmli tovar</b> serverning o‘zida. Shtrix-kod ham, nom ham shu bazadan qidiriladi: tashqi limit yo‘q, minglab tovar bir necha daqiqada tekshiriladi.</p>
+      <p class="muted">Yangilangan: {{ base.finished_at or '—' }}{% if base.message %} · {{ base.message }}{% endif %}. Manbaga yangi tovarlar qo‘shilib turadi — bir-ikki oyda bir yangilab turish kifoya.</p>
+      {% else %}
+      <p>Hozir har bir tovar Open Food Facts saytidan alohida so‘raladi. Manbaning rasmiy limiti — daqiqasiga 15 ta tovar (nom bo‘yicha 10 ta), shuning uchun katta katalog soatlab ketadi. Baza bir marta serverga yuklansa, shtrix-kod va nom bo‘yicha qidiruv <b>serverning o‘zida</b> bajariladi: 13 ming tovar bir necha daqiqada.</p>
+      <p class="muted">{% if base.status == 'FAILED' or base.stale %}Oxirgi urinish: {{ base.message or 'yuklash to‘xtab qolgan' }}. {% endif %}Yuklash: ~1.6 GB arxiv o‘qiladi (diskka yozilmaydi), markaziy bazada <b>~{{ base_size_hint }}</b> joy egallaydi, {{ base_time_hint }}. Alohida jarayonda — sayt ishlashiga xalaqit bermaydi.</p>
+      {% endif %}
+    </div>
+    <div class="ib-acts">
+      {% if is_super %}
+        {% if base.running %}
+        <form method="post" action="/retail-admin/products/image-jobs/base/cancel" onsubmit="return confirm('Yuklash to‘xtatilsinmi?')"><button type="submit" class="ghost" style="color:var(--bad)">To‘xtatish</button></form>
+        {% else %}
+        <form method="post" action="/retail-admin/products/image-jobs/base/load" onsubmit="return confirm('Rasm bazasi {{ 'yangilansinmi' if base.ready else 'yuklab olinsinmi' }}? ~1.6 GB yuklab olinadi, markaziy bazada ~{{ base_size_hint }} joy kerak, {{ base_time_hint }}.')"><button type="submit" {% if base.ready %}class="ghost"{% endif %}>{{ 'Yangilash' if base.ready else 'Bazani yuklab olish' }}</button></form>
+        {% if base.stale %}<form method="post" action="/retail-admin/products/image-jobs/base/cancel"><button type="submit" class="ghost">Holatni tozalash</button></form>{% endif %}
+        {% endif %}
+      {% elif not base.ready %}
+      <span class="muted" style="font-size:12px">Bazani SUPERADMIN yuklaydi</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var card = document.getElementById('ib-card'); if (!card || card.dataset.running !== '1') return;
+  function tick(){
+    fetch('/retail-admin/products/image-jobs/base/status', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(b){
+        if (!b.running) { location.reload(); return; }
+        document.getElementById('ib-bar').style.width = b.percent + '%';
+        document.getElementById('ib-msg').textContent = b.message;
+        document.getElementById('ib-mb').textContent = b.mb_done + ' / ' + b.mb_total + ' MB';
+        setTimeout(tick, 3000);
+      })
+      .catch(function(){ setTimeout(tick, 6000); });
+  }
+  setTimeout(tick, 2500);
+})();
+</script>
+
+<div class="card">
+  <div class="ib {{ 'ready' if web.enabled else ('failed' if web.configured and web.last_error else 'none') }}">
+    <div class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+    <div class="ib-body">
+      <h2>Internet qidiruvi <span class="ib-tag">{% if web.enabled %}Yoqilgan · {{ web.provider_name }}{% elif web.configured %}O‘chirilgan{% else %}Ulanmagan{% endif %}</span></h2>
+      {% if web.enabled %}
+      <p>Shtrix-kod va ochiq bazadan topilmagan tovar <b>butun internetdan</b> qidiriladi: avval nomi, topilmasa shtrix-kodi bo‘yicha. Fotobank, retsept va ijtimoiy tarmoq rasmlari tashlanadi, do‘kon va marketpleys rasmlari oldinda turadi. Topilgan rasm o‘zi qo‘yilmaydi — siz tasdiqlaysiz.</p>
+      <p class="muted">Kalit {{ web.hint }}{% if web.source == 'env' %} (server sozlamasidan){% endif %} · bugun {{ web.used_today }}{% if web.daily_limit %} / {{ web.daily_limit }}{% endif %} ta so‘rov · jami {{ web.total_used }}{% if web.last_ok_at %} · oxirgi muvaffaqiyatli: {{ web.last_ok_at }}{% endif %}{% if web.left == 0 %} · <b style="color:var(--bad)">kunlik limit tugadi</b>{% endif %}</p>
+      {% if web.last_error %}<p class="muted" style="color:var(--bad)">Oxirgi xato ({{ web.last_error_at }}): {{ web.last_error }}</p>{% endif %}
+      {% else %}
+      <p>Hozir «nom bo‘yicha qidiruv» faqat ochiq bazani (Open Food Facts) ko‘radi — unda asosan xalqaro brendlar bor. <b>Mahalliy tovarlar</b> rasmi faqat butun internet qidiruvi bilan topiladi; buning uchun qidiruv xizmatining API kaliti kerak (bir marta kiritiladi).</p>
+      <p class="muted">Har topilmagan tovarga 1–3 ta so‘rov ketadi; kunlik limit qo‘yish mumkin.{% if web.configured %} Kalit saqlangan — «Yoqish» kifoya.{% endif %}{% if web.last_error %} Oxirgi xato: {{ web.last_error }}{% endif %}</p>
+      {% endif %}
+    </div>
+    <div class="ib-acts">
+      {% if is_super %}
+        {% if web.enabled %}<button type="button" onclick="document.getElementById('dlg-web-test').showModal()">Sinab ko‘rish</button>{% endif %}
+        {% if web.source != 'env' %}
+          <button type="button" class="ghost" onclick="document.getElementById('dlg-web').showModal()">{{ 'Sozlash' if web.configured else 'Ulash' }}</button>
+          {% if web.configured %}<form method="post" action="/retail-admin/products/image-jobs/web/toggle"><input type="hidden" name="enabled" value="{{ '0' if web.enabled else '1' }}"><button type="submit" class="ghost">{{ 'O‘chirish' if web.enabled else 'Yoqish' }}</button></form>{% endif %}
+        {% endif %}
+      {% elif not web.enabled %}
+      <span class="muted" style="font-size:12px">SUPERADMIN ulaydi</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if is_super %}
+<dialog id="dlg-web" style="max-width:600px">
+  <div class="dlg-head"><h3>Internet qidiruvi — kalit</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/products/image-jobs/web/save">
+    {% if web_err %}<div class="ij-note" style="background:var(--badbg);color:var(--bad)">{{ web_err }}</div>{% endif %}
+    <div class="ij-modes" style="grid-template-columns:1fr">
+      <label class="ij-mode"><input type="radio" name="provider" value="serper" {{ 'checked' if web.provider != 'brave' }}><b>Serper — Google rasmlari</b><small>Google rasm qidiruvi natijalari; mahalliy tovarlar uchun odatda eng yaxshi qamrov. <b style="display:inline;font-size:inherit">serper.dev</b> saytida ro‘yxatdan o‘tib, «API Key» ni nusxalang. Sayt yangi hisobga 2 500 ta bepul so‘rov va’da qiladi (karta so‘ralmaydi), keyin pullik.</small></label>
+      <label class="ij-mode"><input type="radio" name="provider" value="brave" {{ 'checked' if web.provider == 'brave' }}><b>Brave Search</b><small>Brave’ning o‘z qidiruv indeksi. Kalit: <b style="display:inline;font-size:inherit">api-dashboard.search.brave.com</b> → «API Keys». So‘rov hisobida pullik.</small></label>
+    </div>
+    <div><label>API kalit {% if web.configured %}<span class="muted" style="font-weight:400">(hozirgi: {{ web.hint }} — o‘zgartirmasangiz bo‘sh qoldiring)</span>{% else %}*{% endif %}</label><input name="api_key" {{ '' if web.configured else 'required' }} autocomplete="off" spellcheck="false" placeholder="kalitni shu yerga qo‘ying"></div>
+    <div><label>Kunlik limit (so‘rov) <span class="muted" style="font-weight:400">— 0: chegarasiz</span></label><input name="daily_limit" type="number" min="0" step="100" value="{{ web.daily_limit or 2000 }}"></div>
+    <div class="ij-note">Kalit saqlanishdan oldin bitta sinov so‘rovi bilan tekshiriladi va shifrlangan holda saqlanadi. Limit tugasa qidiruv ertagacha to‘xtaydi — kutilmagan xarajat bo‘lmaydi.</div>
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+      {% if web.configured %}<button type="submit" class="ghost" style="color:var(--bad)" formaction="/retail-admin/products/image-jobs/web/remove" formnovalidate onclick="return confirm('Kalit o‘chirilsinmi?')">Kalitni o‘chirish</button>{% else %}<span></span>{% endif %}
+      <button type="submit">Saqlash va yoqish</button>
+    </div>
+  </form></div>
+</dialog>
+<dialog id="dlg-web-test" style="max-width:860px">
+  <div class="dlg-head"><h3>Internet qidiruvini sinab ko‘rish</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form onsubmit="return wtRun(event)" style="grid-template-columns:1fr 200px auto;align-items:end">
+      <div><label>Tovar nomi (katalogdagidek)</label><input id="wt-q" required placeholder='KONFETI "KARTOSHKA" "SLADONEJ" kg'></div>
+      <div><label>Shtrix-kod (ixtiyoriy)</label><input id="wt-bc" inputmode="numeric" placeholder="4650062773853"></div>
+      <button type="submit" id="wt-btn">Qidirish</button>
+    </form>
+    <div id="wt-info" class="muted" style="font-size:12px;margin-top:10px">Har sinov 1–3 ta so‘rov sarflaydi.</div>
+    <div id="wt-res" class="jt-grid" style="margin-top:10px"></div>
+  </div>
+</dialog>
+<style>
+#dlg-web .ij-mode input{width:auto;height:auto;padding:0}
+.jt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.jt-card{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.jt-card img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#fff}
+.jt-card b{font-size:11.5px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.jt-card small{color:var(--muted);font-size:10.5px;overflow-wrap:anywhere}
+.jt-sc{align-self:flex-start;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;background:var(--line2);color:var(--muted)}
+.jt-sc.HIGH{background:var(--okbg);color:var(--ok)}.jt-sc.MEDIUM{background:var(--warnbg);color:var(--warn)}
+@media (max-width:700px){ #dlg-web-test form{grid-template-columns:1fr!important}}
+</style>
+<script>
+function wtRun(ev){
+  ev.preventDefault();
+  var q = document.getElementById('wt-q').value.trim(), bc = document.getElementById('wt-bc').value.trim();
+  var res = document.getElementById('wt-res'), info = document.getElementById('wt-info'), btn = document.getElementById('wt-btn');
+  res.textContent = ''; info.textContent = 'Qidirilmoqda…'; btn.disabled = true;
+  fetch('/retail-admin/products/image-jobs/web/test?q=' + encodeURIComponent(q) + '&barcode=' + encodeURIComponent(bc), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      btn.disabled = false;
+      if (d.error) { info.textContent = d.error; return; }
+      var parts = [(d.candidates || []).length + ' ta mos rasm', (d.queries || []).length + ' ta so‘rov ketdi', 'bugun jami ' + d.used_today + (d.left !== null && d.left !== undefined ? ' (qoldi ' + d.left + ')' : '')];
+      if (d.errors && d.errors.length) parts.push('xato: ' + d.errors.join('; '));
+      info.textContent = parts.join(' · ');
+      (d.candidates || []).forEach(function(c){
+        var card = document.createElement('a'); card.className = 'jt-card'; card.href = c.page_url || c.image_url; card.target = '_blank'; card.rel = 'noopener'; card.style.textDecoration = 'none'; card.style.color = 'inherit';
+        var img = document.createElement('img'); img.src = c.thumb_url; img.alt = ''; img.loading = 'lazy';
+        var nm = document.createElement('b'); nm.textContent = c.name || '(nomsiz)';
+        var sub = document.createElement('small'); sub.textContent = c.source_name + (c.width ? ' · ' + c.width + '×' + c.height : '');
+        var sc = document.createElement('span'); sc.className = 'jt-sc ' + (c.confidence || ''); sc.textContent = 'moslik ' + Math.round((c.score || 0) * 100) + '%' + (c.shop ? ' · do‘kon' : '');
+        card.appendChild(img); card.appendChild(nm); card.appendChild(sub); card.appendChild(sc); res.appendChild(card);
+      });
+      if (!(d.candidates || []).length && !(d.errors || []).length) info.textContent += ' — bu nom bo‘yicha mos rasm topilmadi';
+    })
+    .catch(function(){ btn.disabled = false; info.textContent = 'So‘rov o‘tmadi — internet yoki server xatosi.'; });
+  return false;
+}
+{% if web_dlg %}document.addEventListener('DOMContentLoaded', function(){ document.getElementById('dlg-web').showModal(); });{% endif %}
+</script>
+{% endif %}
+
+<div class="card">
+  <div class="ij-head">
+    <div>
+      <h2>Yangi vazifa</h2>
+      <span class="sub">Rasmsiz tovarlar uchun avval shtrix-kod bo‘yicha Open Food / Beauty / Products Facts ochiq manbalaridan rasm qidiriladi; topilmasa — xohlasangiz tovar nomi bo‘yicha. Jarayon fonda, serverga yuk kam (tovarlar ketma-ket, kichik pauzalar bilan). <b>Rasmi bor tovarlarga tegilmaydi</b> — ularni avvalgidek tovar dialogida qo‘lda almashtirasiz.</span>
+    </div>
+    <a class="btn ghost" href="/retail-admin/products">← Tovarlar</a>
+  </div>
+  {% if active %}
+  <div class="ij-note" style="margin-top:12px">Hozir <a href="/retail-admin/products/image-jobs/{{ active.id }}">#{{ active.id }} vazifa</a> ketmoqda ({{ active.processed }}/{{ active.total }}). Yangisini boshlash uchun avval u tugasin yoki bekor qiling.</div>
+  {% elif writable %}
+  <form class="ij-form" method="post" action="/retail-admin/products/image-jobs/start">
+    <div class="ij-modes">
+      <label class="ij-mode"><input type="radio" name="mode" value="REVIEW" checked><b>Ko‘rib chiqish bilan</b><small>Avval hammasi qidiriladi, topilgan rasmlar jadvalda ko‘rsatiladi — siz tekshirib «Tanlanganlarni qo‘yish» bosasiz. Ishonchli yo‘l, tavsiya etiladi.</small></label>
+      <label class="ij-mode"><input type="radio" name="mode" value="AUTO"><b>Avtomatik qo‘yish</b><small>Shtrix-kod bo‘yicha topilgan birinchi rasm darhol tovarga qo‘yiladi. Tez, lekin shtrix-kod boshqa tovarga yozilgan bo‘lsa noto‘g‘ri rasm tushishi mumkin — keyin qo‘lda almashtiriladi. Nom bo‘yicha topilgani bu rejimda ham o‘zi qo‘yilmaydi.</small></label>
+    </div>
+    <label class="ij-opt"><input type="checkbox" name="name_search" value="1" id="ij-names" checked onchange="ijCount()"><b>Topilmasa — nom bo‘yicha ham qidirish</b><small>Shtrix-kod bo‘yicha rasm topilmagan va shtrix-kodi yo‘q tovarlar nomi bo‘yicha qidiriladi ({% if base.ready and web_search %}mahalliy baza, topilmasa butun internet — {{ web.provider_name }}{% elif base.ready %}mahalliy rasm bazasi{% elif web_search %}butun internet — {{ web.provider_name }}{% else %}Open Food Facts nom qidiruvi{% endif %}). Nom bo‘yicha topilgan rasm <strong>o‘zi qo‘yilmaydi</strong>: «Topildi» ro‘yxatida moslik foizi bilan turadi, siz tekshirib tasdiqlaysiz. Belgini olib tashlasangiz qidiruv avvalgidek faqat shtrix-kod bo‘yicha ishlaydi.</small></label>
+    <div class="ij-row">
+      <div><label>Kategoriya (ixtiyoriy)</label>
+        <select name="category_id"><option value="">Hamma kategoriyalar</option>
+          {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <button type="submit" id="ij-start" data-codes="{{ without }}" data-names="{{ with_names }}" {% if not with_names %}disabled title="Qidiradigan tovar yo‘q"{% endif %}>Qidiruvni boshlash · <span id="ij-start-n">{{ without }} ta tovar</span></button>
+    </div>
+    {% if base.ready %}<div class="ij-note" style="background:var(--okbg);color:var(--ok)"><b>Tez qidiruv yoqilgan:</b> shtrix-kod va nom bo‘yicha qidiruv mahalliy bazadan — minglab tovar bir necha daqiqada. Rasmlar CC BY-SA litsenziyasida.{% if web_search %} Nom bo‘yicha mos kelgani topilmasa, butun internet ({{ web.provider_name }}) ham qidiriladi{% if web.left is not none %} — bugungi limitdan {{ web.left }} ta so‘rov qolgan{% endif %}.{% else %} Mahalliy tovarlarni ham topish uchun yuqoridagi «Internet qidiruvi» ulanadi.{% endif %}</div>{% else %}
+    <div class="ij-note">Shtrix-kod bo‘yicha taxminiy tezlik 60–90 tovar/daqiqa (manba limiti). Mahalliy tovarlarda qamrov past, import tovarlarda yuqori — topilmaganlar ro‘yxati qo‘lda yuklash uchun qoladi. Rasmlar CC BY-SA litsenziyasida.
+      <br><b>Nom bo‘yicha qidiruv:</b> {% if web_search %}butun internet bo‘yicha ({{ web.provider_name }}) — tezlik deyarli o‘zgarmaydi, mahalliy tovarlar ham topiladi{% if web.left is not none %}; bugungi limitdan {{ web.left }} ta so‘rov qolgan{% endif %}. Rasm begona saytdan olinadi — huquqi egasida, shuning uchun har birini tasdiqlaysiz.{% else %}hozir faqat Open Food Facts nom qidiruvi ulangan: daqiqasiga ~8 tovar (manba limiti), asosan xalqaro brendlarni topadi — katta katalogda bir necha soat ketadi, vazifani istalgan payt to‘xtatib davom ettirish mumkin. Butun internet bo‘yicha qidirish uchun yuqoridagi «Internet qidiruvi» ulanadi.{% endif %}</div>{% endif %}
+    <script>
+    function ijCount(){
+      var b = document.getElementById('ij-start'), on = document.getElementById('ij-names').checked;
+      var n = parseInt(on ? b.dataset.names : b.dataset.codes, 10) || 0;
+      document.getElementById('ij-start-n').textContent = n + ' ta tovar';
+      b.disabled = !n; b.title = n ? '' : 'Qidiradigan tovar yo‘q';
+    }
+    document.addEventListener('DOMContentLoaded', ijCount);
+    </script>
+  </form>
+  {% else %}
+  <p class="muted" style="margin-top:10px">Vazifani tovarlar bo‘limida yozish huquqi bor foydalanuvchi boshlaydi.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="ij-head"><div><h2>Vazifalar</h2><span class="sub">oxirgi 30 ta — holati, natijasi, kim boshlagan</span></div></div>
+  <div class="tablewrap" style="margin-top:10px"><table class="ij-jobs">
+    <tr><th>#</th><th>Holat</th><th>Rejim</th><th>Jarayon</th><th class="num">Topildi</th><th class="num">Qo‘yildi</th><th class="num">Topilmadi</th><th class="num">Xato</th><th>Boshlangan</th><th>Kim</th></tr>
+    {% for j in jobs %}{% set st = view_status(j) %}
+    <tr>
+      <td><a href="/retail-admin/products/image-jobs/{{ j.id }}"><b>#{{ j.id }}</b></a></td>
+      <td><span class="ij-status {{ st }}">{{ status_labels.get(st, st) }}</span></td>
+      <td>{{ mode_labels.get(j.mode, j.mode) }}{% if j.category_id %}<div class="ij-mini">kategoriya #{{ j.category_id }}</div>{% endif %}{% if uses_names(j) %}<div class="ij-mini">+ nom bo‘yicha</div>{% endif %}{% if pool_only_job(j) %}<div class="ij-mini">platforma rasmlari</div>{% endif %}</td>
+      <td><div class="ij-bar"><i style="width:{{ (j.processed * 100 / j.total) if j.total else 0 }}%"></i></div><div class="ij-mini">{{ j.processed }} / {{ j.total }}</div></td>
+      <td class="num">{{ j.found }}</td><td class="num"><b>{{ j.applied }}</b></td><td class="num">{{ j.not_found }}</td><td class="num">{{ j.errors or '' }}</td>
+      <td class="muted">{{ j.created_at.strftime('%d.%m %H:%M') if j.created_at else '' }}</td>
+      <td class="muted">{{ j.created_by or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="10" class="muted">Hali vazifa yo‘q.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{#- «Sinab ko'rish» uchun token: bir qatorli holat + «Mening sessiyam bilan»; boshqa token kiritish paneli yig'ilgan. -#}
+<div class="card doc-authbar">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span id="doc-auth-state" class="muted" style="font-size:12.5px;flex:1;min-width:220px">Token…</span>
+    <button type="button" onclick="docUseSession()">Mening sessiyam bilan</button>
+    <button type="button" class="ghost" onclick="docAuthPanel()">Boshqa token…</button>
+  </div>
+  <div id="doc-auth-panel" hidden style="margin-top:10px">
+    <div class="doc-token">
+      <div style="flex:1;min-width:280px"><label>Authorization: Bearer</label><input id="doc-token" placeholder="JWT token…" autocomplete="off" style="width:100%"></div>
+      <div><label>X-Tenant-Id (faqat SUPERADMIN)</label><input id="doc-tenant" placeholder="kompaniya id" style="width:150px"></div>
+      <button type="button" class="ghost" onclick="docSaveAuth()">Saqlash</button>
+      <button type="button" class="ghost" onclick="docClearAuth()">Tozalash</button>
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:6px">«Mening sessiyam bilan» — admin panelga kirgan hisobingiz tokeni: so'rovlar shu hisob nomidan, uning kompaniyasi bazasiga ketadi. Boshqa foydalanuvchi (kassir, 1C hisobi) nomidan sinash uchun «Autentifikatsiya» → login endpointini yuboring va javobdagi «Bu tokenni ishlatish» tugmasini bosing, yoki tokenni shu maydonga qo'ying. Token faqat shu brauzerda saqlanadi.</div>
+  </div>
+</div>

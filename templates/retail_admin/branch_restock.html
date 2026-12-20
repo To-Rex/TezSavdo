@@ -1,0 +1,66 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qoldiqni qaytarish — {{ branch.name }}{% endblock %}
+{% block heading %}Tozalangan sotuvlar qoldig'ini qaytarish: {{ branch.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <p>Filial tozalashning «Sotuvlar» doirasi endi sotilgan miqdorni qoldiqqa o'zi qaytaradi. <b>Undan oldin</b> tozalangan
+     sotuvlarning harakatlari bazadan o'chib ketgan, qoldiq kamaygan holda qolgan. Tozalashdan oldin olingan
+     <span class="mono">pg_dump</span> nusxasidan o'sha harakatlar o'qilib, qoldiq qaytariladi.</p>
+  <ul class="muted" style="font-size:12.5px">
+    <li>Nusxadan faqat qoldiq harakatlari jadvali o'qiladi; hisobga <b>faqat bazada hozir yo'q</b> (o'chirilgan) sotuv turidagi harakatlar olinadi — hali turganlari ikki marta hisoblanmaydi.</li>
+    <li>Har tovar×ombor uchun qoldiqqa sotilgan − qaytarilgan miqdor qo'shiladi va <span class="mono">ADJUSTMENT</span> harakati yoziladi (izohda nusxa nomi).</li>
+    <li>Bir nusxa bir filialga <b>bir marta</b> qo'llanadi. 1C ga hech narsa yuborilmaydi.</li>
+  </ul>
+  {% if not restore_ok %}<p class="badge b-bad" style="display:inline-block;padding:8px 12px">⚠ Serverda <span class="mono">pg_restore</span> yo'q — nusxa o'qilmaydi.</p>{% endif %}
+
+  <h2 style="margin-top:12px">1. Nusxani tanlang</h2>
+  {% if dumps %}
+  <form method="get" action="/retail-admin/branches/{{ branch.id }}/restock" class="toolbar">
+    <div><label>Zaxira nusxa</label>
+      <select name="dump" style="min-width:360px">
+        {% for d in dumps %}<option value="{{ d.name }}" {% if d.name == chosen %}selected{% endif %}>{{ d.name }} — {{ d.source }}{% if d.size %}, {{ (d.size / 1048576)|round(1) }} MB{% endif %}</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="ghost">Ko'rish</button>
+  </form>
+  <p class="muted" style="font-size:12px">Tozalashdan oldin avtomatik olingan nusxalar <span class="mono">company_&lt;id&gt;_before_reset_&lt;vaqt&gt;.dump</span> deb nomlanadi — tozalash vaqtidan oldingi eng yaqinini tanlang.</p>
+  {% else %}
+  <p class="badge b-bad" style="display:inline-block;padding:8px 12px">⚠ Bu kompaniya uchun nusxa topilmadi (server <span class="mono">backups/</span> va MinIO). Qoldiqni 1C dan STOCK suratini qayta yuborib tiklang.</p>
+  {% endif %}
+
+  {% if preview_err %}
+  <p class="badge b-bad" style="display:inline-block;padding:8px 12px;margin-top:10px">⚠ {{ preview_err }}</p>
+  {% endif %}
+
+  {% if preview %}
+  <h2 style="margin-top:14px">2. Nima tiklanadi — <span class="mono">{{ preview.dump }}</span></h2>
+  <p class="muted" style="font-size:12.5px">Nusxadagi harakatlar: {{ preview.rows_in_dump }} · shu filial omborlari, sotuv turlari: {{ preview.branch_rows }} ·
+     shulardan bazada yo'q (tiklanadi): <b>{{ preview.missing_rows }}</b></p>
+  {% if preview.applied_before %}
+  <p class="badge b-bad" style="display:inline-block;padding:8px 12px">⚠ Bu nusxa shu filialga allaqachon qo'llangan — qayta qo'llanmaydi.</p>
+  {% elif not preview.lines %}
+  <p class="badge b-warn" style="display:inline-block;padding:8px 12px">Tiklanadigan harakat yo'q — nusxadagi sotuv harakatlarining hammasi bazada hali turibdi yoki filialga tegishli emas.</p>
+  {% else %}
+  <div class="tablewrap"><table id="restock-lines">
+    <tr><th>Ombor</th><th>Tovar</th><th class="num">Harakatlar</th><th class="num">Hozir</th><th class="num">Qaytadi</th><th class="num">Keyin</th></tr>
+    {% for l in preview.lines %}
+    <tr><td>{{ l.warehouse_name }}</td><td>{{ l.product_name }}</td><td class="num">{{ l.movements }}</td>
+        <td class="num">{{ l.current|qty if l.current is not none else '—' }}</td>
+        <td class="num"><b>{{ '+' if l.units > 0 else '' }}{{ l.units|qty }}</b></td><td class="num">{{ l.after|qty }}</td></tr>
+    {% endfor %}
+    <tr><td colspan="4"><b>Jami</b></td><td class="num"><b>{{ '+' if preview.total_units > 0 else '' }}{{ preview.total_units|qty }}</b></td><td></td></tr>
+  </table></div>
+  <form method="post" action="/retail-admin/branches/{{ branch.id }}/restock"
+        onsubmit="return confirm('«{{ branch.name }}» qoldig'iga {{ preview.total_units|qty }} qaytarilsinmi?')"
+        style="margin-top:14px;max-width:460px">
+    <input type="hidden" name="dump" value="{{ preview.dump }}">
+    <div><label>Tasdiqlash uchun filial nomini aynan yozing: <b>{{ branch.name }}</b></label>
+      <input name="confirm_name" autocomplete="off" required placeholder="{{ branch.name }}"></div>
+    <div class="dlg-actions">
+      <a class="btn ghost" href="/retail-admin/branches">Bekor qilish</a>
+      <button type="submit">Qoldiqni qaytarish</button>
+    </div>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

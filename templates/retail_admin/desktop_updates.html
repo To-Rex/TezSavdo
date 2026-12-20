@@ -1,118 +1,302 @@
 {% extends "retail_admin/base.html" %}
-{% block title %}Desktop yangilanishlar — MXSell Retail{% endblock %}
-{% block heading %}Desktop yangilanishlar{% endblock %}
+{% set own_head = true %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% block title %}Dastur yangilanishlari — MXSell Retail{% endblock %}
+{% block heading %}Dastur yangilanishlari{% endblock %}
 {% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.du-tabs{display:grid;grid-template-columns:repeat(var(--du-n,4),minmax(0,1fr));gap:1px;margin:0 0 var(--mk-gap);border:1px solid var(--line);border-radius:var(--mk-r);
+  background:var(--line);box-shadow:var(--shadow-sm);overflow:hidden}
+.du-tab{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px var(--mk-pad);background:var(--card);color:var(--ink);text-decoration:none;transition:background .15s}
+.du-tab:hover{background:var(--card2);color:var(--ink)}
+.du-tab .k{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:650;color:var(--ink2);min-width:0}
+.du-tab .k svg{flex:none;width:16px;height:16px;color:var(--muted)}
+.du-tab .k em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.du-tab .v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--ink);overflow-wrap:anywhere}
+.du-tab .v.none{font-family:inherit;font-size:14px;font-weight:600;color:var(--muted)}
+.du-tab.on{background:var(--card2)}
+.du-tab.on::after{content:"";position:absolute;left:var(--mk-pad);right:var(--mk-pad);bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--ink)}
+.du-tab.on .k{color:var(--ink)}
+.du-tab.on .k svg{color:var(--ink)}
+.du-hint{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--ink2);overflow-wrap:anywhere}
+.du-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.du-table td,.du-table th{padding:12px 14px}
+.du-table tr:last-child td{border-bottom:0}
+.du-table .du-notes{max-width:320px;white-space:pre-line;overflow-wrap:anywhere;color:var(--ink2)}
+.du-table .du-key{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.du-table b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.du-table tr.du-off td{opacity:.62}
+.upload-progress{margin:2px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.upload-progress-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
+.upload-progress-head b{font-variant-numeric:tabular-nums}
+.upload-track{height:10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,transparent);overflow:hidden;position:relative}
+.upload-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .2s ease}
+.upload-fill.indeterminate{width:40%!important;position:absolute;left:-40%;animation:upload-slide 1.2s linear infinite}
+.upload-fill.done{background:var(--ok)}
+.upload-fill.failed{background:var(--bad)}
+.upload-progress-detail{font-size:12px;margin-top:6px;min-height:14px}
+@keyframes upload-slide{from{left:-40%}to{left:100%}}
+@media (max-width:1000px){ .du-tabs{--du-n:2!important} }
+@media (max-width:640px){
+  .du-tab{padding:14px 16px}
+  .du-tab .v{font-size:19px}
+}
+</style>
 
-<div class="card">
-  <div class="toolbar">
-    <span class="count-pill">{{ releases|length }} ta reliz</span>
-    {% if latest %}
-    <span class="badge b-ok">Joriy: {{ latest.version }}</span>
-    {% if latest.mandatory %}<span class="badge b-bad">majburiy</span>{% endif %}
-    {% else %}
-    <span class="badge b-mute">Hali reliz yo'q</span>
-    {% endif %}
-    <div class="spacer"></div>
-    {% if deleted_count %}
-      {% if show_deleted %}
-      <a href="/retail-admin/desktop-updates" class="btn ghost">Faqat aktivlar</a>
-      {% else %}
-      <a href="/retail-admin/desktop-updates?deleted=1" class="btn ghost">Olib qo'yilganlar ({{ deleted_count }})</a>
-      {% endif %}
-    {% endif %}
-    {% if is_sa %}<button type="button" onclick="openDlg('dlg-new-release')">+ Yangi versiya yuklash</button>{% endif %}
+<div class="mk sx du-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar</span>
+    <h2>Dastur yangilanishlari</h2>
+    <p>Kompyuter dasturlari shu yerdan yangilanadi: dastur o‘zi eng oxirgi relizni so‘raydi va yuklab oladi. Eng oxirgi yuklangan reliz — joriy versiya; uni olib qo‘ysangiz dasturlar oldingisini oladi.</p>
   </div>
+  <div class="mk-actions">
+    {% if is_sa %}<button type="button" class="mk-btn" onclick="openDlg('dlg-new-release')">+ Yangi versiya yuklash</button>{% endif %}
+  </div>
+</header>
 
-  <p class="muted" style="margin:10px 0 0;font-size:12px">
-    Desktop ilova <span class="mono">GET /api/v1/app/version</span> orqali eng oxirgi relizni oladi
-    (token talab qilinmaydi). ZIP fayllar MinIO'da saqlanadi, URL rejimi:
-    <span class="mono">{{ url_mode }}</span>. Eng oxirgi yuklangan reliz — joriy versiya.
-  </p>
+{# Har dastur o'z tabida: joriy versiyasi bilan #}
+<nav class="du-tabs" style="--du-n:{{ tabs|length }}" aria-label="Dasturlar">
+  {% for t in tabs %}
+  <a href="/retail-admin/desktop-updates?app={{ t.key }}" class="du-tab {{ 'on' if t.key == app else '' }}" {% if t.key == app %}aria-current="page"{% endif %}>
+    <span class="k">{{ sx_icon('monitor') }}<em>{{ t.title }}</em></span>
+    {% if current.get(t.key) %}<span class="v">{{ current[t.key] }}</span>{% else %}<span class="v none">reliz yo‘q</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+
+{# Tanlangan dastur #}
+<div class="sx-panel">
+  <div class="sx-ident">
+    <span class="sx-ava ink">{{ sx_icon('monitor') }}</span>
+    <div class="sx-ident-main">
+      <h4 class="sx-ident-name">{{ app_title }}</h4>
+      <div class="du-tags">
+        {% if latest %}<span class="sx-tag ok">Joriy: {{ latest.version }}</span>{% if latest.mandatory %}<span class="sx-tag bad">majburiy</span>{% endif %}
+        {% else %}<span class="sx-tag">Hali reliz yo'q</span>{% endif %}
+        <span class="sx-tag">{{ app_title }}: {{ releases|length }} ta reliz</span>
+        {% if deleted_count %}<span class="sx-tag warn">olib qo‘yilgan: {{ deleted_count }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <p class="du-hint" style="margin-top:14px">{{ tab.hint }}</p>
+  <details class="sx-tech">
+    <summary>Dastur qanday yangilanadi <small>manzil, fayl saqlash</small></summary>
+    <div class="in">
+      <p class="sx-tech-line" style="margin:0">{{ app_title }} <span class="sx-code">{{ tab.api }}</span> orqali eng oxirgi relizni oladi (token talab qilinmaydi). ZIP fayllar MinIO'da saqlanadi, URL rejimi: <span class="sx-code">{{ url_mode }}</span>. Eng oxirgi yuklangan reliz — joriy versiya.</p>
+    </div>
+  </details>
 </div>
 
-<div class="card">
-  <div class="tablewrap"><table>
-    <tr>
-      <th>Versiya</th><th>Holat</th><th>O'zgarishlar</th>
-      <th>MinIO obyekti</th><th>Sana</th><th></th>
-    </tr>
-    {% for r in releases %}
-    <tr>
-      <td class="mono"><b>{{ r.version }}</b></td>
-      <td>
-        {% if r.deleted_at %}<span class="badge b-mute">olib qo'yilgan</span>
-        {% elif latest and r.id == latest.id %}<span class="badge b-ok">joriy</span>{% endif %}
-        {% if r.mandatory %}<span class="badge b-bad">majburiy</span>{% endif %}
-      </td>
-      <td style="max-width:280px">{{ r.notes or '—' }}</td>
-      <td class="mono muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.object_key }}</td>
-      <td class="muted">{{ r.created_at.strftime('%d.%m.%y %H:%M') }}</td>
-      <td style="white-space:nowrap">
-        <a class="btn ghost" href="/retail-admin/desktop-updates/{{ r.id }}/download">Yuklab olish</a>
-        {% if is_sa %}
-        {% if r.deleted_at %}
-        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/restore"
-              style="display:inline">
-          <button type="submit" class="ghost">Tiklash</button>
-        </form>
-        {% else %}
-        <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-          data-action="/retail-admin/desktop-updates/{{ r.id }}/update"
-          data-notes="{{ r.notes or '' }}" data-mandatory="{{ '1' if r.mandatory else '0' }}"
-        >Tahrirlash</button>
-        {% if not (latest and r.id == latest.id) %}
-        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/republish"
-              style="display:inline" onsubmit="return confirm('{{ r.version }} qayta joriy qilinsinmi?')">
-          <button type="submit" class="ghost">Qayta joriy qilish</button>
-        </form>
-        {% endif %}
-        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/delete"
-              style="display:inline"
-              onsubmit="return confirm('{{ r.version }} ro\'yxatdan olib qo\'yilsinmi? Fayl saqlanadi, keyin tiklash mumkin.')">
-          <button type="submit" class="danger">O'chirish</button>
-        </form>
-        {% endif %}
-        {% endif %}
-      </td>
-    </tr>
-    {% else %}
-    <tr><td colspan="6" class="muted">Hali versiya yuklanmagan</td></tr>
-    {% endfor %}
-  </table></div>
+<section id="relizlar">
+  <div class="mk-sec-head">
+    <div><h3>Relizlar <span class="muted">· {{ releases|length }} ta</span></h3><p>Yangisi tepada. Olib qo‘yilgan reliz fayli saqlanadi — keyin tiklash mumkin.</p></div>
+    {% if deleted_count %}
+    <div class="sx-chips" aria-label="Ko‘rinish">
+      <a href="/retail-admin/desktop-updates?app={{ app }}" class="sx-chip {{ '' if show_deleted else 'on' }}">Faqat aktivlar</a>
+      {% if show_deleted %}<span class="sx-chip on">Olib qo'yilganlar bilan</span>{% else %}<a href="/retail-admin/desktop-updates?app={{ app }}&deleted=1" class="sx-chip">Olib qo'yilganlar ({{ deleted_count }})</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% if releases %}
+  <div class="sx-panel flush du-table">
+    <div class="tablewrap"><table>
+      <tr>
+        <th>Versiya</th><th>Holat</th><th>O'zgarishlar</th>
+        <th>Fayl</th><th>Sana</th><th></th>
+      </tr>
+      {% for r in releases %}
+      <tr class="{{ 'du-off' if r.deleted_at }}">
+        <td><b>{{ r.version }}</b></td>
+        <td>
+          {% if r.deleted_at %}<span class="badge b-mute">olib qo'yilgan</span>
+          {% elif latest and r.id == latest.id %}<span class="badge b-ok">joriy</span>{% endif %}
+          {% if r.mandatory %}<span class="badge b-bad">majburiy</span>{% endif %}
+        </td>
+        <td class="du-notes">{{ r.notes or '—' }}</td>
+        <td class="du-key muted" title="{{ r.object_key }}">{{ r.object_key }}</td>
+        <td class="muted" style="white-space:nowrap">{{ r.created_at.strftime('%d.%m.%y %H:%M') }}</td>
+        <td class="act" data-label="Amallar">{% call rmenu(r.version) %}
+          <a class="rmenu-item" role="menuitem" href="/retail-admin/desktop-updates/{{ r.id }}/download">{{ ic('restore') }}Yuklab olish</a>
+          {% if is_sa %}
+          {% if r.deleted_at %}
+          <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/restore"><button type="submit" class="rmenu-item">{{ ic('restore') }}Tiklash</button></form>
+          {% else %}
+          <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit', this)"
+            data-action="/retail-admin/desktop-updates/{{ r.id }}/update"
+            data-notes="{{ r.notes or '' }}" data-mandatory="{{ '1' if r.mandatory else '0' }}">{{ ic('edit') }}Tahrirlash</button>
+          {% if not (latest and r.id == latest.id) %}
+          <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/republish" onsubmit="return confirm('{{ r.version }} qayta joriy qilinsinmi?')"><button type="submit" class="rmenu-item">{{ ic('restore') }}Qayta joriy qilish</button></form>
+          {% endif %}
+          <div class="rmenu-sep"></div>
+          <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/delete" onsubmit="return confirm('{{ r.version }} ro\'yxatdan olib qo\'yilsinmi? Fayl saqlanadi, keyin tiklash mumkin.')"><button type="submit" class="rmenu-item danger">{{ ic('trash') }}O'chirish</button></form>
+          {% endif %}
+          {% endif %}
+        {% endcall %}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+  </div>
+  {% else %}
+  <div class="mk-empty">
+    <span class="mk-empty-ic">{{ sx_icon('archive') }}</span>
+    <h4>{{ app_title }} uchun hali versiya yuklanmagan</h4>
+    <p>{{ 'ZIP faylni yuklang — dastur keyingi tekshiruvida uni oladi.' if is_sa else 'Relizlarni SUPERADMIN yuklaydi.' }}</p>
+    {% if is_sa %}<div class="mk-actions"><button type="button" class="mk-btn" onclick="openDlg('dlg-new-release')">{{ sx_icon('upload') }}Versiya yuklash</button></div>{% endif %}
+  </div>
+  {% endif %}
+</section>
 </div>
 
 {% if is_sa %}
 <dialog id="dlg-new-release">
-  <div class="dlg-head"><h3>Yangi desktop versiya</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-head"><div><h3>{{ app_title }} — yangi versiya</h3><p>Yuklangan reliz darhol joriy bo‘ladi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
   <div class="dlg-body">
-    <form method="post" action="/retail-admin/desktop-updates/upload" enctype="multipart/form-data">
+    <form id="release-upload-form" method="post" action="/retail-admin/desktop-updates/upload" enctype="multipart/form-data"
+          data-back="/retail-admin/desktop-updates?app={{ app }}">
+      <input type="hidden" name="app" value="{{ app }}">
+      <div class="mk-say">{{ sx_icon('info') }}<span>{{ tab.hint }}</span></div>
       <div><label>Versiya *</label>
         <input name="version" required placeholder="masalan 1.0.1"></div>
       <div><label>ZIP fayl *</label>
         <input type="file" name="file" accept=".zip,application/zip" required></div>
       <div><label>O'zgarishlar</label>
         <textarea name="notes" rows="3" placeholder="Nima yangilandi..."></textarea></div>
-      <div><label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" name="mandatory" value="1" style="width:auto">
-        Majburiy yangilanish (ilova o'tkazib yubora olmaydi)</label></div>
+      <label class="mk-switch"><span><b>Majburiy yangilanish</b><small>Dastur bu versiyani o'tkazib yubora olmaydi</small></span>
+        <span class="mk-tg"><input type="checkbox" name="mandatory" value="1"><i></i></span></label>
+      {# Yuklanish jarayoni: brauzer → server foizi, tezlik, qolgan vaqt; keyin serverda saqlanish #}
+      <div id="upload-progress" class="upload-progress" hidden>
+        <div class="upload-progress-head">
+          <span id="upload-progress-label">Yuklanmoqda…</span>
+          <b id="upload-progress-pct">0%</b>
+        </div>
+        <div class="upload-track"><div id="upload-progress-bar" class="upload-fill" style="width:0%"></div></div>
+        <div id="upload-progress-detail" class="muted upload-progress-detail"></div>
+      </div>
       <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Yuklash</button>
+        <button type="button" class="ghost" id="release-upload-cancel" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit" id="release-upload-submit">Yuklash</button>
       </div>
     </form>
   </div>
 </dialog>
+<script>
+(function () {
+  // Reliz yuklash: oddiy form submit o'rniga XMLHttpRequest — brauzerdan
+  // serverga yuklanish foizi, tezligi va qolgan vaqti ko'rsatib turiladi;
+  // server javobi (yo'naltirish xabar bilan) avvalgidek sahifaga olib keladi.
+  // XHR bo'lmagan brauzerda forma avvalgidek yuboriladi.
+  var form = document.getElementById('release-upload-form');
+  if (!form || !window.XMLHttpRequest || !window.FormData) return;
+  var box = document.getElementById('upload-progress');
+  var bar = document.getElementById('upload-progress-bar');
+  var pct = document.getElementById('upload-progress-pct');
+  var label = document.getElementById('upload-progress-label');
+  var detail = document.getElementById('upload-progress-detail');
+  var submitBtn = document.getElementById('release-upload-submit');
+  var cancelBtn = document.getElementById('release-upload-cancel');
+  var dialog = form.closest('dialog');
+  var xhr = null, startedAt = 0, lastLoaded = 0, lastAt = 0, speed = 0;
 
-<dialog id="dlg-edit">
-  <div class="dlg-head"><h3>Relizni tahrirlash</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  function mb(bytes) { return (bytes / 1048576).toFixed(bytes >= 104857600 ? 0 : 1) + ' MB'; }
+  function secs(s) {
+    if (!isFinite(s) || s < 0) return '';
+    s = Math.round(s);
+    return s >= 60 ? Math.floor(s / 60) + ' daq ' + (s % 60) + ' s' : s + ' s';
+  }
+  function setBusy(on) {
+    Array.prototype.forEach.call(form.querySelectorAll('input,textarea'), function (el) { el.disabled = on; });
+    submitBtn.disabled = on;
+    submitBtn.textContent = on ? 'Yuklanmoqda…' : 'Yuklash';
+    cancelBtn.textContent = on ? "To'xtatish" : 'Bekor qilish';
+  }
+  function reset() {
+    xhr = null; speed = 0;
+    bar.classList.remove('indeterminate', 'done', 'failed');
+    setBusy(false);
+  }
+  function fail(text) {
+    bar.classList.remove('indeterminate');
+    bar.classList.add('failed');
+    label.textContent = 'Yuklanmadi';
+    detail.textContent = text;
+    reset();
+  }
+  cancelBtn.addEventListener('click', function (ev) {
+    if (xhr) { ev.preventDefault(); ev.stopPropagation(); xhr.abort(); }
+  });
+  if (dialog) dialog.addEventListener('close', function () { if (xhr) xhr.abort(); });
+
+  form.addEventListener('submit', function (ev) {
+    if (xhr) { ev.preventDefault(); return; }
+    var fileInput = form.querySelector('input[type=file]');
+    var file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) return; // brauzerning o'z tekshiruvi
+    ev.preventDefault();
+    var data = new FormData(form);
+    xhr = new XMLHttpRequest();
+    xhr.open('POST', form.getAttribute('action'), true);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    startedAt = lastAt = Date.now(); lastLoaded = 0;
+    box.hidden = false;
+    bar.style.width = '0%'; bar.classList.remove('done', 'failed', 'indeterminate');
+    pct.textContent = '0%';
+    label.textContent = 'Serverga yuklanmoqda…';
+    detail.textContent = '0 MB / ' + mb(file.size);
+    setBusy(true);
+    xhr.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      var now = Date.now();
+      if (now - lastAt >= 500) {
+        speed = (e.loaded - lastLoaded) / ((now - lastAt) / 1000);
+        lastLoaded = e.loaded; lastAt = now;
+      }
+      var p = Math.min(100, Math.round(e.loaded * 100 / e.total));
+      bar.style.width = p + '%';
+      pct.textContent = p + '%';
+      var left = speed > 0 ? (e.total - e.loaded) / speed : NaN;
+      detail.textContent = mb(e.loaded) + ' / ' + mb(e.total)
+        + (speed > 0 ? ' · ' + mb(speed) + '/s' : '')
+        + (isFinite(left) && left > 0 ? ' · qoldi ~' + secs(left) : '');
+      if (p >= 100) {
+        label.textContent = 'Serverda saqlanmoqda (MinIO)…';
+        detail.textContent = mb(e.total) + ' yuklandi · ' + secs((now - startedAt) / 1000);
+        bar.classList.add('indeterminate');
+      }
+    };
+    xhr.onload = function () {
+      var url = xhr.responseURL || form.getAttribute('data-back');
+      if (xhr.status >= 200 && xhr.status < 400) {
+        bar.classList.remove('indeterminate');
+        bar.classList.add('done');
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        label.textContent = 'Tayyor';
+        // Server yo'naltirgan sahifa (xabari bilan) — avvalgidek
+        window.location.href = url;
+        return;
+      }
+      fail('Server xatosi: HTTP ' + xhr.status);
+    };
+    xhr.onerror = function () { fail("Tarmoq xatosi — yuklash uzildi, qayta urinib ko'ring"); };
+    xhr.onabort = function () { fail("To'xtatildi"); };
+    xhr.send(data);
+  });
+})();
+</script>
+
+<dialog id="dlg-edit" class="dlg-sm">
+  <div class="dlg-head"><div><h3>Relizni tahrirlash</h3><p>Fayl va versiya raqami o‘zgarmaydi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
   <div class="dlg-body">
     <form method="post" action="">
       <div><label>O'zgarishlar</label><textarea name="notes" rows="3"></textarea></div>
-      <div><label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" name="mandatory" value="1" style="width:auto">
-        Majburiy yangilanish</label></div>
+      <label class="mk-switch"><span><b>Majburiy yangilanish</b><small>Dastur bu versiyani o'tkazib yubora olmaydi</small></span>
+        <span class="mk-tg"><input type="checkbox" name="mandatory" value="1"><i></i></span></label>
       <div class="dlg-actions">
         <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
         <button type="submit">Saqlash</button>

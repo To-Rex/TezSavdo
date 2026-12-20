@@ -1,0 +1,177 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ st.name }} — Sotuv nuqtasi — MXSell Retail{% endblock %}
+{% block heading %}<a href="/retail-admin/stations" class="muted" style="text-decoration:none">Sotuv nuqtalari</a> › {{ st.name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">{{ st.name }}</h2>
+    <span class="badge b-info">{{ branch_names.get(st.branch_id, '— umumiy —') }}</span>
+    {% if st.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}
+    <div class="spacer"></div>
+    {% if writable %}
+    <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
+      data-action="/retail-admin/stations/{{ st.id }}/update"
+      data-name="{{ st.name }}" data-branch_id="{{ st.branch_id or '' }}" data-sort_order="{{ st.sort_order }}">Tahrirlash</button>
+    <form method="post" action="/retail-admin/stations/{{ st.id }}/toggle"><input type="hidden" name="back" value="detail"><button type="submit" class="ghost">{{ "O'chirish" if st.is_active else "Yoqish" }}</button></form>
+    <form method="post" action="/retail-admin/stations/{{ st.id }}/delete" onsubmit="return confirm('«{{ st.name }}» ro\'yxatdan olib tashlansinmi? Sotuvlar saqlanadi.')"><button type="submit" class="ghost" style="color:#b91c1c">Olib tashlash</button></form>
+    {% endif %}
+  </div>
+  <div class="grid cols4" style="margin-top:12px">
+    <div class="stat"><div class="n">{{ lifetime.sales }}</div><div class="l">Barcha vaqt — cheklar</div></div>
+    <div class="stat"><div class="n">{{ lifetime.revenue|money }}</div><div class="l">Barcha vaqt — tushum (so'm)</div></div>
+    <div class="stat"><div class="n">{{ lifetime.first.strftime('%d.%m.%Y') if lifetime.first else '—' }}</div><div class="l">Birinchi sotuv</div></div>
+    <div class="stat"><div class="n">{{ lifetime.last.strftime('%d.%m.%Y %H:%M') if lifetime.last else '—' }}</div><div class="l">Oxirgi sotuv</div></div>
+  </div>
+  <p class="muted" style="margin:10px 0 0">ID {{ st.id }} · o'rin {{ st.sort_order }} · ochilgan {{ st.created_at.strftime('%d.%m.%Y %H:%M') if st.created_at else '—' }}</p>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <h2 style="margin:0">Hozir kassada</h2>
+    {% if live and live.is_open %}<span class="badge b-ok">smena ochiq{% if live.opened_at %} · {{ live.opened_at.strftime('%d.%m %H:%M') }}{% if live.opened_by_name %} · {{ live.opened_by_name }}{% endif %}{% endif %}</span>
+    {% else %}<span class="badge b-warn">smena yopiq{% if live and live.closed_at %} · {{ live.closed_at.strftime('%d.%m %H:%M') }}{% if live.closed_by_name %} · {{ live.closed_by_name }}{% endif %}{% endif %}</span>{% endif %}
+    {% if live and live.occupant %}
+      <span class="badge {{ 'b-mute' if live.occupant.stale else 'b-info' }}">{{ live.occupant.name }} · {{ live.occupant.since.strftime('%H:%M') if live.occupant.since else '' }} dan{% if live.occupant.stale %} · signal yo'q{% endif %}</span>
+    {% else %}<span class="badge b-mute">kassir yo'q</span>{% endif %}
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/retail-admin/stations/{{ st.id }}?{{ qs() }}">Yangilash</a>
+    {% if writable %}
+      {% if live and live.is_open %}<form method="post" action="/retail-admin/stations/{{ st.id }}/close"><input type="hidden" name="back" value="detail"><button type="submit" class="ghost">Smenani yopish</button></form>
+      {% else %}<form method="post" action="/retail-admin/stations/{{ st.id }}/open"><input type="hidden" name="back" value="detail"><button type="submit">Smenani ochish</button></form>{% endif %}
+      {% if live and live.occupant %}<form method="post" action="/retail-admin/stations/{{ st.id }}/release" onsubmit="return confirm('«{{ st.name }}» bo\'shatilsinmi? Kassirning dasturi keyingi signalda buni biladi.')"><input type="hidden" name="back" value="detail"><button type="submit" class="ghost">Bo'shatish</button></form>{% endif %}
+    {% endif %}
+  </div>
+  {% if live %}
+  <p class="muted" style="margin:8px 0 0">Smena ko'rsatkichlari: {{ live.since.strftime('%d.%m.%Y %H:%M') }} — {{ live.until.strftime('%H:%M') if live.is_open else live.until.strftime('%d.%m.%Y %H:%M') }}{% if live.occupant and live.occupant.device_id %} · qurilma {{ live.occupant.device_id }}{% endif %}</p>
+  <div class="grid cols4" style="margin-top:10px">
+    <div class="stat"><div class="n">{{ live.sales }}</div><div class="l">Cheklar</div></div>
+    <div class="stat"><div class="n">{{ live.revenue|money }}</div><div class="l">Tushum (so'm)</div></div>
+    <div class="stat"><div class="n">{{ live.cash_total|money }}</div><div class="l">Kassada naqd (so'm)</div></div>
+    <div class="stat"><div class="n">{{ live.items_count|money }}</div><div class="l">Sotilgan miqdor</div></div>
+  </div>
+  <div class="grid cols2" style="margin-top:8px">
+    <div>
+      <h3>To'lov turlari</h3>
+      <table>{% for p in live.by_payment %}<tr><td>{{ p.type }}</td><td class="num">{{ p.amount|money }}</td></tr>{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</table>
+      <h3 style="margin-top:10px">Kassirlar (smena)</h3>
+      <table><tr><th>Kim</th><th class="num">Cheklar</th><th class="num">Miqdor</th><th class="num">Tushum</th></tr>
+        {% for c in live.by_cashier %}<tr><td>{{ c.name }}</td><td class="num">{{ c.sales }}</td><td class="num">{{ c['items']|money }}</td><td class="num">{{ c.revenue|money }}</td></tr>{% else %}<tr><td class="muted" colspan="4">—</td></tr>{% endfor %}
+      </table>
+    </div>
+    <div>
+      <h3>Nimalar sotildi</h3>
+      <div class="tablewrap" style="max-height:420px;overflow:auto"><table>
+        <tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Summa</th></tr>
+        {% for it in live['items'] %}<tr><td>{{ it.name }}</td><td class="num">{{ it.quantity|money }}</td><td class="num">{{ it.amount|money }}</td></tr>{% else %}<tr><td class="muted" colspan="3">Smenada sotuv yo'q</td></tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:12px">
+  <form class="toolbar" method="get" action="/retail-admin/stations/{{ st.id }}">
+    <div><label>Dan</label><input type="date" name="from" value="{{ from_ }}"></div>
+    <div><label>Gacha</label><input type="date" name="to" value="{{ to }}"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    <div class="spacer"></div>
+    <span class="count-pill">{{ row.sales }} chek · {{ row.revenue|money }} so'm</span>
+    <a class="btn ghost" href="/retail-admin/stations/report?from={{ from_ }}&to={{ to }}{% if st.branch_id %}&branch={{ st.branch_id }}{% endif %}">Umumiy hisobot</a>
+  </form>
+  <div class="grid cols4" style="margin-top:10px">
+    <div class="stat"><div class="n">{{ row.sales }}</div><div class="l">Cheklar</div></div>
+    <div class="stat"><div class="n">{{ row['items']|money }}</div><div class="l">Miqdor</div></div>
+    <div class="stat"><div class="n">{{ row.revenue|money }}</div><div class="l">Tushum (so'm)</div></div>
+    <div class="stat"><div class="n">{{ row.avg_check|money }}</div><div class="l">O'rtacha chek (so'm)</div></div>
+    <div class="stat"><div class="n">{{ row.returns }} · {{ row.returned|money }}</div><div class="l">Qaytarishlar · so'm</div></div>
+  </div>
+  <div class="grid cols2" style="margin-top:8px">
+    <div>
+      <h3>To'lov turlari</h3>
+      <table>{% for p in row.by_payment %}<tr><td>{{ p.type }}</td><td class="num">{{ p.amount|money }}</td></tr>{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</table>
+    </div>
+    <div>
+      <h3>Kassirlar</h3>
+      <table><tr><th>Kim</th><th class="num">Cheklar</th><th class="num">Miqdor</th><th class="num">Tushum</th></tr>
+        {% for c in row.by_cashier %}<tr><td>{{ c.name }}</td><td class="num">{{ c.sales }}</td><td class="num">{{ c['items']|money }}</td><td class="num">{{ c.revenue|money }}</td></tr>{% else %}<tr><td class="muted" colspan="4">—</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid cols2" style="margin-top:12px">
+  <div class="card">
+    <h3>Kunlar kesimida</h3>
+    <div class="tablewrap"><table>
+      <tr><th>Kun</th><th class="num">Cheklar</th><th class="num">Tushum</th></tr>
+      {% for d in days %}<tr><td>{{ d.day.strftime('%d.%m.%Y') }}</td><td class="num">{{ d.sales }}</td><td class="num">{{ d.revenue|money }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Davrda sotuv yo'q</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h3>Oxirgi cheklar <span class="muted" style="font-weight:400;font-size:12px">(davr ichida, oxirgi 100 ta)</span></h3>
+    <div class="tablewrap"><table>
+      <tr><th>Chek</th><th>Vaqt</th><th>Kassir</th><th class="num">Summa</th><th class="num">Chegirma</th><th>To'lov</th><th>Holat</th></tr>
+      {% for s in recent %}
+      <tr>
+        <td><a href="/retail-admin/sales/{{ s.id }}">#{{ s.id }}</a><div class="muted" style="font-size:11px">{{ s.external_id }}</div></td>
+        <td>{{ s.at.strftime('%d.%m.%Y %H:%M') if s.at else '—' }}</td>
+        <td>{{ s.cashier }}</td>
+        <td class="num">{{ s.total|money }}</td>
+        <td class="num">{{ s.discount|money }}</td>
+        <td>{{ s.payments }}</td>
+        <td>{% if s.status == 'COMPLETED' %}<span class="badge b-ok">yakunlangan</span>{% elif s.status == 'PARTIAL_RETURN' %}<span class="badge b-warn">qisman qaytarilgan</span>{% elif s.status == 'RETURNED' %}<span class="badge b-warn">qaytarilgan</span>{% else %}<span class="badge b-mute">{{ s.status|lower }}</span>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="muted">Davrda chek yo'q</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Sotuv nuqtasini tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <input type="hidden" name="back" value="detail">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">— umumiy —</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div><label>O'rin</label><input name="sort_order" type="number" min="0" value="0"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+<div class="card" style="margin-top:12px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+    <h2 style="margin:0">X / Z hisobotlar</h2>
+    <span class="muted" style="font-size:12px">Kassadan olingan smena hisobotlari — Z smenani yopadi, raqamlanadi; X oraliq</span>
+  </div>
+  <div class="tablewrap"><table id="shift-reports">
+    <tr><th>Turi</th><th>№</th><th>Davr</th><th class="num">Cheklar</th><th class="num">Jami</th><th class="num">Olingan</th><th class="num">Qarz</th><th class="num">Qaytarish</th><th>Kim oldi</th><th>Tasdiqladi</th><th></th></tr>
+    {% for r in shift_reports %}
+    <tr>
+      <td><span class="badge {{ 'b-bad' if r.kind == 'Z' else 'b-ok' }}">{{ r.kind }}</span></td>
+      <td>{{ r.number or '—' }}</td>
+      <td class="muted">{{ r.period_from.strftime('%d.%m %H:%M') }} — {{ r.period_to.strftime('%d.%m %H:%M') }}</td>
+      <td class="num">{{ r.sales }}</td>
+      <td class="num">{{ r.gross|money }}</td>
+      <td class="num">{{ r.received|money }}</td>
+      <td class="num">{{ r.debt|money }}</td>
+      <td class="num">{{ r.returns }} / {{ r.returned|money }}</td>
+      <td>{{ r.generated_by_name or '' }}</td>
+      <td>{{ r.supervisor_name or '' }}</td>
+      <td><a href="/retail-admin/shift-reports/{{ r.id }}">Ochish</a></td>
+    </tr>
+    {% else %}<tr><td colspan="11" class="muted">Hali hisobot olinmagan</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

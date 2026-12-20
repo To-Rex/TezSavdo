@@ -1,0 +1,609 @@
+{# Fitnes zal sahifalari uchun yagona uslub — admin panelning CSS o'zgaruvchilari ustida (base.html). #}
+{# Qoidalar: bitta karta turi, bitta tugma o'lchami, bitta holat nishoni; hech qanday inline rang yo'q — #}
+{# hammasi mavzu o'zgaruvchilaridan, shu sabab qorong'i/kunduzgi rejimda ham to'g'ri ko'rinadi. #}
+<style>
+/* ============================================================================
+   0. O'LCHOV TIZIMI (2026-12-04)
+   ----------------------------------------------------------------------------
+   Bir marta e'lon qilinadi, hamma joyda shu qadamlar ishlatiladi — shuning uchun
+   kartalar, plitkalar, tugmalar va oraliqlar bir ritmda turadi (simmetriya).
+   Yangi sahifa yozganda qo'lda `14px` yozma — token oling.
+   ========================================================================== */
+:root{
+  --ft-gap:14px;              /* asosiy oraliq: kartalar orasi, grid gapi */
+  --ft-gap-lg:20px;           /* bo'limlar orasi */
+  --ft-pad:18px;              /* karta ichki cheti */
+  --ft-pad-sm:13px;           /* ixcham karta / plitka */
+  --ft-r:16px;                /* karta radiusi */
+  --ft-r-sm:10px;             /* maydon / kichik tugma radiusi */
+  --ft-line:1px;
+  --ft-ctl:38px;              /* maydon va tugma balandligi (bir o'lchov) */
+  --ft-ctl-sm:32px;
+  --ft-tint:color-mix(in srgb, var(--accent) 7%, var(--card));
+  --ft-ring:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  --ft-lift:0 1px 2px rgba(16,24,20,.05), 0 14px 34px -22px rgba(16,24,20,.45);
+  --ft-flat:0 1px 2px rgba(16,24,20,.045);
+}
+[data-theme="dark"]{ --ft-lift:0 1px 2px rgba(0,0,0,.4), 0 16px 40px -24px rgba(0,0,0,.9); }
+
+/* ============================================================================
+   1. SAHIFA O'RAMI
+   ========================================================================== */
+.ft-page{display:flex;flex-direction:column;gap:var(--ft-gap);min-width:0}
+.ft-page > *{min-width:0}
+
+/* Ko'rsatkich plitkalari qatori — barcha sahifalarda bir xil ritm */
+.ft-grid{display:grid;gap:var(--ft-gap);align-items:stretch;
+  grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+
+/* Ikki ustunli tarkib. `stretch` — qo'shni kartalar cheti bir chiziqda turadi. */
+.ft-split{display:grid;gap:var(--ft-gap);align-items:stretch;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.ft-split > *{min-width:0}
+@media (max-width:980px){ .ft-split{grid-template-columns:1fr} }
+
+/* ---- A'ZO KARTOCHKASI: asosiy + yon panel (sticky) --------------------------
+   Muammo: ikki mustaqil ustun uzunligi har xil bo'lib, pastda katta bo'sh joy
+   qolardi va ko'z «ikki qator» bo'lib ko'rardi. Endi asosiy ustun ma'lumotni,
+   yon panel amallarni oladi va ekranda yopishib turadi — kartochka bo'ylab
+   yurganda ham «Sotish / Qarz / Muzlatish» qo'l ostida bo'ladi.
+   ---------------------------------------------------------------------------- */
+.ft-detail{display:grid;gap:var(--ft-gap);align-items:start;
+  grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr)}
+.ft-detail-main,.ft-detail-side{display:flex;flex-direction:column;gap:var(--ft-gap);min-width:0}
+.ft-detail-side{position:sticky;top:14px;align-self:start}
+@media (max-width:1080px){
+  .ft-detail{grid-template-columns:1fr}
+  .ft-detail-side{position:static;order:-1}   /* tor ekranda amallar tepada */
+}
+
+/* ============================================================================
+   2. KARTA
+   ========================================================================== */
+.ft-card{position:relative;display:flex;flex-direction:column;min-width:0;
+  padding:var(--ft-pad);border:var(--ft-line) solid var(--line);border-radius:var(--ft-r);
+  background:var(--card);box-shadow:var(--ft-flat);
+  transition:border-color .16s ease, box-shadow .2s ease}
+/* Teng balandlik faqat to'r ichida — vertikal oqimda `height:100%` kartani cho'zib yuboradi */
+.ft-grid > .ft-card,.ft-split > .ft-card,.ft-pos > .ft-card{height:100%}
+/* Karta filtr paneli bo'lib xizmat qilsa — gorizontal qator bo'lib qoladi */
+.ft-card.ft-toolbar{flex-direction:row;align-items:flex-end;flex-wrap:wrap;gap:9px}
+/* tepadagi yumshoq yorug'lik chizig'i — karta «qog'oz» bo'lib ko'rinadi */
+.ft-card::before{content:"";position:absolute;inset:0 0 auto;height:1px;border-radius:var(--ft-r) var(--ft-r) 0 0;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 26%,transparent),transparent);
+  opacity:.55;pointer-events:none}
+.ft-card:hover{border-color:var(--line-hover);box-shadow:var(--ft-lift)}
+
+/* sarlavha qatori: ikonka · nom · o'ngga surilgan izoh */
+.ft-card > h2.ft-title{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:13px;
+  font-weight:750;letter-spacing:-.012em;line-height:1.3;color:var(--ink);text-transform:none}
+.ft-card > h2.ft-title .ft-ico{display:grid;place-items:center;width:27px;height:27px;flex:none;
+  border-radius:9px;background:var(--accent-soft);color:var(--accent-ink)}
+.ft-card > h2.ft-title .ft-ico svg.ft-ic{width:15px;height:15px}
+.ft-card > h2.ft-title .ft-sub{margin-left:auto;flex:none;font-size:10.5px;font-weight:650;color:var(--muted);
+  letter-spacing:.01em;text-transform:none;font-variant-numeric:tabular-nums}
+/* chap urg'u chizig'i (holat kartasi) */
+.ft-card.ft-accent{border-left:3px solid var(--c, var(--accent));padding-left:calc(var(--ft-pad) - 2px)}
+/* karta ichidagi oxirgi element pastga yopishadi — tugmalar bir chiziqda */
+.ft-card > :last-child{margin-bottom:0}
+
+/* ============================================================================
+   3. KO'RSATKICH PLITKASI (vertikal) — bosh sahifa / kassa / hisobot
+   ========================================================================== */
+.ft-tile{display:block;position:relative;height:100%;min-width:0;
+  padding:15px 17px;border:var(--ft-line) solid var(--line);border-radius:var(--ft-r);
+  background:var(--card);box-shadow:var(--ft-flat);color:inherit;text-decoration:none;
+  transition:border-color .16s ease, box-shadow .2s ease, transform .16s ease}
+a.ft-tile:hover{border-color:var(--line-hover);box-shadow:var(--ft-lift);transform:translateY(-1px)}
+.ft-tile .lbl,.ft-tile .num,.ft-tile .cap{text-align:left}
+.ft-tile .lbl{display:block;margin:0 0 7px;font-size:9.5px;font-weight:760;letter-spacing:.075em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-tile .num{display:block;font-size:26px;font-weight:800;letter-spacing:-.035em;line-height:1.1;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum";color:var(--ink);overflow-wrap:anywhere}
+.ft-tile .cap{display:block;margin-top:5px;font-size:11px;line-height:1.45;color:var(--muted)}
+.ft-tile .cap a{color:var(--accent-ink);font-weight:680;text-decoration:none}
+.ft-tile .cap a:hover{text-decoration:underline}
+.ft-tile.t-ok .num{color:var(--ok)}
+.ft-tile.t-warn .num{color:var(--warn)}
+.ft-tile.t-bad .num{color:var(--bad)}
+.ft-tile.t-info .num{color:var(--accent-ink)}
+/* `t-info` — «jami/ko'rsatilgan» kabi ma'lumot; fitnes zalda kompaniya urg'usi bilan
+   bir oilada turadi (ko'k — boshqa kompaniya turining rangi). */
+.ft-tile.t-n .num{color:var(--ink)}
+
+/* ============================================================================
+   4. RO'YXAT (kalit → qiymat qatorlari)
+   ========================================================================== */
+.ft-list{display:flex;flex-direction:column;font-size:13px}
+.ft-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 0;border-bottom:1px solid var(--line2);min-width:0}
+.ft-row > *{flex-shrink:0}
+.ft-row > div:first-child{flex-shrink:1;min-width:0}
+.ft-row:last-child{border-bottom:0}
+.ft-row .k{color:var(--muted);font-size:12.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-row .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.ft-row.link{cursor:pointer}
+.ft-row.link:hover .k{color:var(--accent-ink)}
+
+/* ============================================================================
+   5. HOLAT NISHONI
+   ========================================================================== */
+.ft-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+  font-size:11px;font-weight:700;line-height:1.45;white-space:nowrap;letter-spacing:.005em;
+  border:1px solid transparent}
+.ft-chip::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.9}
+.ft-chip.no-dot::before{display:none}
+.ft-g{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 18%,transparent)}
+.ft-y{background:var(--warnbg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 18%,transparent)}
+.ft-r{background:var(--badbg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 18%,transparent)}
+.ft-i{background:var(--infobg);color:var(--info);border-color:color-mix(in srgb,var(--info) 18%,transparent)}
+.ft-v{background:var(--violetbg);color:var(--violet);border-color:color-mix(in srgb,var(--violet) 18%,transparent)}
+.ft-n{background:var(--line2);color:var(--muted);border-color:var(--line)}
+
+/* ============================================================================
+   6. TUGMA
+   ========================================================================== */
+.ft-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+.ft-actions .btn,.ft-actions button{font-size:12.5px}
+.ft-btn-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:650;
+  color:var(--accent-ink);white-space:nowrap}
+.ft-btn-link:hover{text-decoration:underline}
+
+/* umumiy panel `.btn` i fitnes sahifalarida urg'u rangida (loyiha va'dasi: bir oila).
+   `.btn` klassi BO'LMAGAN tugmalar ham qamrab olinadi — aks holda forma ichidagi
+   `Saqlash / Sotish / Muzlatish` panelning qora rangida qolib, sahifa «chala» ko'rinadi. */
+.ft-page .btn,.ft-page button.btn,
+.ft-page .ft-form button:not(.ghost):not(.ft-btn):not(.ft-btn-primary):not([class*="danger"]){background:var(--accent);color:var(--on-ink);
+  border:1px solid var(--accent);border-radius:var(--ft-r-sm);font-weight:650;
+  transition:filter .14s ease, background .14s ease, border-color .14s ease}
+.ft-page .btn:hover,.ft-page button.btn:hover,
+.ft-page .ft-form button:not(.ghost):not(.ft-btn):not(.ft-btn-primary):not([class*="danger"]):hover{filter:brightness(.94);opacity:1}
+.ft-page .ft-form button:focus-visible{outline:none;box-shadow:var(--ft-ring)}
+.ft-page .btn:focus-visible,.ft-page button.btn:focus-visible{outline:none;box-shadow:var(--ft-ring)}
+.ft-page .btn.ghost,.ft-page button.btn.ghost{background:var(--card);color:var(--ink2);
+  border:1px solid var(--line)}
+.ft-page .btn.ghost:hover{background:var(--card2);border-color:var(--line-hover)}
+.ft-page .btn.danger,.ft-page button.btn.danger{background:var(--card);color:var(--bad);
+  border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line))}
+
+/* ixcham tugma (terminal, jadval satrlari) */
+.ft-btn[hidden]{display:none}   /* `hidden` atributi tugma uslubidan ustun */
+.ft-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:var(--ft-ctl);padding:0 14px;border:1px solid var(--line);border-radius:var(--ft-r-sm);
+  background:var(--card);color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer;
+  transition:background .14s ease,border-color .14s ease,box-shadow .14s ease}
+.ft-btn:hover{background:var(--card2);border-color:var(--line-hover)}
+.ft-btn:focus-visible{outline:none;box-shadow:var(--ft-ring)}
+.ft-btn:disabled{opacity:.5;cursor:default}
+.ft-btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+.ft-btn-primary:hover{filter:brightness(.94)}
+.ft-btn-danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+.ft-btn-danger:hover{background:var(--badbg)}
+.ft-btn-sm{height:var(--ft-ctl-sm);padding:0 11px;font-size:11.5px}
+
+/* ============================================================================
+   7. FORMA / FILTR PANELI
+   ========================================================================== */
+.ft-form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));
+  align-items:start}
+.ft-form > .full{grid-column:1/-1}
+.ft-form label,.ft-toolbar label,.ft-search label,.ft-field > label{display:block;margin-bottom:6px;
+  font-size:11px;font-weight:700;letter-spacing:.012em;color:var(--muted)}
+.ft-form input,.ft-form select,.ft-form textarea,
+.ft-toolbar input,.ft-toolbar select{width:100%;min-height:var(--ft-ctl)}
+/* Chekbox/radio maydon o'lchamini OLMAYDI (aks holda 38px kub bo'lib qoladi) */
+.ft-form input[type=checkbox],.ft-form input[type=radio],
+.ft-toolbar input[type=checkbox],.ft-toolbar input[type=radio]{
+  width:15px;height:15px;min-height:0;padding:0;flex:none}
+.ft-form input[type=checkbox]{width:auto}
+.ft-form .ft-check,.ft-toolbar .ft-check{display:flex;align-items:center;gap:8px;padding:0;
+  font-size:12.5px;font-weight:600;color:var(--ink2);min-height:var(--ft-ctl);cursor:pointer}
+.ft-form .ft-check label,.ft-toolbar .ft-check label,.ft-form .ft-check span{
+  margin:0;font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:0}
+
+/* filtr qatori — maydonlar pastga tekislanadi, tugma ham bir chiziqda */
+.ft-toolbar{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap}
+.ft-toolbar > div{min-width:0}
+.ft-toolbar .grow{flex:1;min-width:min(200px,100%)}
+.ft-toolbar .btn,.ft-toolbar .ft-btn{flex:none}
+
+/* qidiruv (check-in) */
+.ft-search{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.ft-search > div:first-child{flex:1;min-width:min(250px,100%)}
+.ft-search input{font-size:15px;min-height:46px;padding-left:14px}
+
+/* bitta qatordagi kichik forma (override PIN + sabab + tugma) — hammasi bir chiziqda */
+.ft-inline{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:0;width:100%}
+.ft-inline .btn,.ft-inline .ft-btn{flex:none}
+.ft-field > label{display:block;margin-bottom:5px;font-size:11px;font-weight:700;color:var(--muted)}
+.ft-field input,.ft-field select{width:100%;min-height:var(--ft-ctl)}
+
+/* ============================================================================
+   8. IZOH / BO'SH HOLAT
+   ========================================================================== */
+/* forma ichidagi guruh sarlavhasi (sozlamalar) — sahifadagi boshqa yorliqlar bilan bir xil */
+.ft-section-label{margin:0 0 9px;font-size:10px;font-weight:760;letter-spacing:.075em;
+  text-transform:uppercase;color:var(--muted)}
+
+/* Ogohlantirish qatori (masalan «Smena ochilmagan»): ikonka · matn · tugma bir chiziqda.
+   Avval inline flex edi — tor kartada tugma matn ostiga sakrardi. */
+.ft-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ft-banner-ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;
+  background:var(--warnbg);color:var(--warn)}
+.ft-banner-txt{flex:1;min-width:min(190px,100%);font-size:12.5px;line-height:1.5}
+.ft-banner-txt b{display:block;font-size:13px;font-weight:700;color:var(--ink)}
+.ft-banner-txt span{display:block;color:var(--muted)}
+.ft-banner > .ft-btn{flex:none;margin-left:auto}
+@media (max-width:460px){ .ft-banner > .ft-btn{margin-left:0;width:100%} }
+
+/* «Diqqat talab qiladi» — ikki guruh: keng kartada yonma-yon, tor kartada ustma-ust.
+   Har guruh o'z sarlavhasi (nuqta + nom + son) bilan — avval oddiy matn edi. */
+.ft-attn{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+.ft-attn > section{min-width:0}
+.ft-attn-h{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:10.5px;font-weight:760;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ft-attn-dot{flex:none;width:6px;height:6px;border-radius:50%}
+.ft-attn-dot.is-warn{background:var(--warn)}
+.ft-attn-dot.is-bad{background:var(--bad)}
+.ft-attn-cnt{margin-left:auto;padding:1px 7px;border-radius:999px;background:var(--line2);
+  color:var(--ink2);font-size:10px;font-weight:750;letter-spacing:0;font-variant-numeric:tabular-nums}
+.ft-hint{margin-top:10px;font-size:11.5px;line-height:1.6;color:var(--muted)}
+.ft-hint b{color:var(--ink2);font-weight:650}
+.ft-note{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--ink2)}
+.ft-note.muted{color:var(--muted)}
+.ft-note a{color:var(--accent-ink);font-weight:650;text-decoration:underline}
+.ft-st{font-size:11.5px;line-height:1.55;color:var(--muted)}
+.ft-st.ok{color:var(--ok)}
+.ft-st.bad{color:var(--bad)}
+
+/* ---- YUZ TERMINALI: rasm + ma'lumot yonma-yon, amallar ostida bir tekis ------
+   Avval inline `display:flex` bilan qurilgan edi: tor ustunda tugmalar rasm
+   ostiga sakrab, kartani notekis qilardi. Endi tuzilma CSS'da. */
+.ft-face{display:grid;gap:16px;grid-template-columns:auto minmax(0,1fr);align-items:start}
+.ft-face-photo{width:112px;height:140px;flex:none;display:grid;place-items:center;overflow:hidden;
+  border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.ft-face-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ft-face-body{display:flex;flex-direction:column;gap:9px;min-width:0}
+.ft-face-terms{font-size:11.5px;font-weight:600;color:var(--ink2);text-align:right;
+  overflow-wrap:anywhere;white-space:normal}
+/* Rozilik qatori: chip o'ngga, matn chapga — bir tekis chiziq */
+.ft-face .ft-row{align-items:center}
+.ft-face .ft-row .v{justify-self:end}
+.ft-face-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.ft-face-actions .ft-btn{flex:none}
+/* «⋯» tugmasi — amallar qatorining oxirida */
+.ft-face-more{position:absolute;top:14px;right:16px}
+#ft-face{position:relative}
+@media (max-width:560px){ .ft-face{grid-template-columns:1fr} .ft-face-photo{width:100%;height:130px} }
+
+/* ============================================================================
+   9. JADVAL
+   ========================================================================== */
+/* Karta — `container` konteksti: ichidagi jadval KARTANING kengligini biladi.
+   Shu sabab tor ustunda ham jadval tashqariga chiqmaydi (viewport'dan qat'i nazar). */
+.ft-card{container-type:inline-size;container-name:ftcard}
+
+/* Jadvaldagi ism/havola — YASHIL EMAS (har bir qator yashil bo'lsa ko'z charchaydi):
+   matn oddiy rangda, hover'da urg'u + nozik tag chizig'i. */
+table.ft-t a{color:var(--ink);text-decoration:none}
+table.ft-t a:hover{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
+table.ft-t a.btn,table.ft-t a.btn:hover{color:var(--ink);text-decoration:none}
+table.ft-t th:first-child,table.ft-t td:first-child{padding-left:2px}
+table.ft-t th:last-child,table.ft-t td:last-child{padding-right:2px}
+.ft-table-wrap{overflow-x:auto;margin-top:4px}
+table.ft-t{font-size:12.6px}
+table.ft-t th{position:sticky;top:0;z-index:1;background:var(--card);white-space:nowrap}
+table.ft-t td,table.ft-t th{vertical-align:middle}
+table.ft-t tbody tr:hover{background:var(--row-hover)}
+table.ft-t td.nowrap,table.ft-t th.nowrap{white-space:nowrap}
+.ft-num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";text-align:right}
+
+/* ---- TOR KARTA: jadval → ustunli kartochkalar --------------------------------
+   Ustun sarlavhalari `data-l` atributidan olinadi (har `<td data-l="Summa">`).
+   Shu sabab keng jadval tor ustunda «siqilib» bukilmaydi ham, tashqariga ham
+   chiqmaydi — har qator o'qish uchun qulay blok bo'lib qoladi.
+   `data-l` yo'q katak sarlavhasiz (to'liq kenglikda) chiqadi.
+   ---------------------------------------------------------------------------- */
+@container ftcard (max-width: 520px){
+  table.ft-t.stack{display:block;font-size:12.8px}
+  table.ft-t.stack thead{display:none}
+  table.ft-t.stack tbody{display:flex;flex-direction:column;gap:0}
+  table.ft-t.stack tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;
+    align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line2)}
+  /* Kataklar USTMA-UST (bitta ustun): sarlavha chapda, qiymat o'ngda. Avval ikki ustunli
+     to'r edi — sarlavha va qiymat turli qatorlarga tushib, qorishib ketardi. */
+  table.ft-t.stack tr{grid-template-columns:1fr}
+  table.ft-t.stack tr:last-child{border-bottom:0;padding-bottom:0}
+  table.ft-t.stack tr:first-child{padding-top:0}
+  table.ft-t.stack tbody tr:hover{background:none}
+  table.ft-t.stack td{display:block;padding:0;border:0;text-align:left;min-width:0}
+  /* sarlavhali katak — chapda nom, o'ngda qiymat (`.ft-num` ham flex bo'lishi shart —
+     aks holda u `display:block` yozib, qatorni buzadi) */
+  table.ft-t.stack td[data-l]{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  table.ft-t.stack td[data-l]::before{content:attr(data-l);flex:none;font-size:10.5px;font-weight:700;
+    letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+  /* birinchi sarlavhali katak — qator nomi: yorliq kichik ustki qatorda, qiymat katta.
+     Yorliqni yashirmaymiz — «03.12 09:00» nimani anglatishini bilish kerak. */
+  table.ft-t.stack td[data-l]:first-child{grid-column:1/-1;display:block;
+    font-size:13.5px;font-weight:700;letter-spacing:-.012em;margin-bottom:4px}
+  table.ft-t.stack td[data-l]:first-child::before{display:block;margin-bottom:1px;
+    font-size:9.5px;font-weight:760;letter-spacing:.06em}
+  table.ft-t.stack td[data-l].ft-num{display:flex;text-align:left}
+  table.ft-t.stack td[data-l].ft-num::before{text-align:left}
+  table.ft-t.stack td.ft-num{text-align:right;font-weight:650}
+  /* amallar katagi — o'ng pastda */
+  table.ft-t.stack td.stack-actions{grid-column:1/-1;margin-top:8px;display:flex;gap:6px;
+    flex-wrap:wrap;justify-content:flex-end}
+  table.ft-t.stack td.stack-actions:empty{display:none}
+  table.ft-t.stack td.stack-actions:before{display:none}
+}
+.ft-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.ft-table th{text-align:left;padding:8px 10px;font-size:10px;font-weight:760;letter-spacing:.065em;
+  text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.ft-table td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:top}
+.ft-table tr:last-child td{border-bottom:0}
+.ft-td-actions{white-space:nowrap;display:flex;gap:5px;flex-wrap:wrap}
+/* jadval qatoridagi amallar — hammasi bir balandlikda (tugma · maydon · ✕) */
+.ft-row-actions{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.ft-row-actions form{display:flex;gap:6px;align-items:center;margin:0}
+.ft-row-actions input,.ft-row-actions select{width:104px;min-height:var(--ft-ctl-sm);
+  padding:2px 8px;font-size:11.5px}
+.ft-row-actions .ft-btn,.ft-row-actions .btn{flex:none}
+.ft-form-row > td{background:var(--card2);padding:13px}
+
+/* ============================================================================
+   10. KATTA RAQAM / XULOSA / LOG
+   ========================================================================== */
+.ft-big{font-size:25px;font-weight:800;line-height:1.1;letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ft-sub-big{margin-top:3px;font-size:11.5px;color:var(--muted)}
+.ft-rows{display:grid;gap:7px;margin-top:10px}
+.ft-rows > div{display:flex;gap:12px;justify-content:space-between;font-size:12.5px;
+  padding-bottom:7px;border-bottom:1px dashed var(--line2)}
+.ft-rows > div:last-child{border-bottom:0;padding-bottom:0}
+.ft-rows span{color:var(--muted)}
+.ft-rows b{text-align:right;font-weight:650;color:var(--ink);word-break:break-word}
+.ft-log{margin:10px 0 0;max-height:220px;overflow:auto;padding:11px 13px;border-radius:var(--ft-r-sm);
+  border:1px solid var(--line);background:var(--card2);color:var(--ink2);font-size:11px;line-height:1.6;
+  font-family:var(--mono,ui-monospace,SFMono-Regular,Menlo,monospace);white-space:pre-wrap}
+
+/* ============================================================================
+   11. CHECK-IN NATIJASI
+   ========================================================================== */
+.ft-checkin{position:relative;border:1px solid var(--line);border-left-width:4px;
+  border-radius:var(--ft-r);background:var(--card);box-shadow:var(--ft-flat);padding:17px 19px}
+.ft-checkin.is-g{border-left-color:var(--ok)}
+.ft-checkin.is-y{border-left-color:var(--warn)}
+.ft-checkin.is-r{border-left-color:var(--bad)}
+.ft-checkin-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.ft-checkin-name{margin:0;font-size:17px;font-weight:760;letter-spacing:-.022em;line-height:1.25}
+.ft-checkin-meta{margin-top:5px;display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ft-checkin-meta svg.ft-ic{opacity:.7}
+.ft-checkin .ft-chip{font-size:12px;padding:6px 14px}
+.ft-checkin .ft-actions{margin-top:14px}
+
+/* ============================================================================
+   12. POS
+   ========================================================================== */
+.ft-pos{display:grid;gap:var(--ft-gap);align-items:start;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,.9fr)}
+@media (max-width:1050px){ .ft-pos{grid-template-columns:1fr} }
+.ft-pos-grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.ft-pos-tile{display:flex;flex-direction:column;gap:5px;text-align:left;min-width:0;padding:12px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;
+  transition:border-color .14s ease, background .14s ease, transform .14s ease, box-shadow .14s ease}
+.ft-pos-tile:hover:not(:disabled){border-color:var(--accent);background:var(--ft-tint);
+  transform:translateY(-1px);box-shadow:var(--ft-lift)}
+.ft-pos-tile:focus-visible{outline:none;box-shadow:var(--ft-ring)}
+.ft-pos-tile:disabled{opacity:.42;cursor:not-allowed}
+.ft-pos-tile b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:12.5px;font-weight:700;line-height:1.32;color:var(--ink);text-align:left}
+.ft-pos-tile .pr{display:block;font-size:15px;font-weight:800;letter-spacing:-.025em;text-align:left;
+  color:var(--ink);font-variant-numeric:tabular-nums}
+.ft-pos-tile .pr small{font-size:9.5px;font-weight:600;color:var(--muted)}
+.ft-pos-tile .st{display:block;font-size:10.5px;text-align:left;color:var(--muted)}
+.ft-pos-tile .st.out{color:var(--bad)}
+
+.ft-cart{display:flex;flex-direction:column;min-height:90px}
+.ft-cart-row{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;gap:10px;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--line2)}
+.ft-cart-row .nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-cart-row .un{margin-top:1px;font-size:10.5px;color:var(--muted)}
+.ft-cart-row input{width:100%;height:var(--ft-ctl-sm);padding:2px 6px;text-align:center;font-size:12.5px}
+.ft-cart-row .sum{min-width:78px;text-align:right;font-size:12.5px;font-weight:700;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.ft-cart-empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:12.5px}
+
+.ft-money{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:12.8px}
+.ft-money > span:first-child{color:var(--muted)}
+.ft-money .v{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.ft-money.total{margin-top:6px;padding-top:11px;border-top:1px solid var(--line);font-size:15px}
+.ft-money.total > span:first-child{color:var(--ink);font-weight:650}
+.ft-money.total .v{font-size:20px;font-weight:800;letter-spacing:-.025em}
+.ft-pay{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ft-pay > div{min-width:0}
+/* Uch ustun faqat yetarli joy bo'lsa — aks holda maydon tashqariga chiqadi */
+@container ftcard (max-width: 430px){ .ft-pay{grid-template-columns:1fr} }
+@media (max-width:460px){ .ft-pay{grid-template-columns:1fr} }
+
+/* ============================================================================
+   12a. TRENER KARTOCHKASI — tor ustunda ustunlar kesilmaydi
+   ========================================================================== */
+.ft-tr-grid{display:grid;gap:10px;grid-template-columns:1fr}
+.ft-tr-card{display:flex;flex-direction:column;gap:10px;padding:13px 14px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  transition:border-color .15s ease, background .15s ease}
+.ft-tr-card:hover{border-color:var(--line-hover);background:var(--card2)}
+.ft-tr-card.is-off{opacity:.72}
+.ft-tr-card > header{display:flex;align-items:center;gap:10px;min-width:0}
+.ft-tr-card > header > div{min-width:0;flex:1}
+.ft-tr-card > header b{display:block;font-size:13px;font-weight:700;letter-spacing:-.01em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-tr-card > header small{display:block;margin-top:1px;font-size:11px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-tr-ava{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;
+  background:var(--accent-soft);color:var(--accent-ink);font-size:14px;font-weight:800}
+.ft-tr-card dl{display:grid;gap:0;margin:0;grid-template-columns:1fr}
+.ft-tr-card dl > div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  padding:6px 0;border-bottom:1px dashed var(--line2);min-width:0}
+.ft-tr-card dl > div:last-child{border-bottom:0}
+.ft-tr-card dt{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.ft-tr-card dd{margin:0;min-width:0;text-align:right;font-size:12.3px;font-weight:650;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-tr-card > footer{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.ft-tr-card > footer form{margin:0}
+
+/* maosh qatori — tor ustunda ham to'liq ko'rinadi */
+.ft-salary{display:grid;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2);
+  grid-template-columns:minmax(0,1fr) auto}
+.ft-salary:last-child{border-bottom:0;padding-bottom:0}
+.ft-salary .who{min-width:0}
+.ft-salary .who b{display:block;font-size:12.8px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-salary .who small{display:block;margin-top:1px;font-size:11px;color:var(--muted)}
+.ft-salary .right{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ft-salary .right b{font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ft-salary > form{grid-column:2;justify-self:end}
+
+/* ============================================================================
+   13. VAQT TANLASH (chip) — `type=time` saqlanadi
+   ========================================================================== */
+.ft-time{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ft-time button{height:27px;padding:0 9px;border:1px solid var(--line);border-radius:7px;
+  background:var(--card);color:var(--ink2);font-size:11px;font-weight:650;cursor:pointer;
+  transition:border-color .12s ease,background .12s ease,color .12s ease}
+.ft-time button:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.ft-time button.on{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+input[type=time]{font-variant-numeric:tabular-nums}
+
+/* ============================================================================
+   13a. TEZKOR AMAL PLITKASI (bosh sahifa) — teng to'r, har biri bir o'lchamda
+   ========================================================================== */
+.ft-quick{display:grid;gap:9px;
+  grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));align-content:start}
+.ft-quick-tile{display:flex;flex-direction:column;gap:3px;min-width:0;padding:13px 14px;
+  border:1px solid var(--line);border-radius:12px;background:var(--card);
+  color:var(--ink);text-decoration:none;
+  transition:border-color .15s ease,background .15s ease,transform .15s ease,box-shadow .15s ease}
+.ft-quick-tile:hover{border-color:var(--accent);background:var(--ft-tint);
+  transform:translateY(-1px);box-shadow:var(--ft-lift);color:var(--ink)}
+.ft-quick-tile:focus-visible{outline:none;box-shadow:var(--ft-ring)}
+.ft-quick-tile .qic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:5px;
+  border-radius:9px;background:var(--accent-soft);color:var(--accent-ink)}
+.ft-quick-tile b{font-size:12.5px;font-weight:700;letter-spacing:-.008em;line-height:1.3}
+.ft-quick-tile small{font-size:10.5px;line-height:1.35;color:var(--muted)}
+/* asosiy amal — check-in (kunda eng ko'p bosiladi) */
+.ft-quick-tile.is-primary{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+.ft-quick-tile.is-primary .qic{background:color-mix(in srgb,var(--on-ink) 20%,transparent);
+  color:var(--on-ink)}
+.ft-quick-tile.is-primary small{color:color-mix(in srgb,var(--on-ink) 78%,transparent)}
+.ft-quick-tile.is-primary:hover{filter:brightness(.95);background:var(--accent);color:var(--on-ink)}
+
+/* ============================================================================
+   14. GORIZONTAL PLITKA — faqat `.ft-tiles` ichida (yuz terminali sahifalari)
+   ----------------------------------------------------------------------------
+   `.ft-tile` ning O'ZI yuqorida e'lon qilingan (`display:block`, bosh sahifa /
+   kassa / hisobotlar). Bu selektorni umumiy qilib yozma — aks holda o'sha
+   sahifalardagi sarlavha-raqam-izoh yonma-yon bo'lib qoladi (2026-12-03 da
+   shu xato bo'lgan).
+   ========================================================================== */
+.ft-tiles{display:grid;gap:12px;align-items:stretch;
+  grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.ft-tiles .ft-tile{display:flex;align-items:flex-start;gap:11px;
+  padding:14px 15px;border:1px solid var(--line);border-radius:var(--ft-r);
+  background:var(--card);box-shadow:var(--ft-flat);transition:border-color .16s ease,box-shadow .2s ease}
+.ft-tiles .ft-tile:hover{border-color:var(--line-hover);box-shadow:var(--ft-lift)}
+.ft-tile-ico{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:10px;
+  background:var(--accent-soft);color:var(--accent-ink)}
+.ft-tile-label{display:block;font-size:9.5px;font-weight:760;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--muted)}
+.ft-tile-value{display:block;margin-top:2px;font-size:19px;font-weight:800;letter-spacing:-.025em;
+  line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.ft-tile small{display:block;margin-top:2px;font-size:10.5px;color:var(--muted)}
+
+/* ============================================================================
+   15. IKONKA
+   ========================================================================== */
+.ft-ic{display:inline-block;width:15px;height:15px;flex:none;vertical-align:-2px;
+  background:none;border-radius:0;padding:0;box-shadow:none;fill:none;stroke:currentColor;overflow:visible}
+
+/* ============================================================================
+   16. KICHIK EKRAN
+   ========================================================================== */
+@media (max-width:640px){
+  .ft-card{padding:14px}
+  .ft-card > h2.ft-title{font-size:12.5px;margin-bottom:12px}
+  .ft-card.ft-accent{padding-left:12px}
+  .ft-tile{padding:13px 14px}
+  .ft-tile .num{font-size:23px}
+  .ft-pos-grid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+  .ft-cart-row{grid-template-columns:minmax(0,1fr) 66px auto;gap:7px}
+  .ft-checkin{padding:14px 15px}
+}
+
+/* ============================================================================
+   17. HARAKATNI KAMAYTIRISH
+   ========================================================================== */
+@media (prefers-reduced-motion:reduce){
+  .ft-card,.ft-tile,.ft-pos-tile,.ft-btn,.ft-page .btn{transition:none}
+  a.ft-tile:hover,.ft-pos-tile:hover:not(:disabled){transform:none}
+}
+
+/* ============================================================================
+   18. RESEPSHN PANELI (2026-12-04, egasining talabi: «osonroq, premium, qulay»)
+   ----------------------------------------------------------------------------
+   Bosh sahifa va Check-in tepasidagi «hero»: salom + sana + smena holati, katta qidiruv (karta / telefon / ism)
+   va uchta asosiy amal bir xil balandlikda. Kundalik ishning 90% i shu yerdan boshlanadi — qolgan sahifalarga
+   kamroq kirish kerak bo'lsin.
+   ========================================================================== */
+.ft-hero{position:relative;overflow:hidden;display:grid;gap:16px;padding:22px 22px 20px;border-radius:calc(var(--ft-r) + 4px);
+  border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));
+  background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--accent) 16%,transparent) 0%,transparent 55%),
+             linear-gradient(180deg,var(--card),color-mix(in srgb,var(--accent) 4%,var(--card)));
+  box-shadow:var(--ft-lift)}
+.ft-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ft-hero-top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--ink)}
+.ft-hero-top p{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
+.ft-hero-shift{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:720;
+  text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink2)}
+.ft-hero-shift i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.ft-hero-shift.on i{background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.ft-hero-shift.off{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,var(--line));background:var(--warnbg)}
+.ft-hero-shift.off i{background:var(--warn)}
+.ft-hero-search{display:flex;gap:10px;align-items:stretch}
+.ft-hero-search .box{position:relative;flex:1;min-width:0}
+.ft-hero-search .box svg.ft-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--muted)}
+.ft-hero-search input{width:100%;height:54px;padding:0 16px 0 46px;border-radius:15px;border:1.5px solid var(--line);
+  background:var(--card);font-size:16px;font-weight:600;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+.ft-hero-search input:focus{border-color:var(--accent);box-shadow:var(--ft-ring)}
+.ft-hero-search button{height:54px;padding:0 22px;border:0;border-radius:15px;background:var(--accent);color:var(--on-ink);
+  font-size:14px;font-weight:780;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.ft-hero-acts{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ft-hero-act{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border-radius:15px;text-decoration:none;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);transition:border-color .15s,transform .15s,box-shadow .2s}
+.ft-hero-act:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));transform:translateY(-1px);box-shadow:var(--ft-lift)}
+.ft-hero-act .qic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink)}
+.ft-hero-act .qic svg.ft-ic{width:20px;height:20px}
+.ft-hero-act b{display:block;font-size:14px;font-weight:760;letter-spacing:-.015em}
+.ft-hero-act small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
+.ft-hero-act.is-primary{background:var(--accent);border-color:var(--accent);color:var(--on-ink)}
+.ft-hero-act.is-primary .qic{background:color-mix(in srgb,#fff 18%,transparent);color:var(--on-ink)}
+.ft-hero-act.is-primary small{color:color-mix(in srgb,var(--on-ink) 78%,transparent)}
+@media (max-width:760px){
+  .ft-hero{padding:16px}
+  .ft-hero-acts{grid-template-columns:1fr}
+  .ft-hero-search{flex-direction:column}
+  .ft-hero-search button{justify-content:center}
+}
+/* «Hozir zalda» — kim, qachondan beri; a'zo va mehmon bir ro'yxatda */
+.ft-inside{display:flex;flex-direction:column}
+.ft-inside a,.ft-inside > div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;align-items:center;padding:9px 0;
+  border-bottom:1px solid var(--line2);text-decoration:none;color:inherit}
+.ft-inside > :last-child{border-bottom:0}
+.ft-inside a:hover b{color:var(--accent-ink)}
+.ft-inside .av{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--accent-soft);color:var(--accent-ink);
+  font-size:13px;font-weight:800}
+.ft-inside .av.guest{background:var(--warnbg);color:var(--warn)}
+.ft-inside b{display:block;font-size:13px;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-inside small{display:block;font-size:11px;color:var(--muted)}
+.ft-inside .t{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+</style>

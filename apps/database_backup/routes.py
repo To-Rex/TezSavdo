@@ -13,6 +13,7 @@ from apps.database_backup import pg_tools
 from apps.user.models import User, UserType
 from apps.user.di import get_current_user_by_token
 from config.database import DATABASE_URL, dispose_engine, get_async_session
+from config.tasks import spawn
 
 router = APIRouter(
     prefix="/database",
@@ -86,8 +87,8 @@ async def _clean_schema():
 
 async def _upload_to_minio(filepath: str, object_key: str) -> None:
     def _do_upload():
-        from apps.app_store.services.minio_storage import _get_client
-        from apps.app_store.config import MINIO_BUCKET
+        from services.minio_storage import _get_client
+        from config.minio import MINIO_BUCKET
 
         client = _get_client()
         client.fput_object(
@@ -159,7 +160,7 @@ async def export_database(
             detail=f"Database export failed: {error_msg}",
         )
 
-    asyncio.create_task(_upload_to_minio(filepath, f"database_backups/{filename}"))
+    spawn(_upload_to_minio(filepath, f"database_backups/{filename}"))
 
     return FileResponse(
         path=filepath,
@@ -268,7 +269,7 @@ async def _perform_import(file: UploadFile, session: AsyncSession, verbose: bool
 
 @router.post("/import")
 async def import_database(
-    file: UploadFile = File(...),
+    file: UploadFile = File(..., description="Baza nusxasi (pg_dump chiqishi: .sql yoki .dump). Faqat SUPERADMIN."),
     current_user: User = Depends(get_current_user_by_token),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -280,8 +281,8 @@ async def import_database(
 
 @router.post("/import/by-password")
 async def import_database_by_password(
-    file: UploadFile = File(...),
-    password: str = Form(...),
+    file: UploadFile = File(..., description="Baza nusxasi (pg_dump chiqishi: .sql yoki .dump)."),
+    password: str = Form(..., description="Import paroli (server sozlamasidagi IMPORT_PASSWORD) — tokensiz import uchun."),
     session: AsyncSession = Depends(get_async_session),
 ):
     if password != IMPORT_PASSWORD:

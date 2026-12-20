@@ -1,0 +1,62 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Buyurtmalar{% endblock %}
+{% block page_title %}Buyurtmalar{% endblock %}
+{% block page_sub %}1C buyurtmalari va qarz savdolari{% endblock %}
+{% block content %}
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <div class="tr-seg">
+    {% for key, label in [('today','Bugun'),('week','7 kun'),('month','Shu oy'),('prev_month','O‘tgan oy')] %}
+      <a class="{% if period == key %}on{% endif %}" href="/trade/orders?period={{ key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div style="margin-left:auto"><span class="tr-badge accent">{{ rows|length }} ta buyurtma</span></div>
+</div>
+
+<section class="tr-card">
+  <div class="tr-card-h"><h2>1C buyurtmalari</h2><span class="sub">faqat o‘qish</span></div>
+  {% if rows %}
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>№</th><th>Sana</th><th>Agent</th><th>Mijoz</th><th>To‘lov</th><th>Holat</th><th class="num">Miqdor</th><th class="num">Summa</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% set a = r.get('agent') or {} %}
+        <tr>
+          <td class="mono nm">{{ r.get('id_doc') or r.get('local_id') or '—' }}</td>
+          <td class="mut">{{ r.get('date_doc') or r.get('date_delivery') or '—' }}</td>
+          <td>{{ a.get('agent_name') if a else '—' }}</td>
+          <td>{{ r.get('client_name') or '—' }}</td>
+          <td class="mut">{{ r.get('type_payment') or '—' }}</td>
+          <td><span class="tr-badge warn">{{ r.get('status') or '—' }}</span></td>
+          <td class="num">{{ r.get('qty')|qty }}</td>
+          <td class="num"><b>{{ r.get('summa')|money }}</b></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="tr-card-b" style="display:flex;flex-direction:column;gap:12px">
+    <div class="tr-notice {{ 'bad' if error else 'info' }}">
+      {{ ic('inbox', 15) }} {{ error or ('1C manba sozlanmagan. Kompaniya formasida 1C manzili va login/parolni kiriting.' if not onec_ready else 'Bu davrda 1C buyurtmalari yo‘q.') }}
+    </div>
+    {% if fallback %}
+    <div style="font-size:11px;font-weight:800;color:var(--tr-muted);text-transform:uppercase;letter-spacing:.07em">Qarz savdolari (lokal)</div>
+    <div class="tr-table-wrap">
+      <table class="tr-table">
+        <thead><tr><th>Chek</th><th>Mijoz</th><th class="num">Qarz</th><th class="num">Summa</th><th class="num">Vaqt</th></tr></thead>
+        <tbody>
+        {% for s, cname in fallback %}
+          <tr><td class="mono">{{ s.external_id }}</td><td>{{ cname or '—' }}</td>
+              <td class="num">{{ s.debt_amount|money }}</td><td class="num">{{ s.total_amount|money }}</td>
+              <td class="num mut">{{ s.created_at|dt }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

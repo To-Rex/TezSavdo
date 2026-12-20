@@ -14,9 +14,16 @@ class SyncEntityType(str, python_enum.Enum):
     SALE = "SALE"
     RETURN = "RETURN"
     PAYMENT = "PAYMENT"
+    # Kashbek bonus harakati (customer_bonus_transactions): CB-<sotuv raqami>
+    BONUS = "BONUS"
     CUSTOMER = "CUSTOMER"
     MARKING = "MARKING"
     STOCK_MOVEMENT = "STOCK_MOVEMENT"
+    # Nasiya savdo: shartnoma + to'lov grafigi va nasiya to'lovi
+    INSTALLMENT = "INSTALLMENT"
+    INSTALLMENT_PAYMENT = "INSTALLMENT_PAYMENT"
+    # Gibrid rejim: dasturda ta'minotchiga to'langan pul (`SP-<tranzaksiya id>`) — apps/retail_admin/supplier_ledger.py
+    SUPPLIER_PAYMENT = "SUPPLIER_PAYMENT"
 
 
 class SyncOperation(str, python_enum.Enum):

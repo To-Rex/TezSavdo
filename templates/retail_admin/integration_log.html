@@ -1,0 +1,67 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Integratsiya jurnali — MXSell Retail{% endblock %}
+{% block heading %}Integratsiya jurnali{% endblock %}
+{% block content %}
+<style>
+.il-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.il-bar .btn{height:34px;display:inline-flex;align-items:center;font-size:12.5px}
+.il-bar .btn.on{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+.il-bar form{display:inline-flex;gap:6px;margin-left:auto}
+.il-bar input{height:34px;font-size:12.5px;padding:0 10px;min-width:200px}
+.il-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.il-t th{background:var(--thead);padding:8px 9px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);font-size:11.5px}
+.il-t td{padding:8px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+.il-t td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.il-t td.sum{color:var(--ink2);word-break:break-word}
+.il-t tr.bad td.sum{color:var(--bad)}
+.il-dlg .dlg-head h3{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+.il-dlg .dlg-body h4:first-child{margin-top:0}
+.il-dlg h4{margin:14px 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.il-dlg pre{margin:0;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--card2);font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
+</style>
+<p class="muted" style="margin:0 0 12px;font-size:12.5px;line-height:1.55;max-width:860px">Shu kompaniyaga 1C dan kelgan so‘nggi so‘rovlar: holati va xatosi. Sinov rejimidagi so‘rovlar ham shu yerda ko‘rinadi. Jurnal faqat so‘nggi yozuvlarni saqlaydi. Yangi boshlayotganlar uchun — <a href="/retail-admin/api-docs/guide/quickstart">tezkor boshlash</a>, xato tushunarsiz bo‘lsa — <a href="/retail-admin/api-docs/guide/errors">xatolar lug‘ati</a> yoki <a href="/retail-admin/ai">MX Agent</a>.</p>
+<div class="il-bar">
+  <a class="btn ghost {{ 'on' if not status else '' }}" href="?{{ 'q=' ~ q|urlencode if q else '' }}">Hammasi ({{ data.total }})</a>
+  <a class="btn ghost {{ 'on' if status == 'error' else '' }}" href="?status=error{{ '&q=' ~ q|urlencode if q else '' }}">Faqat muammoli</a>
+  <a class="btn ghost {{ 'on' if status == 'ok' else '' }}" href="?status=ok{{ '&q=' ~ q|urlencode if q else '' }}">Muvaffaqiyatli</a>
+  <form method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <input name="q" value="{{ q }}" placeholder="manzil yoki tana bo‘yicha qidirish" aria-label="Qidirish"><button type="submit" class="ghost" style="height:34px">Qidirish</button></form>
+</div>
+<div class="card" style="padding:0;overflow:auto">
+  {% if data.entries %}
+  <table class="il-t">
+    <tr><th>Vaqt</th><th>So‘rov</th><th>Holat</th><th>Vaqti</th><th>Xulosa</th><th></th></tr>
+    {% for e in data.entries %}
+    <tr class="{{ 'bad' if e.problem else '' }}">
+      <td class="nw">{{ e.time or '—' }}</td>
+      <td class="nw"><b>{{ e.method }}</b> <span class="mono">{{ e.path }}</span>{% if e.query and 'dry_run' in e.query %} <span class="badge b-warn">sinov</span>{% endif %}</td>
+      <td class="nw"><span class="badge {{ 'b-bad' if e.problem else 'b-ok' }}">{{ e.status if e.status is not none else 'xato' }}</span></td>
+      <td class="nw">{{ '%.0f'|format(e.ms) if e.ms is not none else '—' }} ms</td>
+      <td class="sum">{{ e.error or e.summary or '' }}</td>
+      <td class="nw"><button type="button" class="ghost" data-entry="{{ e.id }}" style="height:28px;padding:0 10px;font-size:11.5px">Ko‘rish</button></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted" style="margin:14px 16px">{{ 'Mos so‘rov topilmadi.' if (status or q) else 'Hali so‘rov kelmagan (yoki jurnal tozalangan).' }}</p>{% endif %}
+</div>
+<dialog class="il-dlg dlg-lg" id="il-dlg">
+  <div class="dlg-head"><div><h3 id="il-title"></h3><p>1C yuborgan so‘rov va server javobi</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><h4>So‘rov tanasi</h4><pre id="il-req"></pre><h4>Javob tanasi</h4><pre id="il-resp"></pre></div>
+</dialog>
+<script>
+(function(){
+  var dlg = document.getElementById('il-dlg'), $ = function(id){ return document.getElementById(id); };
+  function pretty(v){ if (v == null || v === '') return '— (tana yo‘q)'; try { return JSON.stringify(JSON.parse(v), null, 1); } catch (e) { return String(v); } }
+  document.querySelectorAll('[data-entry]').forEach(function(b){ b.addEventListener('click', function(){
+    $('il-title').textContent = 'Yuklanmoqda…'; $('il-req').textContent = ''; $('il-resp').textContent = ''; dlg.showModal();
+    fetch('/retail-admin/integration/' + encodeURIComponent(b.dataset.entry), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (j.error){ $('il-title').textContent = j.error; return; }
+        $('il-title').textContent = j.method + ' ' + j.path + ' → ' + (j.status == null ? 'xato' : j.status);
+        $('il-req').textContent = pretty(j.request_body); $('il-resp').textContent = pretty(j.response_body);
+      }).catch(function(){ $('il-title').textContent = 'Aloqa xatosi'; });
+  }); });
+})();
+</script>
+{% endblock %}

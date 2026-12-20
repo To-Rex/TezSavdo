@@ -1,0 +1,167 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
+{% block title %}E-POS muammolari — MXSell Retail{% endblock %}
+{% block heading %}Fiskal cheklar — E-POS muammolari{% endblock %}
+{%- set OUT_TONE = {'UNREACHABLE': 'bad', 'REFUSED': 'warn', 'NOT_SENT': 'info'} -%}
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+/* kassalar — har biri karta: E-POS bilan aloqa holati, kutayotgan cheklar, oxirgi xabar */
+.fp-tills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px;margin:0 0 var(--mk-gap)}
+.fp-till{--tone:var(--muted);display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);box-shadow:var(--shadow-sm);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.fp-till:hover{border-color:var(--line-hover);color:inherit}
+.fp-till.t-ok{--tone:var(--ok)}.fp-till.t-warn{--tone:var(--warn)}.fp-till.t-bad{--tone:var(--bad)}
+.fp-till.t-bad{border-color:color-mix(in srgb,var(--bad) 30%,var(--line))}
+.fp-till.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fp-till-top{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:2px}
+.fp-till-ic{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--line2);color:var(--ink2)}
+.fp-till-ic svg{width:17px;height:17px}
+.fp-till-ic::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:var(--tone);border:2px solid var(--card)}
+.fp-till b{display:block;min-width:0;overflow:hidden;color:var(--ink);font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.fp-till .st{color:var(--tone);font-size:12.5px;font-weight:700;line-height:1.4}
+.fp-till small{display:block;color:var(--muted);font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+.fp-till .err{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink2)}
+.nz-chips a.fp-aside{border-style:dashed;color:var(--muted)}
+.nz-chips a.fp-aside span{font-size:11px;opacity:.85}
+.nz-chips a.fp-aside.on{color:var(--on-ink)}
+.fp-who small{display:block;margin-top:2px;color:var(--muted);font-size:11.5px}
+</style>
+{#- Banner sabab filtridan qat'i nazar: filtrlardagi hamma muammo (kassir o'chirganlari kirmaydi) -#}
+{%- set n_prob = reasons|sum(attribute='count') -%}
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>E-POS muammolari</h2>
+      <p>Kassa fiskal modul (E-POS) bilan har bir muammosini o‘zi shu yerga yuboradi: modul javob bermadi, chekni rad etdi yoki kassa chekni yubormadi. Mijozga QR kodli chek chiqmagan har holatning sababi shu yerda; muvaffaqiyatli cheklar — «Cheklar» bo‘limida.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtr bo‘yicha hamma muammo">{{ ico('excel') }}Excel</a>
+    </div>
+  </header>
+  {% include "retail_admin/_fiscal_tabs.html" %}
+
+  {% if down %}
+  <section class="nz-health t-bad" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{{ down }} ta kassada E-POS hozir javob bermayapti</b>
+      <p>Kassa kompyuterida E-POS Communicator ishlamayapti, band yoki o‘chiq. {% if waiting %}Kassalarda {{ waiting }} ta chek navbatda — aloqa tiklanganda o‘zi yuboriladi.{% else %}Aloqa tiklanganda cheklar o‘zi yuboriladi.{% endif %}</p></div>
+  </section>
+  {% elif n_prob %}
+  <section class="nz-health t-warn" role="status">
+    <span class="nz-health-ic">{{ ico('bad') }}</span>
+    <div class="nz-health-t"><b>{{ 'Oxirgi 7 kunda' if defaulted else 'Tanlangan davrda' }} {{ n_prob }} ta muammo</b>
+      <p>Ko‘p uchragani — «{{ reasons[0].title }}» ({{ reasons[0].count }}). Pastdagi sabablardan birini tanlang: nima bo‘lgani va nima qilish kerakligi ko‘rsatiladi.</p></div>
+  </section>
+  {% elif waiting %}
+  <section class="nz-health t-info" role="status">
+    <span class="nz-health-ic">{{ ico('wait') }}</span>
+    <div class="nz-health-t"><b>Kassalarda {{ waiting }} ta chek yuborilishini kutmoqda</b>
+      <p>Muammo qayd etilmagan — kassa cheklarni modulga navbat bilan yuboradi.</p></div>
+  </section>
+  {% elif not tills %}
+  <section class="nz-health t-mute" role="status">
+    <span class="nz-health-ic">{{ ico('till') }}</span>
+    <div class="nz-health-t"><b>Kassalardan hali xabar kelmagan</b>
+      <p>E-POS sozlangan kassa yangi versiyada ishga tushganda holatini va muammolarini shu yerga o‘zi yuboradi.</p></div>
+  </section>
+  {% else %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('ok') }}</span>
+    <div class="nz-health-t"><b>E-POS bilan muammo qayd etilmagan</b>
+      <p>{{ 'Oxirgi 7 kunda' if defaulted else 'Tanlangan davrda' }} kassalar fiskal modul bilan muammosiz ishladi.</p></div>
+  </section>
+  {% endif %}
+
+  {% if tills %}
+  <div class="nz-label">Kassalar <small>bosing — faqat shu kassaning muammolari</small></div>
+  <div class="fp-tills">
+    {% for t in tills %}
+    {% set r = t.row %}
+    <a class="fp-till t-{{ t.tone }} {{ 'on' if device == r.device_uuid else '' }}" href="?{{ qs(device=('' if device == r.device_uuid else r.device_uuid), page=1) }}" title="Shu kassaning muammolarini ko‘rsatish">
+      <span class="fp-till-top"><span class="fp-till-ic">{{ ico('till') }}</span><b>{{ r.device_name or r.device_uuid[:8] }}</b></span>
+      <span class="st">{{ t.title }}{% if t.since %} — {{ t.since }}{% endif %}</span>
+      <small>{{ r.branch_name or 'Filial ko‘rsatilmagan' }}{% if r.username %} · {{ r.username }}{% endif %}{% if r.app_version %} · v{{ r.app_version }}{% endif %}</small>
+      {% if t.detail %}<small class="err" title="{{ t.detail }}">{{ t.detail }}</small>{% endif %}
+      <small>{% if t.stale %}Kassadan {{ t.reported }} xabar kelgan — o‘chiq yoki internetsiz{% else %}Oxirgi xabar: {{ t.reported }}{% endif %}{% if r.address %} · {{ r.address }}{% endif %}</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <nav class="mk-strip" aria-label="Natija bo‘yicha">
+    <a class="mk-cell{{ ' on' if not outcome }}" href="?{{ qs(outcome='', page=1) }}"><span class="k">Muammolar</span><span class="v">{{ n_prob }}</span><small>{{ 'oxirgi 7 kun' if defaulted else 'filtr bo‘yicha' }}</small></a>
+    {% for k, sub, tone in (('UNREACHABLE', 'E-POS ga ulanib bo‘lmadi', 'bad'), ('REFUSED', 'modul chekni qabul qilmadi', 'warn'), ('NOT_SENT', 'nasiya, IKPU yo‘q, o‘ram kodi…', 'info')) %}
+    {%- set n = by_outcome.get(k, 0) -%}
+    <a class="mk-cell is-{{ tone }}{{ ' on' if outcome == k }}{{ ' hot' if n and tone == 'bad' }}" href="?{{ qs(outcome=('' if outcome == k else k), page=1) }}">
+      <span class="k"><i class="mk-dot"></i>{{ outcomes[k] }}</span><span class="v">{{ n }}</span><small>{{ sub }}</small></a>
+    {% endfor %}
+    <div class="mk-cell is-violet"><span class="k"><i class="mk-dot"></i>Hozir kutmoqda</span><span class="v">{{ waiting }}</span><small>{{ (down ~ ' ta kassada aloqa yo‘q') if down else 'kassalardagi cheklar' }}</small></div>
+  </nav>
+
+  {% if reasons or set_aside %}
+  <div class="nz-chips" aria-label="Sabab bo‘yicha">
+    <span class="nz-chips-k">Sabab</span>
+    <a href="?{{ qs(reason='', page=1) }}" class="{{ '' if reason else 'on' }}">Hammasi</a>
+    {% for r in reasons %}
+    <a href="?{{ qs(reason=('' if reason == r.key else r.key), page=1) }}" class="{{ 'on' if reason == r.key else '' }}" title="{{ r.hint }}">{{ r.title }} <b>{{ r.count }}</b></a>
+    {% endfor %}
+    {# Muammo emas — sonlarga kirmaydi; xohlagan odam alohida ochib ko'radi #}
+    {% for r in set_aside %}
+    <a href="?{{ qs(reason=('' if reason == r.key else r.key), page=1) }}" class="fp-aside {{ 'on' if reason == r.key else '' }}" title="{{ r.hint }}">{{ r.title }} <b>{{ r.count }}</b> <span>muammo emas</span></a>
+    {% endfor %}
+  </div>
+  {% for r in reasons + set_aside %}{% if reason == r.key and r.hint %}<div class="nz-note t-info">{{ ico('info') }}<span><b>{{ r.title }}.</b> {{ r.hint }}</span></div>{% endif %}{% endfor %}
+  {% endif %}
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/fiscal/problems">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Sotuv raqami, xato matni, kassir…" aria-label="Qidirish"></label>
+      <label class="mk-pick{{ ' set' if outcome }}">Natija
+        <select name="outcome" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for k, v in outcomes.items() %}<option value="{{ k }}" {{ 'selected' if outcome == k else '' }}>{{ v }}</option>{% endfor %}
+        </select></label>
+      {% if devices %}
+      <label class="mk-pick{{ ' set' if device }}">Kassa
+        <select name="device" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for k, v in devices.items() %}<option value="{{ k }}" {{ 'selected' if device == k else '' }}>{{ v }}</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <label class="mk-pick{{ ' set' if not defaulted }}">Sanadan<input type="date" name="date_from" value="{{ date_from }}"></label>
+      <label class="mk-pick{{ ' set' if date_to }}">Sanagacha<input type="date" name="date_to" value="{{ date_to }}"></label>
+      {% if reason %}<input type="hidden" name="reason" value="{{ reason }}">{% endif %}
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if q or outcome or device or reason or not defaulted %}<a class="mk-clear" href="/retail-admin/fiscal/problems">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ total }} ta yozuv</span>
+    </form>
+    <div class="tablewrap"><table>
+      <tr><th>Vaqt</th><th>Kassa</th><th>Hujjat</th><th>Natija</th><th>Sabab</th><th>Xato</th><th>Chek hozir</th></tr>
+      {% for e in events %}
+      {% set r = e.row %}
+      <tr>
+        <td class="nz-when">{{ r.occurred_at.strftime('%d.%m %H:%M:%S') }}<span class="nz-sub nz-code" title="Kassa bajargan amal">{{ r.method }}{% if r.duration_ms %} · {{ '%.1f'|format(r.duration_ms / 1000) }} s{% endif %}</span></td>
+        <td class="fp-who"><span class="nz-main">{{ r.device_name or r.device_uuid[:8] }}</span><small>{{ e.branch }}{% if e.branch and r.username %} · {% endif %}{{ r.username or '' }}</small></td>
+        <td>{% if r.sale_id %}<a href="/retail-admin/sales/{{ r.sale_id }}" class="nz-code">{{ r.external_id }}</a>{% else %}<span class="nz-code">{{ r.external_id or '—' }}</span>{% endif %}
+          {% if r.amount %}<span class="nz-sub">{{ '{:,.0f}'.format(r.amount).replace(',', ' ') }} so‘m</span>{% endif %}</td>
+        <td><span class="mk-state s-{{ OUT_TONE.get(r.outcome, 'mute') }}">{{ e.outcome }}</span></td>
+        <td><span class="nz-main">{{ e.reason }}</span></td>
+        <td class="nz-err"><span class="nz-clip" title="{{ r.error or r.note or '' }}">{{ r.error or r.note or '—' }}</span>
+          {% if (r.error and r.note) or (show_raw and (r.request or r.response)) %}
+          <details><summary>batafsil</summary>
+            {% if r.error and r.note %}<div style="margin-top:4px">{{ r.note }}</div>{% endif %}
+            {% if show_raw and r.request %}<pre>{{ r.request }}</pre>{% endif %}
+            {% if show_raw and r.response %}<pre>{{ r.response }}</pre>{% endif %}
+          </details>{% endif %}</td>
+        <td>{% if e.now %}<span class="badge {{ e.now[1] }}">{{ e.now[0] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+      {% else %}{{ none_row(7, 'Muammo yo‘q', ('Filtrni o‘zgartirib ko‘ring.' if (q or outcome or device or reason or not defaulted) else ('' if tills else 'Kassa E-POS bilan ishlaganda va yangilangan bo‘lsa, muammolari shu yerga tushadi.'))) }}{% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
+</div>
+{% endblock %}

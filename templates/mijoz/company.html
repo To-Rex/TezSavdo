@@ -1,0 +1,241 @@
+{% extends "mijoz/base.html" %}
+{% block title %}{{ tenant.name }} — MXSell{% endblock %}
+{% block content %}
+<style>
+.cat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.cat-head h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(21px,3vw,27px);letter-spacing:-.02em}
+.cat-head .sub{margin:5px 0 0;color:var(--muted);font-size:13.5px}
+.bal-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--card)}
+.bal-chip.neg{color:var(--bad);background:var(--badbg);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.bal-chip.pos{color:var(--ok);background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chips a{padding:7px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:13px;font-weight:600;white-space:nowrap}
+.chips a:hover{border-color:var(--accent);color:var(--accent)}
+.chips a.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.search{margin-bottom:14px}
+.search input{width:100%;max-width:420px;padding:12px 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14.5px;outline:none}
+.search input:focus{border-color:var(--accent)}
+.favrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.favrow .fchip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--brass-soft);color:var(--brass);font-size:12.5px;font-weight:650}
+.favrow .fchip form{margin:0}
+.favrow .fchip button{border:0;background:none;color:inherit;cursor:pointer;font-weight:700;font-size:14px;padding:0 2px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;padding-bottom:110px}
+.pcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;transition:box-shadow .2s,border-color .2s}
+.pcard:hover{box-shadow:var(--shadow-hover);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.pcard .pname{font-weight:600;font-size:14px;line-height:1.35;min-height:38px;padding-right:26px}
+.pcard .punit{color:var(--muted);font-size:12px}
+.pcard .pprice{font-family:var(--display);font-weight:650;font-size:16px;letter-spacing:-.01em}
+.pcard .pprice span{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:500}
+.pcard .pold{font-size:12px;color:var(--muted);margin-bottom:1px}
+.pcard .pold b{color:#c2410c;font-weight:700;margin-left:4px}
+.heart{position:absolute;top:10px;right:10px;border:0;background:none;cursor:pointer;padding:5px;border-radius:9px;color:var(--muted)}
+.heart svg{width:17px;height:17px;display:block}
+.heart.on{color:var(--bad)}
+.heart:hover{background:var(--badbg)}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:auto}
+.stepper button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.stepper button:hover{border-color:var(--accent);color:var(--accent)}
+.stepper button.plus{background:var(--accent);border-color:var(--accent);color:#fff}
+.stepper button.plus:hover{background:var(--accent2)}
+.stepper .q{flex:1;text-align:center;font-size:13.5px;font-weight:650;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(246,245,240,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+.cartbar-inner{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.cartbar .sum{font-family:var(--display);font-weight:650;font-size:17px;margin-left:auto;white-space:nowrap}
+.cartbar .count{color:var(--muted);font-size:13px}
+dialog#cartDlg{border:1px solid var(--line);border-radius:18px;padding:0;max-width:520px;width:calc(100vw - 28px);box-shadow:var(--shadow)}
+dialog#cartDlg::backdrop{background:rgba(20,24,27,.4)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px dashed var(--line)}
+.dlg-head h3{margin:0;font-size:16px;font-weight:700}
+.dlg-close{border:0;background:none;font-size:22px;color:var(--muted);cursor:pointer;line-height:1}
+.dlg-body{padding:18px 20px}
+.cline{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.cline .n{flex:1;min-width:0}
+.cline .s{font-weight:650;white-space:nowrap}
+.cline .x{border:0;background:none;color:var(--bad);cursor:pointer;font-size:15px;padding:0 2px}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:15px}
+.total-row b{font-family:var(--display);font-weight:650;font-size:18px}
+.save-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--ink2)}
+.save-row input{width:16px;height:16px;accent-color:var(--accent)}
+.branch-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.branch-pick label{font-size:13px;color:var(--muted)}
+.branch-pick select{min-width:240px;max-width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
+</style>
+
+<div class="cat-head">
+  <div>
+    <a href="/mijoz" style="font-size:13px">← Kompaniyalar</a>
+    <h1>{{ tenant.name if tenant else ('#' ~ tid) }}</h1>
+    <p class="sub">{% if role %}<span class="badge st-courier" style="margin-right:6px">{{ {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'}.get(role, role) }}</span>{% endif %}{{ products|length }} ta tovar ko'rsatilmoqda</p>
+  </div>
+  {% if balance is not none %}
+  <span class="bal-chip {{ 'neg' if balance < 0 else 'pos' }}">
+    {% if balance < 0 %}Qarzingiz: −{{ (-balance)|money }} so‘m{% else %}Balans: {{ balance|money }} so‘m{% endif %}
+  </span>
+  {% endif %}
+</div>
+
+<form class="search" method="get" action="/mijoz/kompaniya/{{ tid }}">
+  {% if category_id %}<input type="hidden" name="cat" value="{{ category_id }}">{% endif %}
+  {% if branch_id %}<input type="hidden" name="branch" value="{{ branch_id }}">{% endif %}
+  <input name="q" value="{{ search }}" placeholder="Tovar nomi yoki kodi bo'yicha qidirish…">
+</form>
+
+{% if branches %}
+<form class="branch-pick" method="get" action="/mijoz/kompaniya/{{ tid }}">
+  {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+  {% if category_id %}<input type="hidden" name="cat" value="{{ category_id }}">{% endif %}
+  {% if fav %}<input type="hidden" name="fav" value="1">{% endif %}
+  <label for="branchSel">Do‘kon (filial)</label>
+  <select id="branchSel" name="branch" onchange="this.form.submit()">
+    <option value="0" {% if not branch_id %}selected{% endif %}>Kompaniya narxlari (filialsiz)</option>
+    {% for b in branches %}
+    <option value="{{ b.id }}" {% if branch_id == b.id %}selected{% endif %}>{{ b.name }}{% if b.external_id %} · {{ b.external_id }}{% endif %}</option>
+    {% endfor %}
+  </select>
+</form>
+{% endif %}
+
+<div class="chips">
+  <a href="/mijoz/kompaniya/{{ tid }}{% if search %}?q={{ search }}{% endif %}" class="{{ 'on' if not category_id and not fav }}">Hammasi</a>
+  <a href="/mijoz/kompaniya/{{ tid }}?fav=1{% if search %}&q={{ search }}{% endif %}" class="{{ 'on' if fav }}">★ Sevimlilar</a>
+  {% for c in categories %}
+  <a href="/mijoz/kompaniya/{{ tid }}?cat={{ c.id }}{% if search %}&q={{ search }}{% endif %}"
+     class="{{ 'on' if category_id == c.id|string }}">{{ c.name }}</a>
+  {% endfor %}
+</div>
+
+{% if products %}
+<div class="pgrid">
+  {% for p in products %}
+  {% set step = '0.1' if p.is_weighted else '1' %}
+  <div class="pcard" data-ext="{{ p.external_id or '' }}" data-step="{{ step }}">
+    <form method="post" action="/mijoz/kompaniya/{{ tid }}/sevimli" style="margin:0">
+      <input type="hidden" name="product_external_id" value="{{ p.external_id or '' }}">
+      <button type="submit" class="heart {{ 'on' if p.external_id in fav_exts }}" title="Sevimlilarga qo'shish / o'chirish">
+        <svg viewBox="0 0 24 24" fill="{{ 'currentColor' if p.external_id in fav_exts else 'none' }}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.2 1.5 4 3 5.5l7 7 7-7Z"/></svg>
+      </button>
+    </form>
+    <div class="pname">{{ p.name }}</div>
+    <div class="punit">{{ p.unit or 'dona' }}{% if p.external_id %} · kod {{ p.external_id }}{% endif %}</div>
+    {% set old = (old_prices or {}).get(p.id) %}{% if old %}<div class="pold"><s>{{ old|money }}</s> <b>−{{ ((1 - prices[p.id] / old) * 100)|round|int }}%</b></div>{% endif %}
+    <div class="pprice">{{ prices[p.id]|money }} <span>so'm</span></div>
+    <div class="stepper">
+      <button type="button" onclick="stepCart(this,-{{ step }})" aria-label="Kamaytirish">−</button>
+      <span class="q" data-q="0">0</span>
+      <button type="button" class="plus" onclick="stepCart(this,{{ step }})" aria-label="Qo'shish">+</button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><span class="e-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>Tovar topilmadi</b>Qidiruvni o'zgartiring yoki boshqa kategoriyani tanlang.</div></div>
+{% endif %}
+
+<div class="cartbar">
+  <div class="cartbar-inner">
+    <span class="count" id="cartCount">Savat bo'sh</span>
+    <span class="sum" id="cartSum">0 so'm</span>
+    <button class="btn" id="cartBtn" type="button" disabled>Buyurtma berish</button>
+  </div>
+</div>
+
+<dialog id="cartDlg">
+  <div class="dlg-head"><h3>Buyurtmani tasdiqlash</h3><button type="button" class="dlg-close" onclick="document.getElementById('cartDlg').close()">×</button></div>
+  <div class="dlg-body">
+    <div id="cartLines"></div>
+    <div class="total-row"><span>Jami</span><b id="dlgSum">0 so'm</b></div>
+    <form method="post" action="/mijoz/kompaniya/{{ tid }}/buyurtma" id="orderForm" style="margin-top:16px">
+      <input type="hidden" name="ext_ids" id="extIds">
+      <input type="hidden" name="qtys" id="qtys">
+      <input type="hidden" name="branch_id" value="{{ branch_id or '' }}">
+      <div class="field" style="margin-bottom:12px">
+        <label for="saved_address_id">Yetkazib berish manzili</label>
+        <select id="saved_address_id" name="saved_address_id">
+          <option value="">Yangi manzil kiritish</option>
+          {% for a in addresses %}
+          <option value="{{ a.id }}">{{ a.label }} — {{ a.address }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label for="address">Yoki yangi manzil (ixtiyoriy)</label>
+        <input id="address" name="address" placeholder="Ko'cha, uy, mo'ljal">
+      </div>
+      {% if addresses %}
+      <label class="save-row"><input type="checkbox" name="save_address" value="1" checked> Manzilni keyingi buyurtmalarga saqlab qo'yish</label>
+      {% endif %}
+      <div class="field" style="margin-bottom:12px;margin-top:10px">
+        <label for="note">Izoh (ixtiyoriy)</label>
+        <textarea id="note" name="note" rows="2" placeholder="Masalan: yirikroq bo'lsin…"></textarea>
+      </div>
+      <button class="btn" type="submit" style="width:100%">Buyurtmani yuborish</button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  var cart = {};
+  function fmt(n){ n = Math.round(n); return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function entries(){ return Object.keys(cart).map(function(k){ return Object.assign({ext:k}, cart[k]); }); }
+  function render(){
+    var es = entries();
+    var sum = 0;
+    es.forEach(function(e){ sum += e.qty * e.price; });
+    document.getElementById('cartCount').textContent = es.length ? (es.length + ' ta tovar') : 'Savat bo\'sh';
+    document.getElementById('cartSum').textContent = fmt(sum) + ' so\'m';
+    document.getElementById('cartBtn').disabled = !es.length;
+    document.querySelectorAll('.pcard').forEach(function(card){
+      var ext = card.getAttribute('data-ext');
+      var e = cart[ext];
+      card.querySelector('.q').textContent = e ? fmt(e.qty) : '0';
+    });
+  }
+  window.stepCart = function(btn, delta){
+    var card = btn.closest('.pcard');
+    var ext = card.getAttribute('data-ext');
+    if(!ext) return;
+    var step = parseFloat(card.getAttribute('data-step'));
+    var e = cart[ext] || {name: card.querySelector('.pname').textContent,
+                          price: parseInt(card.querySelector('.pprice').textContent.replace(/\D/g,''), 10),
+                          qty: 0};
+    e.qty = Math.round((e.qty + delta) * 1000) / 1000;
+    if(e.qty <= 0){ delete cart[ext]; } else { cart[ext] = e; }
+    render();
+  };
+  window.removeCart = function(ext){
+    delete cart[ext];
+    render();
+    var dlg = document.getElementById('cartDlg');
+    if(!entries().length){ dlg.close(); } else { fillDlg(); }
+  };
+  function fillDlg(){
+    var es = entries();
+    var lines = document.getElementById('cartLines');
+    lines.innerHTML = '';
+    var sum = 0;
+    es.forEach(function(e){
+      sum += e.qty * e.price;
+      var row = document.createElement('div');
+      row.className = 'cline';
+      var name = document.createElement('span'); name.className = 'n';
+      name.textContent = e.name + ' × ' + e.qty;
+      var s = document.createElement('span'); s.className = 's';
+      s.textContent = fmt(e.qty * e.price) + ' so\'m';
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'x';
+      x.textContent = '×'; x.setAttribute('aria-label', 'Olib tashlash');
+      x.onclick = function(){ window.removeCart(e.ext); };
+      row.appendChild(name); row.appendChild(s); row.appendChild(x);
+      lines.appendChild(row);
+    });
+    document.getElementById('dlgSum').textContent = fmt(sum) + ' so\'m';
+    document.getElementById('extIds').value = es.map(function(e){ return e.ext; }).join(',');
+    document.getElementById('qtys').value = es.map(function(e){ return e.qty; }).join(',');
+  }
+  document.getElementById('cartBtn').addEventListener('click', function(){
+    fillDlg();
+    document.getElementById('cartDlg').showModal();
+  });
+})();
+</script>
+{% endblock %}

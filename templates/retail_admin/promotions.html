@@ -1,4 +1,6 @@
-{% extends "retail_admin/base.html" %}
+{# partial (cheksiz ro'yxatning keyingi qismi): faqat qatorlar — sahifa qobig'isiz (`_rows_only.html`) #}
+{% extends ("retail_admin/_rows_only.html" if partial else "retail_admin/base.html") %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
 {% block title %}Aksiyalar — MXSell Retail{% endblock %}
 {% block heading %}Aksiyalar{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -7,176 +9,1176 @@
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
-{% set view = request.query_params.get('view', 'table') %}
-{% block content %}
-<div class="card">
-  <form class="toolbar" method="get" action="/retail-admin/promotions">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:180px"></div>
-    <div><label>Filial</label>
-      <select name="branch_id" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="none" {% if branch_id == 'none' %}selected{% endif %}>— barcha filiallar —</option>
-        {% for b in branches %}
-        <option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>
-        {% endfor %}
-      </select></div>
-    <div><label>Turi</label>
-      <select name="type" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        {% for t in discount_types %}
-        <option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ t }}</option>
-        {% endfor %}
-      </select></div>
-    <div><label>Holat</label>
-      <select name="active" onchange="this.form.submit()">
-        <option value="">Barchasi</option>
-        <option value="1" {% if active_filter == '1' %}selected{% endif %}>Aktiv</option>
-        <option value="0" {% if active_filter == '0' %}selected{% endif %}>To'xtatilgan</option>
-      </select></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or branch_id or active_filter or type_filter %}
-      <a class="btn ghost" href="/retail-admin/promotions">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ promotions|length }} ta aksiya</span>
-    <span class="view-toggle">
-      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
-      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
-    </span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi aksiya</button>{% endif %}
-  </form>
+{#- ---- ko'rinish yordamchilari (ma'lumot o'zgarmaydi — faqat odam tilida ko'rsatish) ---- -#}
+{%- set STATE_LABELS = {'running': 'Ishlayapti', 'upcoming': 'Rejada', 'ended': 'Tugagan', 'paused': 'To‘xtatilgan'} -%}
+{#- Hozirgi holat: to'xtatilgan → tugagan (oxirgi kuni o'tgan) → rejada (hali boshlanmagan) → ishlayapti -#}
+{%- macro pstate(pr) -%}
+{%- if not pr.is_active -%}paused
+{%- elif pr.end_date and pr.end_date.date() < now.date() -%}ended
+{%- elif pr.start_date and pr.start_date > now -%}upcoming
+{%- else -%}running{%- endif -%}
+{%- endmacro -%}
+{%- macro dtype(pr) -%}{{ pr.discount_type.value if pr.discount_type.value is defined else pr.discount_type }}{%- endmacro -%}
+{#- Katta qiymat: «−10%», «2+1», «27 000 so'm» -#}
+{%- macro headline(pr) -%}
+{%- set dt = dtype(pr) -%}
+{%- if pr.kind == 'BUY_X_GET_Y' -%}{{ pr.buy_qty|qty }}+{{ pr.get_qty|qty }}
+{%- elif pr.kind == 'BUNDLE' -%}{{ pr.value|money }}<small>so‘m</small>
+{%- elif pr.kind == 'CART' -%}
+  {%- if pr.value and pr.value > 0 -%}{% if dt == 'PERCENT' %}−{{ pr.value|qty }}%{% else %}−{{ pr.value|money }}<small>so‘m</small>{% endif %}
+  {%- else -%}Sovg‘a{%- endif -%}
+{%- elif dt == 'PERCENT' -%}−{{ pr.value|qty }}%
+{%- elif dt == 'AMOUNT' -%}−{{ pr.value|money }}<small>so‘m</small>
+{%- else -%}{{ pr.value|money }}<small>so‘m</small>{%- endif -%}
+{%- endmacro -%}
+{#- Katta qiymat ostidagi izoh — nima degani -#}
+{%- macro caption(pr) -%}
+{%- set dt = dtype(pr) -%}
+{%- if pr.kind == 'BUY_X_GET_Y' -%}{{ pr.buy_qty|qty }} ta olsa — {{ pr.get_qty|qty }} tasi {{ 'bepul' if pr.get_discount_percent >= 100 else '−' ~ (pr.get_discount_percent|qty) ~ '%' }}{% if pr.max_uses %}, chekda {{ pr.max_uses }} marta{% endif %}
+{%- elif pr.kind == 'BUNDLE' -%}to‘plam narxi — har biridan kamida 1 ta
+{%- elif pr.kind == 'CART' -%}xarid {{ pr.min_amount|money }} so‘mdan oshsa{% if pr.gift_product_id and pr.gift_qty %} · sovg‘a: {{ product_names.get(pr.gift_product_id, '#' ~ pr.gift_product_id) }} × {{ pr.gift_qty|qty }}{% endif %}{% if pr.max_discount and pr.max_discount > 0 %} · ko‘pi bilan {{ pr.max_discount|money }} so‘m{% endif %}
+{%- elif dt == 'FIXED_PRICE' -%}qat‘iy narx{% if pr.min_qty and pr.min_qty > 0 %} · kamida {{ pr.min_qty|qty }} ta olinsa{% endif %}
+{%- else -%}chegirma{% if pr.min_qty and pr.min_qty > 0 %} · kamida {{ pr.min_qty|qty }} ta olinsa{% endif %}{% if pr.max_discount and pr.max_discount > 0 %} · ko‘pi bilan {{ pr.max_discount|money }} so‘m{% endif %}
+{%- endif -%}
+{%- endmacro -%}
+{#- Qaysi tovarlarga: «Hamma tovar», «Ichimliklar», «Coca-Cola 1.5 L, Fanta 1 L +1» -#}
+{%- macro scope_text(pr) -%}
+{%- if pr.scope == 'ALL' -%}Hamma tovar
+{%- else -%}
+  {%- set ns = namespace(names=[]) -%}
+  {%- if pr.scope == 'CATEGORIES' -%}{% for x in pr.categories %}{% set ns.names = ns.names + [category_names.get(x.category_id, '#' ~ x.category_id)] %}{% endfor %}
+  {%- else -%}{% for x in pr.products %}{% set ns.names = ns.names + [product_names.get(x.product_id, '#' ~ x.product_id)] %}{% endfor %}{%- endif -%}
+  {%- if not ns.names -%}<span class="muted">tanlanmagan</span>
+  {%- else -%}{{ ns.names[:2]|join(', ') }}{% if ns.names|length > 2 %} <span class="muted">+{{ ns.names|length - 2 }}</span>{% endif %}{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+{%- macro scope_kind(pr) -%}
+{%- if pr.scope == 'ALL' -%}do‘kondagi hamma tovar{%- elif pr.scope == 'CATEGORIES' -%}{{ pr.categories|length }} ta kategoriya{%- else -%}{{ pr.products|length }} ta tovar{%- endif -%}
+{%- endmacro -%}
+{#- Muddat: sanalar + «9 kun qoldi» / «20 kundan keyin» / «tugagan» va o'tgan vaqt chizig'i -#}
+{%- macro period(pr, st) -%}
+{%- if pr.start_date or pr.end_date -%}
+  <span class="pr-dates">{{ pr.start_date.strftime('%d.%m.%Y') if pr.start_date else 'hozirdan' }} — {{ pr.end_date.strftime('%d.%m.%Y') if pr.end_date else 'muddatsiz' }}</span>
+  {%- if st == 'running' and pr.end_date -%}
+    {%- set left = (pr.end_date.date() - now.date()).days -%}
+    <small class="pr-left{{ ' soon' if left <= 2 }}">{{ 'bugun oxirgi kun' if left == 0 else left ~ ' kun qoldi' }}</small>
+    {%- if pr.start_date -%}{%- set total = (pr.end_date.date() - pr.start_date.date()).days + 1 -%}{%- set done = (now.date() - pr.start_date.date()).days + 1 -%}
+      {%- if total > 0 %}<span class="mk-bar" aria-hidden="true"><i style="width:{{ [[(done * 100 / total)|round|int, 4]|max, 100]|min }}%"></i></span>{% endif -%}
+    {%- endif -%}
+  {%- elif st == 'upcoming' -%}{%- set wait = (pr.start_date.date() - now.date()).days -%}
+    <small class="pr-left">{{ 'ertaga boshlanadi' if wait <= 1 else wait ~ ' kundan keyin boshlanadi' }}</small>
+  {%- elif st == 'ended' -%}{%- set ago = (now.date() - pr.end_date.date()).days -%}
+    <small class="pr-left">{{ 'kecha tugagan' if ago <= 1 else ago ~ ' kun oldin tugagan' }}</small>
+  {%- endif -%}
+{%- else -%}<span class="pr-dates">Muddatsiz</span><small class="pr-left">to‘xtatilmaguncha ishlaydi</small>{%- endif -%}
+{%- endmacro -%}
+{%- macro kind_icon(kind) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if kind == 'BUY_X_GET_Y' -%}<rect x="2.5" y="8" width="7.5" height="11" rx="1.6"/><rect x="14" y="8" width="7.5" height="11" rx="1.6"/><path d="M12 4.5v3M10.5 6h3"/><path d="M6.2 8V6.5M17.8 8V6.5"/>
+{%- elif kind == 'CART' -%}<circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/><path d="M3 4h2l2.4 11h11.2L21 8H6"/>
+{%- elif kind == 'BUNDLE' -%}<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>
+{%- else -%}<path d="M3 11V4h7l10 10-7 7L3 11Z"/><path d="m9.5 15 5-5"/><circle cx="9.6" cy="10.1" r=".7"/><circle cx="14.4" cy="14.9" r=".7"/>
+{%- endif -%}</svg>
+{%- endmacro -%}
+{%- macro edit_btn(pr, cls, inner) -%}<button type="button" class="{{ cls }}" onclick="openPromoDlg('dlg-edit', this)" data-pr-id="{{ pr.id }}"{% if promo_json and promo_json.get(pr.id) %} data-promo='{{ promo_json[pr.id] }}'{% endif %}>{{ inner }}</button>{%- endmacro -%}
 
-  {% if view == 'grid' %}
-  <div class="cards">
-    {% for pr in promotions %}
-    <div class="item-card">
-      <div class="t">{{ pr.name }}</div>
-      <div class="kv"><span>Turi</span><b>{{ pr.discount_type.value }}</b></div>
-      <div class="kv"><span>Qiymat</span><b>{{ pr.value|money }}</b></div>
-      <div class="kv"><span>Tovarlar</span><b>{{ pr.products|length }} ta</b></div>
-      <div class="kv"><span>Filial</span><span>{{ branch_names.get(pr.branch_id, 'barchasi') }}</span></div>
-      <div class="foot">
-        {% if pr.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">to'xtatilgan</span>{% endif %}
-        {% if writable %}
-        <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle">
-          <button type="submit" class="ghost" style="padding:4px 9px;font-size:12px">{{ "To'xtatish" if pr.is_active else "Yoqish" }}</button>
-        </form>
-        {% endif %}
+{#- ---- Statistika plitkalari uchun ikonkalar va «filtr yoqilganmi» tekshiruvi ---- -#}
+{%- macro ic(name) -%}
+<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'bolt' -%}<path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6.5L13 2Z"/>
+{%- elif name == 'clock' -%}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+{%- elif name == 'flag' -%}<path d="M4 21V4h9l1 2h6v9h-7l-1-2H4"/>
+{%- elif name == 'pause' -%}<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>
+{%- elif name == 'info' -%}<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>
+{%- elif name == 'search' -%}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+{%- elif name == 'filter' -%}<path d="M4 6h16M7 12h10M10 18h4"/>
+{%- else -%}<path d="M12 3 2.8 8 12 13l9.2-5L12 3Z"/><path d="m2.8 8 9.2 5 9.2-5"/><path d="m2.8 13 9.2 5 9.2-5"/>
+{%- endif -%}</svg>
+{%- endmacro -%}
+{#- `state` filtri shu qiymatga tengmi (`<button>` uchun «on» holati) -#}
+{%- macro field_on(name, value) -%}
+{%- if name == 'state' and state_filter == value -%}1{%- endif -%}
+{%- endmacro -%}
+{#- `usage=none` / `expires=10` turidagi qo'shimcha filtr — yoqilganmi -#}
+{%- macro field_on_q(q) -%}
+{%- set parts = q.split('=') -%}
+{%- set name = parts[0] -%}
+{%- set value = parts[1] if parts|length > 1 else '' -%}
+{%- if (name == 'usage' and usage_filter == value) or (name == 'expires' and expires_filter == value) -%}1{%- endif -%}
+{%- endmacro -%}
+
+{#- ---- RO'YXAT QATORLARI (cheksiz skrol: `partial` rejimda faqat shular chiziladi) ---- -#}
+{%- macro pr_card(pr) -%}
+{%- set st = pstate(pr) -%}
+<article class="mk-card pr-card is-{{ st }}" data-state="{{ st }}" data-row-id="{{ pr.id }}">
+  <div class="pr-top">
+    <span class="mk-state {{ st }}">{{ STATE_LABELS[st] }}</span>
+    <span class="pr-kind" title="{{ pr.kind_label }}"><span class="ic">{{ kind_icon(pr.kind) }}</span>{{ pr.kind_label }}</span>
+  </div>
+  <div class="pr-hero">
+    <div class="pr-value">{{ headline(pr) }}</div>
+    <div class="pr-cap">{{ caption(pr) }}</div>
+  </div>
+  <h3 class="pr-name">{{ pr.name }}</h3>
+  <div class="pr-sub">#{{ pr.id }}{% if pr.external_id %} · 1C {{ pr.external_id }}{% endif %}{% if pr.receipt_text %} · chekda «{{ pr.receipt_text }}»{% endif %}</div>
+  <div class="mk-perf" aria-hidden="true"></div>
+  <dl class="mk-kv pr-kv">
+    <dt>Tovarlar</dt><dd>{{ scope_text(pr) }}<small>{{ scope_kind(pr) }}</small></dd>
+    <dt>Filial</dt><dd>{{ branch_names.get(pr.branch_id, 'Hamma filiallar') if pr.branch_id else 'Hamma filiallar' }}</dd>
+    {% if pr.schedule_text %}<dt>Jadval</dt><dd>{{ pr.schedule_text }}</dd>{% endif %}
+    <dt>Muddat</dt><dd class="pr-period">{{ period(pr, st) }}</dd>
+  </dl>
+  <div class="mk-foot">
+    <div class="mk-chips">
+      {% if pr.customer_only %}<span class="mk-chip" title="Faqat mijoz tanlangan sotuvda">mijozli sotuvda</span>{% endif %}
+      {% if pr.stackable %}<span class="mk-chip" title="Boshqa aksiyalar bilan qo'shiladi">qo‘shiladi</span>{% endif %}
+      {% if pr.priority %}<span class="mk-chip" title="Ustuvorlik">ustuvorlik {{ pr.priority }}</span>{% endif %}
+    </div>
+    {% if writable %}
+    {{ edit_btn(pr, 'mk-act', ic('edit') ~ 'Tahrirlash') }}
+    <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle"><button type="submit" class="mk-act" title="{{ 'To‘xtatish — kassada qo‘llanmaydi' if pr.is_active else 'Yoqish' }}">{% if pr.is_active %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 5v14M14 5v14"/></svg>{{ "To'xtatish" }}{% else %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Yoqish{% endif %}</button></form>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro -%}
+
+{%- macro pr_row(pr) -%}
+{%- set st = pstate(pr) -%}
+<tr class="is-{{ st }}" data-state="{{ st }}" data-row-id="{{ pr.id }}">
+  <td class="pr-c-id">{{ pr.id }}</td>
+  <td class="pr-c-name"><div class="pr-namecell"><span class="pr-ic">{{ kind_icon(pr.kind) }}</span><div><b>{{ pr.name }}</b><small>{{ pr.kind_label }}{% if pr.external_id %} · 1C {{ pr.external_id }}{% endif %}</small></div></div></td>
+  <td class="pr-c-rule"><span class="pr-tag">{{ headline(pr) }}</span><small>{{ caption(pr) }}</small><span class="sr-only">{{ pr.rule_text }}</span></td>
+  <td class="pr-c-scope"><span>{{ scope_text(pr) }}</span><small>{{ branch_names.get(pr.branch_id, 'Hamma filiallar') if pr.branch_id else 'Hamma filiallar' }}{% if pr.schedule_text %} · {{ pr.schedule_text }}{% endif %}</small>
+    {% if pr.customer_only or pr.stackable %}<span class="mk-chips">{% if pr.customer_only %}<span class="mk-chip">mijozli sotuvda</span>{% endif %}{% if pr.stackable %}<span class="mk-chip">qo‘shiladi</span>{% endif %}</span>{% endif %}</td>
+  <td class="pr-c-period">{{ period(pr, st) }}</td>
+  <td class="pr-c-state"><span class="mk-state {{ st }}">{{ STATE_LABELS[st] }}</span></td>
+  <td class="pr-c-act">
+    {% if writable %}
+    <div class="act" data-label="Amallar">{% call rmenu(pr.name) %}
+      {{ edit_btn(pr, 'rmenu-item', ic('edit') ~ 'Tahrirlash') }}
+      <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "To'xtatish" if pr.is_active else "Yoqish" }}</button></form>
+    {% endcall %}</div>
+    {% endif %}
+  </td>
+</tr>
+{%- endmacro -%}
+
+{# The one promotion form, used by the "new" and the "edit" dialogs: the kind picks which rule
+   fields show (syncPromoKind), the scope which target list shows (syncPromoScope). Field names,
+   data-kind / data-scope markers and the JS contract are unchanged — only the layout is grouped. #}
+{% macro promo_form(dlg, action, submit_label) -%}
+<form method="post" action="{{ action }}" data-promo-form onsubmit="return promoCheck(this)" class="mk-form pf-form">
+  <input type="hidden" name="lists_present" value="1">
+  <section class="mk-sec">
+    <div class="mk-sec-h"><span class="mk-n">1</span><div><b>Aksiya turi</b><small>Kassa chegirmani qanday hisoblashini tanlang</small></div></div>
+    <select name="kind" class="pf-kind-select" onchange="syncPromoKind(this.form)" aria-label="Aksiya turi" tabindex="-1">
+      {% for k, lbl in kinds %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+    </select>
+    <div class="mk-tiles" role="radiogroup" aria-label="Aksiya turi">
+      {% for k, lbl, ex in (('PRODUCT', 'Tovarga chegirma', '−10% yoki −5 000 so‘m'), ('BUY_X_GET_Y', 'N + M', '2 ta olsa 1 tasi bepul'), ('TIERED', 'Pog‘onali narx', '1 kg 12 000, 3 kg dan 8 000'), ('CART', 'Savat summasi', '200 000 dan oshsa — sovg‘a'), ('BUNDLE', 'To‘plam narxi', 'non + sut = 20 000')) %}
+      <button type="button" class="mk-tile" role="radio" aria-checked="false" data-pick-kind="{{ k }}" onclick="pickPromoKind(this)">
+        <span class="ic">{{ kind_icon(k) }}</span><b>{{ lbl }}</b><small>{{ ex }}</small></button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="mk-sec">
+    <div class="mk-sec-h"><span class="mk-n">2</span><div><b>Nomi va qoida</b><small>Nom ro‘yxatda va (chek matni bo‘lmasa) chekda ko‘rinadi</small></div></div>
+    <div class="row">
+      <div style="flex:2"><label>Nomi *</label><input name="name" required placeholder="Masalan: Ichimliklarga −10%"></div>
+      <div><label>1C kodi</label><input name="external_id" placeholder="ixtiyoriy"></div>
+    </div>
+    <div class="row" data-kind="PRODUCT CART BUNDLE">
+      <div data-kind="PRODUCT CART"><label>Chegirma turi</label>
+        <select name="discount_type" onchange="promoPreview(this.form)">
+          <option value="PERCENT">Foiz (%)</option>
+          <option value="AMOUNT">So‘mda ayirma</option>
+          <option value="FIXED_PRICE" data-kind="PRODUCT">Qat’iy narx</option>
+        </select></div>
+      <div><label><span data-kind="PRODUCT CART">Qiymat</span><span data-kind="BUNDLE">To'plam narxi (so'm)</span></label>
+        <div class="pf-unit"><input name="value" inputmode="decimal" placeholder="10 / 5000 / 45000" oninput="promoPreview(this.form)"><em data-unit></em></div></div>
+      <div data-kind="CART"><label>Savat summasi ≥ (so'm) *</label><input name="min_amount" inputmode="decimal" placeholder="100000" oninput="promoPreview(this.form)"></div>
+    </div>
+    <div class="row" data-kind="PRODUCT CART">
+      <div data-kind="PRODUCT"><label>Kamida (dona)</label><input name="min_qty" inputmode="decimal" placeholder="0 = har doim" oninput="promoPreview(this.form)"></div>
+      <div data-kind="PRODUCT CART"><label>Maks chegirma (so'm)</label><input name="max_discount" inputmode="decimal" placeholder="0 = chegarasiz" oninput="promoPreview(this.form)"></div>
+    </div>
+
+    <div class="row" data-kind="BUY_X_GET_Y">
+      <div><label>Nechta olsa *</label><input name="buy_qty" inputmode="decimal" placeholder="2" oninput="promoPreview(this.form)"></div>
+      <div><label>Nechtasi chegirmali *</label><input name="get_qty" inputmode="decimal" placeholder="1" oninput="promoPreview(this.form)"></div>
+      <div><label>Chegirmalilarga %</label><input name="get_discount_percent" inputmode="decimal" placeholder="100 = bepul" oninput="promoPreview(this.form)"></div>
+      <div><label>Chekda necha marta</label><input name="max_uses" inputmode="numeric" placeholder="0 = cheksiz" oninput="promoPreview(this.form)"></div>
+    </div>
+    {#- POG'ONALI NARX (TIERED): cheksiz qator. Har qator — «shu miqdordan boshlab, bir donasi shu narxda».
+        Miqdor o'lchov birligida (kg tovar uchun kg). Kassa miqdorga mos ENG KATTA pog'onani oladi. -#}
+    <div data-kind="TIERED" class="pf-tiers">
+      <div class="pf-tiers-head">
+        <div><label style="margin:0">Pog‘onalar *</label>
+          <small class="mk-hint">«Shu miqdordan boshlab — bir donasi shu narxda». Narx pasayib borishi kerak;
+          birinchi pog‘ona 1 dan boshlanadi. Miqdor o‘lchov birligida (kg tovar uchun — kg).</small></div>
+        <div class="pf-tiers-actions">
+          <button type="button" class="ghost" onclick="addTierRow(this.closest('.pf-tiers'))">+ Pog‘ona</button>
+        </div>
+      </div>
+      <div class="pf-tiers-headrow"><span>Miqdor ≥</span><span>Bir donasi narxi (so‘m)</span><span></span></div>
+      <div class="pf-tiers-body" data-tier-body></div>
+      <div class="pf-tiers-foot">
+        <button type="button" class="ghost" onclick="addTierRow(this.closest('.pf-tiers'), {qty: 1})">+ Birinchi pog‘ona (1 dan)</button>
+        <span class="mk-hint" data-tier-summary></span>
       </div>
     </div>
-    {% else %}<p class="muted">Aksiya yo'q</p>{% endfor %}
+
+    <label class="mk-switch" data-kind="BUY_X_GET_Y"><span><b>Turli tovarlar birga sanalsin</b><small>Ro‘yxatdagi har xil tovarlar qo‘shib sanaladi, eng arzoni chegirmali bo‘ladi</small></span>
+      <span class="mk-tg"><input type="checkbox" name="mix_and_match" value="1"><i></i></span></label>
+
+    <div class="row" data-kind="CART">
+      <div style="flex:2"><label>Sovg'a tovar</label>
+        <select name="gift_product_id" data-gift-select onchange="promoPreview(this.form)"><option value="">— yo'q —</option>
+          {% for p in promo_products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+        <input type="search" data-gift-search placeholder="yoki qidiring: nomi / kodi / shtrix-kod" autocomplete="off" style="margin-top:8px">
+        <div class="pick-results" data-gift-results hidden></div></div>
+      <div><label>Sovg'a soni</label><input name="gift_qty" inputmode="decimal" placeholder="1" oninput="promoPreview(this.form)">
+        <small class="mk-hint">Sovg‘a savatda bo‘lsa shuncha donasi bepul bo‘ladi</small></div>
+    </div>
+    <div class="mk-say" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+      <span>Kassada: <b data-preview>—</b></span></div>
+  </section>
+
+  <section class="mk-sec">
+    <div class="mk-sec-h"><span class="mk-n">3</span><div><b>Qaysi tovarlarga</b><small>Ro‘yxatdan belgilang, kategoriya yoki hamma tovarni tanlang</small></div></div>
+    <div><label>Qamrov</label>
+      <select name="scope" onchange="syncPromoScope(this.form)">
+        {% for k, lbl in scopes %}<option value="{{ k }}">{{ lbl }}</option>{% endfor %}
+      </select></div>
+    <div data-scope="PRODUCTS"><label>Aksiya tovarlari (belgilang)</label>
+      <div class="pick-search">
+        <input type="search" data-product-search placeholder="Istalgan tovarni qidiring: nomi, 1C kodi, SKU yoki shtrix-kod…" autocomplete="off">
+        <span class="pick-count" data-picked-count></span>
+      </div>
+      <div class="pick-results" data-product-results hidden></div>
+      <div class="checklist" data-product-list>
+        {% for p in promo_products %}
+        <label><input type="checkbox" name="product_ids" value="{{ p.id }}"> {{ p.name }}</label>
+        {% else %}<span class="muted" data-empty>Tovar yo'q</span>{% endfor %}
+      </div>
+    </div>
+    <div data-scope="CATEGORIES"><label>Aksiya kategoriyalari (belgilang)</label>
+      <div class="checklist">
+        {% for c in promo_categories %}
+        <label><input type="checkbox" name="category_ids" value="{{ c.id }}"> {{ c.name }}</label>
+        {% else %}<span class="muted">Kategoriya yo'q</span>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="mk-sec">
+    <div class="mk-sec-h"><span class="mk-n">4</span><div><b>Qachon va qayerda</b><small>Bo‘sh qoldirilsa — doim, hamma kun va hamma filialda</small></div></div>
+    <div class="row">
+      <div><label>Boshlanish sanasi</label><input type="date" name="start_date"></div>
+      <div><label>Tugash sanasi</label><input type="date" name="end_date"></div>
+    </div>
+    <div><label>Filial</label>
+      <select name="branch_id"><option value="">Hamma filiallar (umumiy)</option>
+        {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Hafta kunlari <span class="muted" style="font-weight:500">· bo‘sh = har kuni</span></label>
+      <div class="mk-chipset">
+        {% for d, nm in day_names.items() %}<label><input type="checkbox" name="days" value="{{ d }}"><span>{{ nm }}</span></label>{% endfor %}
+      </div></div>
+    <div class="row">
+      <div><label>Soatdan</label><input type="time" name="time_from"></div>
+      <div><label>Soatgacha</label><input type="time" name="time_to"></div>
+    </div>
+  </section>
+
+  <section class="mk-sec">
+    <div class="mk-sec-h"><span class="mk-n">5</span><div><b>Qo‘shimcha</b><small>Chekdagi matn, ustuvorlik va cheklovlar</small></div></div>
+    <div class="row">
+      <div style="flex:2"><label>Chekdagi matn</label><input name="receipt_text" placeholder="bo‘sh = aksiya nomi"></div>
+      <div><label>Ustuvorlik</label><input name="priority" type="number" value="0">
+        <small class="mk-hint">Kattasi birinchi qo‘llanadi</small></div>
+    </div>
+    <label class="mk-switch"><span><b>Boshqa aksiyalar bilan qo‘shilsin</b><small>O‘chiq bo‘lsa, tovarga faqat bitta — eng foydali aksiya qo‘llanadi</small></span>
+      <span class="mk-tg"><input type="checkbox" name="stackable" value="1"><i></i></span></label>
+    <label class="mk-switch"><span><b>Faqat mijozli sotuvda</b><small>Kassir mijozni tanlamasa, aksiya ishlamaydi</small></span>
+      <span class="mk-tg"><input type="checkbox" name="customer_only" value="1"><i></i></span></label>
+  </section>
+  <div class="dlg-actions">
+    <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+    <button type="submit">{{ submit_label }}</button>
+  </div>
+</form>
+{%- endmacro %}
+
+{% set view = request.query_params.get('view', 'table') %}
+{% block content %}
+{%- if partial -%}
+{#- Cheksiz skrol: keyingi qism — FAQAT qatorlar (sahifa emas). Ko'rinish (jadval/karta) saqlanadi. -#}
+{%- if view == 'grid' -%}{%- for pr in promotions -%}{{ pr_card(pr) }}{%- endfor -%}
+{%- else -%}{%- for pr in promotions -%}{{ pr_row(pr) }}{%- endfor -%}{%- endif -%}
+{%- else -%}
+{% include "retail_admin/_marketing.html" %}
+{%- set filtered = q or branch_id or active_filter or type_filter or kind_filter or state_filter or usage_filter or expires_filter or starts_filter or day_filter or flags or min_value or max_value -%}
+<div class="mk pr-page">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Marketing</span>
+      <h2>Aksiyalar</h2>
+      <p>Kassada o‘zi qo‘llanadigan chegirmalar: tovarga chegirma, «2+1», savat summasi va to‘plam narxi. Har biri qachon, qayerda va kimga ishlashini shu yerda ko‘rasiz.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtrlar bo'yicha hamma aksiya — sozlamalari, tovarlari, kategoriyalari va foydalanish statistikasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Excel</a>
+      {% if writable %}<button type="button" class="mk-btn" onclick="openPromoDlg('dlg-new', null)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Yangi aksiya</button>{% endif %}
+    </div>
+  </header>
+
+  {#- Ko'rsatkichlar (egasining talabi 2026-12-08: «statistikalar hunuk ko'rinmoqda»). Har plitka: rangli ikonka,
+      katta raqam, jami ulushi va rangli progress. Bosilsa filtr (sahifa qayta yuklanmaydi). Holat plitkalari —
+      yagona tanlov; «Ishlatilmagan» / «Tugayotgan» — qo'shimcha filtr (boshqalari bilan qo'shiladi). -#}
+  {%- set _tot = state_counts.total or 1 -%}
+  {%- macro stat(kind, label, value, icon, q, state) -%}
+  {%- set pct = (value / _tot * 100) if _tot else 0 -%}
+  <button type="button" class="pr-stat {{ kind }}{{ ' on' if (state and field_on('state', state)) or (q and field_on_q(q)) else '' }}"
+          role="tab" aria-selected="{{ 'true' if (state and field_on('state', state)) or (q and field_on_q(q)) else 'false' }}"
+          {% if state %}data-state="{{ state }}"{% elif q %}data-q="{{ q }}"{% endif %}>
+    <span class="pr-stat-h"><span class="pr-stat-ic">{{ icon }}</span><span class="pr-stat-k">{{ label }}</span></span>
+    <span class="pr-stat-v">{{ value }}</span>
+    <span class="pr-stat-b"><i style="width:{{ '%.1f'|format([pct, 2]|max) }}%"></i></span>
+    <span class="pr-stat-p">{{ '%.0f'|format(pct) }}% jami</span>
+  </button>
+  {%- endmacro -%}
+  <div class="pr-stats" role="tablist" aria-label="Aksiyalar holati" id="pr-states">
+    {{ stat('all', 'Hammasi', state_counts.total, ic('layers'), '', '') }}
+    {{ stat('running', 'Ishlayapti', state_counts.running, ic('bolt'), '', 'running') }}
+    {{ stat('upcoming', 'Rejada', state_counts.upcoming, ic('clock'), '', 'upcoming') }}
+    {{ stat('ended', 'Tugagan', state_counts.ended, ic('flag'), '', 'ended') }}
+    {{ stat('paused', 'To‘xtatilgan', state_counts.paused, ic('pause'), '', 'paused') }}
+    {{ stat('unused', 'Ishlatilmagan', state_counts.unused, ic('info'), 'usage=none', '') }}
+    {{ stat('expiring', '10 kunda tugaydi', state_counts.expiring, ic('clock'), 'expires=10', '') }}
+  </div>
+
+  {#- Filtr paneli: asosiy qatorda qidiruv + «Filtrlar»; ochilganda guruhlangan maydonlar (Asosiy / Muddat / Belgilar).
+      Faol filtrlar chip bo'lib ko'rinadi (× bilan o'chiriladi). JS'siz ham ishlaydi — oddiy GET forma. -#}
+  {%- set fcount = [branch_id, active_filter, type_filter, kind_filter, usage_filter, expires_filter,
+                    starts_filter, day_filter, flags]|select|list|length -%}
+  <form class="pr-filters{{ ' open' if fcount }}" method="get" action="/retail-admin/promotions" id="pr-filters">
+    <input type="hidden" name="view" value="{{ view }}">
+    {% if state_filter %}<input type="hidden" name="state" value="{{ state_filter }}">{% endif %}
+    {% if min_value %}<input type="hidden" name="min_value" value="{{ min_value }}">{% endif %}
+    {% if max_value %}<input type="hidden" name="max_value" value="{{ max_value }}">{% endif %}
+
+    <div class="pr-f-top">
+      <label class="pr-f-search">{{ ic('search') }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Aksiya nomi yoki 1C kodi…" aria-label="Qidirish"></label>
+      <button type="button" class="pr-f-toggle{{ ' open' if fcount }}" id="pr-f-btn"
+              onclick="this.closest('form').classList.toggle('open');this.classList.toggle('open')" aria-expanded="{{ 'true' if fcount else 'false' }}">
+        {{ ic('filter') }}Filtrlar{% if fcount %}<b>{{ fcount }}</b>{% endif %}</button>
+      {% if q %}
+      <a class="pr-f-chip" href="?{{ qs(q=none) }}" title="Qidiruvni tozalash">«{{ q }}» <span class="x">×</span></a>{% endif %}
+      {% if state_filter %}
+      <a class="pr-f-chip" href="?{{ qs(state=none) }}">{{ {'running':'Ishlayapti','upcoming':'Rejada','ended':'Tugagan','paused':'To‘xtatilgan'}.get(state_filter, state_filter) }} <span class="x">×</span></a>{% endif %}
+      {% if usage_filter %}
+      <a class="pr-f-chip" href="?{{ qs(usage=none) }}">{{ 'Ishlatilgan' if usage_filter == 'used' else 'Ishlatilmagan' }} <span class="x">×</span></a>{% endif %}
+      {% if expires_filter %}
+      <a class="pr-f-chip" href="?{{ qs(expires=none) }}">{{ 'Muddatsiz' if expires_filter == 'never' else expires_filter ~ ' kunda tugaydi' }} <span class="x">×</span></a>{% endif %}
+      {% if starts_filter %}
+      <a class="pr-f-chip" href="?{{ qs(starts=none) }}">{{ 'Bugun boshlanadi' if starts_filter == 'today' else 'Shu haftada boshlanadi' }} <span class="x">×</span></a>{% endif %}
+      {% if day_filter %}
+      <a class="pr-f-chip" href="?{{ qs(day=none) }}">{{ day_names.get(day_filter|int, 'Kun ' ~ day_filter) }} <span class="x">×</span></a>{% endif %}
+      {% if branch_id %}
+      <a class="pr-f-chip" href="?{{ qs(branch_id=none) }}">{{ 'Barcha filiallar' if branch_id == 'none' else branch_names.get(branch_id|int, 'Filial ' ~ branch_id) }} <span class="x">×</span></a>{% endif %}
+      {% if kind_filter %}
+      <a class="pr-f-chip" href="?{{ qs(kind=none) }}">{{ dict(kinds).get(kind_filter, kind_filter) }} <span class="x">×</span></a>{% endif %}
+      {% if type_filter %}
+      <a class="pr-f-chip" href="?{{ qs(type=none) }}">{{ {'PERCENT': 'Foiz', 'AMOUNT': 'So‘mda', 'FIXED_PRICE': 'Qat’iy narx'}.get(type_filter, type_filter) }} <span class="x">×</span></a>{% endif %}
+      {% if active_filter %}
+      <a class="pr-f-chip" href="?{{ qs(active=none) }}">{{ 'Aktiv' if active_filter == '1' else 'To‘xtatilgan' }} <span class="x">×</span></a>{% endif %}
+      {% if flags %}
+      <a class="pr-f-chip" href="?{{ qs(flags=none) }}">{{ {'priority': 'Ustuvorlik bor', 'customer_only': 'Faqat mijozli', 'stackable': 'Qo‘shiladi', 'gift': 'Sovg‘ali'}.get(flags, flags) }} <span class="x">×</span></a>{% endif %}
+      {% if (min_value or max_value) %}
+      <a class="pr-f-chip" href="?{{ qs(min_value=none, max_value=none) }}">Qiymat {{ min_value or '0' }}–{{ max_value or '∞' }} <span class="x">×</span></a>{% endif %}
+      {% if fcount %}<a class="pr-f-clear" href="/retail-admin/promotions{{ '?view=grid' if view == 'grid' }}">Hammasini tozalash</a>{% endif %}
+
+      <div class="pr-f-meta">
+        <span class="pr-f-count"><b data-inf-kpi="state-total">{{ total }}</b> ta aksiya</span>
+        <span class="view-toggle">
+          <a href="?{{ qs(view='table') }}" class="{{ 'on' if view == 'table' else '' }}" title="Jadval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Jadval</span></a>
+          <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Karta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Karta</span></a>
+        </span>
+      </div>
+    </div>
+
+    <div class="pr-f-body">
+      <div class="pr-f-group">
+        <h4>Asosiy</h4>
+        <div><label for="f-branch">Filial</label>
+          <select id="f-branch" name="branch_id" class="{{ 'on' if branch_id }}">
+            <option value="">Barchasi</option>
+            <option value="none" {% if branch_id == 'none' %}selected{% endif %}>— umumiy —</option>
+            {% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <div><label for="f-kind">Turi</label>
+          <select id="f-kind" name="kind" class="{{ 'on' if kind_filter }}">
+            <option value="">Barchasi</option>
+            {% for k, lbl in kinds %}<option value="{{ k }}" {% if kind_filter == k %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+          </select></div>
+        <div><label for="f-type">Chegirma turi</label>
+          <select id="f-type" name="type" class="{{ 'on' if type_filter }}">
+            <option value="">Barchasi</option>
+            {% for t in discount_types %}<option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ {'PERCENT': 'Foiz', 'AMOUNT': 'So‘mda', 'FIXED_PRICE': 'Qat’iy narx'}.get(t, t) }}</option>{% endfor %}
+          </select></div>
+        <div><label for="f-active">Holat</label>
+          <select id="f-active" name="active" class="{{ 'on' if active_filter }}">
+            <option value="">Barchasi</option>
+            <option value="1" {% if active_filter == '1' %}selected{% endif %}>Aktiv</option>
+            <option value="0" {% if active_filter == '0' %}selected{% endif %}>To‘xtatilgan</option>
+          </select></div>
+        <div><label for="f-usage">Foydalanish</label>
+          <select id="f-usage" name="usage" class="{{ 'on' if usage_filter }}">
+            <option value="">Barchasi</option>
+            <option value="none" {% if usage_filter == 'none' %}selected{% endif %}>Ishlatilmagan</option>
+            <option value="used" {% if usage_filter == 'used' %}selected{% endif %}>Ishlatilgan</option>
+          </select></div>
+      </div>
+
+      <div class="pr-f-group">
+        <h4>Muddat</h4>
+        <div><label for="f-expires">Tugaydi</label>
+          <select id="f-expires" name="expires" class="{{ 'on' if expires_filter }}">
+            <option value="">Barchasi</option>
+            <option value="3" {% if expires_filter == '3' %}selected{% endif %}>3 kunda</option>
+            <option value="7" {% if expires_filter == '7' %}selected{% endif %}>7 kunda</option>
+            <option value="10" {% if expires_filter == '10' %}selected{% endif %}>10 kunda</option>
+            <option value="30" {% if expires_filter == '30' %}selected{% endif %}>30 kunda</option>
+            <option value="never" {% if expires_filter == 'never' %}selected{% endif %}>Muddatsiz</option>
+          </select></div>
+        <div><label for="f-starts">Boshlanadi</label>
+          <select id="f-starts" name="starts" class="{{ 'on' if starts_filter }}">
+            <option value="">Barchasi</option>
+            <option value="today" {% if starts_filter == 'today' %}selected{% endif %}>Bugun</option>
+            <option value="week" {% if starts_filter == 'week' %}selected{% endif %}>Shu haftada</option>
+          </select></div>
+        <div><label for="f-day">Hafta kuni</label>
+          <select id="f-day" name="day" class="{{ 'on' if day_filter }}">
+            <option value="">Barchasi</option>
+            {% for d, nm in day_names.items() %}<option value="{{ d }}" {% if day_filter == d|string %}selected{% endif %}>{{ nm }}</option>{% endfor %}
+          </select></div>
+        <div><label for="f-min">Qiymat dan (≥)</label>
+          <input id="f-min" name="min_value" inputmode="decimal" value="{{ min_value }}" placeholder="0" class="{{ 'on' if min_value }}"></div>
+        <div><label for="f-max">Qiymat gacha (≤)</label>
+          <input id="f-max" name="max_value" inputmode="decimal" value="{{ max_value }}" placeholder="∞" class="{{ 'on' if max_value }}"></div>
+      </div>
+
+      <div class="pr-f-group pr-f-group-narrow">
+        <h4>Belgilar</h4>
+        <div><label for="f-flags">Xususiyat</label>
+          <select id="f-flags" name="flags" class="{{ 'on' if flags }}">
+            <option value="">Barchasi</option>
+            <option value="priority" {% if 'priority' in flags %}selected{% endif %}>Ustuvorlik bor</option>
+            <option value="customer_only" {% if 'customer_only' in flags %}selected{% endif %}>Faqat mijozli sotuvda</option>
+            <option value="stackable" {% if 'stackable' in flags %}selected{% endif %}>Boshqalar bilan qo‘shiladi</option>
+            <option value="gift" {% if 'gift' in flags %}selected{% endif %}>Sovg‘ali</option>
+          </select></div>
+      </div>
+
+      <div class="pr-f-foot">
+        <button type="button" class="btn ghost" onclick="promoFiltersReset(this.form)">Tozalash</button>
+        <button type="submit" class="btn">Qo‘llash</button>
+      </div>
+    </div>
+  </form>
+
+  {% if not promotions %}
+    {% if filtered %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+      <h4>Filtrga mos aksiya topilmadi</h4>
+      <p>Qidiruv so‘zini yoki filtrlarni o‘zgartirib ko‘ring.</p>
+      <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/promotions">Filtrlarni tozalash</a></div>
+    </div>
+    {% else %}
+    <div class="mk-empty pr-empty">
+      <span class="mk-empty-ic">{{ kind_icon('PRODUCT') }}</span>
+      <h4>Hali aksiya yo‘q</h4>
+      <p>Aksiya kassada o‘zi qo‘llanadi — kassir hech narsa hisoblamaydi. Quyidagi to‘rt turdan birini tanlab boshlang.</p>
+      <div class="pr-kinds-demo">
+        {% for k, lbl, ex in (('PRODUCT', 'Tovarga chegirma', 'Sut mahsulotlariga −10%'), ('BUY_X_GET_Y', 'N + M', 'Coca-Cola: 2 ta olsa, 1 tasi bepul'), ('CART', 'Savat summasi', '200 000 so‘mdan oshsa — sovg‘a'), ('BUNDLE', 'To‘plam narxi', 'Non + sut + qatiq = 27 000')) %}
+        <div><span class="ic">{{ kind_icon(k) }}</span><b>{{ lbl }}</b><small>{{ ex }}</small></div>
+        {% endfor %}
+      </div>
+      {% if writable %}<div class="mk-actions"><button type="button" class="mk-btn" onclick="openPromoDlg('dlg-new', null)">Birinchi aksiyani yaratish</button></div>{% endif %}
+    </div>
+    {% endif %}
+  {% elif view == 'grid' %}
+  <div class="mk-grid" id="pr-list">
+    {% for pr in promotions %}{{ pr_card(pr) }}{% endfor %}
   </div>
   {% else %}
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
-        <th>{{ th_sort('value','Turi / qiymat') }}</th>
-        <th>{{ th_sort('start','Muddat') }}</th>
-        <th>Filial</th><th class="num">Tovarlar</th>
-        <th>{{ th_sort('active','Holat') }}</th><th></th></tr>
-    {% for pr in promotions %}
-    <tr>
-      <td>{{ pr.id }}</td>
-      <td><b>{{ pr.name }}</b>{% if pr.external_id %}<div class="muted mono">{{ pr.external_id }}</div>{% endif %}</td>
-      <td>{{ pr.discount_type.value }} · {{ pr.value|money }}</td>
-      <td class="muted">
-        {{ pr.start_date.strftime('%d.%m.%Y') if pr.start_date else '—' }}
-        → {{ pr.end_date.strftime('%d.%m.%Y') if pr.end_date else '—' }}</td>
-      <td>{{ branch_names.get(pr.branch_id, 'barchasi') }}</td>
-      <td class="num">{{ pr.products|length }}</td>
-      <td>{% if pr.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">to'xtatilgan</span>{% endif %}</td>
-      <td>
-        {% if writable %}
-        <div style="display:flex;gap:6px">
-          <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
-            data-action="/retail-admin/promotions/{{ pr.id }}/update"
-            data-name="{{ pr.name }}" data-discount_type="{{ pr.discount_type.value }}"
-            data-value="{{ pr.value }}" data-branch_id="{{ pr.branch_id or '' }}"
-            data-start_date="{{ pr.start_date.strftime('%Y-%m-%d') if pr.start_date else '' }}"
-            data-end_date="{{ pr.end_date.strftime('%Y-%m-%d') if pr.end_date else '' }}"
-          >Tahrirlash</button>
-          <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle">
-            <button type="submit" class="ghost">{{ "To'xtatish" if pr.is_active else "Yoqish" }}</button>
-          </form>
-        </div>
-        {% endif %}
-      </td>
-    </tr>
-    {% else %}<tr><td colspan="7" class="muted">Aksiya yo'q</td></tr>{% endfor %}
-  </table></div>
+  <div class="pr-table-wrap" id="pr-list">
+    <div class="tablewrap" data-no-wrap><table class="pr-table" data-no-cards>
+      <thead><tr><th class="pr-c-id">{{ th_sort('id','#') }}</th><th>{{ th_sort('name','Aksiya') }}</th>
+          <th>{{ th_sort('value','Nima beradi') }}</th><th>Qaysi tovarlarga</th>
+          <th>{{ th_sort('start','Muddat') }}</th><th>{{ th_sort('active','Holat') }}</th><th class="pr-c-act"><span class="sr-only">Amallar</span></th></tr></thead>
+      <tbody>
+      {% for pr in promotions %}{{ pr_row(pr) }}{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% endif %}
+  <div class="mk-empty" id="pr-none" hidden>
+    <span class="mk-empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span>
+    <h4>Bu holatda aksiya yo‘q</h4>
+    <p>Boshqa holatni tanlang yoki «Hammasi» ni bosing.</p>
+  </div>
+  {% if promotions %}
+  {% from "retail_admin/_infinite.html" import more %}
+  {{ more(list='#pr-list', key='promotions', page=page, has_next=has_next, page_from=page_from, page_to=page_to,
+          total=total, per_page=per_page, qs=qs) }}
   {% endif %}
 </div>
 
 {% if writable %}
-<dialog id="dlg-new">
-  <div class="dlg-head"><h3>Yangi aksiya</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
-  <div class="dlg-body">
-    <form method="post" action="/retail-admin/promotions/create">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div class="row">
-        <div><label>Turi</label>
-          <select name="discount_type">
-            <option value="PERCENT">PERCENT — foiz chegirma</option>
-            <option value="AMOUNT">AMOUNT — so'mda ayirma</option>
-            <option value="FIXED_PRICE">FIXED_PRICE — qat'iy narx</option>
-          </select></div>
-        <div><label>Qiymat *</label><input name="value" required></div>
-      </div>
-      <div class="row">
-        <div><label>Boshlanish sanasi</label><input type="date" name="start_date"></div>
-        <div><label>Tugash sanasi</label><input type="date" name="end_date"></div>
-        <div><label>Filial (bo'sh = umumiy)</label>
-          <select name="branch_id"><option value="">Umumiy</option>
-            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
-          </select></div>
-      </div>
-      <div><label>Aksiya tovarlari (belgilang)</label>
-        <div class="checklist">
-          {% for p in promo_products %}
-          <label><input type="checkbox" name="product_ids" value="{{ p.id }}"> {{ p.name }}</label>
-          {% else %}<span class="muted">Tovar yo'q</span>{% endfor %}
-        </div>
-      </div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Qo'shish</button>
-      </div>
-    </form>
-  </div>
+<dialog id="dlg-new" class="dlg-lg pf-dlg">
+  <div class="dlg-head"><div><h3>Yangi aksiya</h3><p>Tur → qoida → tovarlar → vaqt. Saqlangach kassaga keyingi sinxronlashda boradi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body">{{ promo_form('dlg-new', '/retail-admin/promotions/create', "Aksiyani qo'shish") }}</div>
+</dialog>
+<dialog id="dlg-edit" class="dlg-lg pf-dlg">
+  <div class="dlg-head"><div><h3>Aksiyani tahrirlash</h3><p>O‘zgarish kassaga keyingi sinxronlashda boradi; o‘tgan cheklar o‘zgarmaydi.</p></div>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body">{{ promo_form('dlg-edit', '', 'Saqlash') }}</div>
 </dialog>
 {% endif %}
 
+{%- endif -%}{# /partial emas — to'liq sahifa #}
+
+{%- if not partial -%}{# uslub va skript faqat to'liq sahifada #}
+<style>
+/* ---- POG'ONALI NARX (TIERED) — pog'ona qatorlari jadvali ---- */
+.pf-tiers{margin-top:12px;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
+.pf-tiers-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:9px}
+.pf-tiers-head label{font-size:11.5px;font-weight:750;color:var(--ink)}
+.pf-tiers-head small{display:block;margin-top:3px;max-width:520px}
+.pf-tiers-actions{flex:none}
+.pf-tiers-actions .ghost{height:30px;font-size:11.5px;padding:0 10px}
+.pf-tiers-headrow,.pf-tier-row{display:grid;grid-template-columns:1fr 1fr 30px;gap:8px;align-items:center}
+.pf-tiers-headrow{margin-bottom:5px;color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.03em;text-transform:uppercase}
+.pf-tiers-body{display:flex;flex-direction:column;gap:6px}
+.pf-tier-row input{height:34px;font-variant-numeric:tabular-nums}
+.pf-tier-del{width:30px;height:30px;padding:0;display:grid;place-items:center;border-radius:7px;
+  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer}
+.pf-tier-del:hover{background:var(--badbg);color:var(--bad);border-color:var(--badbg);opacity:1}
+.pf-tier-del svg{width:14px;height:14px}
+.pf-tiers-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+.pf-tiers-foot .ghost{height:30px;font-size:11.5px;padding:0 10px}
+.pf-tiers-foot .mk-hint{flex:1;min-width:0}
+@media (max-width:560px){.pf-tiers-head{flex-direction:column}}
+/* ---------- Ko'rsatkichlar (statistika plitkalari) — 2026-12-08 ----------
+   Egasining shikoyati: «statistikalar hunuk ko'rinmoqda». Endi har plitka — o'z rangli ikonkasi,
+   katta raqam, JAMI ulushi (% ) va rangli progress chizig'i bilan; tanlangan plitka ramka + fon oladi.
+   7 plitka: `auto-fit` — keng ekranda bir qatorda, tor ekranda o'zi 2-3 ustunga tushadi. */
+.pr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:0 0 var(--mk-gap)}
+.pr-stat{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:14px 15px 13px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;
+  cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s,background .16s;overflow:hidden}
+.pr-stat::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--tone,var(--line));opacity:0;transition:opacity .16s}
+.pr-stat:hover{border-color:var(--line-hover);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.pr-stat.on{border-color:color-mix(in srgb,var(--tone,var(--accent)) 45%,var(--line));background:color-mix(in srgb,var(--tone,var(--accent)) 7%,var(--card))}
+.pr-stat.on::before{opacity:1}
+.pr-stat-h{display:flex;align-items:center;gap:7px;min-width:0}
+.pr-stat-ic{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;
+  background:color-mix(in srgb,var(--tone,var(--muted)) 13%,transparent);color:var(--tone,var(--muted))}
+.pr-stat-ic .i{width:15px;height:15px}
+.pr-stat-k{min-width:0;font-size:11.5px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-stat-v{font-size:26px;font-weight:790;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pr-stat-b{position:relative;height:4px;border-radius:99px;background:var(--line2);overflow:hidden}
+.pr-stat-b i{display:block;height:100%;border-radius:99px;background:var(--tone,var(--line-hover));transition:width .4s ease}
+.pr-stat-p{font-size:9.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.pr-stat.all{--tone:var(--ink2)}
+.pr-stat.running{--tone:var(--ok)}
+.pr-stat.upcoming{--tone:var(--info)}
+.pr-stat.ended{--tone:var(--muted)}
+.pr-stat.paused{--tone:var(--warn)}
+.pr-stat.unused{--tone:var(--violet)}
+.pr-stat.expiring{--tone:var(--orange)}
+@media (max-width:1100px){ .pr-stats{grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:720px){ .pr-stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* ---------- Filtr paneli (egasining talabi: «chiroyli va qulay») ----------
+   Asosiy qator: qidiruv + «Filtrlar» tugmasi + faol filtr chiplari. Ochilganda — guruhlangan panel
+   (Asosiy / Muddat / Belgilar), har maydon yorliqli, tanlangani urg'u rangida. JS'siz ham ishlaydi. */
+.pr-filters{display:block;margin:0 0 var(--mk-gap);padding:0;border:1px solid var(--line);border-radius:14px;
+  background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.pr-f-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 12px}
+.pr-f-search{position:relative;flex:1 1 260px;min-width:0;margin:0}
+.pr-f-search .i{position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--muted);pointer-events:none}
+.pr-f-search input{width:100%;height:40px;padding:0 12px 0 36px;border-radius:10px;font-size:13px}
+.pr-f-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;height:40px;padding:0 13px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12.5px;font-weight:650;cursor:pointer}
+.pr-f-toggle:hover{border-color:var(--line-hover);background:var(--line2)}
+.pr-f-toggle .i{width:15px;height:15px}
+.pr-f-toggle b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;
+  background:var(--accent);color:var(--on-ink);font-size:10.5px;font-weight:750}
+.pr-f-toggle.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft);color:var(--accent-ink)}
+.pr-f-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pr-f-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 5px 0 10px;border-radius:99px;
+  border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--accent-soft);color:var(--accent-ink);
+  font-size:11.5px;font-weight:650;text-decoration:none;white-space:nowrap}
+.pr-f-chip:hover{background:color-mix(in srgb,var(--accent) 18%,var(--card));color:var(--accent-ink)}
+.pr-f-chip b{font-weight:750}
+.pr-f-chip .x{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;font-size:12px;line-height:1}
+.pr-f-clear{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:99px;border:1px dashed var(--line);
+  color:var(--muted);font-size:11.5px;font-weight:650;text-decoration:none;flex:none}
+.pr-f-clear:hover{border-color:var(--bad);color:var(--bad)}
+.pr-f-meta{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.pr-f-count{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-f-count b{color:var(--ink);font-weight:750}
+/* ochiladigan panel */
+.pr-f-body{display:none;padding:4px 12px 14px;border-top:1px solid var(--line2);margin-top:0}
+.pr-filters.open .pr-f-body{display:block}
+.pr-f-group{display:grid;grid-template-columns:78px repeat(auto-fit,minmax(132px,1fr));gap:8px 10px;align-items:end;
+  padding:11px 0 2px;border-bottom:1px dashed var(--line2)}
+.pr-f-group:last-child{border-bottom:0}
+.pr-f-group>h4{grid-column:1;align-self:center;margin:0;color:var(--muted);font-size:10px;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase}
+.pr-f-group>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pr-f-group label{display:block;margin:0;color:var(--muted);font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-f-group select,.pr-f-group input{width:100%;height:36px;min-height:36px;padding:0 8px;border-radius:9px;font-size:12.5px;font-weight:600}
+.pr-f-group select.on,.pr-f-group input.on{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:var(--accent-soft);color:var(--accent-ink)}
+.pr-f-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:11px}
+.pr-f-foot .btn{height:34px;font-size:12px}
+/* bitta maydonli guruh (Belgilar) butun qatorga cho'zilmasin */
+.pr-f-group-narrow{grid-template-columns:78px minmax(0,260px)}
+@media (max-width:820px){
+  .pr-f-group,.pr-f-group-narrow{grid-template-columns:1fr;gap:8px;padding-top:9px}
+  .pr-f-group>h4{grid-column:1/-1;margin-bottom:1px}
+  .pr-f-meta{margin-left:0;width:100%;justify-content:space-between}
+}
+
+/* ---- Aksiya kartasi: chipta (kupon) ko'rinishi ---- */
+.pr-card{overflow:hidden}
+.pr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px var(--mk-pad) 0}
+.pr-kind{display:inline-flex;align-items:center;gap:7px;min-width:0;color:var(--muted);font-size:11.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-kind .ic{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--line2);color:var(--ink2)}
+.pr-kind .ic svg{width:15px;height:15px}
+.pr-hero{padding:18px var(--mk-pad) 4px}
+.pr-value{font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pr-value small,.pr-tag small{margin-left:5px;font-size:.42em;font-weight:700;letter-spacing:0;color:var(--muted)}
+.pr-cap{margin-top:8px;color:var(--ink2);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.pr-name{margin:14px var(--mk-pad) 0;font-size:15px;font-weight:700;letter-spacing:-.015em;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.pr-sub{margin:3px var(--mk-pad) 0;color:var(--muted);font-size:11.5px;overflow-wrap:anywhere}
+.mk-perf{position:relative;height:0;margin:18px var(--mk-pad);border-top:1.5px dashed var(--line)}
+.mk-perf::before,.mk-perf::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--mk-under);border:1px solid var(--line)}
+.mk-perf::before{left:calc(-1 * var(--mk-pad) - 9px)}
+.mk-perf::after{right:calc(-1 * var(--mk-pad) - 9px)}
+.pr-kv{padding:0 var(--mk-pad) 18px}
+.pr-period .pr-dates{display:block}
+.pr-left{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;font-weight:550}
+.pr-left.soon{color:var(--warn);font-weight:700}
+.pr-card.is-ended .pr-value,.pr-card.is-paused .pr-value{color:var(--muted)}
+.pr-card.is-ended .pr-name,.pr-card.is-paused .pr-name{color:var(--ink2)}
+.pr-card.is-running .mk-bar i{background:var(--ok)}
+/* ---- jadval ---- */
+.pr-table-wrap{border:1px solid var(--line);border-radius:var(--mk-r);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.pr-table-wrap .tablewrap{margin:0;padding:0}
+.pr-table{font-size:13px}
+.pr-table th{padding:12px 14px;background:var(--card2);border-bottom:1px solid var(--line)}
+.pr-table td{padding:14px;border-bottom:1px solid var(--line2);vertical-align:top}
+.pr-table tr:last-child td{border-bottom:0}
+.pr-table tbody tr:hover td{background:var(--row-hover)}
+.pr-c-id{width:1%;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-namecell{display:flex;align-items:flex-start;gap:12px;min-width:200px}
+.pr-ic{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--line2);color:var(--ink2)}
+.pr-ic svg{width:17px;height:17px}
+.pr-namecell b{display:block;font-size:13.5px;font-weight:700;line-height:1.35;color:var(--ink);overflow-wrap:anywhere}
+.pr-table small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.pr-tag{display:inline-flex;align-items:baseline;padding:3px 10px;border-radius:8px;background:var(--line2);color:var(--ink);
+  font-size:15px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.is-running .pr-tag{background:var(--okbg);color:var(--ok)}
+tr.is-running .pr-tag small{color:inherit;opacity:.75}
+.pr-c-rule{min-width:180px;max-width:260px}
+.pr-c-scope{min-width:170px;max-width:260px}
+.pr-c-scope .mk-chips{margin-top:8px}
+.pr-c-period{min-width:150px;white-space:nowrap}
+.pr-c-period .mk-bar{max-width:140px}
+.pr-c-state{width:1%;white-space:nowrap}
+.pr-c-act{width:1%;text-align:right}
+tr.is-ended td,tr.is-paused td{color:var(--ink2)}
+/* ---- bo'sh holat: to'rt tur ---- */
+.pr-kinds-demo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:820px;margin:10px 0 4px}
+.pr-kinds-demo > div{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-align:left}
+.pr-kinds-demo .ic{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--ink2)}
+.pr-kinds-demo .ic svg{width:16px;height:16px}
+.pr-kinds-demo b{font-size:13px}
+.pr-kinds-demo small{color:var(--muted);font-size:12px;line-height:1.4}
+/* ---- aksiya formasi ---- */
+.pf-kind-select{display:none!important}
+.pf-unit{position:relative}
+.pf-unit em{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-style:normal;font-size:12.5px;font-weight:700;pointer-events:none}
+.pf-unit em:empty{display:none}
+.pf-unit input{padding-right:46px}
+.pick-search{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.pick-search input{flex:1}
+.pick-count{flex:none;padding:3px 9px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:11.5px;font-weight:700}
+.pick-count:empty{display:none}
+.pick-results{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;max-height:240px;overflow-y:auto;background:var(--card);box-shadow:var(--shadow-menu)}
+.pick-results button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;min-height:40px;padding:8px 12px;border:0;border-bottom:1px solid var(--line2);border-radius:0;background:none;font:inherit;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink)}
+.pick-results button:last-child{border-bottom:0}
+.pick-results button:hover{background:var(--line2);color:var(--ink)}
+.pick-results .code{color:var(--muted);font-size:11.5px;margin-left:auto;white-space:nowrap}
+.pick-results .note{padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.pf-form .checklist{max-height:220px;padding:6px;gap:2px;border-radius:12px}
+.pf-form .checklist label{min-height:36px;padding:0 8px;border-radius:8px}
+.pf-form .checklist label:hover{background:var(--line2)}
+.pf-form .checklist label:has(input:checked){background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.checklist label[data-dynamic]{color:var(--ink)}
+@media (max-width:1180px){
+  .pr-c-scope small{display:none}
+}
+@media (max-width:900px){
+  .pr-kinds-demo{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* telefon: jadval qatori — ixcham karta (umumiy «kartochka» o'rniga, shu sahifaga moslab) */
+@media (max-width:760px){
+  .pr-table thead{display:none}
+  .pr-table,.pr-table tbody{display:block}
+  .pr-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name act" "rule rule" "scope scope" "period state";
+    gap:12px;padding:16px;border-bottom:1px solid var(--line)}
+  .pr-table tr:last-child{border-bottom:0}
+  .pr-table td{display:block;padding:0;border:0;min-width:0;max-width:none}
+  .pr-table tbody tr:hover td{background:none}
+  .pr-table .pr-c-id{display:none}
+  .pr-c-name{grid-area:name}.pr-c-act{grid-area:act}.pr-c-rule{grid-area:rule}.pr-c-scope{grid-area:scope}
+  .pr-c-period{grid-area:period;white-space:normal}.pr-c-state{grid-area:state;align-self:end}
+  .pr-namecell{min-width:0}
+  .pr-c-scope small{display:block}
+  .pr-tag{font-size:17px}
+}
+@media (max-width:640px){
+  .pr-value{font-size:34px}
+  .pr-kinds-demo{grid-template-columns:minmax(0,1fr)}
+  .pr-table tr{padding:14px}
+}
+</style>
+<script>
+/* ---- Reaktiv ro'yxat (2026-12-08, egasining talabi: 1050 aksiyada qotmaydigan sahifa) ----
+   Filtr / qidiruv / saralash / holat / ko'rinish o'zgarsa — sahifa QAYTA YUKLANMAYDI: `?part=rows&page=1`
+   so'rovi faqat qatorlarni oladi (`_infinite.html` bilan bir xil yo'l), ro'yxat joyida almashadi, manzil
+   `replaceState` bilan yangilanadi (ulashish / yangilash / JS'siz ham ishlaydi). KPI sanoqlari javobdagi
+   `kpi_text` dan yangilanadi. JS ishlamasa — oddiy GET formalar avvalgidek. */
+/* Filtrlar paneli: «Tozalash» — barcha maydon bo'shaydi (qidiruv ham), JS'siz forma ham ishlaydi */
+function promoFiltersReset(form) {
+  form.querySelectorAll('input[type="search"], input[name="min_value"], input[name="max_value"]').forEach(function (i) { i.value = ''; });
+  form.querySelectorAll('select').forEach(function (sel) { sel.value = ''; sel.classList.remove('on'); });
+}
+(function(){
+  var list = document.getElementById('pr-list');
+  var form = document.getElementById('pr-filters');
+  var strip = document.getElementById('pr-states');
+  if (!list || !form) return;
+  var none = document.getElementById('pr-none');
+  var inf = document.getElementById('inf-more');
+  var busy = false, timer = null;
+  var emptyHtml = (function(){
+    var el = document.querySelector('.mk-empty:not(#pr-none)');
+    return el ? el.outerHTML : '';
+  })();
+
+  function params(extra) {
+    var p = new URLSearchParams(new FormData(form));
+    if (extra) Object.keys(extra).forEach(function(k){ p.set(k, extra[k]); });
+    ['q','branch_id','kind','active','type','sort','dir','view','state','usage','expires','starts','day',
+     'flags','min_value','max_value'].forEach(function(k){ if (!p.get(k)) p.delete(k); });
+    return p;
+  }
+  function say(msg) {
+    if (!inf) return;
+    var st = document.getElementById('inf-state');
+    if (st) st.innerHTML = msg;
+  }
+  function load() {
+    if (busy) return;
+    busy = true;
+    var p = params({ part: 'rows', page: '1' });
+    say('<span class="inf-spin"></span> Yuklanmoqda…');
+    fetch('/retail-admin/promotions?' + p.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        var grid = document.getElementById('pr-list');
+        if (!grid) return;
+        grid.innerHTML = j.html || '';
+        grid.hidden = !j.count;
+        if (none) none.hidden = true;
+        var emptyBox = document.querySelector('.pr-list-empty');
+        if (!j.count) {
+          if (!emptyBox) {
+            emptyBox = document.createElement('div');
+            emptyBox.className = 'mk-empty pr-list-empty';
+            grid.parentNode.insertBefore(emptyBox, grid.nextSibling);
+          }
+          emptyBox.innerHTML = emptyHtml;
+          emptyBox.hidden = false;
+        } else if (emptyBox) { emptyBox.remove(); }
+        var kpi = j.kpi_text || j.kpi || {};
+        Object.keys(kpi).forEach(function(k){
+          document.querySelectorAll('[data-inf-kpi="' + k + '"]').forEach(function(el){ el.textContent = kpi[k]; });
+        });
+        if (inf) {
+          inf.dataset.page = '1';
+          inf.dataset.next = j.has_next ? '2' : '';
+          inf.dataset.shown = j.shown || 0;
+          inf.dataset.from = j.count ? 1 : 0;
+          var info = document.getElementById('inf-info');
+          if (info) info.textContent = j.count ? ('1–' + j.shown + ' / ' + (inf.dataset.total || j.count) + ' ta') : '';
+          say(j.has_next ? '<a class="btn ghost" id="inf-btn" href="?page=2">Yana ko‘rsatish</a>' : '<span class="inf-end">Hammasi ko‘rsatildi</span>');
+        }
+        // manzilni yangilash (sahifa sakramasin — `replaceState`)
+        var clean = params();
+        try { history.replaceState(null, '', '/retail-admin/promotions' + (clean.toString() ? '?' + clean.toString() : '')); } catch (e) { /* */ }
+        busy = false;
+        // yangi qatorlar menyusini qayta ulash (mavjud sahifa skripti shuni birinchi yuklashda qiladi)
+        // filtr plitkalari holati (JS bilan almashganda ham to'g'ri bo'lsin)
+        if (strip) strip.querySelectorAll('.pr-stat').forEach(function (c) {
+          var on = c.dataset.state ? fieldValue('state') === c.dataset.state
+                                   : (c.dataset.q ? fieldValue(c.dataset.q.split('=')[0]) === c.dataset.q.split('=')[1] : false);
+          c.classList.toggle('on', !!on);
+          c.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.dispatchEvent(new CustomEvent('mxs:part', { detail: j }));
+      })
+      .catch(function(e){ busy = false; say('<span class="inf-err">Yuklanmadi: ' + (e.message || 'xato') + '</span> <a class="btn ghost" href="' + location.pathname + '?' + params().toString() + '">Qayta yuklash</a>'); });
+  }
+
+  // filtrlar: `select` darhol, matn 350 ms kutib (yozayotganda har harfga so'rov ketmasin)
+  form.addEventListener('input', function(ev){
+    if (ev.target.type === 'search') { clearTimeout(timer); timer = setTimeout(load, 350); }
+  });
+  form.addEventListener('change', function(ev){ if (ev.target.tagName === 'SELECT') load(); });
+  form.addEventListener('submit', function(ev){ ev.preventDefault(); load(); });
+
+  // Yuqoridagi ko'rsatkichlar — SERVERDA filtrlaydi (sahifalashda ham to'g'ri). Ikki tur:
+  //   `data-state` — holat (bittasi tanlanadi, qayta bosilsa bo'shaydi);
+  //   `data-q`     — qo'shimcha filtr (`usage=none`, `expires=10`) — boshqa filtrlar bilan QO'SHILADI.
+  function setField(name, value) {
+    var old = form.querySelector('[name="' + name + '"]:not(select)');
+    if (old) old.remove();
+    if (value) {
+      var h = document.createElement('input');
+      h.type = 'hidden'; h.name = name; h.value = value;
+      form.appendChild(h);
+    }
+    var sel = form.querySelector('select[name="' + name + '"]');
+    if (sel) sel.value = value || '';
+  }
+  function fieldValue(name) {
+    var sel = form.querySelector('select[name="' + name + '"]');
+    if (sel) return sel.value;
+    var h = form.querySelector('input[name="' + name + '"]');
+    return h ? h.value : '';
+  }
+  if (strip) strip.querySelectorAll('.pr-stat').forEach(function(c){
+    c.addEventListener('click', function(){
+      if (c.dataset.q) {
+        // qo'shimcha filtr: yoqish/o'chirish (qolgan filtrlarga tegilmaydi)
+        var kv = c.dataset.q.split('='), name = kv[0], val = kv[1];
+        var on = fieldValue(name) === val;
+        setField(name, on ? '' : val);
+        c.classList.toggle('on', !on);
+        c.setAttribute('aria-selected', !on ? 'true' : 'false');
+      } else {
+        // holat — yagona tanlov
+        var same = fieldValue('state') === (c.dataset.state || '');
+        strip.querySelectorAll('.pr-stat[data-state]').forEach(function(x){
+          x.classList.toggle('on', x === c && !same);
+          x.setAttribute('aria-selected', x === c && !same ? 'true' : 'false');
+        });
+        setField('state', same ? '' : (c.dataset.state || ''));
+      }
+      load();
+    });
+  });
+
+  // ko'rinish (jadval/karta) — `?part=rows` javobi joriy `view` bo'yicha qator qaytaradi
+  document.querySelectorAll('.view-toggle a').forEach(function(a){
+    a.addEventListener('click', function(ev){
+      ev.preventDefault();
+      var u = new URL(a.href, location.origin);
+      var v = u.searchParams.get('view') || 'table';
+      var h = form.querySelector('input[name=view]'); if (h) h.value = v;
+      document.querySelectorAll('.view-toggle a').forEach(function(x){ x.classList.toggle('on', x === a); });
+      load();
+    });
+  });
+})();
+</script>
 {% if writable %}
-<dialog id="dlg-edit">
-  <div class="dlg-head"><h3>Aksiyani tahrirlash</h3>
-    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
-  <div class="dlg-body">
-    <form method="post" action="">
-      <div><label>Nomi *</label><input name="name" required></div>
-      <div class="row">
-        <div><label>Turi</label>
-          <select name="discount_type">
-            <option value="PERCENT">PERCENT</option>
-            <option value="AMOUNT">AMOUNT</option>
-            <option value="FIXED_PRICE">FIXED_PRICE</option>
-          </select></div>
-        <div><label>Qiymat *</label><input name="value" required></div>
-      </div>
-      <div class="row">
-        <div><label>Boshlanish</label><input type="date" name="start_date"></div>
-        <div><label>Tugash</label><input type="date" name="end_date"></div>
-        <div><label>Filial</label>
-          <select name="branch_id"><option value="">Umumiy</option>
-            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
-          </select></div>
-      </div>
-      <div class="dlg-actions">
-        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
-        <button type="submit">Saqlash</button>
-      </div>
-    </form>
-  </div>
-</dialog>
+<script>
+// ---- Tovar qidiruvi (server): ro'yxatdagi birinchi 500 ta tovarga kirmagan tovar ham topiladi va belgilanadi.
+var _pickTimers = new WeakMap();
+function pickSearch(input, results, onPick){
+  function render(items, q){
+    results.textContent = '';
+    if (!items.length) {
+      var n = document.createElement('div'); n.className = 'note'; n.textContent = 'Topilmadi: ' + q; results.appendChild(n);
+    }
+    items.forEach(function(it){
+      var b = document.createElement('button'); b.type = 'button';
+      var name = document.createElement('span'); name.textContent = it.name; b.appendChild(name);
+      var code = document.createElement('span'); code.className = 'code';
+      code.textContent = [it.external_id, it.sku].filter(Boolean).join(' · ') || ('#' + it.id); b.appendChild(code);
+      b.addEventListener('click', function(){ onPick(it); results.hidden = true; input.value = ''; input.dispatchEvent(new Event('input')); });
+      results.appendChild(b);
+    });
+    results.hidden = false;
+  }
+  input.addEventListener('input', function(){
+    var q = input.value.trim();
+    clearTimeout(_pickTimers.get(input));
+    if (q.length < 2) { results.hidden = true; return; }
+    _pickTimers.set(input, setTimeout(async function(){
+      try {
+        var r = await fetch('/retail-admin/products/search.json?q=' + encodeURIComponent(q) + '&limit=30', {credentials: 'same-origin'});
+        var d = await r.json();
+        if (input.value.trim() !== q) return;  // eskirgan javob
+        render(d.items || [], q);
+      } catch (e) { render([], q); }
+    }, 250));
+  });
+  input.addEventListener('keydown', function(e){ if (e.key === 'Escape') { results.hidden = true; } if (e.key === 'Enter') { e.preventDefault(); var first = results.querySelector('button'); if (first && !results.hidden) first.click(); } });
+}
+function ensureProductRow(form, id, name, check){
+  var list = form.querySelector('[data-product-list]');
+  var c = list.querySelector('input[name="product_ids"][value="' + id + '"]');
+  if (!c) {
+    var lab = document.createElement('label'); lab.dataset.dynamic = '1';
+    c = document.createElement('input'); c.type = 'checkbox'; c.name = 'product_ids'; c.value = String(id);
+    lab.appendChild(c); lab.appendChild(document.createTextNode(' ' + name));
+    list.prepend(lab);
+    var empty = list.querySelector('[data-empty]'); if (empty) empty.style.display = 'none';
+  }
+  if (check) c.checked = true;
+  c.closest('label').style.display = '';
+  updatePickedCount(form);
+  return c;
+}
+function ensureGiftOption(form, id, name){
+  var sel = form.querySelector('[data-gift-select]'); if (!sel || !id) return;
+  if (!sel.querySelector('option[value="' + id + '"]')) {
+    var o = document.createElement('option'); o.value = String(id); o.textContent = name || ('#' + id); o.dataset.dynamic = '1'; sel.appendChild(o);
+  }
+}
+function updatePickedCount(form){
+  var span = form.querySelector('[data-picked-count]'); if (!span) return;
+  var n = form.querySelectorAll('input[name="product_ids"]:checked').length;
+  span.textContent = n ? ('Tanlangan: ' + n) : '';
+}
+function productPickInit(form){
+  var inp = form.querySelector('[data-product-search]'), res = form.querySelector('[data-product-results]'), list = form.querySelector('[data-product-list]');
+  if (inp && res && list) {
+    // yozilgan matn yuklangan ro'yxatni ham darhol filtrlaydi (belgilanganlar doim ko'rinadi)
+    inp.addEventListener('input', function(){
+      var q = inp.value.trim().toLowerCase();
+      list.querySelectorAll('label').forEach(function(l){
+        var on = l.querySelector('input').checked;
+        l.style.display = (!q || on || l.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+      });
+    });
+    pickSearch(inp, res, function(it){ var c = ensureProductRow(form, it.id, it.name, true); c.closest('label').scrollIntoView({block: 'nearest'}); });
+    list.addEventListener('change', function(){ updatePickedCount(form); });
+  }
+  var ginp = form.querySelector('[data-gift-search]'), gres = form.querySelector('[data-gift-results]');
+  if (ginp && gres) {
+    pickSearch(ginp, gres, function(it){ ensureGiftOption(form, it.id, it.name); form.querySelector('[data-gift-select]').value = String(it.id); promoPreview(form); });
+  }
+}
+// Tur plitkasi bosildi — qiymat yashirin select'ga yoziladi (forma maydoni o'sha: name="kind")
+function pickPromoKind(btn){
+  var form = btn.closest('form'), sel = form.querySelector('[name="kind"]');
+  if (sel.value === btn.dataset.pickKind) return;
+  sel.value = btn.dataset.pickKind; syncPromoKind(form);
+}
+// Which rule fields belong to which kind: elements carry data-kind="A B", shown when the picked kind is listed.
+function syncPromoKind(form){
+  var kind = form.querySelector('[name="kind"]').value;
+  form.querySelectorAll('[data-kind]').forEach(function(el){
+    var show = el.dataset.kind.split(' ').indexOf(kind) >= 0;
+    if (el.tagName === 'OPTION') { el.hidden = !show; el.disabled = !show; }
+    else if (el.tagName === 'SPAN') { el.style.display = show ? '' : 'none'; }
+    else { el.style.display = show ? '' : 'none'; }
+  });
+  form.querySelectorAll('[data-pick-kind]').forEach(function(b){ var on = b.dataset.pickKind === kind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+  var dt = form.querySelector('[name="discount_type"]');
+  if (dt && dt.selectedOptions.length && dt.selectedOptions[0].disabled) dt.value = 'PERCENT';
+  var scope = form.querySelector('[name="scope"]');
+  if (kind === 'BUNDLE') { scope.value = 'PRODUCTS'; }
+  scope.disabled = kind === 'BUNDLE';
+  // TIERED: narx tayyor — discount_type ma'nosiz; qamrov PRODUCTS/CATEGORIES (ALL emas)
+  var tierBox = form.querySelector('.pf-tiers');
+  if (tierBox && kind === 'TIERED' && !tierBox.querySelector('.pf-tier-row')) setTierRows(tierBox, []);
+  if (kind === 'TIERED' && scope.value === 'ALL') scope.value = 'PRODUCTS';
+  syncPromoScope(form);
+  promoPreview(form);
+}
+function syncPromoScope(form){
+  var scope = form.querySelector('[name="scope"]').value;
+  form.querySelectorAll('[data-scope]').forEach(function(el){ el.style.display = el.dataset.scope === scope ? '' : 'none'; });
+}
+// POG'ONALI NARX (TIERED): cheksiz qator — har qator ikki maydon (`tier_qty[]`, `tier_price[]`).
+// Bo'sh qator yuborilmaydi; server `rules.normalize_tiers` bilan tartiblaydi va tekshiradi.
+function tierRow(qty, price){
+  var row = document.createElement('div');
+  row.className = 'pf-tier-row';
+  row.innerHTML = '<input name="tier_qty" inputmode="decimal" placeholder="1" aria-label="Miqdor, shundan boshlab">' +
+                  '<input name="tier_price" inputmode="decimal" placeholder="12000" aria-label="Bir donasi narxi">' +
+                  '<button type="button" class="pf-tier-del" title="O\'chirish" aria-label="Pog\'onani o\'chirish" ' +
+                  'onclick="this.closest(\'.pf-tier-row\').remove(); tierPreview(this.closest(\'.pf-tiers\'))">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  if (qty != null) row.querySelector('[name="tier_qty"]').value = qty;
+  if (price != null) row.querySelector('[name="tier_price"]').value = price;
+  row.querySelectorAll('input').forEach(function(i){ i.addEventListener('input', function(){ tierPreview(row.closest('.pf-tiers')); }); });
+  return row;
+}
+function addTierRow(box, values){
+  if (!box) return;
+  var body = box.querySelector('[data-tier-body]');
+  var row = tierRow(values && values.qty != null ? values.qty : '', values && values.price != null ? values.price : '');
+  body.appendChild(row);
+  tierPreview(box);
+  var first = row.querySelector('input'); if (first) first.focus();
+}
+function setTierRows(box, tiers){
+  if (!box) return;
+  var body = box.querySelector('[data-tier-body]');
+  body.textContent = '';
+  (tiers || []).forEach(function(t){ body.appendChild(tierRow(t.min_qty != null ? t.min_qty : '', t.price != null ? t.price : '')); });
+  // Har doim bitta bo'sh qator qoladi — yangi pog'ona qo'shish oson
+  if (!body.children.length) body.appendChild(tierRow('', ''));
+  tierPreview(box);
+}
+function tierRows(box){
+  var out = [];
+  if (!box) return out;
+  box.querySelectorAll('.pf-tier-row').forEach(function(r){
+    var q = r.querySelector('[name="tier_qty"]').value.trim().replace(/\s/g, '').replace(',', '.');
+    var p = r.querySelector('[name="tier_price"]').value.trim().replace(/\s/g, '').replace(',', '.');
+    if (!q && !p) return;
+    out.push({ qty: q, price: p });
+  });
+  return out;
+}
+function tierPreview(box){
+  if (!box) return;
+  var rows = tierRows(box), out = box.querySelector('[data-tier-summary]');
+  if (!out) return;
+  var good = rows.filter(function(r){ return parseFloat(r.qty) > 0 && parseFloat(r.price) > 0; });
+  good.sort(function(a, b){ return parseFloat(a.qty) - parseFloat(b.qty); });
+  if (!good.length) { out.textContent = 'Pog\'ona qo\'shing — birinchi 1 dan boshlanadi'; return; }
+  function money(v){ return Math.round(v).toLocaleString('ru-RU').replace(/[\s,]/g, ' '); }
+  var parts = good.map(function(r){ return String(+parseFloat(r.qty).toFixed(3)) + '+ → ' + money(parseFloat(r.price)); });
+  out.textContent = parts.join(' · ') + ' so\'m';
+  // Tezkor ogohlantirish (server baribir tekshiradi): narx pasayib borishi shart
+  var falling = true;
+  for (var i = 1; i < good.length; i++) if (parseFloat(good[i].price) >= parseFloat(good[i-1].price)) falling = false;
+  if (!falling) out.textContent += ' ⚠ narx pasayib borishi kerak';
+  else if (parseFloat(good[0].qty) > 1) out.textContent += ' ⚠ birinchi pog\'ona 1 dan boshlansin';
+  var form = box.closest('form'); if (form) promoPreview(form);
+}
+// Jonli ko'rinish: kassa qoidani qanday yozishini darhol ko'rsatadi (apps/promotion/rules.py · rule_text bilan bir xil shakl)
+function promoPreview(form){
+  var out = form.querySelector('[data-preview]'); if (!out) return;
+  function num(n){ var el = form.querySelector('[name="' + n + '"]'); var t = el ? String(el.value || '').replace(/\s/g, '').replace(',', '.') : ''; var v = parseFloat(t); return isNaN(v) ? 0 : v; }
+  function money(v){ return Math.round(v).toLocaleString('ru-RU').replace(/[ ,]/g, ' '); }
+  function q(v){ return String(+v.toFixed(3)); }
+  var kind = form.querySelector('[name="kind"]').value, dt = (form.querySelector('[name="discount_type"]') || {}).value || 'PERCENT';
+  var v = num('value'), unit = form.querySelector('[data-unit]'), text = '';
+  if (unit) unit.textContent = kind === 'BUNDLE' ? 'so‘m' : (dt === 'PERCENT' ? '%' : 'so‘m');
+  if (kind === 'BUY_X_GET_Y') {
+    var b = num('buy_qty'), g = num('get_qty'), p = num('get_discount_percent') || 100, mu = num('max_uses');
+    text = (b && g) ? (p >= 100 ? q(b) + '+' + q(g) + ' — ' + q(g) + ' tasi bepul' : q(b) + ' ta olsang ' + q(g) + ' tasi −' + q(p) + '%') : '';
+    if (text && mu > 0) text += ' (chekda ' + q(mu) + ' marta)';
+  } else if (kind === 'CART') {
+    var parts = [], gs = form.querySelector('[data-gift-select]'), gq = num('gift_qty');
+    if (v > 0) { parts.push(dt === 'PERCENT' ? '−' + q(v) + '%' : '−' + money(v) + ' so‘m'); if (dt === 'PERCENT' && num('max_discount') > 0) parts[0] += ' (maks ' + money(num('max_discount')) + ')'; }
+    if (gs && gs.value && gq > 0) parts.push('sovg‘a: ' + gs.selectedOptions[0].textContent.trim() + ' × ' + q(gq));
+    text = num('min_amount') > 0 ? '≥ ' + money(num('min_amount')) + ' so‘m → ' + (parts.join(', ') || '—') : '';
+  } else if (kind === 'TIERED') {
+    var box = form.querySelector('.pf-tiers'), rows = box ? tierRows(box) : [];
+    var good = rows.filter(function(r){ return parseFloat(r.qty) > 0 && parseFloat(r.price) > 0; })
+                   .sort(function(a, b){ return parseFloat(a.qty) - parseFloat(b.qty); });
+    text = good.length ? good.map(function(r){ return q(parseFloat(r.qty)) + '+ → ' + money(parseFloat(r.price)); }).join(' · ') + ' so‘m' : '';
+  } else if (kind === 'BUNDLE') {
+    text = v > 0 ? 'to‘plam ' + money(v) + ' so‘m' : '';
+  } else if (v > 0) {
+    text = dt === 'PERCENT' ? '−' + q(v) + '%' : (dt === 'AMOUNT' ? '−' + money(v) + ' so‘m' : money(v) + ' so‘m narxda');
+    if (num('min_qty') > 0) text += ' (kamida ' + q(num('min_qty')) + ' ta)';
+  }
+  out.textContent = text || 'qiymatlarni kiriting';
+}
+function promoCheck(form){
+  var scope = form.querySelector('[name="scope"]');
+  scope.disabled = false;  // a disabled select is not posted
+  var kind = form.querySelector('[name="kind"]').value;
+  if (kind === 'TIERED') {
+    var box = form.querySelector('.pf-tiers'), rows = box ? tierRows(box) : [];
+    if (!rows.length) { alert('Kamida bitta pog\'ona kiriting (miqdor va narx)'); return false; }
+    for (var i = 0; i < rows.length; i++) {
+      if (!(parseFloat(rows[i].qty) > 0) || !(parseFloat(rows[i].price) > 0)) {
+        alert('Har pog\'onada miqdor va narx bo\'lishi kerak'); return false;
+      }
+    }
+  }
+  return true;
+}
+// Fill the shared form from the row's JSON (edit) or reset it (new), then open the dialog.
+function openPromoDlg(id, btn){
+  var dlg = document.getElementById(id);
+  var form = dlg.querySelector('form');
+  // Ko'rinib turgan qator — `data-promo` HTML'da bor; cheksiz ro'yxatda keyin qo'shilgan yoki
+  // sahifada bo'lmagan qator — `GET /promotions/{id}.json` dan olinadi (HTML shishmasin, 1050 aksiya).
+  if (btn && !btn.dataset.promo && btn.dataset.prId) {
+    var url = '/retail-admin/promotions/' + btn.dataset.prId + '.json';
+    btn.disabled = true;
+    fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? 'Aksiya topilmadi' : 'Yuklanmadi (' + r.status + ')'); return r.json(); })
+      .then(function (data) { btn.dataset.promo = JSON.stringify(data); btn.disabled = false; openPromoDlg(id, btn); })
+      .catch(function (e) { btn.disabled = false; alert(e.message || 'Aksiya ma’lumotini olib bo‘lmadi'); });
+    return;
+  }
+  var data = btn && btn.dataset.promo ? JSON.parse(btn.dataset.promo) : null;
+  form.reset();
+  form.querySelectorAll('input[type="checkbox"]').forEach(function(c){ c.checked = false; });
+  // qidiruvdan qo'shilgan qatorlar/variantlar oldingi oynadan qolmasin
+  form.querySelectorAll('[data-dynamic]').forEach(function(el){ el.remove(); });
+  form.querySelectorAll('[data-product-list] label').forEach(function(l){ l.style.display = ''; });
+  form.querySelectorAll('.pick-results').forEach(function(r){ r.hidden = true; });
+  if (data) {
+    form.action = data.action;
+    // ro'yxatda (500 ta) bo'lmagan aksiya tovarlari va sovg'a tovar — nomi bilan qo'shiladi, saqlashda yo'qolmaydi
+    (data.products || []).forEach(function(p){ ensureProductRow(form, p.id, p.name, false); });
+    ensureGiftOption(form, data.gift_product_id, data.gift_product_name);
+    Object.keys(data).forEach(function(k){
+      if (k === 'action' || k === 'product_ids' || k === 'category_ids' || k === 'days' || k === 'products' || k === 'gift_product_name' || k === 'tiers') return;
+      var field = form.querySelector('[name="' + k + '"]');
+      if (!field) return;
+      if (field.type === 'checkbox') { field.checked = !!data[k]; }
+      else { field.value = data[k] === null ? '' : data[k]; }
+    });
+    setTierRows(form.querySelector('.pf-tiers'), data.tiers || []);
+    ['product_ids', 'category_ids', 'days'].forEach(function(k){
+      var ids = (data[k] || []).map(String);
+      form.querySelectorAll('[name="' + k + '"]').forEach(function(c){ c.checked = ids.indexOf(String(c.value)) >= 0; });
+    });
+  }
+  syncPromoKind(form);
+  updatePickedCount(form);
+  dlg.showModal();
+}
+document.querySelectorAll('[data-promo-form]').forEach(function(f){ syncPromoKind(f); productPickInit(f); });
+</script>
 {% endif %}
+{%- endif -%}{# /partial emas #}
 {% endblock %}

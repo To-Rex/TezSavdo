@@ -36,12 +36,16 @@ from apps.sync.models import (
     SyncStatus,
 )
 from config.database import async_session_maker
+from config import tenancy
+from config.tasks import spawn
 
 MAX_ATTEMPTS = 10
 BATCH_SIZE = 50
 # Worker o'lib qolsa PROCESSING da tiqilib qolgan yozuvlar shu vaqtdan
 # keyin qayta olinadi (crash recovery)
 STALE_PROCESSING_MINUTES = 5
+# Bir vaqtda nechta kompaniya navbati yuboriladi
+TENANT_CONCURRENCY = int(os.getenv("ONEC_SYNC_TENANT_CONCURRENCY", "4") or 4)
 
 _worker_task: asyncio.Task | None = None
 _not_configured_logged = False
@@ -75,6 +79,48 @@ async def _mark_entity_synced(session, item: SyncQueue, onec_document_id: str | 
             sale_return.synced_to_1c = True
             if onec_document_id:
                 sale_return.onec_document_id = onec_document_id
+    elif item.entity_type == SyncEntityType.BONUS:
+        from apps.cashback.models import CustomerBonusTransaction
+
+        bonus = (await session.execute(
+            select(CustomerBonusTransaction).where(CustomerBonusTransaction.id == item.entity_id)
+        )).scalar_one_or_none()
+        if bonus:
+            bonus.synced_to_1c = True
+            if onec_document_id:
+                bonus.onec_document_id = onec_document_id
+    elif item.entity_type in (SyncEntityType.PAYMENT, SyncEntityType.SUPPLIER_PAYMENT):
+        # Qarz to'lovi (va ta'minotchiga to'lov) ham sotuv/qaytarish kabi belgilanadi — 1C pull rejimida qayta chiqmasin
+        from apps.customer.models import CustomerTransaction
+
+        result = await session.execute(
+            select(CustomerTransaction).where(CustomerTransaction.id == item.entity_id)
+        )
+        tx = result.scalar_one_or_none()
+        if tx:
+            tx.synced_to_1c = True
+            if onec_document_id:
+                tx.onec_document_id = onec_document_id
+    elif item.entity_type == SyncEntityType.INSTALLMENT:
+        from apps.nasiya.models import InstallmentContract
+
+        contract = (await session.execute(
+            select(InstallmentContract).where(InstallmentContract.id == item.entity_id)
+        )).scalar_one_or_none()
+        if contract:
+            contract.synced_to_1c = True
+            if onec_document_id:
+                contract.onec_document_id = onec_document_id
+    elif item.entity_type == SyncEntityType.INSTALLMENT_PAYMENT:
+        from apps.nasiya.models import InstallmentPayment
+
+        payment = (await session.execute(
+            select(InstallmentPayment).where(InstallmentPayment.id == item.entity_id)
+        )).scalar_one_or_none()
+        if payment:
+            payment.synced_to_1c = True
+            if onec_document_id:
+                payment.onec_document_id = onec_document_id
 
 
 async def process_pending_once() -> int:
@@ -87,8 +133,40 @@ async def process_pending_once() -> int:
             _not_configured_logged = True
         return 0
 
+    # Har kompaniya bazasidagi navbat alohida, YONMA-YON qayta ishlanadi (bir vaqtda
+    # TENANT_CONCURRENCY tasi): bitta sekin 1C boshqa kompaniyalarni kutdirmaydi.
+    # Har tenant o'z Task'ida — contextvar (joriy tenant) aralashmaydi.
+    slots = asyncio.Semaphore(max(1, TENANT_CONCURRENCY))
+
+    async def one(tenant) -> int:
+        # 1C o'chirilgan kompaniya navbati UMUMAN o'qilmaydi (ikkinchi himoya qatlami:
+        # bayroq yoqilgan paytda qolib ketgan PENDING qatorlar keyin o'chirilsa ham yuborilmasin).
+        if not bool(getattr(tenant, "onec_enabled", True)):
+            return 0
+        async with slots:
+            try:
+                async with tenancy.tenant_session(tenant.id):
+                    return await _process_tenant_once(url, headers, tenant_id=tenant.id)
+            except Exception as e:  # noqa: BLE001 — bitta tenant xatosi boshqalarini to'xtatmasin
+                print(f"[!] 1C sync worker tenant {tenant.id}: {e}")
+                return 0
+
+    tenants = list(await tenancy.list_tenants())
+    if not tenants:
+        return 0
+    results = await asyncio.gather(*(one(t) for t in tenants))
+    return sum(results)
+
+
+async def _process_tenant_once(url: str, headers: dict, tenant_id: int | None = None) -> int:
     sent = 0
     async with async_session_maker() as session:
+        # Bazadan ANIQ tekshiruv (kesh eskirgan bo'lishi mumkin): yoqilgan paytda qolgan
+        # PENDING qatorlar bayroq o'chirilgandan keyin ham yuborilmasin.
+        if tenant_id is not None:
+            from apps.sync import gate as _gate
+            if not await _gate.is_enabled(session, tenant_id):
+                return 0
         stale_cutoff = datetime.now() - timedelta(minutes=STALE_PROCESSING_MINUTES)
         result = await session.execute(
             select(SyncQueue)
@@ -130,7 +208,7 @@ async def process_pending_once() -> int:
                 started = time.perf_counter()
                 try:
                     response = await client.post(url, json=body, headers=headers)
-                    asyncio.create_task(api_log.log_outgoing(
+                    spawn(api_log.log_outgoing(
                         method="POST", url=url, status_code=response.status_code,
                         duration_ms=(time.perf_counter() - started) * 1000,
                         request_body=body, response_body=response.text,
@@ -162,7 +240,7 @@ async def process_pending_once() -> int:
                             f"1C returned HTTP {response.status_code}: {response.text[:500]}"
                         )
                 except Exception as e:
-                    asyncio.create_task(api_log.log_outgoing(
+                    spawn(api_log.log_outgoing(
                         method="POST", url=url, status_code=None,
                         duration_ms=(time.perf_counter() - started) * 1000,
                         request_body=body, error=str(e)[:300],

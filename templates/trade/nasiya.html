@@ -1,0 +1,193 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Nasiya savdo{% endblock %}
+{% block page_title %}Nasiya savdo{% endblock %}
+{% block page_sub %}Muddatli to‘lov: tariflar, shartnomalar va to‘lov grafigi{% endblock %}
+{% block content %}
+<div class="tr-ns-kpis" id="nsKpis">
+  <div class="tr-kpi"><small>Faol shartnomalar</small><b id="nsKpiActive">{{ stats.active_count }}</b></div>
+  <div class="tr-kpi"><small>Nasiya portfeli</small><b id="nsKpiPortfolio">{{ stats.portfolio_financed|money }}</b><span class="tr-ns-kpi-cur">so‘m</span></div>
+  <div class="tr-kpi"><small>Qolgan qoldiq</small><b id="nsKpiOutstanding">{{ stats.outstanding|money }}</b><span class="tr-ns-kpi-cur">so‘m</span></div>
+  <div class="tr-kpi"><small>Muddati o‘tgan</small><b id="nsKpiOverdue">{{ stats.overdue_amount|money }}</b><span class="tr-ns-kpi-cur">so‘m · {{ stats.overdue_count }} ta</span></div>
+</div>
+
+
+<section class="tr-card tr-ns-tags-card" style="margin-bottom:14px">
+  <div class="tr-card-h">
+    <h2>Tovarlar tamg‘alari</h2>
+    <span class="sub" id="nsTagSummary">tovar → cheksiz tamg‘a</span>
+    <div class="right">
+      <label class="tr-search">{{ ic('search', 15) }}<input id="nsTagProdSearch" placeholder="Tovar nomi, kodi yoki tamg‘a" autocomplete="off" aria-label="Tovarni qidirish"></label>
+    </div>
+  </div>
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>Tovar</th><th>1C kodi</th><th class="num">Tamg‘alar</th><th class="num">doc_id</th><th></th></tr></thead>
+      <tbody id="nsTagProductsBody"><tr><td colspan="5" class="mut">Yuklanmoqda…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="tr-pager" id="nsTagProductsPager"></div>
+</section>
+<section class="tr-card" style="margin-bottom:14px">
+  <div class="tr-card-h">
+    <h2>Kredit tariflari</h2>
+    <span class="sub">foiz va oylar soni</span>
+    <div class="right">
+      {% if can_write %}<button class="tr-btn pri sm" type="button" id="nsTariffNew">{{ ic('plus', 14) }} Yangi tarif</button>{% endif %}
+    </div>
+  </div>
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr><th>Nomi</th><th>1C kodi</th><th class="num">Foiz</th><th class="num">Oylar</th><th>Holat</th><th></th></tr></thead>
+      <tbody id="nsTariffsBody"><tr><td colspan="6" class="mut">Yuklanmoqda…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="tr-card">
+  <div class="tr-card-h">
+    <h2>Nasiya shartnomalari</h2>
+    <div class="right">
+      <div class="tr-seg" id="nsStatusSeg">
+        <a href="#" class="on" data-status="">Barchasi</a>
+        <a href="#" data-status="ACTIVE">Faol</a>
+        <a href="#" data-status="CLOSED">Yopilgan</a>
+      </div>
+      <div class="tr-search">{{ ic('search', 15) }}<input id="nsSearch" placeholder="Shartnoma yoki mijoz"></div>
+      {% if can_write %}<button class="tr-btn pri sm" type="button" id="nsNew">{{ ic('plus', 14) }} Nasiya sotish</button>{% endif %}
+    </div>
+  </div>
+  <div class="tr-table-wrap">
+    <table class="tr-table">
+      <thead><tr>
+        <th>Shartnoma</th><th>Mijoz</th><th>Tarif</th><th class="num">Jami</th><th class="num">Qolgan</th>
+        <th class="num">Oylik</th><th>Sana</th><th>Holat</th><th></th>
+      </tr></thead>
+      <tbody id="nsContractsBody"><tr><td colspan="9" class="mut">Yuklanmoqda…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="tr-pager" id="nsPager"></div>
+</section>
+
+<dialog class="tr-ns-dlg" id="nsTariffDlg">
+  <form method="dialog" class="tr-ns-form" id="nsTariffForm">
+    <div class="tr-ns-dlg-h"><b id="nsTariffTitle">Yangi tarif</b><button class="tr-ns-x" type="button" data-close>✕</button></div>
+    <input type="hidden" id="nsTariffId">
+    <div class="tr-ns-grid">
+      <label class="tr-ns-field tr-ns-wide"><span>Nomi *</span><input class="tr-ns-input" id="nsTariffName" required maxlength="120"></label>
+      <label class="tr-ns-field"><span>Foiz (%) *</span><input class="tr-ns-input" id="nsTariffPercent" type="number" step="0.0001" min="0" required></label>
+      <label class="tr-ns-field"><span>Oylar soni *</span><input class="tr-ns-input" id="nsTariffMonths" type="number" step="1" min="1" required></label>
+      <label class="tr-ns-field tr-ns-wide"><span>1C kodi (ixtiyoriy)</span><input class="tr-ns-input" id="nsTariffExt" maxlength="100"></label>
+      <label class="tr-ns-check"><input type="checkbox" id="nsTariffActive" checked> Faol</label>
+    </div>
+    <div class="tr-ns-err" id="nsTariffErr"></div>
+    <div class="tr-ns-dlg-f">
+      <button class="tr-btn ghost" type="button" data-close>Bekor qilish</button>
+      <button class="tr-btn pri" type="submit">Saqlash</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="tr-ns-dlg tr-ns-dlg-wide" id="nsCreateDlg">
+  <form method="dialog" class="tr-ns-form" id="nsCreateForm">
+    <div class="tr-ns-dlg-h"><b>Nasiya sotish</b><button class="tr-ns-x" type="button" data-close>✕</button></div>
+    <div class="tr-ns-grid">
+      <label class="tr-ns-field tr-ns-wide"><span>Mijoz *</span><select class="tr-ns-input" id="nsCustomer" required></select></label>
+      <label class="tr-ns-field"><span>Tarif</span><select class="tr-ns-input" id="nsTariffSel"><option value="">— tarifsiz —</option></select></label>
+      <label class="tr-ns-field"><span>Foiz (%)</span><input class="tr-ns-input" id="nsPercent" type="number" step="0.0001" min="0" placeholder="tarifnikidan"></label>
+      <label class="tr-ns-field"><span>Oylar soni</span><input class="tr-ns-input" id="nsMonths" type="number" step="1" min="1" placeholder="tarifnikidan"></label>
+      <label class="tr-ns-field"><span>Birinchi to‘lov sanasi *</span><input class="tr-ns-input" id="nsFirstDate" type="date" required></label>
+      <label class="tr-ns-field"><span>Filial</span><select class="tr-ns-input" id="nsBranch"></select></label>
+      <label class="tr-ns-field"><span>Ombor</span><select class="tr-ns-input" id="nsWarehouse"></select></label>
+      <label class="tr-ns-field"><span>Kassa</span><select class="tr-ns-input" id="nsCashbox"></select></label>
+      <label class="tr-ns-field tr-ns-wide"><span>Izoh</span><input class="tr-ns-input" id="nsComment" maxlength="500"></label>
+    </div>
+
+    <div class="tr-ns-sub">Tovarlar *</div>
+    <div id="nsItems" class="tr-ns-rows"></div>
+    <button class="tr-btn sm" type="button" id="nsAddItem">+ Tovar qo‘shish</button>
+
+    <div class="tr-ns-sub">Boshlang‘ich to‘lov (ixtiyoriy)</div>
+    <div id="nsPays" class="tr-ns-rows"></div>
+    <button class="tr-btn sm" type="button" id="nsAddPay">+ To‘lov qo‘shish</button>
+
+    <div class="tr-ns-preview" id="nsPreview"></div>
+    <div class="tr-ns-err" id="nsCreateErr"></div>
+    <div class="tr-ns-dlg-f">
+      <button class="tr-btn ghost" type="button" id="nsCalcBtn">Hisoblash</button>
+      <button class="tr-btn ghost" type="button" data-close>Bekor qilish</button>
+      <button class="tr-btn pri" type="submit">Saqlash</button>
+    </div>
+  </form>
+</dialog>
+
+
+<dialog class="tr-ns-dlg tr-ns-dlg-wide" id="nsTagDlg">
+  <div class="tr-ns-form">
+    <div class="tr-ns-dlg-h">
+      <div><b id="nsTagTitle">Tovar tamg‘alari</b><div class="tr-ns-mini" id="nsTagSub"></div></div>
+      <button class="tr-ns-x" type="button" data-close>✕</button>
+    </div>
+    <div class="tr-ns-tag-bar">
+      <div class="tr-ns-tag-kpis" id="nsTagKpis">
+        <button type="button" class="tr-ns-tag-kpi on" data-doc=""><small>Jami</small><b id="nsTagCountAll">0</b></button>
+        <button type="button" class="tr-ns-tag-kpi" data-doc="with"><small>doc_id bor</small><b id="nsTagCountDoc">0</b></button>
+        <button type="button" class="tr-ns-tag-kpi" data-doc="without"><small>doc_id yo‘q</small><b id="nsTagCountFree">0</b></button>
+      </div>
+      <div class="tr-ns-tag-tools">
+        <label class="tr-search">{{ ic('search', 15) }}<input id="nsTagSearch" placeholder="Kod, doc_id yoki IMEI" autocomplete="off" aria-label="Tamg‘a qidirish"></label>
+        <button class="tr-btn sm" type="button" id="nsTagRefresh" title="Yangilash">{{ ic('refresh', 14) }}</button>
+      </div>
+    </div>
+    <div class="tr-ns-tag-ops" id="nsTagOps">
+      <div class="tr-ns-tag-op">
+        <div class="tr-ns-sub">Generatsiya</div>
+        <div class="tr-ns-tag-oprow">
+          <label class="tr-ns-field"><span>Soni</span><input class="tr-ns-input" id="nsTagGenCount" type="number" min="1" max="10000" step="1" value="1"></label>
+          <label class="tr-ns-field"><span>doc_id (ixtiyoriy)</span><input class="tr-ns-input" id="nsTagGenDoc" maxlength="100" placeholder="bo‘sh — mahalliy"></label>
+          <button class="tr-btn pri sm" type="button" id="nsTagGenBtn">Generatsiya qilish</button>
+        </div>
+        <div class="tr-ns-mini">Algoritm o‘zgarmagan; to‘qnashuv bo‘lsa avtomatik qayta urinadi.</div>
+      </div>
+      <div class="tr-ns-tag-op">
+        <div class="tr-ns-sub">Yuklash (productga biriktirish)</div>
+        <label class="tr-ns-field"><span>Kodlar — har qator: <code>kod</code> yoki <code>kod | doc_id</code></span>
+          <textarea class="tr-ns-input tr-ns-tag-text" id="nsTagUploadText" rows="3" placeholder="9815234567812345678901&#10;9815234567812345678902 | 1C-DOC-002"></textarea></label>
+        <div class="tr-ns-tag-oprow">
+          <label class="tr-ns-field"><span>Umumiy doc_id (ixtiyoriy)</span><input class="tr-ns-input" id="nsTagUploadDoc" maxlength="100" placeholder="doc_id"></label>
+          <button class="tr-btn sm ghost" type="button" id="nsTagUploadPick">Fayl tanlash</button>
+          <button class="tr-btn sm" type="button" id="nsTagUploadBtn">Yuklash</button>
+        </div>
+      </div>
+    </div>
+    <div class="tr-ns-msg" id="nsTagMsg"></div>
+    <div class="tr-table-wrap tr-ns-tag-table">
+      <table class="tr-table">
+        <thead><tr><th>Tamg‘a kodi</th><th>doc_id</th><th>IMEI 1</th><th>IMEI 2</th><th class="num">Yaratilgan</th><th></th></tr></thead>
+        <tbody id="nsTagRows"><tr><td colspan="6" class="mut">Yuklanmoqda…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="tr-pager" id="nsTagPager"></div>
+    <div class="tr-ns-dlg-f">
+      <button class="tr-btn ghost" type="button" id="nsTagCopyPage">Ko‘rinayotganini nusxalash</button>
+      <button class="tr-btn ghost" type="button" data-close>Yopish</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="tr-ns-dlg tr-ns-dlg-wide" id="nsDetailDlg">
+  <div class="tr-ns-form">
+    <div class="tr-ns-dlg-h"><b id="nsDetailTitle">Shartnoma</b><button class="tr-ns-x" type="button" data-close>✕</button></div>
+    <div id="nsDetailBody"></div>
+    <div id="nsPayBox"></div>
+    <div class="tr-ns-dlg-f">
+      <button class="tr-btn ghost" type="button" data-close>Yopish</button>
+    </div>
+  </div>
+</dialog>
+<input type="file" id="nsTagUploadFile" accept=".txt,.csv,text/plain,text/csv" style="display:none">
+{% endblock %}
+{% block scripts %}
+<script>window.NS_CAN_WRITE = {{ 'true' if can_write else 'false' }};</script>
+<script src="/static/trade/nasiya.js"></script>
+{% endblock %}

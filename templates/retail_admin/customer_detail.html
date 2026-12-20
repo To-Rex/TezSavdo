@@ -1,38 +1,199 @@
 {% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
 {% block title %}{{ c.name }} — MXSell Retail{% endblock %}
 {% block heading %}Mijoz: {{ c.name }}{% endblock %}
 {% block content %}
+<style>
+.sup-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px}
+.sup-kpi>div{padding:11px 13px;border:1px solid var(--line2);border-radius:10px;background:var(--card2)}
+.sup-kpi span{display:block;color:var(--muted);font-size:10.5px;font-weight:600}
+.sup-kpi b{display:block;margin-top:3px;font-size:17px;font-weight:780;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sup-kpi b.bad{color:var(--bad)}
+.sup-kpi small{display:block;color:var(--muted);font-size:9.5px;margin-top:1px}
+.sup-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sup-form{padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.sup-form h3{margin:0 0 10px;font-size:12px;font-weight:750;letter-spacing:-.01em}
+.sup-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.sup-row label{font-size:10.5px}
+.sup-form button{margin-top:2px;height:36px;font-size:12.5px}
+@media (max-width:640px){.sup-row{grid-template-columns:1fr}}
+</style>
+{% set other = c.balances | rejectattr('currency', 'equalto', 'UZS') | list %}
+<div class="ui-kpis">
+  {{ kpi('Joriy balans', c.balance|money ~ " so‘m", 'qarzdor' if c.balance < 0 else 'balans ijobiy', 'bad' if c.balance < 0 else 'ok') }}
+  {{ kpi('Tranzaksiyalar', transactions|length, 'oxirgi yozuvlar', 'info') }}
+  {{ kpi('Telefon', c.phone_number or '—', 'aloqa uchun') }}
+  {{ kpi('Valyutalar', other|length, 'UZS dan tashqari', 'violet') }}
+</div>
+  {#- TA'MINOTCHI HISOB-KITОБИ (egasining talabi 2026-12-08): qabul (omborga kirim + qarz) va to'lov (qarz kamayadi).
+      Qarz ma'nosi teskari: musbat balans = KOMPANIYA ta'minotchiga qarzdor. -#}
+  {% if supplier %}
+  <div class="ui-section sup-ledger" style="margin-bottom:16px">
+    <div class="ui-section-head"><div><h2>Ta’minotchi hisob-kitobi</h2>
+      <p>Qabul — omborga kirim va ta’minotchi oldidagi qarz; to‘lov — qarz kamayadi</p></div>
+      <span class="badge {{ 'b-bad' if supplier.balance > 0 else 'b-ok' }}">
+        {{ 'kompaniya qarzdor: ' ~ (supplier.balance|money) ~ " so‘m" if supplier.balance > 0 else "qarz yo‘q" }}</span></div>
+    <div class="sup-kpi">
+      <div><span>Qarz (biz qarzdormiz)</span><b class="{{ 'bad' if supplier.balance > 0 else '' }}">{{ supplier.balance|money }}</b></div>
+      <div><span>Olingan (jami)</span><b>{{ supplier.received|money }}</b></div>
+      <div><span>To‘langan (jami)</span><b>{{ supplier.paid|money }}</b></div>
+      <div><span>Harakatlar</span><b>{{ supplier.count }}</b>{% if supplier.last %}<small>{{ supplier.last.strftime('%d.%m.%Y') }}</small>{% endif %}</div>
+    </div>
+    {% if writable %}
+    <div class="sup-forms">
+      <form method="post" action="/retail-admin/customers/{{ c.id }}/supplier-receipt" class="sup-form">
+        <h3>Qabul (omborga kirim)</h3>
+        <div class="sup-row">
+          <div><label for="sr-prod">Tovar *</label>
+            <select id="sr-prod" name="product_id" required>
+              <option value="">— tanlang —</option>
+              {% for p in products_for_receipt %}<option value="{{ p.id }}">{{ p.name }}{% if p.external_id %} · {{ p.external_id }}{% endif %}</option>{% endfor %}
+            </select></div>
+          <div><label for="sr-qty">Miqdor *</label><input id="sr-qty" name="quantity" inputmode="decimal" required placeholder="10"></div>
+        </div>
+        <div class="sup-row">
+          <div><label for="sr-cost">Tannarx (bir dona) *</label><input id="sr-cost" name="cost_price" inputmode="decimal" required placeholder="9000"></div>
+          <div><label for="sr-wh">Ombor</label>
+            <select id="sr-wh" name="warehouse_id">
+              {% for w in warehouses_for_receipt %}<option value="{{ w.id }}" {% if w.is_main %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <div class="sup-row">
+          <div><label for="sr-exp">Yaroqlilik</label><input id="sr-exp" name="expiry_date" type="date"></div>
+          <div><label for="sr-note">Izoh</label><input id="sr-note" name="note" placeholder="ixtiyoriy"></div>
+        </div>
+        <button type="submit">Qabul qilish</button>
+      </form>
+      <form method="post" action="/retail-admin/customers/{{ c.id }}/supplier-pay" class="sup-form">
+        <h3>To‘lov (qarzni yopish)</h3>
+        <div class="sup-row">
+          <div><label for="sp-amt">Summa *</label><input id="sp-amt" name="amount" inputmode="decimal" required placeholder="100000"></div>
+          <div><label for="sp-cb">Kassa</label>
+            <select id="sp-cb" name="cashbox_id">
+              <option value="">— kassasiz —</option>
+              {% for cb in cashboxes %}<option value="{{ cb.id }}">{{ cb.name }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <div class="sup-row">
+          <div><label for="sp-type">To‘lov turi</label>
+            <select id="sp-type" name="payment_type">
+              <option value="CASH">Naqd</option><option value="CARD">Karta</option><option value="TRANSFER">O‘tkazma</option>
+            </select></div>
+          <div><label for="sp-note">Izoh</label><input id="sp-note" name="note" placeholder="ixtiyoriy"></div>
+        </div>
+        <button type="submit">To‘lash</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+{% if open_debts %}
+{% set overdue = open_debts|selectattr('state', 'equalto', 'OVERDUE')|list %}
+<div class="card cd-debts" style="margin-bottom:14px" id="open-debts">
+
+  <div class="ui-section-head"><div><h2>Ochiq qarzlar</h2><p>Chek bo‘yicha to‘lanmagan qism va qaytarish sanasi{% if overdue %} · <b style="color:var(--bad)">{{ overdue|length }} ta muddati o‘tgan</b>{% endif %}</p></div>{% if 'debt-due' in allowed %}<a class="btn ghost" href="/retail-admin/debt-due?q={{ (c.phone_number or c.name)|urlencode }}" style="font-size:11.5px">Qarz muddatlari →</a>{% endif %}</div>
+  <div class="tablewrap"><table>
+    <tr><th>Chek</th><th class="num">Qolgan qarz</th><th>Muddat</th><th>Holat</th><th>Izoh</th></tr>
+    {% for d in open_debts %}
+    <tr>
+      <td data-label="Chek">{% if d.sale_id %}<a href="/retail-admin/sales/{{ d.sale_id }}#sale-debt-due">{{ d.external_id }}</a>{% else %}<span class="muted">qo‘lda yozilgan qarz</span>{% endif %} <span class="muted" style="font-size:10.5px">{{ d.sold_at.strftime('%d.%m.%Y') if d.sold_at else '' }}</span></td>
+      <td class="num" data-label="Qolgan qarz"><b style="color:var(--bad)">{{ d.outstanding|money }}</b>{% if d.currency != 'UZS' %} <span class="badge b-info">{{ d.currency }}</span>{% endif %}{% if d.issued != d.outstanding %} <span class="muted" style="font-size:10.5px">/ {{ d.issued|money }}</span>{% endif %}</td>
+      <td data-label="Muddat">{{ d.due.strftime('%d.%m.%Y') if d.due else '—' }}</td>
+      <td data-label="Holat"><span class="badge {{ d.badge }}">{{ d.label }}</span>{% if d.due %} <span class="muted" style="font-size:10.5px">{{ d.days_text }}</span>{% endif %}</td>
+      <td class="muted" data-label="Izoh">{{ d.comment or '' }}</td>
+    </tr>
+    {% endfor %}
+    <tr><td><b>Jami</b>{% if debt_open_by_currency %} <span class="muted" style="font-size:10.5px">(so‘m)</span>{% endif %}</td><td class="num"><b>{{ debt_open_total|money }}</b>{% for code, amount in debt_open_by_currency.items() %}<br><b>{{ amount|money }}</b> <span class="badge b-info">{{ code }}</span>{% endfor %}</td><td colspan="3"></td></tr>
+  </table></div>
+</div>
+{% endif %}
 <div class="grid cols2">
   <div class="card">
-    <h2>Ma'lumot</h2>
-    <p>Telefon: <b>{{ c.phone_number or '—' }}</b> · Karta: <span class="mono">{{ c.card_number or '—' }}</span></p>
-    <p>1C kodi: <span class="mono">{{ c.external_id or '—' }}</span></p>
-    <p>Balans:
-      <span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}" style="font-size:14px">{{ c.balance|money }} so'm</span>
-      {% if c.balance < 0 %}<span class="muted">(mijoz qarzdor)</span>{% endif %}
-    </p>
-    {% set other = c.balances | rejectattr('currency', 'equalto', 'UZS') | list %}
-    {% if other %}
-    <p>Boshqa valyutalar:
-      {% for b in other %}
-      <span class="badge {{ 'b-bad' if b.amount < 0 else 'b-info' }}">{{ b.currency }}: {{ b.amount|money }}</span>
-      {% endfor %}
-    </p>
+    <div class="ui-section-head"><div><h2>Mijoz ma’lumotlari</h2><p>Aloqa, karta va 1C identifikatori</p></div><span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ 'qarzdor' if c.balance < 0 else 'balans ijobiy' }}</span></div>
+    <dl class="ui-dl" style="margin-bottom:12px">
+      <div><dt>Telefon</dt><dd><b>{{ c.phone_number or '—' }}</b></dd></div>
+      {% if c.phone_number1 %}<div><dt>Qo'shimcha telefon</dt><dd>{{ c.phone_number1 }}</dd></div>{% endif %}
+      <div><dt>Jinsi</dt><dd>{{ gender_labels.get(c.gender, '—') }}</dd></div>
+      <div><dt>Yoshi</dt><dd>{% if c.age is not none %}<b>{{ c.age }}</b> yosh <span class="muted">· {{ c.birth_date.strftime('%d.%m.%Y') }}</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Karta raqami</dt><dd class="mono">{{ c.card_number or '—' }}</dd></div>
+      <div><dt>Manzil</dt><dd>{{ c.address or '—' }}</dd></div>
+      {% if c.is_supplier %}<div><dt>Rol</dt><dd><span class="badge b-ok">Ta'minotchi</span> <span class="muted" style="font-size:11px">kompaniyaga mahsulot ham yetkazib beradi; balansni 1C boshqaradi</span></dd></div>{% endif %}
+      <div><dt>1C kodi</dt><dd class="mono">{% if c.external_id %}{{ c.external_id }}{% else %}<span class="badge b-warn">1C ga yuborilmagan</span>{% endif %}</dd></div>
+      {% if account %}
+      {% set acc_roles = {'CUSTOMER': 'Mijoz', 'COURIER': 'Kuryer', 'SUPPLIER': "Ta'minotchi"} %}
+      {% set acc_link_roles = {'HEAD': 'Rahbar', 'MANAGER': 'Menejer', 'STAFF': 'Xodim'} %}
+      <div><dt>Global hisob</dt><dd>
+        <span class="badge {{ 'b-warn' if account.role == 'COURIER' else 'b-info' }}">{{ acc_roles.get(account.role, account.role) }}</span>
+        {% if account_link and account_link.role %}<span class="badge b-info">{{ acc_link_roles.get(account_link.role, account_link.role) }}</span>{% endif %}
+        {% if account.kind == 'CORPORATE' or (account_link and account_link.role) %}<span class="badge b-ok">Korporativ</span>{% endif %}
+        {% if account.status == 'BLOCKED' %}<span class="badge b-bad">Bloklangan</span>{% endif %}
+        {% if account_link and account_link.status == 'INACTIVE' %}<span class="badge b-mute">Nofaol</span>{% endif %}
+        {% if is_sa %}<a class="mono" style="font-size:10px" href="/retail-admin/customer-accounts/{{ account.id }}">#{{ account.id }}</a>{% endif %}
+      </dd></div>
+      {% endif %}
+      {% if corporate_parent %}
+      <div><dt>Korporativ mijoz</dt><dd><a href="/retail-admin/customers/{{ corporate_parent.id }}">{{ corporate_parent.name }}</a></dd></div>
+      {% endif %}
+      {# Mijoz turi — SUPERADMIN, ADMIN, MANAGER, SUPERVISOR (apps/retail_admin/customer_kind.py).
+         Tur global: bog'langan hamma kompaniya kassalariga yetkaziladi. #}
+      <div><dt>Mijoz turi</dt><dd>
+        {% if kind_can %}
+        <form method="post" action="/retail-admin/customers/{{ c.id }}/kind" style="display:flex;gap:6px;align-items:center;margin:0">
+          <input type="hidden" name="next" value="/customers/{{ c.id }}">
+          <select name="kind" style="height:32px;padding:3px 8px;font-size:12px">
+            {% for k, label in kind_labels.items() %}
+            <option value="{{ k }}" {% if (current_kind or 'INDIVIDUAL') == k %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="sm" title="Tur global — bog'langan hamma kompaniya kassalariga yetkaziladi">Saqlash</button>
+        </form>
+        {% else %}
+          <span class="badge {{ 'b-ok' if (current_kind or 'INDIVIDUAL') == 'CORPORATE' else 'b-info' }}">{{ kind_labels.get(current_kind or 'INDIVIDUAL', current_kind or 'Jismoniy shaxs') }}</span>
+          {% if kind_reason %}<span class="muted" style="font-size:11px;margin-left:6px">{{ kind_reason }}</span>{% endif %}
+        {% endif %}
+      </dd></div>
+      <div><dt>Balans</dt><dd><span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}">{{ c.balance|money }} so‘m</span></dd></div>
+    </dl>
+    {% if writable and not c.external_id %}
+    <form method="post" action="/retail-admin/customers/{{ c.id }}/push-1c" style="margin:4px 0 10px">
+      <button type="submit" class="ghost" title="Basic auth: kompaniya 1C logini va paroli">1C ga yuborish (add_client)</button>
+      <span class="muted" style="font-size:10px;margin-left:6px">Kompaniya 1C hisobi orqali mijoz 1C da ochiladi.</span>
+    </form>
     {% endif %}
-    {% if writable %}<h2>Tranzaksiya qo'shish</h2>
-    <form class="inline" method="post" action="/retail-admin/customers/{{ c.id }}/tx">
+    {% if can_delete_customers %}
+    <form method="post" action="/retail-admin/customers/{{ c.id }}/delete" style="margin:6px 0 10px"
+          onsubmit="return confirm('Mijozni o‘chirish? 1C sozlangan bo‘lsa, 1C da ham o‘chiriladi.');">
+      <button type="submit" class="ghost" style="color:var(--bad);border-color:var(--bad)">Mijozni o‘chirish</button>
+    </form>
+    {% endif %}
+    {% if other %}
+    <div class="ui-chip-label">Boshqa valyutalar</div>
+    <div class="ui-chips" style="margin-bottom:12px">
+      {% for b in other %}<span class="ui-chip">{{ b.currency }} <b>{{ b.amount|money }}</b></span>{% endfor %}
+    </div>
+    {% endif %}
+    {% if writable %}
+    <div class="ui-section-head" style="margin-top:14px"><div><h2>Tranzaksiya qo‘shish</h2><p>Qo‘lda to‘lov, qaytarish yoki bonus yozish</p></div></div>
+    <form method="post" action="/retail-admin/customers/{{ c.id }}/tx" class="customer-tx-form">
       <div><label>Turi</label>
         <select name="transaction_type">
           {% for t in tx_types %}<option value="{{ t }}" {% if t == 'PAYMENT' %}selected{% endif %}>{{ t }}</option>{% endfor %}
         </select></div>
-      <div><label>Summa</label><input name="amount" required style="width:120px"></div>
-      <div><label>Izoh</label><input name="note" style="width:160px"></div>
-      <button type="submit">Qo'shish</button>
+      <div><label>Summa</label><input name="amount" required inputmode="decimal" placeholder="0"></div>
+      <div style="grid-column:1/-1"><label>Kassa <span class="muted" style="font-weight:400">(PAYMENT uchun majburiy — pul qaysi hisobga tushdi)</span></label>
+        <select name="cashbox_id">
+          <option value="">— tanlang —</option>
+          {% for cb in cashboxes %}<option value="{{ cb.id }}">{{ cb.name }}{% if cb.type %} · {{ cb.type }}{% endif %}{% if not cb.branch_id %} · umumiy{% endif %}</option>{% endfor %}
+        </select></div>
+      <div style="grid-column:1/-1"><label>Izoh</label><input name="note" placeholder="ixtiyoriy"></div>
+      <div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="submit">Qo‘shish</button><span class="muted" style="font-size:10px">PAYMENT/RETURN/BONUS balansni oshiradi, SALE kamaytiradi. PAYMENT qolgan qarzdan oshmaydi, kassa faol bo‘lsin.</span></div>
     </form>
-    <p class="muted" style="margin-top:8px">PAYMENT/RETURN/BONUS balansni oshiradi, SALE kamaytiradi.</p>{% endif %}
+    <style>.customer-tx-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:2px}@media(max-width:600px){.customer-tx-form{grid-template-columns:1fr}}</style>
+    {% endif %}
   </div>
   <div class="card">
-    <h2>Tranzaksiyalar tarixi</h2>
+    <div class="ui-section-head"><div><h2>Tranzaksiyalar tarixi</h2><p>Oxirgi 50 yozuv</p></div>{% if 'customer-payments' in allowed %}<a class="btn ghost" href="/retail-admin/customer-payments?customer_id={{ c.id }}&all=1" style="font-size:11.5px">Hammasi · filtr va Excel →</a>{% endif %}</div>
     <div class="tablewrap"><table>
       <tr><th>Turi</th><th class="num">Summa</th><th>Sotuv</th><th>Izoh</th><th>Vaqt</th></tr>
       {% for t in transactions %}
@@ -43,7 +204,7 @@
         <td class="muted">{{ t.note or '' }}</td>
         <td class="muted">{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
       </tr>
-      {% else %}<tr><td colspan="5" class="muted">Tranzaksiya yo'q</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="5"><div class="ui-empty" style="padding:22px 12px"><h3>Tranzaksiya yo‘q</h3><p>Bu mijoz uchun hali balans harakati yozilmagan.</p></div></td></tr>{% endfor %}
     </table></div>
   </div>
 </div>

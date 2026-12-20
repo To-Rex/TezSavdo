@@ -241,7 +241,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @router.post("/upload-apk", tags=["File Management"])
-async def upload_apk_file(file: UploadFile = File(...)):
+async def upload_apk_file(file: UploadFile = File(..., description="Mobil ilova APK fayli — yuklangach havolasi versiya yaratishda apk_url sifatida beriladi.")):
     # 1. Sanitize and get the original filename
     original_filename = os.path.basename(file.filename)
 

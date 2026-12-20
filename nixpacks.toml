@@ -1,7 +1,2 @@
 [phases.setup]
-nixPkgs = ["...", "nodejs_22"]
 aptPkgs = ["postgresql-client"]
-
-# React frontend build — FastAPI uni frontend/dist/client dan bitta domenda beradi
-[phases.build]
-cmds = ["cd frontend && npm ci && npm run build"]

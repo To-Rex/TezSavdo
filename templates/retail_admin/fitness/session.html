@@ -1,0 +1,71 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import empty %}
+{% from "retail_admin/fitness/_icons.html" import ico, chip, card_head %}
+{% block title %}{{ sess.title }} — Fitnes{% endblock %}
+{% block heading %}{{ sess.title }} · {{ sess.session_date.strftime('%d.%m.%Y') }}{% endblock %}
+{% block content %}
+{% include "retail_admin/fitness/_style.html" %}
+
+<div class="ft-page">
+  <div class="ft-card">
+    <div class="ft-list">
+      <div class="ft-row"><span class="k">Vaqt</span><span class="v">{{ sess.start_time.strftime('%H:%M') }} · {{ sess.duration_min }} daqiqa</span></div>
+      <div class="ft-row"><span class="k">Trener</span><span class="v">{{ trainer.full_name if trainer else '—' }}</span></div>
+      <div class="ft-row"><span class="k">Sig‘im</span><span class="v">{{ attendance|length }}/{{ sess.capacity }}</span></div>
+      <div class="ft-row"><span class="k">Holat</span><span class="v">
+        {% if sess.status.value == 'COMPLETED' %}{{ chip('O‘tdi', 'g') }}
+        {% elif sess.status.value == 'CANCELLED' %}{{ chip('Bekor', 'r') }}
+        {% else %}{{ chip('Reja', 'i') }}{% endif %}</span></div>
+    </div>
+    {% if writable %}
+    <form method="post" action="/retail-admin/fitness/session/{{ sess.id }}/status" class="ft-toolbar" style="margin-top:14px">
+      <div><label>Holatni o‘zgartirish</label>
+        <select name="status" style="min-width:160px">
+          <option value="SCHEDULED">Reja</option><option value="COMPLETED">O‘tdi</option><option value="CANCELLED">Bekor</option>
+        </select></div>
+      <button class="btn sm" type="submit">Saqlash</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="ft-card">
+    {{ card_head('checkin', 'Davomat', attendance|length ~ ' ta belgi') }}
+    {% if writable %}
+    <form method="post" action="/retail-admin/fitness/session/{{ sess.id }}/attendance">
+      <div class="ft-table-wrap">
+      <table class="ft-t stack">
+        <thead><tr><th>A'zo</th><th style="text-align:center;width:90px">Keldi</th>
+          <th style="text-align:center;width:90px">Kechikdi</th><th style="text-align:center;width:90px">Kelmadi</th></tr></thead>
+        <tbody>
+        {% for m in members[:60] %}
+          {% set a = attendance|selectattr('customer_id','equalto',m.id)|first %}
+          <tr>
+            <td data-l="A'zo">{{ m.name }}</td>
+            {% for st in ['PRESENT','LATE','ABSENT'] %}
+            <td style="text-align:center" data-l="Keldi">
+              <input type="radio" name="att_{{ m.id }}" value="{{ st }}" {% if a and a.status.value == st %}checked{% endif %}>
+            </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="ft-actions"><button class="btn" type="submit">{{ ico('save') }}&nbsp;Saqlash</button></div>
+    </form>
+    <p class="ft-hint">Belgilanmagan a'zo davomatga kirmaydi. Sig‘im to‘lgan bo‘lsa yangi a'zo qo‘shilmaydi.</p>
+    {% else %}
+      {% if attendance %}
+      <div class="ft-list">
+      {% for a in attendance %}
+        <div class="ft-row"><span class="k" style="color:var(--ink2)">{{ a.customer_name or a.customer_id }}</span>
+          {% if a.status.value == 'PRESENT' %}{{ chip('keldi', 'g') }}
+          {% elif a.status.value == 'LATE' %}{{ chip('kechikdi', 'y') }}
+          {% else %}{{ chip('kelmadi', 'r') }}{% endif %}</div>
+      {% endfor %}
+      </div>
+      {% else %}{{ empty('Davomat yo‘q', '', true) }}{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

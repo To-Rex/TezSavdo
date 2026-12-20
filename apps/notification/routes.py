@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import sys
@@ -31,6 +32,7 @@ from apps.user.models import User, UserType
 from apps.user.di import get_current_user_by_token, get_optional_current_user
 from apps.company.models import Company, SecurityKey
 from config.database import get_async_session
+from config.limits import clamp_limit
 
 router = APIRouter(
     prefix="/notifications",
@@ -144,7 +146,7 @@ async def create_notification(
                         ),
                         token=target_user.fcm_token
                     )
-                    response = messaging.send(message)
+                    response = await asyncio.to_thread(messaging.send, message)
                     sent_count += 1
                     logger.info("FCM sent: user_1c_id=%s, user_id=%s, title=%s, fcm_response=%s", user_1c_id, target_user.id, new_notification.title, response)
                 except Exception as fcm_error:
@@ -206,7 +208,7 @@ async def send_notification_to_user(
                 ),
                 token=target_user.fcm_token
             )
-            response = messaging.send(message)
+            response = await asyncio.to_thread(messaging.send, message)
             logger.info("FCM sent: user_id=%s, title=%s, fcm_response=%s", target_user.id, new_notification.title, response)
         except Exception as fcm_error:
             logger.error("FCM failed: user_id=%s, title=%s, error=%s", target_user.id, new_notification.title, fcm_error)
@@ -262,7 +264,7 @@ async def send_notification_to_user_by_1c(
                 ),
                 token=target_user.fcm_token
             )
-            response = messaging.send(message)
+            response = await asyncio.to_thread(messaging.send, message)
             logger.info("FCM sent: user_1c_id=%s, title=%s, fcm_response=%s", target_user.user_1c_id, new_notification.title, response)
         except Exception as fcm_error:
             logger.error("FCM failed: user_1c_id=%s, title=%s, error=%s", target_user.user_1c_id, new_notification.title, fcm_error)
@@ -315,7 +317,7 @@ async def send_notification_by_key(
                 ),
                 token=target_user.fcm_token
             )
-            response = messaging.send(message)
+            response = await asyncio.to_thread(messaging.send, message)
             logger.info("FCM sent: user_1c_id=%s, title=%s, fcm_response=%s", target_user.user_1c_id, new_notification.title, response)
         except Exception as fcm_error:
             logger.error("FCM failed: user_1c_id=%s, title=%s, error=%s", target_user.user_1c_id, new_notification.title, fcm_error)
@@ -327,6 +329,8 @@ async def send_notification_by_key(
 async def list_notifications(
     company_id: Optional[int] = None,
     user_1c_id: Optional[int] = None,
+    skip: int = 0,
+    limit: int = 1000,
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
@@ -353,7 +357,7 @@ async def list_notifications(
     # Use contains_eager to tell SQLAlchemy the join already loaded the relationship
     query = query.options(contains_eager(Notification.user_statuses))
 
-    result = await session.execute(query.order_by(Notification.created_at.desc()))
+    result = await session.execute(query.order_by(Notification.created_at.desc()).offset(max(0, skip)).limit(clamp_limit(limit)))
     notifications = result.scalars().unique().all()
 
     for n in notifications:
@@ -368,6 +372,8 @@ async def list_notifications(
 
 @router.get("/user", response_model=List[NotificationResponse])
 async def get_user_notifications(
+    skip: int = 0,
+    limit: int = 1000,
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
@@ -386,7 +392,7 @@ async def get_user_notifications(
 
     query = query.options(contains_eager(Notification.user_statuses))
 
-    result = await session.execute(query.order_by(Notification.created_at.desc()))
+    result = await session.execute(query.order_by(Notification.created_at.desc()).offset(max(0, skip)).limit(clamp_limit(limit)))
     notifications = result.scalars().unique().all()
 
     for n in notifications:
@@ -430,6 +436,8 @@ async def delete_notification(
 @router.get("/company/{company_id}", response_model=List[NotificationResponse])
 async def get_company_notifications(
     company_id: int,
+    skip: int = 0,
+    limit: int = 1000,
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
@@ -438,7 +446,7 @@ async def get_company_notifications(
         company_id = scoped_cid
     query = select(Notification).where(Notification.company_id ==
                                        company_id).order_by(Notification.created_at.desc())
-    result = await session.execute(query)
+    result = await session.execute(query.offset(max(0, skip)).limit(clamp_limit(limit)))
     return result.scalars().all()
 
 # --- READ / UNREAD STATUS ---
@@ -537,7 +545,7 @@ async def mark_multiple_as_read(
 
 @router.post("/firebase-config", status_code=200)
 async def upload_firebase_config(
-    file: UploadFile = File(...),
+    file: UploadFile = File(..., description="Firebase service account JSON fayli (push bildirishnomalar uchun). Faqat ADMIN/SUPERADMIN."),
     current_user: User = Depends(get_current_user_by_token),
 ):
     if current_user.user_type not in [UserType.SUPERADMIN, UserType.ADMIN]:

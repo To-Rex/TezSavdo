@@ -1,0 +1,147 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
+{% block title %}Sotilgan kodlar — MXSell Retail{% endblock %}
+{% block heading %}Fiskal cheklar — sotilgan kodlar{% endblock %}
+{%- set HOW_TONE = {'DROPPED': 'ok', 'REFUSED': 'bad', 'SCAN': 'info'} -%}
+{% block content %}
+{% include "retail_admin/_nazorat.html" %}
+<style>
+.fs-prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px;margin:0 0 var(--mk-gap)}
+.fs-prod{display:flex;flex-direction:column;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);
+  box-shadow:var(--shadow-sm);color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.fs-prod:hover{border-color:var(--line-hover);color:inherit}
+.fs-prod.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fs-prod b{display:block;overflow:hidden;color:var(--ink);font-size:13px;font-weight:700;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.fs-prod .n{display:flex;align-items:baseline;gap:6px;margin-top:8px;font-variant-numeric:tabular-nums}
+.fs-prod .n strong{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--bad)}
+.fs-prod .n span{color:var(--muted);font-size:11.5px}
+.fs-prod small{display:block;margin-top:4px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.fs-bar{height:5px;margin-top:10px;overflow:hidden;border-radius:99px;background:var(--line2)}
+.fs-bar i{display:block;height:100%;border-radius:99px;background:var(--bad)}
+.fs-table td{vertical-align:top}
+.fs-cell{min-width:0}
+.fs-name{display:block;font-weight:700;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.fs-name a{color:var(--ink);text-decoration:none}
+.fs-name a:hover{color:var(--accent-ink);text-decoration:underline}
+.fs-sub{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.fs-code{display:block;max-width:280px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--ink);word-break:break-all}
+.fs-code em{font-style:normal;color:var(--muted)}
+.fs-cell .badge{margin-top:4px}
+@media (max-width:640px){.fs-cell{text-align:left;flex:1}.fs-code{max-width:none}}
+</style>
+{%- set filtered = q or how or device or gtin or only_exact or not defaulted -%}
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>Sotilgan kodlar</h2>
+      <p>Fiskal modul markirovka kodini milliy tizimdan tekshiradi. Kod u yerda allaqachon «sotilgan» (muomaladan chiqarilgan) bo‘lsa, modul chekni rad etadi — tovar javonda turgan bo‘lsa ham. Odatda bu tovar do‘konga kelguncha shunday belgilanganini bildiradi: yetkazib beruvchi bilan aniqlashtiriladi.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtr bo‘yicha hamma kod">{{ ico('excel') }}Excel</a>
+    </div>
+  </header>
+  {% include "retail_admin/_fiscal_tabs.html" %}
+
+  {% if kpi_codes or kpi_maybe %}
+  <section class="nz-health {{ 't-bad' if kpi_refused else 't-warn' }}" role="status">
+    <span class="nz-health-ic">{{ ico('box') }}</span>
+    <div class="nz-health-t"><b>{{ 'Oxirgi ' ~ days ~ ' kunda' if defaulted else 'Tanlangan davrda' }} {{ kpi_codes }} ta kod «sotilgan» chiqdi{% if kpi_maybe %} (yana {{ kpi_maybe }} ta taxminiy){% endif %}</b>
+      <p>{% if kpi_dropped %}{{ kpi_dropped }} ta dona chekdan chiqarildi — sotuvning qolgani imzolandi. {% endif %}{% if kpi_refused %}{{ kpi_refused }} ta chek butunlay rad etildi. {% endif %}Ro‘yxatni tovar bo‘yicha Excelga olib, yetkazib beruvchiga ko‘rsating.</p></div>
+  </section>
+  {% else %}
+  <section class="nz-health" role="status">
+    <span class="nz-health-ic">{{ ico('ok') }}</span>
+    <div class="nz-health-t"><b>«Sotilgan» kod uchramadi</b>
+      <p>{{ 'Oxirgi ' ~ days ~ ' kunda' if defaulted else 'Tanlangan davrda' }} modul hech bir markirovka kodini «sotilgan» demagan. Yangi kassa bunday donani fiskal chekdan chiqarib, qolganini imzolatadi.</p></div>
+  </section>
+  {% endif %}
+
+  <div class="mk-strip">
+    <div class="mk-cell is-bad{{ ' hot' if kpi_today }}"><span class="k"><i class="mk-dot"></i>Bugun</span><span class="v">{{ kpi_today }}</span><small>sotilgan deb topilgan kod</small></div>
+    <div class="mk-cell is-warn"><span class="k"><i class="mk-dot"></i>Davrda</span><span class="v">{{ kpi_codes }}</span><small>{{ ('oxirgi ' ~ days ~ ' kun' if defaulted else 'tanlangan davr') ~ (' · yana ' ~ kpi_maybe ~ ' ta taxminiy' if kpi_maybe else '') }}</small></div>
+    <div class="mk-cell is-info"><span class="k"><i class="mk-dot"></i>Tovarlar</span><span class="v">{{ product_count }}</span><small>kodi sotilgan chiqqan</small></div>
+    <div class="mk-cell is-ok"><span class="k"><i class="mk-dot"></i>Chekdan chiqarildi</span><span class="v">{{ kpi_dropped }}</span><small>qolgani imzolandi</small></div>
+    <div class="mk-cell is-bad{{ ' hot' if kpi_refused }}"><span class="k"><i class="mk-dot"></i>Rad etilgan cheklar</span><span class="v">{{ kpi_refused }}</span><small>butun chek chiqmadi</small></div>
+  </div>
+
+  {% if truncated %}<div class="nz-note t-warn">{{ ico('info') }}<span>Davrda yozuvlar juda ko‘p — eng yangilari ko‘rsatildi. To‘liq ko‘rish uchun sana oralig‘ini qisqartiring.</span></div>{% endif %}
+
+  {% if products %}
+  <div class="nz-label">Tovarlar kesimi <small>bosing — faqat shu tovarning kodlari</small></div>
+  <div class="fs-prods">
+    {% for p in products %}
+    <a class="fs-prod {{ 'on' if gtin == p.gtin else '' }}" href="?{{ qs(gtin=('' if gtin == p.gtin else p.gtin), page=1) }}" title="Shu tovarning kodlarini ko‘rsatish">
+      <b>{{ p.title }}</b>
+      <span class="n"><strong>{{ p.codes }}</strong><span>ta kod sotilgan chiqdi{% if p.maybe %} · {{ p.maybe }} taxminiy{% endif %}</span></span>
+      {% if p.share is not none %}<span class="fs-bar" title="Shu davrda sotuvga kirgan {{ p.sold_units }} donadan {{ p.codes }} tasi"><i style="width:{{ [p.share, 100]|min }}%"></i></span>
+      <small>sotuvga kirgan {{ [p.sold_units, p.codes]|max }} donadan {{ p.share }}%</small>{% endif %}
+      <small>GTIN {{ p.gtin }}{% if p.last_at %} · oxirgisi {{ p.last_at.strftime('%d.%m %H:%M') }}{% endif %}</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% if more_products %}<p style="margin:-4px 0 var(--mk-gap);color:var(--muted);font-size:12px">Yana {{ more_products }} ta tovar — to‘liq ro‘yxat Excelda.</p>{% endif %}
+  {% endif %}
+
+  <div class="nz-chips" aria-label="Nima bo‘ldi">
+    <span class="nz-chips-k">Nima bo‘ldi</span>
+    <a href="?{{ qs(how='', page=1) }}" class="{{ '' if how else 'on' }}">Hammasi</a>
+    {% for k, title in hows.items() %}
+    <a href="?{{ qs(how=('' if how == k else k), page=1) }}" class="{{ 'on' if how == k else '' }}" title="{{ how_hints.get(k, '') }}">{{ title }}</a>
+    {% endfor %}
+    <a href="?{{ qs(exact=('' if only_exact else '1'), page=1) }}" class="{{ 'on' if only_exact else '' }}" title="Modul qaysi kod ekanini aytmagan, chekda esa bir nechta kod bo‘lgan holatlar yashiriladi">Faqat aniq kodlar</a>
+  </div>
+  {% if how and how_hints.get(how) %}<div class="nz-note t-info">{{ ico('info') }}<span><b>{{ hows[how] }}.</b> {{ how_hints[how] }}</span></div>{% endif %}
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/fiscal/sold-codes">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Tovar, kod, GTIN, sotuv raqami…" aria-label="Qidirish"></label>
+      {% if devices %}
+      <label class="mk-pick{{ ' set' if device }}">Kassa
+        <select name="device" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for k, v in devices.items() %}<option value="{{ k }}" {{ 'selected' if device == k else '' }}>{{ v }}</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <label class="mk-pick{{ ' set' if not defaulted }}">Sanadan<input type="date" name="date_from" value="{{ date_from }}"></label>
+      <label class="mk-pick{{ ' set' if date_to }}">Sanagacha<input type="date" name="date_to" value="{{ date_to }}"></label>
+      {% if how %}<input type="hidden" name="how" value="{{ how }}">{% endif %}
+      {% if gtin %}<input type="hidden" name="gtin" value="{{ gtin }}">{% endif %}
+      {% if only_exact %}<input type="hidden" name="exact" value="1">{% endif %}
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if filtered %}<a class="mk-clear" href="/retail-admin/fiscal/sold-codes">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ total }} ta kod</span>
+    </form>
+    <div class="tablewrap"><table class="fs-table">
+      <tr><th>Vaqt</th><th>Tovar</th><th>Markirovka kodi</th><th>Nima bo‘ldi</th><th>Hujjat</th><th>Kassa</th></tr>
+      {% for r in rows %}
+      {% set e = r.e %}
+      <tr>
+        <td class="nz-when">{{ e.at.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td><div class="fs-cell">
+          <span class="fs-name">{% if e.product %}<a href="/retail-admin/products/{{ e.product.id }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</span>
+          <span class="fs-sub">{% if e.product or e.name %}GTIN {{ e.gtin }}{% if not e.product %} · katalogda topilmadi{% endif %}{% else %}katalogda shu shtrix-kodli tovar topilmadi{% endif %}</span>
+        </div></td>
+        <td><div class="fs-cell">
+          <span class="fs-code"><em>01</em>{{ e.gtin }}<em>21</em>{{ e.serial }}</span>
+          {% if not e.certain %}<span class="badge b-warn" title="Modul qaysi kod sotilganini aytmagan; chekda {{ e.others }} ta markirovka kodi bor edi — bu ulardan biri">taxminiy · {{ e.others }} koddan biri</span>{% endif %}
+        </div></td>
+        <td><div class="fs-cell">
+          <span class="mk-state s-{{ HOW_TONE.get(e.how, 'mute') }}">{{ r.how }}</span>
+          {% if e.how == 'SCAN' and e.external_id %}<span class="fs-sub">chek imzolanayotganda</span>{% elif e.how == 'SCAN' %}<span class="fs-sub">kod savatga kirmadi</span>{% endif %}
+        </div></td>
+        <td><div class="fs-cell">
+          {% if e.sale_id %}<a href="/retail-admin/sales/{{ e.sale_id }}" class="nz-code">{{ e.external_id }}</a>{% else %}<span class="nz-code">{{ e.external_id or '—' }}</span>{% endif %}
+          {% if r.now %}<span class="fs-sub">chek hozir: <span class="badge {{ r.now[1] }}">{{ r.now[0] }}</span></span>{% endif %}
+        </div></td>
+        <td><div class="fs-cell"><span class="nz-main">{{ e.device_name or e.device_uuid[:8] }}</span>
+          <span class="fs-sub">{{ r.branch }}{% if r.branch and e.username %} · {% endif %}{{ e.username or '' }}</span></div></td>
+      </tr>
+      {% else %}{{ none_row(6, 'Sotilgan deb topilgan kod yo‘q', ('Filtrni tozalab ko‘ring.' if filtered else 'Modul kodni «sotilgan» desa, kassa shu yerga yozadi.')) }}{% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
+</div>
+{% endblock %}

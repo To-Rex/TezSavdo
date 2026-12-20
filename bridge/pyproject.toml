@@ -1,0 +1,53 @@
+[project]
+name = "mxbridge"
+version = "0.1.0"
+description = "MXBridge — zaldagi yuz terminali bilan MXSell backend orasidagi ko'prik (Windows xizmati)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+dependencies = [
+    "httpx>=0.28.1",
+]
+
+[project.optional-dependencies]
+# Windows xizmati va DPAPI — faqat Windows'da o'rnatiladi (`pip install mxbridge[windows]`)
+windows = [
+    "pywin32>=306; sys_platform == 'win32'",
+]
+# Desktop oyna — dasturning asosiy ko'rinishi (2026-12-03): OS'ning o'z veb-hovuzasi
+# (Windows: WebView2/Edge, macOS: WKWebView). Qo'shimcha brauzer o'rnatilmaydi.
+desktop = [
+    "pywebview>=5.0",
+]
+tray = [
+    "pystray>=0.19",
+    "Pillow>=10.0",
+]
+# O'rnatuvchi paket: oyna + tray (Windows .exe shu ikkalasini ham o'z ichiga oladi)
+all = [
+    "pywebview>=5.0",
+    "pystray>=0.19",
+    "Pillow>=10.0",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+mxbridge = "mxbridge.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mxbridge"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"

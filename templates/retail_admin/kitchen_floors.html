@@ -1,0 +1,81 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, empty, hint %}
+{% from "retail_admin/_rmenu.html" import rmenu, ic %}
+{% block title %}Qavatlar — MXSell Oshxona{% endblock %}
+{% block heading %}Qavatlar{% endblock %}
+{% block content %}
+<div class="ui-kpis">
+  {{ kpi('Qavatlar', floors|length, 'filtr bo‘yicha') }}
+  {{ kpi('Aktiv', floors|selectattr('is_active')|list|length, 'xaritada ko‘rinadi', 'ok') }}
+  {{ kpi('Xonalar', halls_by.values()|sum, 'qavatlarga biriktirilgan', 'info') }}
+  {{ kpi('Joylar', tables_by.values()|sum, 'stol / xona / so‘ri', 'info') }}
+</div>
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/floors">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|string %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/retail-admin/kitchen{{ ('?branch=' ~ branch_filter) if branch_filter else '' }}">Xonalar va stollar</a>
+    {% if writable and branches %}<button type="button" onclick="openDlg('dlg-new-floor')">+ Qavat</button>{% endif %}
+  </form>
+  {{ hint("Qavat — xonalarni (zallarni) guruhlash: «1-qavat», «2-qavat», «Ayvon». Ofitsiant ilovasida joylar xaritasi qavat bo'yicha filtrlanadi. Xonani qavatga biriktirish — «Xonalar va stollar» → xonani tahrirlash → Qavat. Faol xonasi bor qavat o'chirilmaydi.") }}
+</div>
+
+<div class="card" style="margin-top:12px">
+  {% if floors %}
+  <div class="tablewrap"><table>
+    <tr><th>Nomi</th><th>Filial</th><th class="num">O'rin</th><th class="num">Xonalar</th><th class="num">Joylar</th><th>Holat</th><th>Versiya</th><th></th></tr>
+    {% for f in floors %}
+    <tr>
+      <td><b>{{ f.name }}</b></td>
+      <td>{{ branch_names.get(f.branch_id, '#' ~ f.branch_id) }}</td>
+      <td class="num">{{ f.sort_order }}</td>
+      <td class="num">{{ halls_by.get(f.id, 0) }}</td>
+      <td class="num">{{ tables_by.get(f.id, 0) }}</td>
+      <td>{% if f.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
+      <td class="muted">v{{ f.version }}</td>
+      <td class="act">{% if writable %}{% call rmenu(f.name) %}
+        <button type="button" class="rmenu-item" role="menuitem" onclick="openEditDlg('dlg-edit-floor', this)"
+          data-action="/retail-admin/kitchen/floors/{{ f.id }}/update" data-name="{{ f.name }}" data-sort_order="{{ f.sort_order }}"
+          data-expected_version="{{ f.version }}" data-is_active="{{ '1' if f.is_active else '0' }}" data-branch="{{ f.branch_id }}">{{ ic('edit') }}Tahrirlash</button>
+        <a class="rmenu-item" role="menuitem" href="/retail-admin/kitchen?branch={{ f.branch_id }}">{{ ic('building') }}Xonalari</a>
+        <form method="post" action="/retail-admin/kitchen/floors/{{ f.id }}/update"><input type="hidden" name="branch" value="{{ f.branch_id }}"><input type="hidden" name="expected_version" value="{{ f.version }}"><input type="hidden" name="is_active" value="{{ '0' if f.is_active else '1' }}"><button type="submit" class="rmenu-item">{{ ic('restore') }}{{ "O'chirish" if f.is_active else "Yoqish" }}</button></form>
+      {% endcall %}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}
+  {{ empty('Qavat yo‘q', "Qavat ixtiyoriy: bitta qavatli joy uchun xonalarni to'g'ridan-to'g'ri yaratish mumkin. Ko'p qavatli bo'lsa — «+ Qavat», keyin xonalarni qavatga biriktiring.") }}
+  {% endif %}
+</div>
+
+{% if writable and branches %}
+<dialog id="dlg-new-floor">
+  <div class="dlg-head"><h3>Yangi qavat</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/kitchen/floors/create">
+    <div class="row">
+      <div><label>Nomi *</label><input name="name" required placeholder="1-qavat"></div>
+      <div><label>Filial *</label>
+        <select name="branch" required>{% for b in branches %}<option value="{{ b.id }}" {% if default_branch == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div><label>O'rin</label><input name="sort_order" type="number" min="0" value="0"></div>
+    </div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Qo'shish</button></div>
+  </form></div>
+</dialog>
+<dialog id="dlg-edit-floor">
+  <div class="dlg-head"><h3>Qavatni tahrirlash</h3><button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body"><form method="post" action="">
+    <input type="hidden" name="branch"><input type="hidden" name="expected_version">
+    <div class="row">
+      <div><label>Nomi</label><input name="name"></div>
+      <div><label>O'rin</label><input name="sort_order" type="number" min="0"></div>
+      <div><label>Holat</label><select name="is_active"><option value="1">aktiv</option><option value="0">o'chiq</option></select></div>
+    </div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endblock %}

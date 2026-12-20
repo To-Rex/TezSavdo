@@ -1,0 +1,718 @@
+{% extends "trade/base.html" %}
+{% from "trade/_icons.html" import ic %}
+{% block title %}Jonli xarita{% endblock %}
+{% block page_title %}Jonli xarita{% endblock %}
+{% block page_sub %}Xodimlar, mijozlar va yo‘llar — real vaqtda{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+{% endblock %}
+{% block content %}
+<section class="tr-map-shell" id="trShell">
+  <div class="tr-map-top">
+    <span class="tr-map-state" id="trState"><i></i><span id="trStateText">Ulanmoqda…</span></span>
+    <label class="tr-map-search">{{ ic('search', 15) }}<input id="trSearch" placeholder="Xodim yoki mijoz qidirish…" autocomplete="off" aria-label="Qidirish"></label>
+    <div class="tr-map-actions">
+      <button class="tr-map-action on" type="button" id="trClientsChip" title="Mijoz nuqtalarini ko‘rsatish / yashirish">
+        {{ ic('store', 15) }}<span class="lbl">Mijozlar</span><b id="trClientN">0</b>
+      </button>
+      <label class="tr-map-share" id="trShareBox" title="Brauzer joylashuvini serverga yuborish">
+        <input type="checkbox" id="trShare" aria-label="Joylashuvimni ulashish">{{ ic('pin', 15) }}<span class="lbl">Joylashuvim</span>
+      </label>
+      <label class="tr-map-date" title="Yo‘l sanasi">{{ ic('calendar', 15) }}<input type="date" id="trDay" aria-label="Yo‘l sanasi"></label>
+      <button class="tr-map-action" type="button" id="trFit" title="Hamma nuqtalarni ko‘rsatish">{{ ic('fit', 15) }}<span class="lbl">Hammasi</span></button>
+      <button class="tr-map-action" type="button" id="trFull" title="To‘liq ekran">{{ ic('expand', 15) }}<span class="lbl">To‘liq ekran</span></button>
+    </div>
+  </div>
+
+  <div class="tr-map-canvas">
+    <div id="trMap"></div>
+    <div class="tr-map-loading" id="trLoading">Yuklanmoqda…</div>
+
+    <aside class="tr-map-panel" id="trPanel">
+      <button type="button" class="tr-sheet-grip" id="trSheetGrip" title="Ro‘yxatni ochish / yopish" aria-label="Ro‘yxatni ochish yoki yopish"><span></span></button>
+      <div class="head">
+        <div class="seg">
+          <button type="button" data-mode="staff" class="on">Xodimlar</button>
+          <button type="button" data-mode="clients">Mijozlar</button>
+        </div>
+        <span class="tr-map-count" id="trPanelN">0</span>
+        <span class="sp"></span>
+        <button type="button" class="tr-map-x" id="trPanelClose" title="Ro‘yxatni yopish">×</button>
+      </div>
+      <div class="tr-role-chips" id="trRoles"></div>
+      <div class="tr-map-list" id="trList"></div>
+      <div class="tr-map-detail" id="trDetail" hidden></div>
+    </aside>
+
+    <div class="tr-map-tools">
+      <button type="button" id="trStyleBtn" title="Xarita uslubi">{{ ic('grid', 18) }}</button>
+      <button type="button" id="trZoomIn" title="Kattalashtirish">+</button>
+      <button type="button" id="trZoomOut" title="Kichiklashtirish">−</button>
+      <button type="button" id="trLocate" title="Mening joylashuvim">{{ ic('pin', 18) }}</button>
+      <button type="button" id="trFollow" class="on" title="Tanlangan xodimni kuzatish">{{ ic('eye', 18) }}</button>
+      <button type="button" id="trPanelToggle" title="Ro‘yxat">{{ ic('team', 18) }}</button>
+    </div>
+    <div class="tr-map-style" id="trStyles" hidden></div>
+
+    <div class="tr-map-badge">
+      <span><i style="background:#1d4ed8"></i> Mijoz</span>
+      <span><i style="background:#16a34a"></i> Tashrif qilingan</span>
+      <span><i style="background:#087443"></i> Xodim onlayn</span>
+      <span><i style="background:#98a2b3"></i> Oflayn</span>
+      <span><i style="background:#101828"></i> Filial</span>
+      <span id="trViewCount"></span>
+    </div>
+    <div class="tr-map-notice" id="trNotice"></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  var T = window.Trade;
+  var ROLE_COLORS = {
+    USER: '#6b7280', SUPERADMIN: '#dc2626', ADMIN: '#ef4444', MANAGER: '#2563eb',
+    SUPERVISOR: '#8b5cf6', AGENT: '#22c55e', DELIVERER: '#f59e0b', VENDOR_AGENT: '#84cc16',
+    CLIENT: '#06b6d4', DEALER: '#6366f1', FACTORY: '#78716c', CEO: '#ea580c',
+    FINANCIST: '#14b8a6', WAREHOUSE: '#a855f7', SALESMAN: '#ec4899', CASHIER: '#eab308',
+    HR: '#3b82f6', MARKETING: '#d946ef', EXTERNAL_SELLER: '#10b981', MERCHANDISER: '#f43f5e',
+    WAITER: '#0891b2', COOK: '#b45309', PICKER: '#7c3aed', INTEGRATOR: '#475569'
+  };
+  var ROLE_LABELS = {
+    USER: 'Xodim', SUPERADMIN: 'Superadmin', ADMIN: 'Administrator', MANAGER: 'Menejer',
+    SUPERVISOR: 'Supervayzer', AGENT: 'Agent', DELIVERER: 'Yetkazuvchi', VENDOR_AGENT: 'Vendor agent',
+    CLIENT: 'Mijoz', DEALER: 'Diler', FACTORY: 'Zavod', CEO: 'Direktor', FINANCIST: 'Moliyachi',
+    WAREHOUSE: 'Omborchi', SALESMAN: 'Sotuvchi', CASHIER: 'Kassir', HR: 'HR',
+    MARKETING: 'Marketolog', EXTERNAL_SELLER: 'Tashqi sotuvchi', MERCHANDISER: 'Merchandayzer',
+    WAITER: 'Ofitsiant', COOK: 'Oshpaz', PICKER: 'Yig‘uvchi', INTEGRATOR: 'Integrator'
+  };
+  var STYLES = {
+    standard: { label: 'Standart', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attr: '&copy; OpenStreetMap', max: 19 },
+    dark: { label: 'Tungi', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      attr: '&copy; Esri', max: 18,
+      labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}' },
+    satellite: { label: 'Sputnik', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attr: '&copy; Esri', max: 18 },
+    hybrid: { label: 'Gibrid', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attr: '&copy; Esri', max: 18,
+      labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' },
+    topo: { label: 'Topografik', url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+      attr: '&copy; OpenTopoMap (CC-BY-SA)', max: 17 }
+  };
+  var S = {
+    staff: [], clients: [], branches: [], tracks: [], selectedUser: null, selectedClient: null,
+    role: 'ALL', mode: 'staff', query: '', day: '', showClients: true, follow: true,
+    clientInfo: null, clientLoading: false, distance: null, userMarkers: {}, clientMarkers: {},
+    style: localStorage.getItem('trade-map-style') || (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'standard')
+  };
+  var qs = new URLSearchParams(location.search);
+  S.selectedUser = parseInt(qs.get('user_id') || '0', 10) || null;
+  S.day = qs.get('day') || '';
+
+  var map = L.map('trMap', { zoomControl: false, preferCanvas: true }).setView([41.311, 69.24], 11);
+  var tile = null, labels = null;
+  var layers = {
+    tracks: L.layerGroup().addTo(map),
+    branches: L.layerGroup().addTo(map),
+    clients: L.layerGroup().addTo(map),
+    staff: L.layerGroup().addTo(map)
+  };
+  var selfMarker = null, selfCircle = null, watchId = null, lastPost = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(v) { return T.esc(v); }
+  function busy(on) { var e = $('trLoading'); if (e) e.classList.toggle('on', !!on); }
+  function notice(text, bad) {
+    var e = $('trNotice');
+    if (!e) return;
+    e.style.display = text ? 'block' : 'none';
+    e.className = 'tr-map-notice' + (bad ? ' bad' : '');
+    e.textContent = text || '';
+  }
+  function initials(name) {
+    var p = String(name || '?').trim().split(/\s+/);
+    return ((p[0] || '?').charAt(0) + (p[1] ? p[1].charAt(0) : '')).toUpperCase();
+  }
+  function roleColor(role) { return ROLE_COLORS[role] || '#3b82f6'; }
+  function roleLabel(role) { return ROLE_LABELS[role] || role || 'Xodim'; }
+  function speedKmh(v) { return v == null ? null : Math.round(Number(v) * 3.6 * 10) / 10; }
+  function fmtTime(v) { return v ? T.dt(v, true) : '—'; }
+  function setUrl() {
+    var u = new URL(location.href);
+    if (S.selectedUser) u.searchParams.set('user_id', S.selectedUser); else u.searchParams.delete('user_id');
+    if (S.day) u.searchParams.set('day', S.day); else u.searchParams.delete('day');
+    history.replaceState(null, '', u);
+  }
+
+  /* ---------------------------------------------------------------- tiles */
+  function applyStyle(key) {
+    if (!STYLES[key]) key = 'standard';
+    S.style = key;
+    try { localStorage.setItem('trade-map-style', key); } catch (e) {}
+    if (tile) { map.removeLayer(tile); tile = null; }
+    if (labels) { map.removeLayer(labels); labels = null; }
+    var st = STYLES[key];
+    tile = L.tileLayer(st.url, { maxZoom: st.max, attribution: st.attr }).addTo(map);
+    if (st.labels) labels = L.tileLayer(st.labels, { maxZoom: 19, opacity: 0.9 }).addTo(map);
+    var el = $('trMap');
+    el.className = el.className.replace(/tr-style-\w+/g, '');
+    el.classList.add('tr-style-' + key);
+    var menu = $('trStyles');
+    Array.prototype.forEach.call(menu.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-style') === key);
+    });
+  }
+  function buildStyles() {
+    var menu = $('trStyles');
+    menu.innerHTML = '';
+    Object.keys(STYLES).forEach(function (key) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-style', key);
+      b.innerHTML = '<i></i>' + esc(STYLES[key].label);
+      b.addEventListener('click', function () { applyStyle(key); menu.hidden = true; });
+      menu.appendChild(b);
+    });
+  }
+
+  /* ---------------------------------------------------------------- icons */
+  function staffIcon(s, selected) {
+    var color = roleColor(s.role);
+    var cls = 'tr-mk' + (s.online ? ' on' : '') + (selected ? ' sel' : '');
+    var html = '<div class="' + cls + '" style="--c:' + color + '">' +
+      (s.online ? '<span class="tr-mk-glow"></span>' : '') +
+      '<span class="tr-mk-dot">' + esc(initials(s.name)) + '</span>' +
+      '<span class="tr-mk-st"></span>' +
+      '<span class="tr-mk-lab">' + esc(s.name) + '</span></div>';
+    return L.divIcon({ className: '', html: html, iconSize: [42, 58], iconAnchor: [21, 24] });
+  }
+  function clientIcon(c, selected) {
+    var color = c.visit > 0 ? '#16a34a' : '#eab308';
+    var html = '<div class="tr-ck' + (selected ? ' sel' : '') + '" style="--c:' + color + '">' +
+      '<span class="tr-ck-dot"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#fff" ' +
+      'stroke-width="2"><path d="m2 7 4-4h12l4 4"/><path d="M4 12v8h16v-8"/><path d="M9 20v-5h6v5"/></svg></span>' +
+      '<span class="tr-ck-lab">' + esc(c.name) + '</span></div>';
+    return L.divIcon({ className: '', html: html, iconSize: [40, 50], iconAnchor: [20, 18] });
+  }
+  function branchIcon() {
+    return L.divIcon({ className: '', html: '<div class="tr-bk"><span>F</span></div>',
+      iconSize: [26, 26], iconAnchor: [13, 13] });
+  }
+
+  /* ---------------------------------------------------------------- data */
+  function mapQuery() {
+    var p = [];
+    if (S.selectedUser) p.push('user_id=' + encodeURIComponent(S.selectedUser));
+    if (S.day) p.push('day=' + encodeURIComponent(S.day));
+    return p.length ? ('?' + p.join('&')) : '';
+  }
+  function load() {
+    busy(true);
+    return T.api('/trade/api/map' + mapQuery()).then(function (j) {
+      S.staff = j.staff || [];
+      S.clients = j.customers || [];
+      S.branches = j.branches || [];
+      S.tracks = S.selectedUser ? (j.tracks || []) : [];
+      renderRoles(); renderStaff(); renderClients(); renderBranches(); renderTracks(); renderList(); renderDetail();
+      var note = j.onec_error && !S.clients.length ? ('1C mijoz nuqtalari: ' + j.onec_error) : '';
+      notice(note, false);
+      setUrl();
+      return j;
+    }).catch(function (e) { notice('Xarita: ' + e.message, true); })
+      .then(function () { busy(false); });
+  }
+  function loadTracks(userId) {
+    var q = '?user_id=' + encodeURIComponent(userId) + (S.day ? '&day=' + encodeURIComponent(S.day) : '');
+    return T.api('/trade/api/history' + q).then(function (j) {
+      S.tracks = j.tracks || [];
+      renderTracks(); renderDetail();
+    }).catch(function (e) { notice('Yo‘l tarixi: ' + e.message, true); });
+  }
+
+  /* ---------------------------------------------------------------- markers */
+  function staffVisible(s) {
+    if (S.role !== 'ALL' && s.role !== S.role) return false;
+    if (S.query && s.name.toLowerCase().indexOf(S.query) === -1) return false;
+    return true;
+  }
+  function renderStaff() {
+    layers.staff.clearLayers(); S.userMarkers = {};
+    S.staff.filter(staffVisible).forEach(function (s) {
+      if (s.lat == null || s.lng == null) return;
+      var m = L.marker([s.lat, s.lng], { icon: staffIcon(s, S.selectedUser === s.id), zIndexOffset: S.selectedUser === s.id ? 800 : 0, keyboard: false });
+      m.bindPopup('<div class="tr-pop"><b>' + esc(s.name) + '</b>' + esc(roleLabel(s.role)) +
+        (s.phone ? '<br>' + esc(s.phone) : '') + '<br><small>' + esc(fmtTime(s.at)) + '</small></div>');
+      m.on('click', function () { selectUser(s.id); });
+      m.addTo(layers.staff);
+      S.userMarkers[s.id] = m;
+    });
+  }
+  function renderClients() {
+    layers.clients.clearLayers(); S.clientMarkers = {};
+    var count = 0;
+    if (!S.showClients) { updateCounts(); return; }
+    var bounds = map.getBounds().pad(0.35);
+    S.clients.forEach(function (c) {
+      if (S.query && c.name.toLowerCase().indexOf(S.query) === -1) return;
+      if (!S.query && !bounds.contains([c.lat, c.lng])) return;
+      if (count >= 2000) return;
+      var m = L.marker([c.lat, c.lng], { icon: clientIcon(c, S.selectedClient === c.id), zIndexOffset: S.selectedClient === c.id ? 700 : 0, keyboard: false });
+      m.bindPopup('<div class="tr-pop"><b>' + esc(c.name) + '</b>' +
+        (c.agent ? 'Agent: ' + esc(c.agent) + '<br>' : '') +
+        (c.comment ? '<small>' + esc(c.comment) + '</small><br>' : '') +
+        '<small>Tashrif: ' + esc(c.visit || 0) + '</small></div>');
+      m.on('click', function () { selectClient(c.id); });
+      m.addTo(layers.clients);
+      S.clientMarkers[c.id] = m;
+      count++;
+    });
+    updateCounts(count);
+  }
+  function renderBranches() {
+    layers.branches.clearLayers();
+    S.branches.forEach(function (b) {
+      L.marker([b.lat, b.lng], { icon: branchIcon() })
+        .bindPopup('<div class="tr-pop"><b>' + esc(b.name) + '</b><small>Filial</small></div>')
+        .addTo(layers.branches);
+    });
+  }
+  function renderTracks() {
+    layers.tracks.clearLayers();
+    S.distance = null;
+    if (!S.tracks || S.tracks.length < 2) return;
+    var pts = S.tracks.filter(function (p) { return p.lat != null && p.lng != null; })
+      .map(function (p) { return [p.lat, p.lng]; });
+    if (pts.length < 2) return;
+    L.polyline(pts, { color: '#1d4ed8', weight: 4, opacity: 0.78, lineJoin: 'round' }).addTo(layers.tracks);
+    L.circleMarker(pts[0], { radius: 5, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(layers.tracks);
+    L.circleMarker(pts[pts.length - 1], { radius: 5, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).addTo(layers.tracks);
+    var total = 0;
+    for (var i = 1; i < pts.length; i++) total += haversine(pts[i - 1], pts[i]);
+    S.distance = Math.round(total * 10) / 10;
+  }
+  function haversine(a, b) {
+    var R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLng = (b[1] - a[1]) * Math.PI / 180;
+    var la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  /* ---------------------------------------------------------------- panel */
+  function renderRoles() {
+    var box = $('trRoles');
+    box.innerHTML = '';
+    var roles = [];
+    S.staff.forEach(function (s) { if (roles.indexOf(s.role) === -1) roles.push(s.role); });
+    var items = [{ key: 'ALL', label: 'Barchasi', color: '#64748b', n: S.staff.length }];
+    roles.forEach(function (r) {
+      items.push({ key: r, label: roleLabel(r), color: roleColor(r),
+        n: S.staff.filter(function (s) { return s.role === r; }).length });
+    });
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tr-chip' + (S.role === it.key ? ' on' : '');
+      b.innerHTML = '<i style="width:7px;height:7px;border-radius:50%;background:' + it.color + '"></i>' +
+        esc(it.label) + ' <span class="n">' + it.n + '</span>';
+      b.addEventListener('click', function () { S.role = it.key; renderRoles(); renderStaff(); renderList(); });
+      box.appendChild(b);
+    });
+  }
+  function renderList() {
+    var box = $('trList');
+    box.innerHTML = '';
+    var q = S.query;
+    if (S.mode === 'clients') {
+      var list = S.clients.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) !== -1; });
+      $('trPanelN').textContent = list.length;
+      if (!list.length) { box.innerHTML = '<div class="tr-empty" style="padding:22px 10px"><b>Mijoz yo‘q</b>1C manzili yoki qidiruvni tekshiring.</div>'; return; }
+      list.slice(0, 300).forEach(function (c) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tr-map-item' + (S.selectedClient === c.id ? ' on' : '');
+        b.innerHTML = '<span class="av" style="background:' + (c.visit > 0 ? '#16a34a' : '#eab308') + '">' +
+          '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="2"><path d="m2 7 4-4h12l4 4"/><path d="M4 12v8h16v-8"/><path d="M9 20v-5h6v5"/></svg></span>' +
+          '<span class="grow"><b>' + esc(c.name) + '</b><small>' + esc(c.agent || 'Agent yo‘q') + ' · ' + esc(c.visit || 0) + ' tashrif</small></span><span class="tr-map-chev">›</span>';
+        b.addEventListener('click', function () { selectClient(c.id); });
+        box.appendChild(b);
+      });
+    } else {
+      var staff = S.staff.filter(staffVisible);
+      $('trPanelN').textContent = staff.length;
+      if (!staff.length) { box.innerHTML = '<div class="tr-empty" style="padding:22px 10px"><b>Xodim yo‘q</b>Rol yoki qidiruvni o‘zgartiring.</div>'; return; }
+      staff.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tr-map-item' + (S.selectedUser === s.id ? ' on' : '');
+        b.setAttribute('data-id', s.id);
+        b.innerHTML = '<span class="av" style="background:' + roleColor(s.role) + '">' + esc(initials(s.name)) + '</span>' +
+          '<span class="grow"><b>' + esc(s.name) + '</b><small>' + esc(roleLabel(s.role)) +
+          (s.at ? ' · ' + esc(T.dt(s.at, true)) : ' · joylashuv yo‘q') + '</small></span>' +
+          '<span class="st ' + (s.online ? 'on' : '') + '"></span><span class="tr-map-chev">›</span>';
+        b.addEventListener('click', function () { selectUser(s.id); });
+        box.appendChild(b);
+      });
+    }
+  }
+  function renderDetail() {
+    var box = $('trDetail');
+    if (S.selectedClient != null) {
+      var c = S.clients.filter(function (x) { return x.id === S.selectedClient; })[0];
+      if (!c) { box.hidden = true; return; }
+      box.hidden = false;
+      $('trPanel').classList.add('show-detail');
+      if (sheetMode() && $('trPanel').classList.contains('collapsed')) setPanel(true);
+      if (!S.clientInfo && !S.clientLoading) {
+        S.clientLoading = true;
+        box.innerHTML = '<div class="row"><b>' + esc(c.name) + '</b><button class="x" data-act="close">×</button></div>' +
+          '<div class="mini">Mijoz ma’lumoti yuklanmoqda…</div>';
+        T.api('/trade/api/client/' + encodeURIComponent(c.id)).then(function (j) {
+          S.clientInfo = j; S.clientLoading = false; renderDetail();
+        }).catch(function (e) {
+          S.clientLoading = false; S.clientInfo = { error: e.message };
+          renderDetail();
+        });
+        return;
+      }
+      var info = (S.clientInfo && S.clientInfo.info) || {};
+      var visits = (S.clientInfo && S.clientInfo.visits) || {};
+      var orders = visits.orders || [], payments = visits.payments || [], photos = visits.photo_reports || [];
+      var orderSum = orders.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0);
+      var paySum = payments.reduce(function (a, p) { return a + Number(p.cash || 0) + Number(p.card || 0) + Number(p.click || 0); }, 0);
+      var imgs = Array.isArray(info.img) ? info.img : (info.img ? [info.img] : []);
+      var html = '<div class="row"><span class="av" style="background:' + (c.visit > 0 ? '#16a34a' : '#eab308') +
+        ';width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800">' + esc(initials(c.name)) + '</span>' +
+        '<b>' + esc(c.name) + '</b><button class="x" data-act="close">×</button></div>' +
+        '<div class="grid"><div class="cell"><div class="lab">Agent</div><div class="val">' + esc(c.agent || info.contactName || '—') + '</div></div>' +
+        '<div class="cell"><div class="lab">Tashrif</div><div class="val">' + esc(c.visit || info.visitQty || 0) + '</div></div>' +
+        '<div class="cell"><div class="lab">Buyurtma</div><div class="val">' + orders.length + ' · ' + T.money(orderSum) + '</div></div>' +
+        '<div class="cell"><div class="lab">To‘lov</div><div class="val">' + payments.length + ' · ' + T.money(paySum) + '</div></div></div>' +
+        '<dl class="kv">' +
+        (info.Phone || c.phone ? '<dt>Telefon</dt><dd>' + esc(info.Phone || c.phone) + '</dd>' : '') +
+        (info.INN ? '<dt>INN</dt><dd>' + esc(info.INN) + '</dd>' : '') +
+        (info.category ? '<dt>Kategoriya</dt><dd>' + esc(info.category) + '</dd>' : '') +
+        (info.status_name ? '<dt>Holat</dt><dd>' + esc(info.status_name) + '</dd>' : '') +
+        (info.filial_name ? '<dt>Filial</dt><dd>' + esc(info.filial_name) + '</dd>' : '') +
+        '</dl>' +
+        (c.comment || info.commentary ? '<div class="mini">' + esc(c.comment || info.commentary) + '</div>' : '') +
+        (photos.length ? '<div class="mini">Fotohisobot: ' + photos.length + ' ta</div>' : '') +
+        (orders.length ? '<div class="mini"><b>So‘nggi buyurtmalar</b>' + orders.slice(0, 3).map(function (o) {
+          return '<br>' + esc(o.order_data || o.date || '') + ' · ' + T.money(o.amount || 0) + ' ' + esc(o.cry || '');
+        }).join('') + '</div>' : '') +
+        (payments.length ? '<div class="mini"><b>So‘nggi to‘lovlar</b>' + payments.slice(0, 3).map(function (x) {
+          return '<br>' + esc(x.date || '') + ' · ' + T.money((Number(x.cash || 0) + Number(x.card || 0) + Number(x.click || 0))) + ' ' + esc(x.cry || '');
+        }).join('') + '</div>' : '') +
+        (S.clientInfo && S.clientInfo.error ? '<div class="mini">1C: ' + esc(S.clientInfo.error) + '</div>' : '');
+      if (photos.length) {
+        html += '<div class="tr-map-photo">';
+        photos.slice(0, 3).forEach(function (ph) {
+          var raw = ph.url || ph.URL || '';
+          var path = proxyPath(raw);
+          if (path) html += '<a href="' + esc(path) + '" target="_blank" rel="noopener"><img src="' + esc(path) + '" alt=""></a>';
+        });
+        html += '</div>';
+      }
+      if (imgs.length) {
+        html += '<div class="tr-map-photo">';
+        imgs.slice(0, 3).forEach(function (im) {
+          var raw = im.URL || im.url || '';
+          var path = proxyPath(raw);
+          if (path) html += '<a href="' + esc(path) + '" target="_blank" rel="noopener"><img src="' + esc(path) + '" alt=""></a>';
+        });
+        html += '</div>';
+      }
+      box.innerHTML = html;
+      return;
+    }
+    if (S.selectedUser != null) {
+      var s = S.staff.filter(function (x) { return x.id === S.selectedUser; })[0];
+      if (!s) { box.hidden = true; return; }
+      box.hidden = false;
+      $('trPanel').classList.add('show-detail');
+      if (sheetMode() && $('trPanel').classList.contains('collapsed')) setPanel(true);
+      var speed = speedKmh(s.speed);
+      var start = s.work_start ? T.dt(s.work_start, true) : '—';
+      box.innerHTML = '<div class="row"><button class="tr-map-back" type="button" data-act="back" title="Ro‘yxatga">←</button><span class="av" style="background:' + roleColor(s.role) +
+        ';width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800">' + esc(initials(s.name)) + '</span>' +
+        '<div><b>' + esc(s.name) + '</b><small style="display:block;font-size:10.5px;color:var(--tr-muted)">' + esc(roleLabel(s.role)) + '</small></div>' +
+        '<button class="x" data-act="close">×</button></div>' +
+        '<div class="grid"><div class="cell"><div class="lab">Tezlik</div><div class="val">' + (speed == null ? '—' : speed) + ' <small>km/soat</small></div></div>' +
+        '<div class="cell"><div class="lab">Yo‘l</div><div class="val">' + (S.distance == null ? '—' : S.distance) + ' <small>km</small></div></div>' +
+        '<div class="cell"><div class="lab">Nuqtalar</div><div class="val">' + (S.tracks ? S.tracks.length : 0) + '</div></div>' +
+        '<div class="cell"><div class="lab">Holat</div><div class="val">' + (s.online ? 'Onlayn' : 'Oflayn') + '</div></div></div>' +
+        '<dl class="kv">' +
+        '<dt>Telefon</dt><dd>' + esc(s.phone || '—') + '</dd>' +
+        '<dt>Ish boshlagan</dt><dd>' + esc(start) + '</dd>' +
+        '<dt>Oxirgi nuqta</dt><dd>' + esc(fmtTime(s.at)) + '</dd>' +
+        (s.accuracy != null ? '<dt>Aniqlik</dt><dd>' + esc(Math.round(s.accuracy)) + ' m</dd>' : '') +
+        '</dl>' +
+        '<div class="acts"><button class="tr-btn sm" type="button" data-act="tracks">Yo‘lni yangilash</button>' +
+        '<button class="tr-btn sm" type="button" data-act="follow">' + (S.follow ? 'Kuzatish yoqilgan' : 'Kuzatish') + '</button></div>';
+      return;
+    }
+    box.hidden = true;
+    $('trPanel').classList.remove('show-detail');
+  }
+  function proxyPath(raw) {
+    if (!raw) return '';
+    try {
+      var u = new URL(raw, location.origin);
+      if (!/^https?:$/.test(u.protocol)) return '';
+      return '/trade/api/client-image?path=' + encodeURIComponent(u.pathname + u.search);
+    } catch (e) { return ''; }
+  }
+
+  /* ---------------------------------------------------------------- select */
+  function selectUser(id) {
+    if (S.selectedUser === id) { clearSelection(); return; }
+    S.selectedUser = id; S.selectedClient = null; S.clientInfo = null; S.clientLoading = false;
+    S.mode = 'staff'; setMode('staff');
+    var m = S.userMarkers[id];
+    if (m) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 14), { duration: 0.7 });
+    loadTracks(id); renderStaff(); renderList(); renderDetail(); setUrl();
+  }
+  function selectClient(id) {
+    if (S.selectedClient === id) { clearSelection(); return; }
+    S.selectedClient = id; S.selectedUser = null; S.clientInfo = null; S.clientLoading = false; S.tracks = [];
+    S.mode = 'clients'; setMode('clients');
+    var c = S.clients.filter(function (x) { return x.id === id; })[0];
+    if (c) map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 15), { duration: 0.7 });
+    renderStaff(); renderClients(); renderList(); renderDetail(); setUrl();
+  }
+  function clearSelection() {
+    S.selectedUser = null; S.selectedClient = null; S.clientInfo = null; S.tracks = [];
+    S.distance = null; layers.tracks.clearLayers();
+    $('trPanel').classList.remove('show-detail');
+    renderStaff(); renderClients(); renderList(); renderDetail(); setUrl();
+  }
+  function setMode(mode) {
+    S.mode = mode;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+    });
+    if (sheetMode() && $('trPanel').classList.contains('collapsed')) setPanel(true);
+    renderList();
+  }
+
+  /* ---------------------------------------------------------------- counts/status */
+  function updateCounts(visibleClients) {
+    var n = S.clients.length;
+    $('trClientN').textContent = n;
+    $('trViewCount').textContent = (visibleClients == null ? n : visibleClients) + ' mijoz ko‘rinishda';
+  }
+  function setWs() {
+    var st = T.status ? T.status() : 'connecting';
+    var e = $('trState'), t = $('trStateText');
+    if (!e || !t) return;
+    e.classList.toggle('on', st === 'online');
+    t.textContent = st === 'online' ? 'Jonli ulanish' : (st === 'connecting' ? 'Ulanmoqda…' : 'Uzilgan');
+  }
+  setInterval(setWs, 1500);
+
+  /* ---------------------------------------------------------------- ui events */
+  $('trStyleBtn').addEventListener('click', function (e) {
+    e.stopPropagation(); $('trStyles').hidden = !$('trStyles').hidden;
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#trStyles') && e.target.id !== 'trStyleBtn') $('trStyles').hidden = true;
+  });
+  $('trZoomIn').addEventListener('click', function () { map.zoomIn(); });
+  $('trZoomOut').addEventListener('click', function () { map.zoomOut(); });
+  $('trFit').addEventListener('click', function () {
+    var pts = [];
+    S.staff.forEach(function (s) { if (s.lat != null && s.lng != null) pts.push([s.lat, s.lng]); });
+    S.clients.slice(0, 500).forEach(function (c) { pts.push([c.lat, c.lng]); });
+    S.branches.forEach(function (b) { pts.push([b.lat, b.lng]); });
+    if (pts.length) map.fitBounds(pts, { padding: [40, 40] });
+  });
+  $('trFull').addEventListener('click', function () {
+    var on = $('trShell').classList.toggle('full');
+    document.body.classList.toggle('tr-map-full', on);
+    $('trFull').classList.toggle('on', on);
+    $('trFull').title = on ? 'Kichraytirish' : 'To‘liq ekran';
+    setTimeout(fitCanvas, 220);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('trShell').classList.contains('full')) $('trFull').click();
+  });
+  $('trLocate').addEventListener('click', locateMe);
+  $('trFollow').addEventListener('click', function () {
+    S.follow = !S.follow; $('trFollow').classList.toggle('on', S.follow);
+    if (S.follow && S.selectedUser) {
+      var s = S.staff.filter(function (x) { return x.id === S.selectedUser; })[0];
+      if (s && s.lat != null) map.panTo([s.lat, s.lng]);
+    }
+  });
+  /* Xarita balandligi ekranga aniq moslashadi: sarlavha/toolbar balandligi har
+     qurilmada boshqacha, shu sabab dvh emas — o'lchab qo'yiladi. */
+  var fitTimer = null;
+  function sheetMode() {
+    return window.innerWidth <= 980 || (window.innerHeight <= 520 && window.innerWidth <= 1180);
+  }
+  function fitCanvas() {
+    var shell = $('trShell'), canvas = document.querySelector('.tr-map-canvas');
+    if (!shell || !canvas) return;
+    var full = shell.classList.contains('full');
+    var top = canvas.getBoundingClientRect().top + (full ? 0 : window.scrollY);
+    var min = full ? 160 : (window.innerHeight <= 560 ? 180 : 240);
+    canvas.style.height = Math.max(min, Math.round(window.innerHeight - top - (full ? 8 : 12))) + 'px';
+    /* Sahifa pastidagi bo'shliq (content padding) ham hisobga olinadi — ortiqcha skrol bo'lmasin. */
+    var over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0) {
+      var cur = canvas.getBoundingClientRect().height;
+      canvas.style.height = Math.max(min, Math.round(cur - over)) + 'px';
+    }
+    map.invalidateSize();
+  }
+  function fitSoon() {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitCanvas, 120);
+  }
+  var wasSheet = sheetMode();
+  function onResize() {
+    var now = sheetMode();
+    if (now !== wasSheet) { wasSheet = now; setPanel(!now); }
+    fitSoon();
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', function () { setTimeout(function () { onResize(); fitCanvas(); }, 260); });
+
+  function setPanel(open) {
+    var panel = $('trPanel'), canvas = document.querySelector('.tr-map-canvas');
+    panel.classList.toggle('collapsed', !open);
+    if (canvas) canvas.classList.toggle('no-panel', !open);
+    setTimeout(function () { map.invalidateSize(); }, 220);
+  }
+  $('trPanelToggle').addEventListener('click', function () {
+    setPanel($('trPanel').classList.contains('collapsed'));
+  });
+  $('trPanelClose').addEventListener('click', function () { setPanel(false); });
+  /* Varaq: bosish — ochadi/yopadi, barmoq bilan surish — yuqoriga ochiladi,
+     pastga yopiladi. Surishdan keyingi click e'tiborsiz qoladi (ikki marta
+     almashib ketmasin). */
+  (function () {
+    var grip = $('trSheetGrip'), y0 = null, moved = false, draggedAt = 0;
+    grip.addEventListener('click', function () {
+      if (Date.now() - draggedAt < 400) return;
+      setPanel($('trPanel').classList.contains('collapsed'));
+    });
+    grip.addEventListener('pointerdown', function (e) {
+      y0 = e.clientY; moved = false; grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', function (e) {
+      if (y0 == null) return;
+      if (Math.abs(e.clientY - y0) > 6) moved = true;
+    });
+    grip.addEventListener('pointerup', function (e) {
+      if (y0 == null) return;
+      var dy = e.clientY - y0; y0 = null;
+      if (!moved) return;
+      draggedAt = Date.now();
+      if (dy < -28) setPanel(true);
+      else if (dy > 28) setPanel(false);
+    });
+    grip.addEventListener('pointercancel', function () { y0 = null; moved = false; });
+  })();
+  /* Yopiq varaqning sarlavhasini bosish ham ochadi (faqat rejim tugmalaridan tashqari). */
+  $('trPanel').querySelector('.head').addEventListener('click', function (e) {
+    if (e.target.closest('[data-mode]') || e.target.closest('.tr-map-x')) return;
+    if ($('trPanel').classList.contains('collapsed')) setPanel(true);
+  });
+  $('trClientsChip').addEventListener('click', function () {
+    S.showClients = !S.showClients;
+    $('trClientsChip').classList.toggle('on', S.showClients);
+    renderClients();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'), function (b) {
+    b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+  });
+  $('trDay').value = S.day || new Date().toISOString().slice(0, 10);
+  $('trDay').addEventListener('change', function () { S.day = $('trDay').value; load(); });
+  $('trSearch').addEventListener('input', function () {
+    S.query = $('trSearch').value.trim().toLowerCase();
+    renderStaff(); renderClients(); renderList();
+  });
+  $('trDetail').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'close' || act === 'back') clearSelection();
+    if (act === 'tracks' && S.selectedUser) loadTracks(S.selectedUser);
+    if (act === 'follow') { S.follow = !S.follow; $('trFollow').classList.toggle('on', S.follow); renderDetail(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('trShell').classList.contains('full')) $('trFull').click();
+  });
+  map.on('moveend', function () { if (S.clients.length) renderClients(); });
+
+  /* ---------------------------------------------------------------- geolocation */
+  function locateMe() {
+    if (!navigator.geolocation) { notice('Brauzer joylashuvni qo‘llamaydi', true); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = pos.coords.accuracy || 0;
+      showSelf(lat, lng, acc);
+      map.setView([lat, lng], Math.max(map.getZoom(), 15));
+    }, function () { notice('Joylashuvga ruxsat berilmadi', true); }, { enableHighAccuracy: true, timeout: 12000 });
+  }
+  function showSelf(lat, lng, acc) {
+    if (!selfMarker) {
+      selfMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="tr-me"><span></span></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
+    } else selfMarker.setLatLng([lat, lng]);
+    if (acc) {
+      if (!selfCircle) selfCircle = L.circle([lat, lng], { radius: acc, color: '#3b82f6', weight: 1, fillOpacity: 0.08 }).addTo(map);
+      else { selfCircle.setLatLng([lat, lng]); selfCircle.setRadius(acc); }
+    }
+  }
+  $('trShare').addEventListener('change', function () {
+    $('trShareBox').classList.toggle('on', $('trShare').checked);
+    if ($('trShare').checked) {
+      if (!navigator.geolocation) { notice('Brauzer joylashuvni qo‘llamaydi', true); $('trShare').checked = false; return; }
+      watchId = navigator.geolocation.watchPosition(function (pos) {
+        var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = pos.coords.accuracy || 0;
+        showSelf(lat, lng, acc);
+        var now = Date.now();
+        if (now - lastPost > 10000) {
+          lastPost = now;
+          T.api('/trade/api/location', { method: 'POST', body: {
+            lat: lat, lng: lng, accuracy: acc, speed: pos.coords.speed || 0,
+            bearing: pos.coords.heading || null, device: 'web'
+          } }).catch(function () {});
+        }
+      }, function () { notice('Joylashuvga ruxsat berilmadi', true); }, { enableHighAccuracy: true, maximumAge: 4000 });
+    } else if (watchId != null) {
+      navigator.geolocation.clearWatch(watchId); watchId = null;
+    }
+  });
+
+  /* ---------------------------------------------------------------- live */
+  T.onEvent(function (ev) {
+    if (!ev || !ev.type) return;
+    if (ev.type === 'trade.location') {
+      var s = S.staff.filter(function (x) { return x.id === ev.user_id; })[0];
+      if (!s) return;
+      s.lat = ev.lat; s.lng = ev.lng; s.speed = ev.speed; s.accuracy = ev.accuracy;
+      s.at = ev.at; s.online = true;
+      var m = S.userMarkers[s.id];
+      if (m) {
+        m.setLatLng([s.lat, s.lng]);
+        m.setIcon(staffIcon(s, S.selectedUser === s.id));
+      }
+      if (S.selectedUser === s.id) {
+        renderDetail();
+        if (S.follow) map.panTo([s.lat, s.lng], { animate: true });
+      }
+    }
+    if (ev.type === 'status_update' || ev.type === 'all_admvs') setTimeout(load, 400);
+    if (ev.type === 'changed') setTimeout(load, 2500);
+  });
+
+  /* ---------------------------------------------------------------- start */
+  buildStyles(); applyStyle(S.style); setWs();
+  if (sheetMode()) setPanel(false);
+  fitCanvas(); setTimeout(fitCanvas, 350);
+  $('trDay').value = S.day || new Date().toISOString().slice(0, 10);
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+{% endblock %}

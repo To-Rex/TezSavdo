@@ -1,0 +1,595 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% from "retail_admin/_customer_confirm.html" import confirm_card with context %}
+{% block title %}Telegram bot (mijoz) — MXSell Retail{% endblock %}
+{% block heading %}Telegram bot — mijozlar{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.cb-share{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:center}
+.cb-share .sx-steps{margin-bottom:16px}
+.cb-share-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cb-share-acts .mk-btn{height:38px;padding:0 14px;font-size:12.5px}
+.cb-branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:12px}
+.cb-branch{display:flex;flex-direction:column;gap:10px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.cb-branch b{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);min-width:0}
+.cb-branch b svg{flex:none;width:15px;height:15px;color:var(--muted)}
+.cb-branch b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-branch .sx-qr{padding:6px}
+.sx .cb-branch input{width:100%;height:34px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:var(--card)}
+.cb-branch .row{display:flex;gap:6px}
+.cb-branch .row button{flex:1;min-width:0}
+.cb-sub-h{margin:22px 0 12px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.cb-state{display:inline-flex;align-items:center;gap:7px;font-weight:650;white-space:nowrap;color:var(--muted)}
+.cb-state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.cb-state.ACTIVE{color:var(--ok)}.cb-state.PENDING{color:var(--warn)}.cb-state.WAITING{color:var(--info)}.cb-state.BLOCKED{color:var(--bad)}
+
+/* Do'kon ilovasi ko'rinishi: qamrov, sozlamalar va jonli ko'rinish */
+#korinish{scroll-margin-top:84px}
+.cb-vscope{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.cb-vscope-l{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cb-vdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px}
+.sx-chip.on .cb-vdot{background:var(--on-ink)}
+.cb-vnote{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:var(--ink2)}
+.cb-vnote b{color:var(--ink)}
+.cb-vform{display:block}
+.cb-view-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:20px;align-items:start}
+.cb-vfields{display:grid;gap:20px;min-width:0}
+.cb-vgroup{display:grid;gap:8px;min-width:0}
+.cb-vhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 2px 2px}
+.cb-vic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--line2);color:var(--ink2)}
+.cb-vic svg{width:17px;height:17px}
+.cb-vhead > div{flex:1;min-width:150px}
+.cb-vhead b{display:block;font-size:13.5px;font-weight:750;color:var(--ink)}
+.cb-vhead small{display:block;margin-top:1px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+.cb-vhead .sx-btn-sm{margin-left:auto;flex:none}
+.cb-vhead .sx-tag{flex:none}
+.cb-vsw{padding:10px 12px}
+.cb-vsw b{font-size:12.5px}
+.cb-vsw small{font-size:11px}
+.cb-valways{margin:2px 2px 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.cb-vpreview{position:sticky;top:76px;display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:var(--mk-r);
+  background:var(--card2)}
+.cb-vp-head b{display:block;font-size:13px;font-weight:750;color:var(--ink)}
+.cb-vp-head small{display:block;margin-top:1px;font-size:11px;color:var(--muted)}
+.cb-vp-lbl{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10px;font-weight:750;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted)}
+.cb-vp-lbl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--line-hover)}
+.cb-pv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.cb-pv-col{display:grid;gap:6px;min-width:0}
+.cb-pv-card{width:100%;max-width:238px;margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.cb-pv-img{position:relative;aspect-ratio:4/5;background:var(--line2);display:grid;place-items:center;color:var(--muted)}
+.cb-pv-img > svg{width:28px;height:28px;opacity:.45}
+.cb-pv-top{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:8px 8px 0}
+.cb-pv-top .cb-pv-heart,.cb-pv-top .cb-pv-plus{position:static;top:auto;right:auto;bottom:auto}
+.cb-pv-sale{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:999px;
+  background:#A93A2B;color:#fff;font-size:9px;font-weight:750}
+.cb-pv-heart{position:absolute;right:8px;top:8px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;
+  background:color-mix(in srgb,var(--card) 86%,transparent);color:var(--ink2)}
+.cb-pv-heart svg{width:13px;height:13px}
+.cb-pv-plus{position:absolute;right:8px;bottom:8px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;
+  background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:600;line-height:1}
+.cb-pv-info{display:grid;gap:3px;padding:8px 9px 10px}
+.cb-pv-brand{font-size:8.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cb-pv-price{display:flex;align-items:baseline;gap:4px;font-size:10px;color:var(--muted);white-space:nowrap}
+.cb-pv-price b{font-size:12.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.cb-pv-price s{font-size:9px;color:var(--muted)}
+.cb-pv-name{font-size:11.5px;line-height:1.3;color:var(--ink)}
+.cb-pv-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:1px}
+.cb-pv-tags span{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:999px;background:var(--line2);
+  color:var(--ink2);font-size:8px;font-weight:700}
+.cb-pv-facts{font-size:9.5px;line-height:1.35;color:var(--muted)}
+.cb-pv-pdp{width:100%;max-width:238px;margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+@media (max-width:520px){.cb-pv-pair{grid-template-columns:minmax(0,1fr)}}
+.cb-pv-gimg{position:relative;aspect-ratio:1/1;background:var(--line2);display:grid;place-items:center;color:var(--muted)}
+.cb-pv-gimg > svg{width:26px;height:26px;opacity:.45}
+.cb-pv-dots{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:4px}
+.cb-pv-dots i{width:4px;height:4px;border-radius:50%;background:var(--ink);opacity:.22}
+.cb-pv-dots i.on{opacity:.85}
+.cb-pv-pinfo{display:grid;gap:3px;padding:9px 10px 10px}
+.cb-pv-eyebrow{font-size:8px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cb-pv-pname{font-size:12.5px;line-height:1.25;font-weight:650;color:var(--ink)}
+.cb-pv-specs{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:3px;padding-top:5px;border-top:1px solid var(--line2);
+  font-size:9px;color:var(--muted)}
+.cb-pv-specs b{font-weight:650;color:var(--ink2);text-align:right}
+.cb-pv-note{margin-top:2px;font-size:8.5px;line-height:1.35;color:var(--muted)}
+.cb-pv-cta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;padding:6px 7px;border-radius:8px;
+  background:var(--ink);color:var(--on-ink);font-size:9px;font-weight:650}
+.cb-pv-cta span{opacity:.8}
+.cb-vhide{display:none!important}
+@media (max-width:960px){
+  .cb-view-grid{grid-template-columns:minmax(0,1fr)}
+  .cb-vpreview{position:static}
+}
+@media (max-width:640px){
+  .cb-share{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .cb-share .sx-qr{width:200px}
+  .cb-share > div:last-child{width:100%}
+}
+</style>
+{% set handle = ('@' ~ bot.bot_username) if connected and bot.bot_username else '' %}
+
+<div class="mk sx cb-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar · Telegram</span>
+    <h2>Mijozlar boti</h2>
+    <p>Do‘koningiz mijozning Telegramida: mijoz botga kiradi va telefon raqamini bir tugma bilan ulashadi — SMS kod kerak emas. Keyin bot ichida katalogdan buyurtma beradi, qarzi, keshbegi va buyurtma holatini ko‘radi.</p>
+  </div>
+  <div class="mk-actions">
+    {% if has_tenant %}<a class="mk-btn ghost" href="#korinish">{{ sx_icon('monitor') }}Do‘kon ko‘rinishi</a>{% endif %}
+    <span class="sx-live {{ '' if running else ('warn' if connected else 'off') }}">{{ 'Bot ishlayapti' if running else ('Bot to‘xtatilgan' if connected else 'Bot ulanmagan') }}</span>
+  </div>
+</header>
+
+{% if live and not live.ok %}
+<div class="sx-alert bad">{{ sx_icon('alert') }}<span><b>Telegram bot javob bermayapti.</b> {{ live.error }}.</span></div>
+{% elif bot and bot.last_error %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Oxirgi xato:</b> {{ bot.last_error }}</span></div>
+{% elif running and bot.mode == 'POLLING' and not polling_alive %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Bot hozir «uyquda».</b> Server qayta ishga tushganda o‘zi tiklanadi; kutmaslik uchun to‘xtatib, qayta ishga tushiring.</span></div>
+{% endif %}
+
+{# ================= 1. Bir qarashda ================= #}
+<ol class="sx-program" aria-label="Mijozlar boti qanday ishlaydi">
+  <li class="sx-step {{ 't-ok' if running else ('t-warn' if connected else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('send') }}</span>
+      <div><span class="sx-step-k">1-qadam · Bot</span><span class="sx-step-t">Botni ulash</span></div></div>
+    <div class="sx-step-v">{% if running %}{{ handle or 'Ishlayapti' }}{% elif connected %}To‘xtatilgan{% else %}Ulanmagan{% endif %}</div>
+    <p class="sx-step-d">
+      {%- if running -%}<b>Botingiz</b> ishlayapti — o‘z nomi va rasmi bilan, faqat sizning mijozlaringiz uchun.
+      {%- elif connected -%}Token saqlangan ({{ handle or 'bot' }}), bot ishga tushirilmagan. «Ishga tushirish» ni bosing.
+      {%- else -%}Avval botni ulang — @BotFather'da yaratilgan, faqat sizning kompaniyangizga tegishli bot.{%- endif -%}
+    </p>
+    <div class="sx-step-foot">
+      {% if writable and connected %}
+        {% if bot.status == 'RUNNING' %}<form method="post" action="/retail-admin/customer-bot/stop" onsubmit="return confirm('Bot to‘xtatilsinmi? Mijozlarga xabar bormaydi, do‘kon ilovasi ochilmaydi.')"><button type="submit" class="mk-btn ghost sx-danger">To‘xtatish</button></form>
+        {% else %}<button type="button" class="mk-btn" onclick="openDlg('dlg-start')">{{ sx_icon('play') }}Ishga tushirish</button>{% endif %}
+      {% elif writable %}
+        <button type="button" class="mk-btn" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}Botni ulash</button>
+      {% endif %}
+      {% if connected %}<a class="mk-btn ghost" href="#bot">Bot sozlamalari</a>{% endif %}
+    </div>
+  </li>
+  <li class="sx-step {{ 't-info' if stats.active else ('t-warn' if running else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('users') }}</span>
+      <div><span class="sx-step-k">2-qadam · Mijozlar</span><span class="sx-step-t">Havola va QR berish</span></div></div>
+    <div class="sx-step-v">{{ stats.active }} ta ulangan</div>
+    <p class="sx-step-d">
+      {%- if not running -%}Bot ishga tushgach mijozlarga havola beriladi, do‘konga QR yopishtiriladi.
+      {%- else -%}Bugun <b>{{ stats.new_today }}</b> ta yangi; botda o‘zi ro‘yxatdan o‘tgan — <b>{{ stats.created }}</b> ta.{% if stats.pending %} {{ stats.pending }} ta raqam ulashmagan.{% endif %}{% if stats.waiting %} {{ stats.waiting }} ta do‘konda tasdiq kutmoqda.{% endif %}{%- endif -%}
+    </p>
+    <div class="sx-step-foot"><a class="mk-btn {{ '' if running and not stats.active else 'ghost' }}" href="#havola">{{ sx_icon('qr') }}Havola va QR</a></div>
+  </li>
+  <li class="sx-step {{ 't-violet' if app_ready else ('t-warn' if connected else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('store') }}</span>
+      <div><span class="sx-step-k">3-qadam · Do‘kon</span><span class="sx-step-t">Buyurtma va xabarlar</span></div></div>
+    <div class="sx-step-v">{{ 'Ilova tayyor' if app_ready else 'Ilova yopiq' }}</div>
+    <p class="sx-step-d">
+      {%- if app_ready -%}Bot ichida do‘kon ilovasi ochiladi: katalog, savat, buyurtma, keshbek, qarzlar.
+      {%- elif connected -%}Do‘kon ilovasi faqat HTTPS manzilda ochiladi — botni webhook (HTTPS) bilan ishga tushiring. Shungacha bot matnli menyu bilan ishlaydi.
+      {%- else -%}Bot ulangach mijoz Telegram ichida buyurtma beradi.{%- endif -%}
+      {%- if bot %} Xabarlar: buyurtma — <b>{{ 'yoqilgan' if bot.notify_orders else 'o‘chirilgan' }}</b>, xarid cheki — <b>{{ 'yoqilgan' if bot.notify_sales else 'o‘chirilgan' }}</b>.{% endif -%}
+    </p>
+    <div class="sx-step-foot"><a class="mk-btn ghost" href="#sozlamalar">{{ sx_icon('tune') }}Sozlamalar</a></div>
+  </li>
+</ol>
+
+{# ================= 2. Bot ================= #}
+<section id="bot">
+  {% if connected %}
+  <div class="mk-sec-head"><div><h3>Bot</h3><p>Kompaniyangizning o‘z boti — mijozlar shu botga kiradi. Kuryer botidan alohida.</p></div></div>
+  <div class="sx-panel">
+    <div class="sx-ident">
+      <span class="sx-ava green {{ '' if running else 'off' }}">{{ sx_icon('send') }}</span>
+      <div class="sx-ident-main">
+        <h4 class="sx-ident-name">{{ bot.bot_name or 'Telegram bot' }}
+          {% if handle %}<a href="https://t.me/{{ handle[1:] }}" target="_blank" rel="noopener">{{ handle }} ↗</a>{% endif %}
+          <span class="mk-state {{ 'running' if running else 'paused' }}">{{ 'ishlayapti' if running else 'to‘xtatilgan' }}</span></h4>
+        <p>O‘z nomi va rasmi bilan, faqat sizning mijozlaringiz uchun.</p>
+      </div>
+      {% if writable %}<div class="sx-ident-acts"><button type="button" class="mk-btn ghost" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}Tokenni almashtirish</button></div>{% endif %}
+    </div>
+    <div class="sx-facts">
+      <div class="sx-fact"><span class="l">Bot</span><span class="v">{{ handle or '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Ishga tushgan</span><span class="v">{{ bot.started_at.strftime('%d.%m.%Y %H:%M') if bot.started_at else '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Do‘kon ilovasi</span><span class="v {{ 'ok' if app_ready else 'bad' }}">{{ 'ochiladi (HTTPS)' if app_ready else 'yopiq — HTTPS kerak' }}</span></div>
+      <div class="sx-fact"><span class="l">Oxirgi xato</span><span class="v {{ 'bad' if bot.last_error else 'ok' }}">{{ bot.last_error or 'xato yo‘q' }}</span></div>
+    </div>
+    <details class="sx-tech">
+      <summary>Texnik ma’lumot <small>rejim, webhook, ilova manzili</small></summary>
+      <div class="in">
+        {% if live %}<p class="sx-tech-line">{% if live.ok %}<span class="sx-tag ok">Telegram: javob berdi</span> @{{ live.username }}{% if live.webhook_url %} · webhook o‘rnatilgan{% if live.pending %} · kutilayotgan yangilanish <b>{{ live.pending }}</b>{% endif %}{% else %} · polling{% endif %}{% if live.last_error %} · <span style="color:var(--bad)">{{ live.last_error }}</span>{% endif %}{% else %}<span class="sx-tag bad">Telegram javob bermadi</span> {{ live.error }}{% endif %}</p>{% endif %}
+        <div class="sx-facts">
+          <div class="sx-fact"><span class="l">Rejim</span><span class="v">{{ 'Webhook' if bot.mode == 'WEBHOOK' else 'Polling' }}{% if bot.status == 'RUNNING' and bot.mode == 'POLLING' %} <small>· {{ 'faol' if polling_alive else 'uyqu' }}</small>{% endif %}</span></div>
+          <div class="sx-fact"><span class="l">Ilova manzili</span><span class="v"><span class="sx-code">{{ bot.app_base or '—' }}/tgapp/…</span></span></div>
+          {% if bot.webhook_url %}<div class="sx-fact wide"><span class="l">Webhook</span><span class="v"><span class="sx-code">{{ bot.webhook_url }}</span></span></div>{% endif %}
+        </div>
+      </div>
+    </details>
+  </div>
+  {% else %}
+  <div class="mk-sec-head"><div><h3>Botni ulash</h3><p>Har kompaniya mijozlari uchun o‘z botini ulaydi — do‘koningiz nomi va logotipi bilan. Kuryer botidan alohida bot bo‘ladi.</p></div>
+    {% if writable %}<button type="button" class="mk-btn" onclick="openDlg('dlg-token')">{{ sx_icon('key') }}O‘z botimni ulash (token)</button>{% endif %}</div>
+  <ol class="sx-how" aria-label="Bot qanday ulanadi">
+    <li><span class="mk-n">1</span><span>Telegram'da <b>@BotFather</b> ga <span class="sx-code">/newbot</span> yozib yangi bot yarating — kuryer botidan boshqa.</span></li>
+    <li><span class="mk-n">2</span><span>Bergan <b>tokenni</b> shu yerga kiriting — tekshiriladi va shifrlab saqlanadi.</span></li>
+    <li><span class="mk-n">3</span><span><b>«Ishga tushirish»</b> ni bosing va mijozlarga havola / QR bering.</span></li>
+  </ol>
+  {% endif %}
+</section>
+
+{# ================= 3. Havola va QR ================= #}
+<section id="havola">
+  <div class="mk-sec-head"><div><h3>Mijozlarga havola va QR</h3><p>QR ni kassa yoniga yopishtiring, havolani SMS / ijtimoiy tarmoqlarda ulashing. Filial QR si mijozga o‘sha do‘konni sukut qilib tanlaydi.</p></div></div>
+  <div class="sx-panel">
+    {% if main_link %}
+    <div class="cb-share">
+      <div class="sx-qr" id="qr-main" data-title="Do‘konimiz Telegramda">{{ main_qr|safe }}</div>
+      <div>
+        <ol class="sx-steps">
+          <li>Mijoz telefon kamerasini <b>QR ga qaratadi</b> yoki havolani ochadi;</li>
+          <li>botda <b>«Start»</b>, so‘ng <b>«📱 Raqamni ulashish»</b> ni bosadi;</li>
+          <li>bot uni do‘kon mijoziga ulaydi — {{ 'ro‘yxatda yo‘q bo‘lsa yangi mijoz ochiladi' if bot.signup else 'faqat ro‘yxatdagi mijozlar kira oladi' }}.</li>
+        </ol>
+        <span class="sx-field-l">Do‘kon havolasi</span>
+        <div class="sx-copy"><input readonly value="{{ main_link }}" onclick="this.select()" id="cb-main-link" aria-label="Do‘kon havolasi"><button type="button" class="ghost" data-copy="cb-main-link">Nusxalash</button></div>
+        <div class="cb-share-acts"><button type="button" class="mk-btn ghost" data-print="qr-main">{{ sx_icon('qr') }}Chop etish</button></div>
+      </div>
+    </div>
+    {% if branch_links|length > 1 %}
+    <h4 class="cb-sub-h">Filiallar bo‘yicha</h4>
+    <div class="cb-branches">
+      {% for b in branch_links %}
+      <div class="cb-branch">
+        <b>{{ sx_icon('store') }}<span title="{{ b.name }}">{{ b.name }}</span></b>
+        <div class="sx-qr" id="qr-b{{ b.id }}" data-title="{{ b.name }}">{{ b.qr|safe }}</div>
+        <input readonly value="{{ b.link }}" id="cb-link-{{ b.id }}" onclick="this.select()" aria-label="{{ b.name }} havolasi">
+        <div class="row"><button type="button" class="ghost sx-btn-sm" data-copy="cb-link-{{ b.id }}">Nusxalash</button><button type="button" class="ghost sx-btn-sm" data-print="qr-b{{ b.id }}">Chop etish</button></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('qr') }}</span>
+      <h4>Havola hali yo‘q</h4>
+      <p>Bot ulangach shu yerda mijozlar uchun havola va QR chiqadi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 4. Sozlamalar ================= #}
+<section id="sozlamalar">
+  <div class="mk-sec-head"><div><h3>Sozlamalar</h3><p>Raqami ro‘yxatda bo‘lmagan odam nima bo‘ladi va mijozga qaysi xabarlar boradi.</p></div></div>
+  <div class="sx-panel">
+    {% if bot %}
+    <form method="post" action="/retail-admin/customer-bot/settings" class="sx-form">
+      <div class="sx-switches">
+        <label class="mk-switch"><span><b>Yangi mijozni ro‘yxatdan o‘tkazish</b><small>Raqami mijozlar ro‘yxatida yo‘q odam botda o‘zi ro‘yxatdan o‘tadi (Telegramdagi ismi bilan). O‘chirilsa — «do‘konga murojaat qiling» deyiladi.</small></span>
+          <span class="mk-tg"><input type="checkbox" name="signup" {% if bot.signup %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+        <label class="mk-switch {{ '' if onec_ready else 'dim' }}"><span><b>Yangi mijozni 1C ga yuborish</b><small>{% if onec_ready %}Yangi mijoz avval 1C da ochiladi (<span class="sx-code">add_client</span>) va o‘sha kod bilan yoziladi; 1C javob bermasa mijozga «keyinroq urinib ko‘ring» deyiladi.{% else %}Kompaniyada 1C manzili / login sozlanmagan — yangi mijoz faqat MXSell da ochiladi.{% endif %}</small></span>
+          <span class="mk-tg"><input type="checkbox" name="signup_1c" {% if bot.signup_1c %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+        <label class="mk-switch"><span><b>Buyurtma xabarlari</b><small>Qabul qilindi, yig‘ilmoqda, tayyor, yo‘lda, yetkazildi («Qabul qildim» tugmasi bilan), bekor qilindi — bepul, SMS dan alohida.</small></span>
+          <span class="mk-tg"><input type="checkbox" name="notify_orders" {% if bot.notify_orders %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+        <label class="mk-switch"><span><b>Xarid cheki</b><small>Kassada mijozga sotilganda chek: tovarlar, jami, qarzga qolgani va to‘lash muddati, keshbek, joriy balans.</small></span>
+          <span class="mk-tg"><input type="checkbox" name="notify_sales" {% if bot.notify_sales %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+      </div>
+      <div><label for="cb-welcome">Salomlashish matni (ixtiyoriy)</label>
+        <textarea id="cb-welcome" name="welcome_text" maxlength="500" rows="2" placeholder="Masalan: Har xariddan 2% keshbek! Yetkazib berish 30 daqiqada." {% if not writable %}disabled{% endif %}>{{ bot.welcome_text or '' }}</textarea>
+        <small class="muted">Mijoz botni birinchi ochganda ko‘radi. Bo‘sh qoldirilsa standart matn.</small></div>
+      {% if writable %}<div class="sx-foot"><button type="submit">Saqlash</button><span class="muted">O‘zgarish darhol kuchga kiradi.</span></div>{% endif %}
+    </form>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('tune') }}</span>
+      <h4>Avval botni ulang</h4>
+      <p>Sozlamalar bot ulangandan keyin ochiladi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 4b. Do'kon ilovasida ko'rinish ================= #}
+<section id="korinish">
+  {% set card_on = view_settings['card'].values()|select|list|length %}
+  {% set pdp_on = view_settings['pdp'].values()|select|list|length %}
+  {% set own_saved = (0 in view_saved) if view_branch == 0 else (view_branch in view_saved) %}
+  <div class="mk-sec-head"><div><h3>Do‘kon ilovasida ko‘rinish</h3>
+    <p>Mijoz tovarni qanday ko‘radi: katalogdagi kartada va tovar sahifasida qaysi ma’lumotlar chiqadi. O‘chirilgan qism mijozga ko‘rinmaydi — narx, savat va buyurtma avvalgidek ishlaydi. Har filial uchun alohida sozlash mumkin.</p></div></div>
+  <div class="sx-panel">
+    {% if not has_tenant %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('monitor') }}</span>
+      <h4>Avval kompaniya tanlang</h4>
+      <p>Ko‘rinish sozlamalari kompaniya va filial bo‘yicha saqlanadi.</p>
+    </div>
+    {% else %}
+    <div class="cb-vscope">
+      <span class="cb-vscope-l">Kim uchun</span>
+      <div class="sx-chips" aria-label="Filial yoki butun kompaniya">
+        <a class="sx-chip {{ 'on' if view_branch == 0 }}" href="?vb=0{% if status %}&status={{ status }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}#korinish">Barcha filiallar{% if 0 in view_saved %}<i class="cb-vdot" title="O‘z sozlamasi bor"></i>{% endif %}</a>
+        {% for b in view_branches %}
+        <a class="sx-chip {{ 'on' if view_branch == b.id }}" href="?vb={{ b.id }}{% if status %}&status={{ status }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}#korinish">{{ b.name }}{% if b.id in view_saved %}<i class="cb-vdot" title="O‘z sozlamasi bor"></i>{% endif %}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="cb-vnote">
+      {% if view_branch == 0 %}
+      Bu sozlama <b>barcha filiallar</b> uchun amal qiladi. Biror do‘konda boshqacha bo‘lishini xohlasangiz — filialni tanlab, o‘zgartiring.
+      {% elif own_saved %}
+      <b>{{ view_branch_name }}</b> do‘koni uchun alohida sozlama saqlangan — umumiy sozlamadan ustun turadi.
+      {% else %}
+      <b>{{ view_branch_name }}</b> hozircha umumiy sozlamadan foydalanadi. Saqlasangiz, faqat shu filial uchun alohida bo‘ladi.
+      {% endif %}
+    </p>
+
+    <form method="post" action="/retail-admin/customer-bot/views" id="cb-view-form" class="cb-vform">
+      <input type="hidden" name="branch_id" value="{{ view_branch }}">
+      <div class="cb-view-grid">
+        <div class="cb-vfields">
+          <div class="cb-vgroup">
+            <div class="cb-vhead">
+              <span class="cb-vic">{{ sx_icon('monitor') }}</span>
+              <div><b>Katalogdagi tovar</b><small>Ro‘yxatdagi plitka — mijoz birinchi ko‘radigan qism</small></div>
+              {% if writable %}<button type="button" class="sx-btn-sm ghost" data-vall="card">Hammasini ko‘rsatish</button>{% endif %}
+              <span class="sx-tag" id="cb-card-count">{{ card_on }}/{{ view_card_fields|length }} ko‘rinadi</span>
+            </div>
+            {% for f in view_card_fields %}
+            <label class="mk-switch cb-vsw"><span><b>{{ f.label }}</b><small>{{ f.hint }}</small></span>
+              <span class="mk-tg"><input type="checkbox" name="card_{{ f.key }}" data-pv-toggle="card.{{ f.key }}" {% if view_settings['card'][f.key] %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+            {% endfor %}
+            <p class="cb-valways">{{ view_always_card }}</p>
+          </div>
+
+          <div class="cb-vgroup">
+            <div class="cb-vhead">
+              <span class="cb-vic">{{ sx_icon('tag') }}</span>
+              <div><b>Tovar sahifasi</b><small>Tovar bosilganda ochiladigan to‘liq sahifa</small></div>
+              {% if writable %}<button type="button" class="sx-btn-sm ghost" data-vall="pdp">Hammasini ko‘rsatish</button>{% endif %}
+              <span class="sx-tag" id="cb-pdp-count">{{ pdp_on }}/{{ view_pdp_fields|length }} ko‘rinadi</span>
+            </div>
+            {% for f in view_pdp_fields %}
+            <label class="mk-switch cb-vsw"><span><b>{{ f.label }}</b><small>{{ f.hint }}</small></span>
+              <span class="mk-tg"><input type="checkbox" name="pdp_{{ f.key }}" data-pv-toggle="pdp.{{ f.key }}" {% if view_settings['pdp'][f.key] %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
+            {% endfor %}
+            <p class="cb-valways">{{ view_always_pdp }}</p>
+          </div>
+        </div>
+
+        <aside class="cb-vpreview" aria-label="Mijoz ko‘radigan ko‘rinish">
+          <div class="cb-vp-head"><b>Mijoz shunday ko‘radi</b><small>Sozlamani o‘zgartirsangiz, shu yerda darhol ko‘rinadi</small></div>
+
+          <div class="cb-pv-pair">
+          <div class="cb-pv-col">
+          <div class="cb-vp-lbl">Katalog kartasi</div>
+          <div class="cb-pv-card">
+            <div class="cb-pv-img{% if not view_settings['card']['image'] %} cb-vhide{% endif %}" data-pv="card.image">
+              {{ sx_icon('camera') }}
+              <span class="cb-pv-sale{% if not view_settings['card']['old_price'] %} cb-vhide{% endif %}" data-pv="card.old_price">−11%</span>
+              <span class="cb-pv-heart" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span>
+              <span class="cb-pv-plus" aria-hidden="true">+</span>
+            </div>
+            <div class="cb-pv-top{% if view_settings['card']['image'] %} cb-vhide{% endif %}" data-pv-off="card.image">
+              <span class="cb-pv-heart" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span>
+              <span class="cb-pv-plus" aria-hidden="true">+</span>
+            </div>
+            <div class="cb-pv-info">
+              <div class="cb-pv-brand{% if not view_settings['card']['brand'] %} cb-vhide{% endif %}" data-pv="card.brand">Lola</div>
+              <div class="cb-pv-price{% if not view_settings['card']['price'] %} cb-vhide{% endif %}" data-pv="card.price"><b>12 500</b> so‘m<span class="{% if not view_settings['card']['unit'] %}cb-vhide{% endif %}" data-pv="card.unit">/kg</span><s class="{% if not view_settings['card']['old_price'] %}cb-vhide{% endif %}" data-pv="card.old_price">14 000</s></div>
+              <div class="cb-pv-name">Olma, 1 kg</div>
+              <div class="cb-pv-tags{% if not view_settings['card']['labels'] %} cb-vhide{% endif %}" data-pv="card.labels"><span>Yangi</span><span>Aksiya</span></div>
+              <div class="cb-pv-facts{% if not view_settings['card']['highlights'] %} cb-vhide{% endif %}" data-pv="card.highlights">O‘zbekiston · Kafolat 12 oy</div>
+            </div>
+          </div>
+
+          </div>
+          <div class="cb-pv-col">
+          <div class="cb-vp-lbl">Tovar sahifasi</div>
+          <div class="cb-pv-pdp">
+            <div class="cb-pv-gimg{% if not view_settings['pdp']['image'] %} cb-vhide{% endif %}" data-pv="pdp.image">
+              {{ sx_icon('camera') }}
+              <div class="cb-pv-dots{% if not view_settings['pdp']['gallery'] %} cb-vhide{% endif %}" data-pv="pdp.gallery" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+            </div>
+            <div class="cb-pv-pinfo">
+              <div class="cb-pv-eyebrow">Meva va sabzavotlar</div>
+              <div class="cb-pv-brand{% if not view_settings['pdp']['brand'] %} cb-vhide{% endif %}" data-pv="pdp.brand">Lola</div>
+              <div class="cb-pv-pname">Olma, 1 kg</div>
+              <div class="cb-pv-price{% if not view_settings['pdp']['price'] %} cb-vhide{% endif %}" data-pv="pdp.price"><b>12 500</b> so‘m<span class="{% if not view_settings['pdp']['unit'] %}cb-vhide{% endif %}" data-pv="pdp.unit">/ kg</span><s class="{% if not view_settings['pdp']['old_price'] %}cb-vhide{% endif %}" data-pv="pdp.old_price">14 000</s></div>
+              <div class="cb-pv-tags{% if not view_settings['pdp']['labels'] %} cb-vhide{% endif %}" data-pv="pdp.labels"><span>Yangi</span></div>
+              <div class="cb-pv-facts{% if not view_settings['pdp']['highlights'] %} cb-vhide{% endif %}" data-pv="pdp.highlights">O‘zbekiston · Kafolat 12 oy</div>
+              <div class="cb-pv-specs{% if not view_settings['pdp']['specs'] %} cb-vhide{% endif %}" data-pv="pdp.specs"><span>Og‘irligi</span><b>1 kg</b><span>Kelib chiqishi</span><b>O‘zbekiston</b></div>
+              <div class="cb-pv-note{% if not view_settings['pdp']['note'] %} cb-vhide{% endif %}" data-pv="pdp.note">Narx va mavjudlik tanlangan do‘kon bo‘yicha.</div>
+              <div class="cb-pv-cta"><span>− 1 +</span><span>Savatga qo‘shish</span></div>
+            </div>
+          </div>
+          </div>
+          </div>
+        </aside>
+      </div>
+
+      {% if writable %}
+      <div class="sx-foot">
+        <button type="submit">Saqlash</button>
+        <span class="muted">O‘zgarish darhol kuchga kiradi — mijoz keyingi ochishda ko‘radi.</span>
+        {% if own_saved %}
+        <button type="submit" class="ghost" formaction="/retail-admin/customer-bot/views/reset"
+          onclick="return confirm('{{ 'Umumiy ko‘rinish standart holatga qaytarilsinmi?' if view_branch == 0 else 'Bu filial sozlamasi olib tashlansinmi? Umumiy sozlama ishlaydi.' }}')">
+          {{ 'Standart holatga qaytarish' if view_branch == 0 else 'Umumiy sozlamaga qaytarish' }}
+        </button>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="cb-valways">Ko‘rish rejimi — o‘zgartirish uchun yozish huquqi kerak.</p>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 4a. Do'konda tasdiqlash ================= #}
+{% if has_tenant %}{{ confirm_card("/retail-admin/customer-bot/confirm", writable, "botda", (bot.signup if bot else true)) }}{% endif %}
+
+{# ================= 5. Mijozlar ================= #}
+<section id="mijozlar">
+  <div class="mk-sec-head">
+    <div><h3>Botdagi mijozlar <span class="muted">· {{ stats.active }} ta faol</span></h3>
+      <p>Raqamini ulashib botga kirganlar. Uzilsa mijoz yozuvi va mobil hisobi o‘zgarmaydi — /start bilan qayta kiradi.</p></div>
+    {% if links %}<a class="mk-btn ghost" href="/retail-admin/customer-bot?format=xlsx{% if status %}&status={{ status }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ sx_icon('download') }}Excel</a>{% endif %}
+  </div>
+  <div class="sx-panel flush">
+    <div class="sx-bar">
+      <div class="sx-chips" aria-label="Holat">
+        <a class="sx-chip {{ 'on' if not status }}" href="/retail-admin/customer-bot{% if q %}?q={{ q|urlencode }}{% endif %}#mijozlar">Hammasi</a>
+        {% for key, label in status_tabs.items() %}<a class="sx-chip {{ 'on' if status == key }}" href="/retail-admin/customer-bot?status={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}#mijozlar">{{ label }}</a>{% endfor %}
+      </div>
+      <span class="spacer"></span>
+      <form class="sx-search" method="get" action="/retail-admin/customer-bot#mijozlar">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}{{ sx_icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Ism, telefon yoki @username…" aria-label="Qidirish"></form>
+    </div>
+    {% if links %}
+    <div class="tablewrap"><table class="sx-table">
+      <tr><th>Mijoz</th><th>Telefon</th><th>Telegram</th><th>Holat</th><th>Qanday ulangan</th><th>Ulangan</th><th>Oxirgi faollik</th><th></th></tr>
+      {% for l in links %}{% set a = accounts.get(l.account_id) %}
+      <tr>
+        <td><b>{{ (a.name if a else None) or l.tg_name or '—' }}</b>{% if l.customer_id %}<span class="sx-sub"><a href="/retail-admin/customers/{{ l.customer_id }}">mijoz kartasi →</a></span>{% endif %}</td>
+        <td>{{ l.phone or '—' }}</td>
+        <td class="muted">{% if l.tg_username %}@{{ l.tg_username }}{% else %}{{ l.tg_name or '—' }}{% endif %}</td>
+        <td><span class="cb-state {{ l.status }}">{{ status_tabs.get(l.status, l.status)|lower }}</span></td>
+        <td>{% if l.via %}<span class="sx-tag {{ 'info' if l.via in ('CREATED', 'CONFIRMED') else '' }}">{{ via_labels.get(l.via, l.via) }}</span>{% else %}—{% endif %}</td>
+        <td class="muted">{{ l.linked_at.strftime('%d.%m.%Y %H:%M') if l.linked_at else '—' }}</td>
+        <td class="muted">{{ l.last_seen_at.strftime('%d.%m %H:%M') if l.last_seen_at else '—' }}</td>
+        <td class="act">{% if writable and l.status in ('ACTIVE', 'BLOCKED', 'PENDING', 'WAITING') %}<form method="post" action="/retail-admin/customer-bot/links/{{ l.id }}/unlink" onsubmit="return confirm('Mijoz botdan uzilsinmi?')"><button type="submit" class="sx-btn-sm ghost sx-danger">Uzish</button></form>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% if links|length >= limit %}<p class="sx-note">Birinchi {{ limit }} ta ko‘rsatildi — qidiruvdan foydalaning yoki Excel ga yuklab oling.</p>{% endif %}
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('users') }}</span>
+      {% if not q and not status %}<h4>Hali hech kim yo‘q</h4><p>Mijozlar havola yoki QR orqali botga kirib raqamini ulashgach shu yerda ko‘rinadi.</p>
+      {% else %}<h4>Topilmadi</h4><p>Boshqa so‘z yoki holat bilan qidirib ko‘ring.</p>
+        <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/customer-bot#mijozlar">Filtrni tozalash</a></div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 6. Savollar ================= #}
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Ko‘p beriladigan savollar</h3></div></div>
+  <div class="sx-faq">
+    <details><summary>Nega SMS kod kerak emas?</summary>
+      <p>Mijoz «📱 Raqamni ulashish» ni bosganda Telegram faqat shu akkauntning o‘z (ro‘yxatdan o‘tishda tasdiqlangan) raqamini yuboradi. Bot kontakt aynan yozayotgan odamniki ekanini tekshiradi — boshqa birovning kontaktini yuborib kirib bo‘lmaydi.</p></details>
+    <details><summary>Raqami ro‘yxatda yo‘q odam kirsa nima bo‘ladi?</summary>
+      <p>«Yangi mijozni ro‘yxatdan o‘tkazish» yoqilgan bo‘lsa — yangi mijoz ochiladi (Telegramdagi ismi bilan) va «1C ga yuborish» yoqilgan, 1C sozlangan bo‘lsa avval 1C da ham yaratiladi. O‘chirilgan bo‘lsa bot «do‘konga murojaat qiling» deydi. «Do‘konda tasdiqlash» yoqilgan bo‘lsa yangi odam darhol mijoz bo‘lmaydi: bot unga QR kod beradi, kassir kassada skanerlagach mijoz ochiladi (1C da ham).</p></details>
+    <details><summary>Mobil ilova bilan farqi bormi?</summary>
+      <p>Yo‘q — bot ichidagi do‘kon ilovasi o‘sha ma’lumotlar bilan ishlaydi: katalog va aksiya narxlari, bannerlar, savat, buyurtma, buyurtmalar holati, sevimlilar, keshbek, manzillar, profil, kassa QR. Qo‘shimcha: qarzlar to‘lash muddati bilan va xaridlar tarixi. Bitta raqam — bitta hisob: mobil ilovaga ham, botga ham kirsa hammasi bir xil.</p></details>
+    <details><summary>Tovar kartasida nimalar ko‘rinishini o‘zgartirsam bo‘ladimi?</summary>
+      <p>Ha — «Do‘kon ilovasida ko‘rinish» bo‘limida katalogdagi karta va tovar sahifasi uchun alohida belgilaysiz: brend, eski narx, yorliqlar, qisqa faktlar, batafsil ma’lumotlar va boshqa qismlar. Har filial uchun boshqacha sozlash mumkin; o‘zgarish darhol kuchga kiradi.</p></details>
+    <details><summary>Nega har kompaniyaga alohida bot?</summary>
+      <p>Mijoz botni do‘koningiz nomi va logotipi bilan ko‘radi va faqat sizning do‘koningizga kiradi — boshqa kompaniyalar bilan aralashmaydi. Botni @BotFather'da bir marta yaratasiz. Bitta botni ikki kompaniyaga yoki kuryer boti bilan birga ulab bo‘lmaydi.</p></details>
+    <details><summary>Do‘kon ilovasi ochilmayapti</summary>
+      <p>Telegram faqat HTTPS manzildagi ilovani ochadi. O‘z botingizni <b>Webhook</b> rejimida (HTTPS server manzili bilan) ishga tushiring. Polling rejimida ham server manzili HTTPS bo‘lsa ilova ochiladi.</p></details>
+  </div>
+</section>
+</div>
+
+{% if writable %}
+<dialog id="dlg-token">
+  <div class="dlg-head"><div><h3>{{ 'Bot tokenini almashtirish' if connected else 'O‘z botingizni ulash' }}</h3><p>Token — botning «kaliti». Uni @BotFather beradi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/customer-bot/token">
+    <div class="sx-dlg-err" hidden></div>
+    <ol class="sx-steps">
+      <li>Telegram'da <b>@BotFather</b> ni oching va <span class="sx-code">/newbot</span> yuboring;</li>
+      <li>botga do‘koningiz nomini va <span class="sx-code">…bot</span> bilan tugaydigan manzil bering;</li>
+      <li>bergan tokenni shu yerga qo‘ying. Kuryer botining tokeni qabul qilinmaydi.</li>
+    </ol>
+    <div><label>Token (@BotFather) *</label><input name="token" required placeholder="123456789:AAH…" autocomplete="off" spellcheck="false">
+      <small class="muted" style="display:block;margin-top:6px">Token shifrlangan holda saqlanadi va sahifada ko‘rsatilmaydi.</small></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Saqlash va tekshirish</button></div>
+  </form></div>
+</dialog>
+{% if connected %}
+<dialog id="dlg-start">
+  <div class="dlg-head"><div><h3>Botni ishga tushirish</h3><p>Bilmasangiz birinchisini qoldiring.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/customer-bot/start" id="cb-start-form">
+    <div class="sx-dlg-err" hidden></div>
+    <div class="sx-modes" role="radiogroup" aria-label="Rejim">
+      <label class="sx-mode"><input type="radio" name="mode" value="WEBHOOK" {% if bot.mode != 'POLLING' %}checked{% endif %}><span><b>Webhook <span class="sx-tag info">tavsiya</span></b><small>Telegram xabarni serverga o‘zi yetkazadi. HTTPS server manzili kerak — do‘kon ilovasi ham shu bilan ochiladi.</small></span><span class="tick" aria-hidden="true"></span></label>
+      <label class="sx-mode"><input type="radio" name="mode" value="POLLING" {% if bot.mode == 'POLLING' %}checked{% endif %}><span><b>Polling</b><small>Server Telegramdan o‘zi so‘raydi — ichki tarmoqda ham ishlaydi. Manzil HTTPS bo‘lmasa do‘kon ilovasi ochilmaydi.</small></span><span class="tick" aria-hidden="true"></span></label>
+    </div>
+    <div><label>Server manzili</label><input name="public_base" value="{{ public_base }}" placeholder="https://market.mxsoft.uz">
+      {% if webhook_preview %}<small class="muted" style="display:block;margin-top:6px;overflow-wrap:anywhere">Webhook: <span class="sx-code">{{ webhook_preview }}</span></small>{% endif %}</div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit">Ishga tushirish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+{% endif %}
+
+<script>
+(function(){
+  document.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click', function(){
+    var inp = document.getElementById(b.dataset.copy); if (!inp) return;
+    function done(){ var t = b.textContent; b.textContent = 'Nusxalandi ✓'; setTimeout(function(){ b.textContent = t; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); document.execCommand('copy'); done(); });
+    else { inp.select(); document.execCommand('copy'); done(); }
+  }); });
+  // QR ni chop etish: alohida oynada katta QR va qisqa matn
+  document.querySelectorAll('[data-print]').forEach(function(b){ b.addEventListener('click', function(){
+    var box = document.getElementById(b.dataset.print); if (!box) return;
+    var w = window.open('', '_blank', 'width=600,height=800'); if (!w) return;
+    var title = box.dataset.title || '';
+    var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>QR</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px}svg{width:340px;height:340px}h1{font-size:28px;margin:0 0 8px}p{font-size:18px;color:#444;margin:6px 0}</style></head><body>' +
+      '<h1>' + esc(title) + '</h1><p>📱 Telefon kamerasini QR ga qarating</p>' + box.innerHTML + '<p>Telegramda buyurtma bering, keshbek va qarzingizni kuzating</p></body></html>');
+    w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 300);
+  }); });
+  // Do'kon ko'rinishi: sozlama o'zgarsa — o'ngdagi jonli ko'rinish darhol yangilanadi
+  var viewForm = document.getElementById('cb-view-form');
+  if (viewForm) {
+    var viewToggles = Array.prototype.slice.call(viewForm.querySelectorAll('[data-pv-toggle]'));
+    function viewApply(cb) {
+      var key = cb.getAttribute('data-pv-toggle');
+      document.querySelectorAll('[data-pv="' + key + '"]').forEach(function (el) {
+        el.classList.toggle('cb-vhide', !cb.checked);
+      });
+      // `data-pv-off`: bayroq O'CHIQ bo'lganda ko'rinadigan zaxira qism (masalan, suratsiz karta boshqaruvi)
+      document.querySelectorAll('[data-pv-off="' + key + '"]').forEach(function (el) {
+        el.classList.toggle('cb-vhide', cb.checked);
+      });
+    }
+    function viewCount(prefix, id) {
+      var group = viewToggles.filter(function (cb) { return cb.getAttribute('data-pv-toggle').indexOf(prefix + '.') === 0; });
+      var on = group.filter(function (cb) { return cb.checked; }).length;
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = on + '/' + group.length + ' ko‘rinadi';
+      el.classList.toggle('ok', on === group.length);
+      el.classList.toggle('warn', on === 0);
+    }
+    function viewCounts() { viewCount('card', 'cb-card-count'); viewCount('pdp', 'cb-pdp-count'); }
+    viewToggles.forEach(function (cb) {
+      cb.addEventListener('change', function () { viewApply(cb); viewCounts(); });
+      viewApply(cb);
+    });
+    viewCounts();
+    document.querySelectorAll('[data-vall]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var prefix = btn.getAttribute('data-vall') + '.';
+        viewToggles.forEach(function (cb) {
+          if (!cb.disabled && cb.getAttribute('data-pv-toggle').indexOf(prefix) === 0) { cb.checked = true; viewApply(cb); }
+        });
+        viewCounts();
+      });
+    });
+  }
+  function show(d){ if (d && d.showModal && !d.open) d.showModal(); }
+  var p = new URLSearchParams(location.search), err = p.get('err'), which = p.get('dlg');
+  var id = {'token': 'dlg-token', 'start': 'dlg-start'}[which], dlg = id && document.getElementById(id);
+  if (err && dlg) { show(dlg); var box = dlg.querySelector('.sx-dlg-err'); if (box) { box.textContent = err; box.hidden = false; } }
+})();
+</script>
+{% endblock %}

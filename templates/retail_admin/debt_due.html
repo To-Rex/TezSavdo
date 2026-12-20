@@ -1,0 +1,255 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qarz muddatlari — MXSell Retail{% endblock %}
+{% block heading %}Qarz muddatlari{% endblock %}
+
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% macro due_form(r, next_url) -%}
+<details class="dd-edit">
+  <summary class="btn ghost" title="Qaytarish sanasi va izohni o‘zgartirish">{{ 'Muddat' if r.due else 'Muddat qo‘yish' }}</summary>
+  <form method="post" action="/retail-admin/debt-due/sales/{{ r.sale_id }}" class="dd-pop">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label>Qaytarish sanasi</label>
+    <input type="date" name="debt_due_date" value="{{ r.due.isoformat() if r.due else '' }}" min="{{ r.sold_at.strftime('%Y-%m-%d') if r.sold_at else '' }}">
+    <div class="dd-quick">{% for n, l in [(3, '+3 kun'), (7, '+1 hafta'), (14, '+2 hafta'), (30, '+1 oy')] %}<button type="button" class="ghost" data-days="{{ n }}">{{ l }}</button>{% endfor %}<button type="button" class="ghost" data-days="">muddatsiz</button></div>
+    <label>Izoh</label>
+    <input name="comment" maxlength="500" value="{{ r.comment or '' }}" placeholder="Masalan: oyligidan keyin beradi">
+    <button type="submit">Saqlash</button>
+  </form>
+</details>
+{%- endmacro %}
+
+{% block content %}
+<style>
+.dd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.dd-kpi{display:flex;align-items:center;gap:11px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);text-decoration:none;color:inherit;transition:border-color .15s}
+a.dd-kpi:hover{border-color:var(--line-hover)}
+.dd-kpi.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.dd-kpi .ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.dd-kpi .ic svg{width:17px;height:17px}
+.dd-kpi.bad .ic{background:var(--badbg);color:var(--bad)}
+.dd-kpi.warn .ic{background:var(--warnbg);color:var(--warn)}
+.dd-kpi.info .ic{background:var(--infobg);color:var(--info)}
+.dd-kpi>div{min-width:0}
+.dd-kpi b{display:block;font-size:clamp(18px,1.9vw,23px);font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-kpi.bad b{color:var(--bad)}
+.dd-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-filter{padding:16px 18px}
+.dd-grid{display:grid;grid-template-columns:minmax(200px,2fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.dd-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:10.5px;font-weight:600}
+.dd-field input,.dd-field select{width:100%;height:37px;min-height:37px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.dd-acts{display:flex;gap:6px}.dd-acts button,.dd-acts .btn{height:37px;display:inline-flex;align-items:center}
+.dd-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line2)}
+.dd-chips .lbl{color:var(--muted);font-size:11px;margin-right:2px}
+.dd-chips .btn{height:30px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:0 10px}
+.dd-chips .btn .n{font-size:10px;opacity:.75;font-variant-numeric:tabular-nums}
+.dd-policy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--card2);font-size:12px}
+.dd-policy b{font-weight:700}
+.dd-policy form{margin-left:auto;display:flex;align-items:center;gap:8px}
+.dd-policy label{display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.dd-policy button{height:30px;font-size:11.5px}
+.dd-results{padding:16px 18px}
+.dd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dd-head h2{margin:0;font-size:14px;font-weight:700;letter-spacing:-.015em}
+.dd-head p{margin:3px 0 0;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.dd-head-acts{display:flex;gap:7px;flex-wrap:wrap}.dd-head-acts .btn{height:32px;display:inline-flex;align-items:center;font-size:11.5px}
+.dd-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+.dd-table th{position:sticky;top:0;z-index:1;background:var(--thead);padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dd-table td{padding:10px 9px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.dd-table tbody tr:hover td{background:var(--row-hover)}
+.dd-table tbody tr:last-child td{border-bottom:0}
+.dd-table td:first-child,.dd-table th:first-child{padding-left:12px}
+.dd-table td:last-child,.dd-table th:last-child{padding-right:12px}
+.dd-table tr.is-overdue td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.dd-table tr.is-today td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.dd-cust a{color:var(--ink);text-decoration:none;font-weight:650}
+.dd-cust a:hover{color:var(--accent-ink);text-decoration:underline}
+.dd-cust small,.dd-sale small{display:block;color:var(--muted);font-size:10px;margin-top:1px}
+.dd-cust small a{color:var(--muted);font-weight:500}
+.dd-sale a{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;color:var(--ink2);text-decoration:none;border-bottom:1px dashed var(--line-hover)}
+.dd-sale a:hover{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.dd-amt{font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bad)}
+.dd-amt small{display:block;color:var(--muted);font-size:9.5px;font-weight:500}
+.dd-due{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dd-due b{display:block;font-size:12.5px}
+.dd-due .badge{margin-top:3px}
+.dd-note{max-width:260px;color:var(--ink2);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-edit{position:relative;display:inline-block}
+.dd-edit>summary{list-style:none;height:28px;display:inline-flex;align-items:center;font-size:11px;padding:0 9px;cursor:pointer;white-space:nowrap}
+.dd-edit>summary::-webkit-details-marker{display:none}
+.dd-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:270px;display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--card);box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.dd-pop label{color:var(--muted);font-size:10.5px;font-weight:600}
+.dd-pop input{height:34px;font-size:12.5px}
+.dd-pop button[type=submit]{height:34px;margin-top:2px}
+.dd-quick{display:flex;gap:4px;flex-wrap:wrap}
+.dd-quick button{height:26px;padding:0 8px;font-size:10.5px}
+.dd-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:46px 16px;border:1px dashed var(--line);border-radius:11px;background:var(--card2);text-align:center}
+.dd-empty .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--okbg);color:var(--ok)}
+.dd-empty .ic svg{width:23px;height:23px}
+.dd-empty h3{margin:3px 0 0;font-size:14px}
+.dd-empty p{margin:0;color:var(--muted);font-size:12px;max-width:420px}
+.dd-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding-top:12px;border-top:1px solid var(--line2)}
+.dd-pager .info{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.dd-pager .btns{display:flex;align-items:center;gap:6px}
+.dd-pager .btn{height:32px;display:inline-flex;align-items:center;font-size:11.5px}
+.dd-page-current{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:700}
+.dd-how{margin-top:12px;padding:0;overflow:hidden}
+.dd-how>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:600}
+.dd-how>summary::-webkit-details-marker{display:none}
+.dd-how>summary span.hint{margin-left:auto;color:var(--accent);font-size:11px}
+.dd-how .body{padding:0 16px 14px;color:var(--muted);font-size:12px;line-height:1.6;display:grid;gap:6px}
+.dd-how .body b{color:var(--ink2)}
+@media (max-width:1100px){.dd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dd-table{min-width:0}.dd-note{max-width:160px}}
+@media (max-width:700px){
+  .dd-kpis{gap:8px}.dd-kpi{padding:11px 12px}.dd-kpi .ic{width:30px;height:30px}
+  .dd-grid{grid-template-columns:1fr}.dd-filter,.dd-results{padding:12px}
+  .dd-policy form{margin-left:0}
+  .dd-cust small,.dd-sale small{display:inline;margin-left:5px}
+  .dd-note{white-space:normal;max-width:none;text-align:right}
+  .dd-pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto}
+}
+</style>
+
+{% set od, td, sn, al, nn = stats['OVERDUE'], stats['TODAY'], stats['SOON'], stats['ALL'], stats['NONE'] %}
+<div class="dd-kpis">
+  <a class="dd-kpi bad {{ 'on' if tab == 'OVERDUE' }}" href="?{{ qs(state='OVERDUE', page=none) }}">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l2 2"/></svg></span>
+    <div><b>{{ od.sum|money }}</b><small>Muddati o‘tgan · {{ od.customers }} mijoz, {{ od.n }} chek</small></div>
+  </a>
+  <a class="dd-kpi warn {{ 'on' if tab == 'TODAY' }}" href="?{{ qs(state='TODAY', page=none) }}">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 14h.01"/></svg></span>
+    <div><b>{{ td.sum|money }}</b><small>Bugun to‘lashi kerak · {{ td.customers }} mijoz</small></div>
+  </a>
+  <a class="dd-kpi info {{ 'on' if tab == 'SOON' }}" href="?{{ qs(state='SOON', page=none) }}">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+    <div><b>{{ sn.sum|money }}</b><small>{{ soon_days }} kun ichida · {{ sn.customers }} mijoz</small></div>
+  </a>
+  <a class="dd-kpi {{ 'on' if not tab }}" href="?{{ qs(state=none, page=none) }}">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span>
+    <div><b>{{ al.sum|money }}</b><small>Jami ochiq qarz (so‘m) · {{ al.customers }} mijoz{% if nn.n %} · muddatsiz {{ nn.sum|money }}{% endif %}{% for code, amount in al.by_currency.items() %} · <b>{{ amount|money }} {{ code }}</b>{% endfor %}</small></div>
+  </a>
+</div>
+
+<div class="card dd-filter">
+  <form method="get" action="/retail-admin/debt-due">
+    {% if tab %}<input type="hidden" name="state" value="{{ tab }}">{% endif %}
+    <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}">
+    <div class="dd-grid">
+      <div class="dd-field"><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Mijoz, telefon, chek raqami yoki izoh…"></div>
+      <div class="dd-field"><label>Filial</label>
+        <select name="branch_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="dd-acts"><button type="submit" class="ghost">Qo‘llash</button><a class="btn ghost" href="/retail-admin/debt-due" title="Filtrlarni tozalash">Tozalash</a></div>
+    </div>
+  </form>
+  <div class="dd-chips">
+    <span class="lbl">Holat:</span>
+    <a class="btn {{ '' if not tab else 'ghost' }}" href="?{{ qs(state=none, page=none) }}">Hammasi <span class="n">{{ al.n }}</span></a>
+    {% for k in tabs %}{% set st = stats[k] %}
+    <a class="btn {{ '' if tab == k else 'ghost' }}" href="?{{ qs(state=k, page=none) }}" title="{{ st.sum|money }} so‘m">{{ states[k][0] }} <span class="n">{{ st.n }}</span></a>
+    {% endfor %}
+  </div>
+  <div class="dd-policy">
+    <span>Kassada qarz muddati: <b>{{ 'majburiy' if required else 'ixtiyoriy' }}</b></span>
+    <span class="muted">{{ 'Kassir sanasiz qarzga sota olmaydi.' if required else 'Kassir xohlasa kiritadi; sanasiz qarz «Muddatsiz» bo‘lib ko‘rinadi.' }}</span>
+    {% if can_settings %}
+    <form method="post" action="/retail-admin/debt-due/settings">
+      <label><input type="checkbox" name="debt_due_required" value="1" {% if required %}checked{% endif %}> Majburiy</label>
+      <button type="submit" class="ghost">Saqlash</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card dd-results" style="margin-top:12px">
+  <div class="dd-head">
+    <div><h2>{{ states[tab][0] if tab else 'Ochiq qarzlar' }}</h2>
+      <p>{{ total }} ta chek · bugun {{ today.strftime('%d.%m.%Y') }}{% if total > per_page %} · {{ page }}-sahifa{% endif %}</p></div>
+    <div class="dd-head-acts">
+      <a class="btn ghost" href="?{{ qs(format='xlsx', page=none) }}" title="Joriy filtr bo‘yicha hammasi">⬇ Excel</a>
+      {% if 'customer-payments' in allowed %}<a class="btn ghost" href="/retail-admin/customer-payments">Mijoz to‘lovlari</a>{% endif %}
+    </div>
+  </div>
+  {% if rows %}
+  {% set here = '/debt-due' ~ ('?' ~ request.url.query if request.url.query else '') %}
+  <div class="tablewrap">
+    <table class="dd-table" aria-label="Qarz muddatlari jadvali">
+      <thead><tr>
+        <th>{{ th_sort('customer', 'Mijoz') }}</th>
+        <th>{{ th_sort('sold', 'Chek · sotilgan') }}</th>
+        <th class="num">{{ th_sort('amount', 'Qolgan qarz') }}</th>
+        <th>{{ th_sort('due', 'Muddat') }}</th>
+        <th>Izoh</th>
+        <th>{{ th_sort('urgent', 'Holat') }}</th>
+        {% if can_edit %}<th></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr class="{{ 'is-overdue' if r.state == 'OVERDUE' else ('is-today' if r.state == 'TODAY' else '') }}">
+        <td class="dd-cust" data-label="Mijoz"><a href="/retail-admin/customers/{{ r.customer_id }}">{{ r.customer_name }}</a>{% if r.phone %}<small><a href="tel:{{ r.phone }}">{{ r.phone }}</a></small>{% endif %}</td>
+        <td class="dd-sale" data-label="Chek">{% if r.sale_id %}<a href="/retail-admin/sales/{{ r.sale_id }}">{{ r.external_id }}</a>{% else %}<span class="muted">qo‘lda yozilgan qarz</span>{% endif %}
+          <small>{{ r.sold_at.strftime('%d.%m.%Y') if r.sold_at else '' }}{% if r.branch_id and branch_names.get(r.branch_id) %} · {{ branch_names.get(r.branch_id) }}{% endif %}</small></td>
+        <td class="num" data-label="Qolgan qarz"><span class="dd-amt">{{ r.outstanding|money }}{% if r.currency != 'UZS' %} <span class="badge b-info" title="Qarz shu valyutada yuradi">{{ r.currency }}</span>{% endif %}{% if r.issued != r.outstanding %}<small>{{ r.issued|money }} dan</small>{% endif %}</span></td>
+        <td class="dd-due" data-label="Muddat">{% if r.due %}<b>{{ r.due.strftime('%d.%m.%Y') }}</b>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td data-label="Izoh"><div class="dd-note" title="{{ r.comment or '' }}">{{ r.comment or '' }}</div></td>
+        <td data-label="Holat"><span class="badge {{ r.badge }}">{{ r.label }}</span>{% if r.due %} <span class="muted" style="font-size:10.5px">{{ r.days_text }}</span>{% endif %}</td>
+        {% if can_edit %}<td data-label="">{% if r.sale_id %}{{ due_form(r, here) }}{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > per_page %}
+  <div class="dd-pager">
+    <span class="info">{{ (page - 1) * per_page + 1 }}–{{ (page - 1) * per_page + rows|length }} / {{ total }}</span>
+    <div class="btns">
+      {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+      <span class="dd-page-current">{{ page }}</span>
+      {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="dd-empty">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <h3>{{ 'Bu holatda qarz yo‘q' if tab or q or branch_id else 'Ochiq qarz yo‘q' }}</h3>
+    <p>{% if tab or q or branch_id %}Tanlangan filtr bo‘yicha to‘lanmagan qarz topilmadi.{% else %}Hamma qarzga sotilgan cheklar to‘langan. Qarzga sotuvda kassir qaytarish sanasini kiritsa, u shu yerda ko‘rinadi.{% endif %}</p>
+    {% if tab or q or branch_id %}<a class="btn ghost" href="/retail-admin/debt-due">Hammasini ko‘rsatish</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<details class="card dd-how">
+  <summary><span>Bu sahifa qanday ishlaydi</span><span class="hint">batafsil</span></summary>
+  <div class="body">
+    <div><b>Muddat qayerdan.</b> Kassada qarzga sotilganda kassir mijoz qarzni qachon qaytarishini va izohni kiritadi. Mijoz boshqa sanani so‘rasa — shu yerda yoki sotuv sahifasida «Muddat» tugmasi bilan o‘zgartiring.</div>
+    <div><b>Qolgan qarz.</b> Har chek bo‘yicha hali to‘lanmagan qismi. Mijoz qisman to‘lasa pul avval eng eski qarzni yopadi, shuning uchun eski cheklar birinchi yopiladi. Hamma cheklar yig‘indisi mijoz balansidagi qarzga teng.</div>
+    <div><b>Holatlar.</b> <span class="badge b-bad">Muddati o‘tgan</span> — sana o‘tib ketgan; <span class="badge b-warn">Bugun</span>; <span class="badge b-info">{{ soon_days }} kun ichida</span>; «Keyinroq»; «Muddatsiz» — sana kiritilmagan (yoki eski sotuv). To‘langan cheklar ro‘yxatdan o‘zi chiqib ketadi.</div>
+    <div><b>Majburiy muddat.</b> Standart holatda yoqilgan: kassa qarzga sotishda sanani so‘raydi va sanasiz sotmaydi. Administrator o‘chirsa — ixtiyoriy bo‘ladi (kassa sozlamani katalog yangilanganda oladi).</div>
+    <div><b>Excel.</b> Joriy filtr bo‘yicha hamma qatorni xlsx faylga yuklaydi.</div>
+  </div>
+</details>
+
+<script>
+(function () {
+  document.querySelectorAll('.dd-quick button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = b.closest('form').querySelector('input[type=date]');
+      if (b.dataset.days === '') { input.value = ''; return; }
+      var d = new Date(); d.setDate(d.getDate() + parseInt(b.dataset.days, 10));
+      input.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    });
+  });
+  // Bitta popover ochiq tursin: boshqasi ochilsa yoki tashqariga bosilsa yopiladi
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.dd-edit[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+})();
+</script>
+{% endblock %}

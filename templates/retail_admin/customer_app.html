@@ -1,0 +1,285 @@
+{% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
+{% from "retail_admin/_customer_confirm.html" import confirm_card with context %}
+{% block title %}Alohida mobil ilova — MXSell Retail{% endblock %}
+{% block heading %}Alohida mobil ilova{% endblock %}
+{% block content %}
+{% include "retail_admin/_marketing.html" %}
+{{ sx_styles() }}
+<style>
+.ca-rows{display:grid;gap:14px}
+.ca-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ca-pre{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);overflow:auto;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;max-height:300px}
+.ca-look{display:grid;grid-template-columns:170px minmax(0,1fr);gap:24px;align-items:start}
+.ca-phone{width:170px;border:1px solid var(--line);border-radius:26px;padding:10px;background:var(--card2);box-shadow:var(--shadow-sm)}
+.ca-phone .scr{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.ca-phone .bar{height:50px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff;font-weight:700;font-size:12px;background:var(--ca,#0d7490)}
+.ca-phone .bar img,.ca-phone .bar i{flex:none;width:24px;height:24px;border-radius:7px;object-fit:contain;background:#fff;font-style:normal;display:grid;place-items:center;color:#333;font-size:10px}
+.ca-phone .bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ca-phone .body{padding:10px;display:grid;gap:7px}
+.ca-phone .body span{height:9px;border-radius:5px;background:var(--line2)}
+.ca-phone .body span.b{height:26px;border-radius:9px;background:var(--ca,#0d7490);opacity:.9}
+.ca-phone-cap{display:block;margin-top:8px;text-align:center;font-size:11.5px;color:var(--muted)}
+.ca-color{display:flex;gap:8px;align-items:center}
+.sx .ca-color input[type=color]{flex:none;width:44px;height:40px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card2);cursor:pointer}
+.ca-color input[type=text]{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (max-width:760px){
+  .ca-two{grid-template-columns:minmax(0,1fr)}
+  .ca-look{grid-template-columns:minmax(0,1fr)}
+  .ca-look > div:first-child{justify-self:center}
+}
+</style>
+{% set on = app is not none and app.enabled %}
+
+<div class="mk sx ca-page">
+<header class="mk-head">
+  <div class="mk-head-main">
+    <span class="mk-kicker">Xizmatlar · Mobil ilova</span>
+    <h2>Do‘koningizning o‘z ilovasi</h2>
+    <p>Umumiy mijoz ilovasining faqat sizning kompaniyangizga qotirilgan nusxasi — o‘z nomi, ikonkasi va rangi bilan Play Market va App Store'da alohida turadi. Mijoz kompaniya tanlamaydi: ilovani ochadi, telefon raqami bilan kiradi va darhol katalogingizni ko‘radi.</p>
+  </div>
+  <div class="mk-actions">
+    <span class="sx-live {{ '' if on else ('warn' if app else 'off') }}">{{ 'Ilova yoqilgan' if on else ('Ilova o‘chirilgan' if app else 'Yoqilmagan') }}</span>
+  </div>
+</header>
+
+{% if not has_tenant %}
+<div class="sx-alert">{{ sx_icon('alert') }}<span><b>Kompaniya tanlanmagan.</b> Ilova har kompaniya uchun alohida sozlanadi — avval kompaniyani tanlang.</span></div>
+{% endif %}
+
+{# ================= 1. Bir qarashda ================= #}
+<ol class="sx-program" aria-label="Alohida ilova qanday ishga tushadi">
+  <li class="sx-step {{ 't-ok' if on else ('t-warn' if app else 't-off') }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('key') }}</span>
+      <div><span class="sx-step-k">1-qadam · Kalit</span><span class="sx-step-t">Ilovani yoqish</span></div></div>
+    <div class="sx-step-v">{{ 'Yoqilgan' if on else ('O‘chirilgan' if app else 'Yoqilmagan') }}</div>
+    <p class="sx-step-d">
+      {%- if on -%}Kalit ishlayapti — shu kalit bilan yig‘ilgan ilova kompaniyangizga ulanadi.
+      {%- elif app -%}Kalit saqlangan, lekin o‘chirilgan: ilova ochilmaydi va u orqali hech kim qo‘shila olmaydi.
+      {%- else -%}Yoqilganda ilova uchun kalit yaratiladi. Yoqilmaguncha bu yo‘ldan kompaniyaga hech kim qo‘shila olmaydi.{%- endif -%}
+    </p>
+    <div class="sx-step-foot">
+      {% if can_edit and has_tenant %}
+        {% if on %}<form method="post" action="/retail-admin/customer-app/disable" onsubmit="return confirm('Ilova o‘chirilsinmi? Chiqarilgan ilova ochilmay qoladi; mijozlar, buyurtmalar va umumiy ilova joyida qoladi.')"><button type="submit" class="mk-btn ghost sx-danger">O‘chirish</button></form>
+        {% else %}<form method="post" action="/retail-admin/customer-app/enable"><button type="submit" class="mk-btn">{{ sx_icon('play') }}{{ 'Qayta yoqish' if app else 'Ilovani yoqish' }}</button></form>{% endif %}
+      {% endif %}
+    </div>
+  </li>
+  <li class="sx-step {{ 't-info' if on else 't-off' }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('code') }}</span>
+      <div><span class="sx-step-k">2-qadam · Dasturchi</span><span class="sx-step-t">Ilovani yig‘ish</span></div></div>
+    <div class="sx-step-v">{{ 'Kalit tayyor' if app else '—' }}</div>
+    <p class="sx-step-d">Dasturchiga bitta narsa kerak — kalit. Ilova nomi, logotip va rangni shu sahifadan o‘zgartirasiz: ilovani qayta yig‘ish shart emas.</p>
+    <div class="sx-step-foot"><a class="mk-btn {{ '' if on and not stats.total else 'ghost' }}" href="#dasturchi">Kalit va manzillar</a></div>
+  </li>
+  <li class="sx-step {{ 't-violet' if stats.total else 't-off' }}">
+    <div class="sx-step-head"><span class="sx-step-ic">{{ sx_icon('users') }}</span>
+      <div><span class="sx-step-k">3-qadam · Mijozlar</span><span class="sx-step-t">Ilovadagi mijozlar</span></div></div>
+    <div class="sx-step-v">{{ stats.total }} ta</div>
+    <p class="sx-step-d">
+      {%- if stats.total -%}Bugun <b>{{ stats.new_today }}</b> ta yangi; ilovada o‘zi ro‘yxatdan o‘tgan — <b>{{ stats.created }}</b> ta; oxirgi 7 kunda faol — <b>{{ stats.active_week }}</b> ta.
+      {%- else -%}Mijoz ilovaga telefon raqami bilan kirgach shu yerda ko‘rinadi.{%- endif -%}
+    </p>
+    <div class="sx-step-foot"><a class="mk-btn ghost" href="#mijozlar">Ro‘yxat</a></div>
+  </li>
+</ol>
+
+{# ================= 2. Dasturchi uchun ================= #}
+<section id="dasturchi">
+  <div class="mk-sec-head">
+    <div><h3>Dasturchi uchun</h3><p>Ilova ichiga faqat kalit yoziladi. Qolganini ilova serverdan o‘zi oladi.</p></div>
+    {% if app and can_edit and can_rekey %}<button type="button" class="mk-btn ghost" onclick="openDlg('dlg-code')">{{ sx_icon('key') }}Kalitni almashtirish</button>{% endif %}
+  </div>
+  <div class="sx-panel">
+    {% if app %}
+    <div class="ca-rows">
+      <div><label class="sx-field-l" for="ca-code">Ilova kaliti</label>
+        <div class="sx-copy"><input id="ca-code" readonly value="{{ app.code }}" onclick="this.select()"><button type="button" class="ghost" data-copy="ca-code">Nusxalash</button></div></div>
+      <div class="ca-two">
+        <div><label class="sx-field-l" for="ca-base">API manzili</label>
+          <div class="sx-copy"><input id="ca-base" readonly value="{{ api_base }}" onclick="this.select()"><button type="button" class="ghost" data-copy="ca-base">Nusxalash</button></div></div>
+        <div><label class="sx-field-l" for="ca-conf">Sozlama manzili (ochiq)</label>
+          <div class="sx-copy"><input id="ca-conf" readonly value="{{ config_url }}" onclick="this.select()"><button type="button" class="ghost" data-copy="ca-conf">Nusxalash</button></div></div>
+      </div>
+      <div><label class="sx-field-l" for="ca-build">Yig‘ish buyrug‘i (Flutter)</label>
+        <div class="sx-copy"><input id="ca-build" readonly value="flutter build appbundle --dart-define=APP_CODE={{ app.code }}" onclick="this.select()"><button type="button" class="ghost" data-copy="ca-build">Nusxalash</button></div></div>
+    </div>
+    <div class="sx-facts">
+      <div class="sx-fact"><span class="l">Holat</span><span class="v {{ 'ok' if on else 'bad' }}">{{ 'yoqilgan' if on else 'o‘chirilgan — kalit ishlamaydi' }}</span></div>
+      <div class="sx-fact"><span class="l">Kompaniya raqami</span><span class="v">{{ app.tenant_id }}</span></div>
+      <div class="sx-fact"><span class="l">Yaratilgan</span><span class="v">{{ app.created_at.strftime('%d.%m.%Y %H:%M') if app.created_at else '—' }}</span></div>
+      <div class="sx-fact"><span class="l">Sozlama o‘zgargan</span><span class="v">{{ app.updated_at.strftime('%d.%m.%Y %H:%M') if app.updated_at else '—' }}</span></div>
+    </div>
+    <details class="sx-tech">
+      <summary>Ilova qanday ishlaydi <small>dasturchi uchun qisqacha</small></summary>
+      <div class="in">
+        <ol class="sx-steps">
+          <li>Ochilganda: <span class="sx-code">GET /mobile/app/{kalit}</span> — kompaniya, nom, logotip, rang (token shart emas);</li>
+          <li>kirish — umumiy ilovadagi kabi SMS kod: <span class="sx-code">POST /mobile/auth/request-code</span> → <span class="sx-code">/mobile/auth/verify</span>;</li>
+          <li>kirgach: <span class="sx-code">POST /mobile/app/{kalit}/join</span> — hisob shu kompaniyaga qo‘shiladi (har ochilishda chaqirsa bo‘ladi);</li>
+          <li>qolgani o‘zgarmagan mobil API: katalog, buyurtma, keshbek, qarz — javobdagi <span class="sx-code">tenant_id</span> bilan.</li>
+        </ol>
+        {% if config_json %}<p class="sx-tech-line" style="margin:14px 0 6px">Sozlama javobi (hozirgi):</p><pre class="ca-pre">{{ config_json }}</pre>{% endif %}
+        <p class="sx-tech-line" style="margin:10px 0 0">To‘liq qo‘llanma: <span class="sx-code">docs/CUSTOMER_APP.md</span>. Majburiy yangilanish — «Mobil ilovalar» bo‘limida har ilova o‘z tegi bilan.</p>
+      </div>
+    </details>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('key') }}</span>
+      <h4>Kalit hali yo‘q</h4>
+      <p>Ilova yoqilganda kalit yaratiladi va shu yerda chiqadi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 3. Sozlamalar ================= #}
+<section id="sozlamalar">
+  <div class="mk-sec-head"><div><h3>Ko‘rinish va qoidalar</h3><p>Ilova bularni har ochilganda serverdan oladi — o‘zgartirsangiz qayta yig‘ish shart emas.</p></div></div>
+  <div class="sx-panel">
+    {% if has_tenant %}
+    <form method="post" action="/retail-admin/customer-app/settings" class="sx-form">
+      <div class="ca-look">
+        <div>
+          <div class="ca-phone" style="--ca:{{ (app.color if app and app.color else '#0d7490') }}" aria-hidden="true">
+            <div class="scr">
+              <div class="bar">{% if tenant_row and tenant_row.logo_updated_at %}<img src="/api/v1/mobile/companies/{{ tenant_row.id }}/logo?v={{ tenant_row.logo_updated_at.timestamp()|int }}" alt="">{% else %}<i>{{ ((app.title if app and app.title else (tenant_row.name if tenant_row else '?'))[:1])|upper }}</i>{% endif %}<span id="ca-prev-title">{{ (app.title if app and app.title else (tenant_row.name if tenant_row else '')) }}</span></div>
+              <div class="body"><span style="width:70%"></span><span></span><span style="width:55%"></span><span class="b"></span></div>
+            </div>
+          </div>
+          <span class="ca-phone-cap">Mijoz telefonida</span>
+        </div>
+        <div class="sx-form">
+          <div class="ca-two">
+            <div><label for="ca-title">Ilova nomi</label>
+              <input id="ca-title" name="title" maxlength="80" value="{{ app.title or '' if app else '' }}" placeholder="{{ tenant_row.name if tenant_row else '' }}" {% if not can_edit %}disabled{% endif %}>
+              <small class="muted">Bo‘sh qoldirilsa kompaniya nomi. Logotip — «Kompaniyalar» sahifasidagi logotip.</small></div>
+            <div><label for="ca-color-text">Asosiy rang</label>
+              <div class="ca-color"><input type="color" id="ca-color-pick" value="{{ (app.color if app and app.color else '#0d7490')|lower }}" {% if not can_edit %}disabled{% endif %} aria-label="Rang tanlash">
+                <input type="text" id="ca-color-text" name="color" maxlength="7" value="{{ app.color or '' if app else '' }}" placeholder="#C2410C" {% if not can_edit %}disabled{% endif %}></div>
+              <small class="muted">Bo‘sh qoldirilsa ilovaning o‘z rangi.</small></div>
+          </div>
+          <div class="ca-two">
+            <div><label for="ca-android">Play Market havolasi</label><input id="ca-android" name="android_url" maxlength="300" value="{{ app.android_url or '' if app else '' }}" placeholder="https://play.google.com/store/apps/details?id=…" {% if not can_edit %}disabled{% endif %}></div>
+            <div><label for="ca-ios">App Store havolasi</label><input id="ca-ios" name="ios_url" maxlength="300" value="{{ app.ios_url or '' if app else '' }}" placeholder="https://apps.apple.com/app/id…" {% if not can_edit %}disabled{% endif %}></div>
+          </div>
+        </div>
+      </div>
+      <div class="sx-switches">
+        <label class="mk-switch"><span><b>Yangi mijozni ro‘yxatdan o‘tkazish</b><small>Raqami mijozlar ro‘yxatida yo‘q odam ilovada o‘zi ro‘yxatdan o‘tadi. O‘chirilsa — faqat ro‘yxatdagi mijozlar kiradi, qolganlarga «do‘konga murojaat qiling» deyiladi.</small></span>
+          <span class="mk-tg"><input type="checkbox" name="signup" {% if not app or app.signup %}checked{% endif %} {% if not can_edit %}disabled{% endif %}><i></i></span></label>
+        <label class="mk-switch {{ '' if onec_ready else 'dim' }}"><span><b>Yangi mijozni 1C ga yuborish</b><small>{% if onec_ready %}Yangi mijoz avval 1C da ochiladi (<span class="sx-code">add_client</span>) va o‘sha kod bilan yoziladi; 1C javob bermasa mijoz ochilmaydi — ilova «keyinroq urinib ko‘ring» deydi.{% else %}Kompaniyada 1C sozlanmagan — yangi mijoz faqat shu tizimda ochiladi.{% endif %}</small></span>
+          <span class="mk-tg"><input type="checkbox" name="signup_1c" {% if not app or app.signup_1c %}checked{% endif %} {% if not can_edit %}disabled{% endif %}><i></i></span></label>
+      </div>
+      {% if can_edit %}<div class="sx-foot"><button type="submit">Saqlash</button><span class="muted">Ilova keyingi ochilishida yangi ko‘rinishni oladi.</span></div>{% endif %}
+    </form>
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('tune') }}</span>
+      <h4>Kompaniya tanlanmagan</h4>
+      <p>Sozlamalar kompaniya tanlangandan keyin ochiladi.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 3a. Do'konda tasdiqlash ================= #}
+{% if has_tenant %}{{ confirm_card("/retail-admin/customer-app/confirm", can_edit, "ilovada", (app.signup if app else true)) }}{% endif %}
+
+{# ================= 4. Mijozlar ================= #}
+<section id="mijozlar">
+  <div class="mk-sec-head">
+    <div><h3>Ilovadagi mijozlar <span class="muted">· {{ stats.total }} ta</span></h3>
+      <p>Alohida ilova orqali kompaniyangizga kirganlar. Mijozning o‘zi «Mijozlar» bo‘limida — bu yerda faqat ilova jurnali.</p></div>
+    {% if people %}<a class="mk-btn ghost" href="/retail-admin/customer-app?format=xlsx{% if via %}&via={{ via }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ sx_icon('download') }}Excel</a>{% endif %}
+  </div>
+  <div class="sx-panel flush">
+    <div class="sx-bar">
+      <div class="sx-chips" aria-label="Qanday qo‘shilgan">
+        <a class="sx-chip {{ 'on' if not via }}" href="/retail-admin/customer-app{% if q %}?q={{ q|urlencode }}{% endif %}#mijozlar">Hammasi</a>
+        {% for key, label in via_labels.items() %}<a class="sx-chip {{ 'on' if via == key }}" href="/retail-admin/customer-app?via={{ key }}{% if q %}&q={{ q|urlencode }}{% endif %}#mijozlar">{{ label|capitalize }}</a>{% endfor %}
+      </div>
+      <span class="spacer"></span>
+      <form class="sx-search" method="get" action="/retail-admin/customer-app#mijozlar">{% if via %}<input type="hidden" name="via" value="{{ via }}">{% endif %}{{ sx_icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Ism yoki telefon" aria-label="Qidirish"><button type="submit" class="sr-only">Qidirish</button></form>
+    </div>
+    {% if people %}
+    <div class="tablewrap"><table class="sx-table">
+      <tr><th>Mijoz</th><th>Telefon</th><th>Qanday qo‘shilgan</th><th>Qurilma</th><th>Qo‘shilgan</th><th>Oxirgi faollik</th></tr>
+      {% for p in people %}{% set a = accounts.get(p.account_id) %}
+      <tr>
+        <td><b>{{ (a.name if a else None) or '—' }}</b>{% if p.customer_id %}<span class="sx-sub"><a href="/retail-admin/customers/{{ p.customer_id }}">mijoz kartasi →</a></span>{% endif %}</td>
+        <td>{{ p.phone or '—' }}</td>
+        <td>{% if p.via %}<span class="sx-tag {{ 'info' if p.via in ('CREATED', 'CONFIRMED') else '' }}">{{ via_labels.get(p.via, p.via) }}</span>{% else %}—{% endif %}</td>
+        <td class="muted">{{ p.platform or '—' }}{% if p.app_version %} · {{ p.app_version }}{% endif %}</td>
+        <td class="muted">{{ p.joined_at.strftime('%d.%m.%Y %H:%M') if p.joined_at else '—' }}</td>
+        <td class="muted">{{ p.last_seen_at.strftime('%d.%m %H:%M') if p.last_seen_at else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+    {% if people|length >= limit %}<p class="sx-note">Birinchi {{ limit }} ta ko‘rsatildi — qidiruvdan foydalaning yoki Excel ga yuklab oling.</p>{% endif %}
+    {% else %}
+    <div class="mk-empty">
+      <span class="mk-empty-ic">{{ sx_icon('phone') }}</span>
+      {% if not q and not via %}<h4>Hali hech kim yo‘q</h4><p>Mijoz alohida ilovaga telefon raqami bilan kirgach shu yerda ko‘rinadi.</p>
+      {% else %}<h4>Topilmadi</h4><p>Boshqa so‘z yoki bo‘lim bilan qidirib ko‘ring.</p>
+        <div class="mk-actions"><a class="mk-btn ghost" href="/retail-admin/customer-app#mijozlar">Filtrni tozalash</a></div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ================= 5. Savollar ================= #}
+<section id="savollar">
+  <div class="mk-sec-head"><div><h3>Ko‘p beriladigan savollar</h3></div></div>
+  <div class="sx-faq">
+    <details><summary>Umumiy ilovadan farqi nima?</summary>
+      <p>Imkoniyatlar bir xil — katalog va aksiya narxlari, savat, buyurtma, keshbek, qarz, manzillar. Farqi: mijoz kompaniya tanlamaydi va ilovani do‘koningiz nomi bilan ko‘radi. Umumiy ilova o‘chmaydi: mijoz ikkalasidan ham kira oladi, hisobi va tarixi bitta.</p></details>
+    <details><summary>Mijoz qanday kiradi?</summary>
+      <p>Telefon raqamiga SMS kod keladi — umumiy ilovadagi kabi. Kirgach ilova uni kompaniyangizga qo‘shadi: raqami mijozlar ro‘yxatida bo‘lsa o‘sha mijozga bog‘lanadi, bo‘lmasa (ruxsat bergan bo‘lsangiz) yangi mijoz ochiladi. «Do‘konda tasdiqlash» yoqilgan bo‘lsa yangi odam darhol mijoz bo‘lmaydi: ilova QR kod ko‘rsatadi, kassir kassada skanerlagach mijoz ochiladi (1C da ham).</p></details>
+    <details><summary>Kalit ochiqmi? Xavfli emasmi?</summary>
+      <p>Kalit ilova ichida turadi, shuning uchun sir emas — u faqat «qaysi kompaniya» ekanini bildiradi. Hisobga kirish baribir SMS kod bilan. Kalit orqali faqat bitta narsa mumkin: tasdiqlangan telefon egasi kompaniyangiz mijozi bo‘ladi. Ilovani o‘chirsangiz bu yo‘l yopiladi.</p></details>
+    <details><summary>Kalitni almashtirsam nima bo‘ladi?</summary>
+      <p>Eski kalit bilan chiqarilgan ilovalar ochilmay qoladi — yangi kalit bilan qayta yig‘ib, do‘konlarga yangilanish chiqarish kerak. Shu sabab buni faqat administrator qiladi va tasdiqlash uchun joriy kalit so‘raladi. Mijozlar va buyurtmalar joyida qoladi.</p></details>
+    <details><summary>Play Market va App Store'ga kim joylaydi?</summary>
+      <p>Har kompaniya ilovasi do‘konlarda alohida turadi. Apple odatda bunday ilovani kompaniyaning o‘z dasturchi hisobidan talab qiladi. Joylangach havolalarni yuqoridagi maydonlarga yozing — ilova «yangilash» tugmasida shulardan foydalanadi.</p></details>
+  </div>
+</section>
+</div>
+
+{% if app and can_edit and can_rekey %}
+<dialog id="dlg-code">
+  <div class="dlg-head"><div><h3>Kalitni almashtirish</h3><p>Eski kalitli ilovalar ishlamay qoladi.</p></div><button type="button" class="dlg-close" onclick="this.closest('dialog').close()" aria-label="Yopish">×</button></div>
+  <div class="dlg-body"><form method="post" action="/retail-admin/customer-app/code">
+    <div class="sx-alert bad" style="margin:0">{{ sx_icon('alert') }}<ol class="sx-steps" style="padding-left:18px">
+      <li>Yangi kalit yaratiladi, eskisi shu zahoti ishlamaydi;</li>
+      <li>Play Market / App Store'dagi ilova ochilmay qoladi — yangi kalit bilan qayta yig‘ib, yangilanish chiqarish kerak;</li>
+      <li>mijozlar, buyurtmalar va umumiy ilova o‘zgarmaydi.</li>
+    </ol></div>
+    <div><label for="ca-confirm">Tasdiqlash uchun joriy kalitni yozing</label><input id="ca-confirm" name="confirm" required autocomplete="off" spellcheck="false" placeholder="{{ app.code }}"></div>
+    <div class="dlg-actions"><button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button><button type="submit" class="danger">Kalitni almashtirish</button></div>
+  </form></div>
+</dialog>
+{% endif %}
+
+<script>
+(function(){
+  document.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click', function(){
+    var inp = document.getElementById(b.dataset.copy); if (!inp) return;
+    function done(){ var t = b.textContent; b.textContent = 'Nusxalandi ✓'; setTimeout(function(){ b.textContent = t; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function(){ inp.select(); document.execCommand('copy'); done(); });
+    else { inp.select(); document.execCommand('copy'); done(); }
+  }); });
+  // Ko'rinishni joyida ko'rsatish: rang va nom
+  var pick = document.getElementById('ca-color-pick'), text = document.getElementById('ca-color-text');
+  var phone = document.querySelector('.ca-phone'), title = document.getElementById('ca-title'), prev = document.getElementById('ca-prev-title');
+  function paint(v){ if (phone && /^#[0-9a-fA-F]{6}$/.test(v)) phone.style.setProperty('--ca', v); }
+  if (pick && text) {
+    pick.addEventListener('input', function(){ text.value = pick.value.toUpperCase(); paint(pick.value); });
+    text.addEventListener('input', function(){ var v = text.value.trim(); if (/^#[0-9a-fA-F]{6}$/.test(v)) { pick.value = v.toLowerCase(); paint(v); } });
+  }
+  if (title && prev) title.addEventListener('input', function(){ prev.textContent = title.value.trim() || title.placeholder; });
+})();
+</script>
+{% endblock %}

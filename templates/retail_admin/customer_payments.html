@@ -1,0 +1,289 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi %}
+{% block title %}Mijoz to‘lovlari — MXSell Retail{% endblock %}
+{% block heading %}Mijoz to‘lovlari{% endblock %}
+
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<style>
+.b-violet{background:var(--violetbg);color:var(--violet)}
+.cp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.cp-kpi{display:flex;align-items:center;gap:11px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.cp-kpi .ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink)}
+.cp-kpi .ic svg{width:17px;height:17px}
+.cp-kpi.ok .ic{background:var(--okbg);color:var(--ok)}
+.cp-kpi.bad .ic{background:var(--badbg);color:var(--bad)}
+.cp-kpi.info .ic{background:var(--infobg);color:var(--info)}
+.cp-kpi>div{min-width:0}
+.cp-kpi b{display:block;font-size:clamp(18px,1.9vw,23px);font-weight:750;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-kpi small{display:block;margin-top:3px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-kpi .neg{color:var(--bad)}
+.cp-kpi .pos{color:var(--ok)}
+.cp-filter{padding:16px 18px}
+.cp-grid{display:grid;grid-template-columns:minmax(190px,1.4fr) repeat(4,minmax(0,1fr));gap:10px}
+.cp-field{min-width:0}
+.cp-field label{display:block;margin-bottom:5px;color:var(--muted);font-size:10.5px;font-weight:600}
+.cp-field input,.cp-field select{width:100%;height:37px;min-height:37px;padding:7px 10px;border-radius:8px;font-size:12.5px}
+.cp-range{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cp-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cp-actions button,.cp-actions .btn{height:34px;font-size:12px;display:inline-flex;align-items:center}
+.cp-chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid var(--line2)}
+.cp-chips .lbl{color:var(--muted);font-size:11px;margin-right:2px}
+.cp-chips .btn{height:30px;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:0 10px}
+.cp-chips .btn .n{font-size:10px;opacity:.75;font-variant-numeric:tabular-nums}
+.cp-chips .sep{width:1px;height:18px;background:var(--line2);margin:0 4px}
+.cp-focus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 11px;border:1px solid var(--line2);border-radius:9px;background:var(--accent-soft);font-size:12px}
+.cp-focus b{font-weight:700}
+.cp-focus a.x{margin-left:auto;color:var(--muted);text-decoration:none;font-size:12px}
+.cp-focus a.x:hover{color:var(--ink)}
+.cp-results{padding:16px 18px}
+.cp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cp-head h2{margin:0;font-size:14px;font-weight:700;letter-spacing:-.015em}
+.cp-head p{margin:3px 0 0;color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.cp-head-acts{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cp-head-acts .btn,.cp-head-acts .count-pill{height:32px;display:inline-flex;align-items:center;font-size:11.5px}
+.cp-pay{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.cp-pay span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line2);border-radius:99px;background:var(--card2);font-size:11px}
+.cp-pay span b{font-variant-numeric:tabular-nums}
+.cp-pay span i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.cp-table{width:100%;min-width:1040px;border-collapse:separate;border-spacing:0}
+.cp-table th{position:sticky;top:0;z-index:1;background:var(--thead);padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cp-table td{padding:10px 9px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.cp-table tbody tr:hover td{background:var(--row-hover)}
+.cp-fix{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.cp-fix select{height:26px;font-size:11px;max-width:150px}.cp-fix button{height:26px;padding:0 8px;font-size:11px}
+.cp-table tbody tr:last-child td{border-bottom:0}
+.cp-table td:first-child,.cp-table th:first-child{padding-left:12px}
+.cp-table td:last-child,.cp-table th:last-child{padding-right:12px}
+.cp-time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cp-time small{display:block;color:var(--muted);font-size:10px}
+.cp-cust a{color:var(--ink);text-decoration:none;font-weight:650}
+.cp-cust a:hover{color:var(--accent-ink);text-decoration:underline}
+.cp-cust small{display:block;color:var(--muted);font-size:10px;margin-top:1px}
+.cp-amt{font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cp-amt.minus{color:var(--bad)}
+.cp-amt.plus{color:var(--ok)}
+.cp-amt small{display:block;color:var(--muted);font-size:9.5px;font-weight:500}
+.cp-cb b{display:block;font-weight:600;font-size:12px}
+.cp-cb small{display:block;color:var(--muted);font-size:10px}
+.cp-note{max-width:260px;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-id{color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cp-sale{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;color:var(--ink2);text-decoration:none;border-bottom:1px dashed var(--line-hover)}
+.cp-sale:hover{color:var(--accent-ink);border-bottom-color:var(--accent)}
+.cp-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:46px 16px;border:1px dashed var(--line);border-radius:11px;background:var(--card2);text-align:center}
+.cp-empty .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--accent-soft);color:var(--accent-ink)}
+.cp-empty .ic svg{width:23px;height:23px}
+.cp-empty h3{margin:3px 0 0;font-size:14px}
+.cp-empty p{margin:0;color:var(--muted);font-size:12px;max-width:380px}
+.cp-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px;padding-top:12px;border-top:1px solid var(--line2)}
+.cp-pager .info{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.cp-pager .btns{display:flex;align-items:center;gap:6px}
+.cp-pager .btn,.cp-pager .disabled{height:32px;display:inline-flex;align-items:center;font-size:11.5px}
+.cp-page-current{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:700}
+.cp-how{margin-top:12px;padding:0;overflow:hidden}
+.cp-how>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:600}
+.cp-how>summary::-webkit-details-marker{display:none}
+.cp-how>summary span.hint{margin-left:auto;color:var(--accent);font-size:11px}
+.cp-how .body{padding:0 16px 14px;color:var(--muted);font-size:12px;line-height:1.6;display:grid;gap:6px}
+.cp-how .body b{color:var(--ink2)}
+@media (max-width:1200px){.cp-table{min-width:0}.cp-note{max-width:160px}}
+@media (min-width:701px) and (max-width:1200px){.cp-hide-md{display:none!important}}
+@media (max-width:1100px){.cp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cp-grid .cp-field:first-child{grid-column:1/-1}}
+@media (max-width:700px){
+  /* Jadval base.html qoidasi bilan kartochkalarga aylanadi (ustun nomi qiymat yonida) — bu yerda faqat matn qoidalari */
+  .cp-kpis{grid-template-columns:1fr 1fr;gap:8px}.cp-kpi{padding:11px 12px}.cp-kpi .ic{width:30px;height:30px}
+  .cp-grid{grid-template-columns:1fr 1fr}.cp-filter,.cp-results{padding:12px}
+  .cp-table{min-width:0}
+  .cp-time small{display:inline;margin-left:5px}
+  .cp-cust a{margin-left:auto}.cp-cust small{display:inline;margin-left:5px}
+  .cp-cb b,.cp-cb small{display:inline}.cp-cb small{margin-left:5px}
+  .cp-note{white-space:normal;max-width:none;text-align:right}
+}
+</style>
+
+{% set types = ['PAYMENT','SALE','RETURN','BONUS','CORRECTION'] %}
+<div class="cp-kpis">
+  <div class="cp-kpi ok">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></span>
+    <div><b>{{ paid_sum|money }}</b><small>Qarz to‘lovlari · {{ paid_n }} ta{% if period_label %} · {{ period_label|lower }}{% endif %}</small></div>
+  </div>
+  <div class="cp-kpi bad">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span>
+    <div><b>{{ debt_sum|money }}</b><small>Qarzga sotuvlar · {{ debt_n }} ta</small></div>
+  </div>
+  <div class="cp-kpi {{ 'ok' if net >= 0 else 'bad' }}">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+    <div><b class="{{ 'pos' if net > 0 else ('neg' if net < 0 else '') }}">{{ ('+' if net > 0 else '') ~ (net|money) }}</b><small title="To‘lov + qaytarish + bonus ± tuzatish − qarzga sotuv">Sof balans o‘zgarishi</small></div>
+  </div>
+  <div class="cp-kpi info">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+    <div><b>{{ total }}</b><small>Yozuv · filtr bo‘yicha{% if default_period %} · oxirgi 30 kun{% endif %}</small></div>
+  </div>
+</div>
+
+<div class="card cp-filter">
+  <form method="get" action="/retail-admin/customer-payments">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="dir" value="{{ dir }}">
+    {% if customer_id %}<input type="hidden" name="customer_id" value="{{ customer_id }}">{% endif %}
+    {% if tx_type %}<input type="hidden" name="type" value="{{ tx_type }}">{% endif %}
+    <div class="cp-grid">
+      <div class="cp-field"><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Mijoz, telefon, karta, izoh, TX yoki sotuv #…"></div>
+      <div class="cp-field"><label>To‘lov usuli</label>
+        <select name="pay" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for p in pay_options %}<option value="{{ p }}" {% if pay == p %}selected{% endif %}>{{ pay_labels.get(p, p) }}</option>{% endfor %}
+        </select></div>
+      <div class="cp-field"><label>Filial</label>
+        <select name="branch_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      <div class="cp-field"><label>Kassa</label>
+        <select name="cashbox_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for cb in cashboxes %}<option value="{{ cb.id }}" {% if cashbox_id == cb.id %}selected{% endif %}>{{ cb.name }}</option>{% endfor %}
+        </select></div>
+      <div class="cp-field"><label>Kassir</label>
+        <select name="cashier_id" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for uid, name in cashiers %}<option value="{{ uid }}" {% if cashier_id == uid %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select></div>
+      <div class="cp-field"><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+      <div class="cp-field"><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+      <div class="cp-field"><label>Summa (dan – gacha)</label>
+        <div class="cp-range"><input name="min" inputmode="decimal" value="{{ amount_min }}" placeholder="0"><input name="max" inputmode="decimal" value="{{ amount_max }}" placeholder="∞"></div></div>
+      <div class="cp-field"><label>1C holati</label>
+        <select name="onec" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          <option value="1" {% if onec == '1' %}selected{% endif %}>1C ga yuborilgan</option>
+          <option value="0" {% if onec == '0' %}selected{% endif %}>Yuborilmagan / navbatda</option>
+        </select></div>
+      <div class="cp-field" style="display:flex;align-items:flex-end;gap:6px">
+        <button type="submit" class="ghost" style="height:37px;flex:1">Qo‘llash</button>
+        <a class="btn ghost" href="/retail-admin/customer-payments?all=1" style="height:37px;display:inline-flex;align-items:center" title="Hamma filtrni tozalash">Tozalash</a>
+      </div>
+    </div>
+  </form>
+  <div class="cp-chips">
+    <span class="lbl">Turi:</span>
+    <a class="btn {{ '' if not tx_type else 'ghost' }}" href="?{{ qs(type=none) }}">Barchasi</a>
+    {% for t in types %}{% set n = by_type.get(t, (0, 0))[0] %}
+    <a class="btn {{ '' if tx_type == t else 'ghost' }}" href="?{{ qs(type=t) }}">{{ type_meta[t][0] }}{% if n or tx_type == t %} <span class="n">{{ n }}</span>{% endif %}</a>
+    {% endfor %}
+    <span class="sep"></span>
+    <span class="lbl">Davr:</span>
+    {% for key, label, f, t in periods %}
+      {% if key == 'all' %}
+      <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=none, date_to=none, all=1) }}">{{ label }}</a>
+      {% else %}
+      <a id="period-{{ key }}" class="btn {{ '' if period == key else 'ghost' }}" href="?{{ qs(date_from=f, date_to=t, all=none) }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if focus_customer %}
+  <div class="cp-focus">
+    <span>Mijoz:</span> <b>{{ focus_customer.name }}</b>
+    {% if focus_customer.phone_number %}<span class="muted">{{ focus_customer.phone_number }}</span>{% endif %}
+    <span class="badge {{ 'b-bad' if focus_customer.balance < 0 else 'b-ok' }}">balans {{ focus_customer.balance|money }}</span>
+    <a href="/retail-admin/customers/{{ focus_customer.id }}" class="btn ghost" style="height:26px;display:inline-flex;align-items:center;font-size:11px;padding:0 8px">Mijoz kartasi</a>
+    <a class="x" href="?{{ qs(customer_id=none) }}" title="Mijoz filtrini olib tashlash">× olib tashlash</a>
+  </div>
+  {% elif customer_id %}
+  <div class="cp-focus"><span>Mijoz #{{ customer_id }} topilmadi</span><a class="x" href="?{{ qs(customer_id=none) }}">× olib tashlash</a></div>
+  {% endif %}
+</div>
+
+<div class="card cp-results" style="margin-top:12px">
+  <div class="cp-head">
+    <div><h2>{{ type_meta[tx_type][0] if tx_type else 'Barcha balans harakatlari' }}</h2>
+      <p>{{ total }} ta yozuv{% if date_from or date_to %} · {{ date_from or '…' }} — {{ date_to or '…' }}{% endif %} · {{ page }}-sahifa</p></div>
+    <div class="cp-head-acts">
+      <a class="btn ghost" href="?{{ qs(format='xlsx', page=none) }}" title="Joriy filtr bo‘yicha hamma yozuv (50 000 tagacha)">⬇ Excel</a>
+      <a class="btn ghost" href="/retail-admin/customers">Mijozlar</a>
+    </div>
+  </div>
+  {% if by_pay and (not tx_type or tx_type == 'PAYMENT') %}
+  <div class="cp-pay" title="Qarz to‘lovlari usul bo‘yicha (joriy filtr)">
+    {% for k, n, s in by_pay %}<span><i></i>{{ pay_labels.get(k, k) if k else 'Usul ko‘rsatilmagan' }} <b>{{ s|money }}</b> <span class="muted">· {{ n }}</span></span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if rows %}
+  <div class="tablewrap">
+    <table class="cp-table" aria-label="Mijoz to‘lovlari jadvali">
+      <thead><tr>
+        <th>{{ th_sort('time', 'Vaqt') }}</th>
+        <th>{{ th_sort('customer', 'Mijoz') }}</th>
+        <th>{{ th_sort('type', 'Turi') }}</th>
+        <th class="num">{{ th_sort('amount', 'Summa') }}</th>
+        <th>{{ th_sort('pay', 'Usul') }}</th>
+        <th>{{ th_sort('cashbox', 'Kassa · filial') }}</th>
+        <th>{{ th_sort('cashier', 'Kassir') }}</th>
+        <th class="cp-hide-md">Sotuv</th>
+        <th>Izoh</th>
+        <th class="cp-hide-md">1C</th>
+        <th class="num">{{ th_sort('id', 'ID') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for t, c, cb, br in rows %}
+      {% set tv = t.transaction_type.value %}{% set meta = type_meta.get(tv, (tv, 'b-mute', '')) %}
+      <tr>
+        <td class="cp-c-time" data-label="Vaqt"><span class="cp-time">{{ t.created_at.strftime('%d.%m.%Y') }}<small>{{ t.created_at.strftime('%H:%M') }}</small></span></td>
+        <td class="cp-c-cust cp-cust" data-label="Mijoz"><a href="/retail-admin/customers/{{ c.id }}">{{ c.name }}</a>{% if c.phone_number or c.external_id %}<small>{{ c.phone_number or '' }}{% if c.phone_number and c.external_id %} · {% endif %}{{ c.external_id or '' }}</small>{% endif %}</td>
+        <td data-label="Turi"><span class="badge {{ meta[1] }}">{{ meta[0] }}</span></td>
+        <td class="cp-c-amt num" data-label="Summa">{% set neg = tv == 'SALE' or (tv == 'CORRECTION' and t.amount < 0) %}<span class="cp-amt {{ 'minus' if neg else 'plus' }}">{{ '−' if neg else '+' }}{{ (-t.amount if t.amount < 0 else t.amount)|money }}{% if t.currency != 'UZS' %}<small>{{ t.currency }}</small>{% endif %}</span></td>
+        <td data-label="Usul">{% if t.payment_type %}<span class="badge b-info">{{ pay_labels.get(t.payment_type|upper, t.payment_type) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="cp-cb" data-label="Kassa">{% if cb %}<b>{{ cb.name }}</b>{% if br %}<small>{{ br.name }}</small>{% endif %}{% else %}<span class="muted">—</span>{% endif %}
+          {% if tv == 'PAYMENT' and writable and (not cb or not t.payment_type) %}
+          <form method="post" action="/retail-admin/customer-payments/{{ t.id }}/account" class="cp-fix" title="Hisobi noma'lum (legacy) to'lov — kassa va to'lov turini biriktirish (auditli, summa o'zgarmaydi)">
+            <input type="hidden" name="next" value="/customer-payments{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+            {% if not cb %}<select name="cashbox_id" required><option value="">kassa…</option>{% for x in cashboxes %}{% if x.is_active %}<option value="{{ x.id }}">{{ x.name }}{% if x.type %} · {{ x.type }}{% endif %}</option>{% endif %}{% endfor %}</select>
+            {% else %}<input type="hidden" name="cashbox_id" value="{{ cb.id }}">{% endif %}
+            {% if not t.payment_type %}<select name="payment_type"><option value="">tur: kassadan</option>{% for pt in ('CASH','CARD','TRANSFER','OTHER') %}<option value="{{ pt }}">{{ pay_labels.get(pt, pt) }}</option>{% endfor %}</select>{% endif %}
+            <button type="submit" class="ghost">Biriktirish</button>
+          </form>
+          {% endif %}</td>
+        <td data-label="Kassir">{{ t.cashier_name or '—' }}</td>
+        <td class="cp-hide-md" data-label="Sotuv">{% if t.sale_id %}<a class="cp-sale" href="/retail-admin/sales/{{ t.sale_id }}">#{{ t.sale_id }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="cp-c-note" data-label="Izoh"><div class="cp-note" title="{{ t.note or '' }}">{{ t.note or '' }}</div></td>
+        <td class="cp-hide-md" data-label="1C">{% if tv == 'PAYMENT' %}{% if t.synced_to_1c %}<span class="badge b-ok" title="{{ t.onec_document_id or '' }}">✓</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num" data-label="ID"><span class="cp-id">TX-{{ t.id }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="cp-pager">
+    <span class="info">{{ (page - 1) * per_page + 1 }}–{{ (page - 1) * per_page + rows|length }} / {{ total }}</span>
+    <div class="btns">
+      {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% else %}<span class="btn ghost disabled" aria-disabled="true">← Oldingi</span>{% endif %}
+      <span class="cp-page-current">{{ page }}</span>
+      {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% else %}<span class="btn ghost disabled" aria-disabled="true">Keyingi →</span>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="cp-empty">
+    <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+    <h3>Yozuv topilmadi</h3>
+    <p>{% if default_period %}Oxirgi 30 kunda mijoz balansi harakati yo‘q. «Hammasi» davrini tanlang yoki filtrni o‘zgartiring.{% else %}Tanlangan filtr bo‘yicha balans harakati yo‘q — davrni kengaytiring yoki filtrlarni tozalang.{% endif %}</p>
+    <a class="btn ghost" href="/retail-admin/customer-payments?all=1">Hammasini ko‘rsatish</a>
+  </div>
+  {% endif %}
+</div>
+
+<details class="card cp-how">
+  <summary><span>Bu sahifa qanday ishlaydi</span><span class="hint">batafsil</span></summary>
+  <div class="body">
+    <div><b>Manbalar.</b> Kassa dasturidan qabul qilingan qarz to‘lovi, admin paneldagi «Tranzaksiya qo‘shish», mobil buyurtmani qarzga qabul qilish, qaytarish va 1C dan kelgan hujjatlar — hammasi bitta mijoz balansi jurnaliga yoziladi va shu yerda ko‘rinadi.</div>
+    <div><b>Ishora.</b> <span class="badge b-ok">Qarz to‘lovi</span>, <span class="badge b-info">Qaytarish</span> va <span class="badge b-violet">Bonus</span> mijoz balansini oshiradi (qarz kamayadi); <span class="badge b-bad">Qarzga sotuv</span> balansni kamaytiradi; <span class="badge b-warn">Tuzatish</span> yozilgan ishorasi bilan.</div>
+    <div><b>Kassa va kassir.</b> Kassadan qabul qilingan to‘lovda qaysi kassaga tushgani, filiali va qabul qilgan kassir ko‘rinadi; admin yoki 1C orqali yozilganlarda bu ustunlar bo‘sh.</div>
+    <div><b>1C.</b> Faqat qarz to‘lovi 1C ga alohida hujjat sifatida boradi — «navbatda» hali yuborilmaganini bildiradi. Sotuv va qaytarish o‘z hujjati bilan sinxronlanadi.</div>
+    <div><b>Excel.</b> Joriy filtr bo‘yicha hamma yozuvni (sahifalashsiz, 50 000 tagacha) xlsx fayl qilib yuklab oladi.</div>
+  </div>
+</details>
+{% endblock %}

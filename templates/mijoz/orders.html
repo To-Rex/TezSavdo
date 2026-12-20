@@ -1,0 +1,68 @@
+{% extends "mijoz/base.html" %}
+{% block title %}Buyurtmalarim — MXSell{% endblock %}
+{% block content %}
+<style>
+.ord{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.ord-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:15px 18px;border-bottom:1px solid var(--line)}
+.ord-head .t{font-family:var(--display);font-weight:650;font-size:14.5px}
+.ord-head .m{color:var(--muted);font-size:12.5px}
+.ord-items{padding:8px 18px}
+.oitem{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.oitem:last-child{border-bottom:0}
+.oitem .n{flex:1;min-width:0}
+.oitem .s{font-weight:650;white-space:nowrap}
+.ord-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:var(--card2);border-top:1px dashed var(--line)}
+.ord-foot .tot{font-family:var(--display);font-weight:650;font-size:15px}
+.ord-foot .tot small{font-family:var(--sans);font-weight:500;color:var(--muted);font-size:12px}
+</style>
+<div class="page-head">
+  <div>
+    <h1>Buyurtmalarim</h1>
+    <p>Har bir buyurtmaning holati va tarkibi. Kompaniya tasdiqlagach, buyurtma sotuvga aylanadi va qarz (DEBT) sifatida hisobga olinadi.</p>
+  </div>
+</div>
+
+{% if orders %}
+{% for o in orders %}
+<div class="ord">
+  <div class="ord-head">
+    <div>
+      <a class="t" href="/mijoz/buyurtma/{{ o.id }}">Buyurtma №{{ o.id }}</a>
+      <span class="m"> · {{ tenant_names.get(o.tenant_id) or ('#' ~ o.tenant_id) }}{% if o.branch_id and branch_names.get((o.tenant_id, o.branch_id)) %} · {{ branch_names.get((o.tenant_id, o.branch_id)) }}{% endif %} · {{ o.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+    </div>
+    <span class="badge {{ statuses[o.status][1] }}">{{ statuses[o.status][0] }}</span>
+  </div>
+  <div class="ord-items">
+    {% for it in items_by_order.get(o.id, [])[:3] %}
+    <div class="oitem">
+      <span class="n">{{ it.name }} <span style="color:var(--muted)">× {{ it.quantity|string }}</span></span>
+      <span class="s">{{ it.amount|money }} so'm</span>
+    </div>
+    {% endfor %}
+    {% if items_by_order.get(o.id, [])|length > 3 %}
+    <div class="oitem"><span class="n" style="color:var(--muted)">yana {{ items_by_order.get(o.id, [])|length - 3 }} ta tovar…</span></div>
+    {% endif %}
+  </div>
+  <div class="ord-foot">
+    <span class="tot">Jami: {{ o.total_amount|money }} <small>so'm</small></span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn ghost sm" href="/mijoz/buyurtma/{{ o.id }}">Batafsil</a>
+      {% if o.status != 'NEW' %}
+      <form method="post" action="/mijoz/buyurtmalar/{{ o.id }}/qayta" style="margin:0">
+        <button class="btn sm" type="submit">Qayta buyurtma</button>
+      </form>
+      {% endif %}
+      {% if o.status == 'NEW' %}
+      <form method="post" action="/mijoz/buyurtmalar/{{ o.id }}/bekor" style="margin:0"
+            onsubmit="return confirm('Buyurtmani bekor qilish?')">
+        <button class="btn danger sm" type="submit">Bekor qilish</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty"><span class="e-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><b>Buyurtmalar yo'q</b><a href="/mijoz">Bosh sahifadan</a> kompaniyani tanlab, birinchi buyurtmani bering.</div></div>
+{% endif %}
+{% endblock %}

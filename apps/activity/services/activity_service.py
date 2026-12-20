@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from apps.app_store.utils.json_db import JsonDB
+from utils.json_db import JsonDB
 
 ACTIVITIES_JSON = Path(__file__).resolve().parent.parent / "data" / "activities.json"
 MAX_ACTIVITIES = 6

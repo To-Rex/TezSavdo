@@ -1,0 +1,64 @@
+{% extends "retail_admin/base.html" %}
+{% from "retail_admin/_ui.html" import kpi, hint %}
+{% block title %}Restoran sozlamalari — MXSell Oshxona{% endblock %}
+{% block heading %}Restoran sozlamalari{% endblock %}
+{% block content %}
+{% if st %}
+<div class="ui-kpis">
+  {{ kpi('Xizmat haqi', (st.service_charge.rate_percent ~ ' %') if st.service_charge.enabled else "o'chiq", 'hisobga qo\'shiladi' if st.service_charge.enabled else 'standart', 'info' if st.service_charge.enabled else '') }}
+  {{ kpi('Ofitsiant komissiyasi', (st.waiter_commission.rate_percent ~ ' %') if st.waiter_commission.enabled else "o'chiq", 'hisobotda', 'info' if st.waiter_commission.enabled else '') }}
+  {{ kpi("Qoldiqni o'tkazish", 'yoqilgan' if st.carry_forward.enabled else "o'chiq", 'kun yopilganda', 'warn' if st.carry_forward.enabled else '') }}
+  {{ kpi('Versiya', st.version, 'sozlamalar') }}
+</div>
+{% endif %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/kitchen/settings">
+    <div><label>Filial</label>
+      <select name="branch" onchange="this.form.submit()">
+        {% for b in branches %}<option value="{{ b.id }}" {% if bid == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select></div>
+  </form>
+  {{ hint("Xizmat haqi va ofitsiant komissiyasi alohida, ikkalasi ham standart o'chiq. Stavka buyurtmaga birinchi taom yuborilganda muzlaydi — keyingi o'zgarish ochiq buyurtmalarga ta'sir qilmaydi. Komissiya chegirmadan keyingi summadan hisoblanadi (xizmat haqidan emas), ofitsiantsiz buyurtmada 0; qaytarishda kamayadi. «Qoldiqni o'tkazish» yoqilsa kun yopilganda qolgan porsiya hisobdan chiqarilmaydi — keyingi kun ochilganda unga o'tadi.") }}
+</div>
+{% if st %}
+<div class="card" style="margin-top:12px">
+  <form method="post" action="/retail-admin/kitchen/settings" class="grid cols3" style="gap:14px">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ st.version }}">
+    <div class="stat" style="text-align:left">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="service_enabled" value="1" style="width:auto" {% if st.service_charge.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>Xizmat haqi</b></label>
+      <label style="margin-top:8px">Stavka, %</label><input name="service_rate" value="{{ st.service_charge.rate_percent }}" inputmode="decimal" {% if not writable %}disabled{% endif %}>
+      <small class="muted">Chegirmadan keyingi summaga qo'shiladi; chekda alohida qator.</small>
+    </div>
+    <div class="stat" style="text-align:left">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="commission_enabled" value="1" style="width:auto" {% if st.waiter_commission.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>Ofitsiant komissiyasi</b></label>
+      <label style="margin-top:8px">Stavka, %</label><input name="commission_rate" value="{{ st.waiter_commission.rate_percent }}" inputmode="decimal" {% if not writable %}disabled{% endif %}>
+      <small class="muted">Mijozdan olinmaydi — «Restoran hisoboti»da ofitsiantlar kesimida.</small>
+    </div>
+    <div class="stat" style="text-align:left">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="carry_forward" value="1" style="width:auto" {% if st.carry_forward.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>Qoldiqni keyingi kunga o'tkazish</b></label>
+      <small class="muted" style="display:block;margin-top:8px">Yangi ochilgan kundan amal qiladi. O'chiq bo'lsa kun yopilganda qoldiq hisobdan chiqariladi (avvalgidek).</small>
+    </div>
+    {% if writable %}<div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button type="submit">Saqlash</button></div>{% endif %}
+  </form>
+</div>
+<div class="card" style="margin-top:12px">
+  <h2 style="margin:0 0 8px">Ticketlar va o'ziga xizmat</h2>
+  <form method="post" action="/retail-admin/kitchen/settings/flow" class="grid cols2" style="gap:14px">
+    <input type="hidden" name="branch" value="{{ bid }}"><input type="hidden" name="expected_version" value="{{ st.version }}">
+    <div class="stat" style="text-align:left">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="station_required" value="1" style="width:auto" {% if st.tickets.station_required %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>Bo'limsiz taomni yubormaslik</b></label>
+      <small class="muted" style="display:block;margin-top:6px">Taomga oshxona bo'limi belgilanmagan bo'lsa ofitsiant uni yubora olmaydi (oshxonaga chiqmay qolmasin). O'chiq — avvalgidek.</small>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:10px"><input type="checkbox" name="merge_open_tickets" value="1" style="width:auto" {% if st.tickets.merge_open_tickets %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>Bitta stolga bitta ticket</b></label>
+      <small class="muted" style="display:block;margin-top:6px">Stolga keyin qo'shilgan taom shu bo'limning ochiq ticketiga qo'shiladi (qog'oz — yangilangan ticket). O'chiq — har yuborish alohida ticket.</small>
+    </div>
+    <div class="stat" style="text-align:left">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="self_service_enabled" value="1" style="width:auto" {% if st.self_service.enabled %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>O'ziga xizmat (kassir stolli hisob ochadi)</b></label>
+      <small class="muted" style="display:block;margin-top:6px">Mijoz taomni o'zi oladi, kassir stol uchun hisob ochib to'lov oladi: oshxona ticketi va oshxona qog'ozi chiqmaydi, porsiya kiritilganda bir marta sarflanadi, ofitsiant komissiyasi yo'q.</small>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:10px"><input type="checkbox" name="self_service_charge" value="1" style="width:auto" {% if st.self_service.service_charge %}checked{% endif %} {% if not writable %}disabled{% endif %}> <b>O'ziga xizmatda ham xizmat haqi</b></label>
+      <small class="muted" style="display:block;margin-top:6px">Standart — olinmaydi. Yoqilsa yuqoridagi xizmat haqi stavkasi qo'llanadi (hisob ochilgan paytdagisi).</small>
+    </div>
+    {% if writable %}<div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button type="submit">Saqlash</button></div>{% endif %}
+  </form>
+</div>
+{% endif %}
+{% endblock %}

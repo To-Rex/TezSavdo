@@ -1,0 +1,312 @@
+{#- API hujjatlari sahifalari uchun umumiy CSS + JS: token saqlash, endpoint ochish/yopish, «Sinab ko'rish» konsoli, qidiruv/filtr. -#}
+<style>
+.doc-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.doc-layout > *{min-width:0}
+@media (max-width:960px){.doc-layout{grid-template-columns:1fr}.doc-side{position:static;max-height:none}}
+.doc-side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.doc-side a{display:block;padding:5px 8px;border-radius:6px;font-size:12px;color:var(--ink2);text-decoration:none;word-break:break-all}
+.doc-side a:hover{background:var(--line2);color:var(--ink)}
+.doc-side .m{display:inline-block;min-width:44px;font-size:10px;font-weight:800;letter-spacing:.04em}
+.doc-side .sect{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin:10px 0 4px}
+.m.GET,.method.GET{color:var(--ok)}.m.POST,.method.POST{color:var(--info)}.m.PUT,.method.PUT{color:var(--warn)}.m.PATCH,.method.PATCH{color:var(--violet)}.m.DELETE,.method.DELETE{color:var(--bad)}
+.method{display:inline-block;min-width:56px;text-align:center;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.05em;background:var(--line2)}
+.method.GET{background:var(--okbg)}.method.POST{background:var(--infobg)}.method.PUT{background:var(--warnbg)}.method.PATCH{background:var(--violetbg)}.method.DELETE{background:var(--badbg)}
+.op{margin-bottom:12px;scroll-margin-top:12px}
+.op-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.op-path{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;font-weight:650;word-break:break-all}
+.op-purpose{margin-top:8px;font-size:13px;line-height:1.5}
+.op-body{margin-top:12px;border-top:1px solid var(--line2);padding-top:6px}
+.op-body h4{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+table.keys td:first-child{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;white-space:nowrap}
+table.keys .req{color:var(--bad);font-weight:700}
+table.keys td.d1{padding-left:26px}table.keys td.d2{padding-left:42px}table.keys td.d3{padding-left:58px}table.keys td.d4{padding-left:74px}
+table.keys td{vertical-align:top}
+pre.json{background:#16181d;color:#e8e8e4;padding:12px 14px;border-radius:10px;font-size:12px;line-height:1.45;overflow:auto;max-height:440px;margin:6px 0;white-space:pre}
+.try{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.try .grid-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+.try textarea{width:100%;min-height:170px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;line-height:1.4}
+.try label{margin-top:6px}
+.status-pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.status-pill.ok{background:var(--okbg);color:var(--ok)}.status-pill.bad{background:var(--badbg);color:var(--bad)}.status-pill.warn{background:var(--warnbg);color:var(--warn)}
+.doc-token{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+@media (max-width:640px){.doc-token > *,.op-head > *{min-width:0;max-width:100%}}
+.md h1{font-size:20px;margin:6px 0 12px}.md h2{font-size:16px;margin:22px 0 8px}.md h3{font-size:14px;margin:18px 0 6px}.md h4{font-size:13px;margin:14px 0 6px}
+.md p,.md li{font-size:13px;line-height:1.55}.md table{margin:8px 0;font-size:12.5px}.md table th{white-space:nowrap}
+.md pre{background:#16181d;color:#e8e8e4;padding:12px 14px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.45}
+.md code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:12px;font-family:ui-monospace,"SF Mono",Menlo,monospace}.md pre code{background:none;padding:0;color:inherit}
+.md blockquote{border-left:3px solid var(--line);margin:8px 0;padding:4px 12px;color:var(--ink2)}
+.md hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+.md a{color:var(--info)}
+.cat-card{display:block;text-decoration:none;color:inherit}
+.cat-card:hover{border-color:var(--line-hover)}
+.hit{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;text-decoration:none;color:inherit;flex-wrap:wrap}
+.hit:hover{background:var(--line2)}
+.doc-sec{margin:18px 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--ink2)}
+button.sm,.btn.sm{padding:4px 9px;font-size:11.5px;border-radius:7px}
+.op-meta{font-size:12px;margin-top:6px;cursor:pointer}
+.op-meta .op-arrow{color:var(--info);font-weight:600;margin-left:4px}
+.ent-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ent-chip{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;padding:3px 9px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--line2)}
+.ent-chip:hover{border-color:var(--accent);color:var(--accent)}
+details.ent{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card, #fff)}
+details.ent>summary{cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none}
+details.ent>summary::-webkit-details-marker{display:none}
+details.ent[open]>summary{border-bottom:1px solid var(--line)}
+.ent-code{font-size:12px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--line2)}
+.ent-methods{display:flex;gap:4px}
+.ent-methods .m{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;background:var(--line2)}
+.ent-purpose{font-size:12px;flex:1 1 100%;margin-top:2px}
+.ent-body{padding:6px 12px 12px}
+.ent-exs{border:1px solid var(--line);border-radius:10px;padding:8px 12px 10px;margin:4px 0 8px;background:var(--bg)}
+.ent-ex-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.ent-ex-chip{font:inherit;font-size:12px;font-weight:500;padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);cursor:pointer}
+.ent-ex-chip:hover{border-color:var(--accent);color:var(--accent);opacity:1}
+.ent-ex-chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.ent-ex-note{font-size:12.5px;color:var(--ink2);margin:2px 0 6px}
+.ent-ex-res{font-size:12.5px;margin:6px 0 2px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--line2);border-radius:0 8px 8px 0}
+.ent-body h4{margin:12px 0 4px}
+.ent-notes{margin:4px 0 4px 18px;padding:0;font-size:12.5px}
+.ent-notes li{margin:3px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 12px}
+button.tab{background:none;border:none;color:var(--muted);padding:8px 12px;border-radius:8px 8px 0 0;font-weight:600;font-size:12.5px;cursor:pointer}
+button.tab:hover{color:var(--ink);opacity:1}
+button.tab.on{color:var(--ink);background:var(--line2)}
+table.keys td code{background:none;padding:0;font-size:12px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+table.keys .req{color:var(--bad);font-weight:800;margin-left:2px}
+table.keys .ktype{font-size:11px;color:var(--muted);margin-top:2px;white-space:normal}
+table.keys td.kdesc{font-size:12.5px;line-height:1.45;white-space:normal}
+table.keys td.kex{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--muted);max-width:220px;overflow-wrap:anywhere;white-space:normal}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0;font-size:13px;line-height:1.55}
+.steps code,.legend code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:12px;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.legend{font-size:12px;color:var(--muted);line-height:1.6}
+.ex-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:12.5px}
+.errs summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weight:600}
+.try-url{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-top:8px;overflow-wrap:anywhere}
+.doc-authbar{padding:12px 16px}
+</style>
+<script>
+var DOC_TOKEN='mx_api_docs_token', DOC_TENANT='mx_api_docs_tenant';
+function docToken(){ try{ return localStorage.getItem(DOC_TOKEN)||''; }catch(e){ return ''; } }
+function docTenant(){ try{ return localStorage.getItem(DOC_TENANT)||''; }catch(e){ return ''; } }
+function docSaveAuth(){
+  var t=document.getElementById('doc-token'), n=document.getElementById('doc-tenant');
+  try{ localStorage.setItem(DOC_TOKEN,(t&&t.value||'').trim()); localStorage.setItem(DOC_TENANT,(n&&n.value||'').trim()); }catch(e){}
+  docAuthState();
+}
+function docClearAuth(){
+  try{ localStorage.removeItem(DOC_TOKEN); localStorage.removeItem(DOC_TENANT); }catch(e){}
+  var t=document.getElementById('doc-token'); if(t) t.value=''; var n=document.getElementById('doc-tenant'); if(n) n.value='';
+  docAuthState();
+}
+function docAuthState(){
+  var s=document.getElementById('doc-auth-state'); if(!s) return; var tok=docToken(); var ten=docTenant();
+  s.textContent = tok ? '✓ Token saqlangan (' + tok.slice(0,12) + '…)' + (ten?' · kompaniya '+ten:'') + ' — «Sinab ko‘rish» so‘rovlari shu token bilan ketadi.'
+                      : 'Token yo‘q — himoyalangan endpointlar 401 qaytaradi. «Mening sessiyam bilan» tugmasini bosing.';
+}
+function docAuthPanel(){ var p=document.getElementById('doc-auth-panel'); if(p){ p.hidden=!p.hidden; if(!p.hidden){ var t=document.getElementById('doc-token'); if(t) t.focus(); } } }
+function opTab(id, tab){
+  opOpen(id); var body=document.getElementById('op-body-'+id); if(!body) return;
+  body.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===tab); });
+  ['desc','ent','ex'].forEach(function(t){ var p=document.getElementById('pane-'+t+'-'+id); if(p) p.hidden=(t!==tab); });
+  var tp=document.getElementById('try-'+id);
+  if(tp){ if(tab==='try'&&!tp.dataset.built){ tryBuild(id); tp.dataset.built='1'; } tp.hidden=(tab!=='try'); }
+  if(tab==='try'&&tp) tp.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function fallbackCopy(text){ var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} document.body.removeChild(ta); }
+function copyText(btn, text){
+  var done=function(){ var old=btn.textContent; btn.textContent='Nusxalandi ✓'; setTimeout(function(){ btn.textContent=old; },1200); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); }); }
+  else { fallbackCopy(text); done(); }
+}
+function copyFrom(btn, id){ var n=document.getElementById(id); if(n) copyText(btn, n.textContent); }
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('pre.curl').forEach(function(p){ p.textContent=p.textContent.split('{{ '{{ORIGIN}}' }}').join(location.origin); });
+});
+async function docUseSession(){
+  try{
+    var r=await fetch('/retail-admin/api-docs/token',{credentials:'same-origin',headers:{'Accept':'application/json'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var d=await r.json();
+    document.getElementById('doc-token').value=d.token||'';
+    var n=document.getElementById('doc-tenant'); if(n) n.value=d.tenant_id||'';
+    docSaveAuth();
+  }catch(e){ alert('Sessiya tokenini olib bo‘lmadi: '+e); }
+}
+function docInit(){
+  var t=document.getElementById('doc-token'); if(t) t.value=docToken();
+  var n=document.getElementById('doc-tenant'); if(n) n.value=docTenant();
+  docAuthState();
+  var h=location.hash; if(h&&h.indexOf('#op-')===0){ var b=document.getElementById('op-body-'+h.slice(4)); if(b) b.hidden=false; }
+  if(h&&h.indexOf('#ent-')===0){ var rest=h.slice(5), i=rest.lastIndexOf('-'); if(i>0){ entOpen(rest.slice(0,i), rest.slice(i+1)); } }
+}
+document.addEventListener('DOMContentLoaded', docInit);
+
+function el(tag, attrs, text){
+  var e=document.createElement(tag);
+  if(attrs) Object.keys(attrs).forEach(function(k){ if(k==='class') e.className=attrs[k]; else e.setAttribute(k, attrs[k]); });
+  if(text!=null) e.textContent=text; return e;
+}
+function opCfg(id){ return JSON.parse(document.getElementById('op-json-'+id).textContent); }
+function opToggle(id){ var b=document.getElementById('op-body-'+id); if(b) b.hidden=!b.hidden; }
+function opOpen(id){ var b=document.getElementById('op-body-'+id); if(b) b.hidden=false; }
+function opOpenAll(open){ document.querySelectorAll('[id^="op-body-"]').forEach(function(b){ b.hidden=!open; }); }
+function tryToggle(id){ opTab(id, 'try'); }
+function tryKey(id){ return 'mx_api_try_'+id; }
+function tryRemember(id){
+  var p=document.getElementById('try-'+id); var d={params:{},body:''};
+  p.querySelectorAll('[data-pname]').forEach(function(i){ d.params[i.dataset.pname]=i.value; });
+  var ta=document.getElementById('try-body-'+id); if(ta) d.body=ta.value;
+  try{ localStorage.setItem(tryKey(id), JSON.stringify(d)); }catch(e){}
+}
+function tryRestore(id){
+  var raw; try{ raw=localStorage.getItem(tryKey(id)); }catch(e){} if(!raw) return;
+  try{ var d=JSON.parse(raw); var p=document.getElementById('try-'+id);
+    p.querySelectorAll('[data-pname]').forEach(function(i){ if(d.params&&d.params[i.dataset.pname]!=null) i.value=d.params[i.dataset.pname]; });
+    var ta=document.getElementById('try-body-'+id); if(ta&&d.body) ta.value=d.body;
+  }catch(e){}
+}
+function tryForget(id){
+  try{ localStorage.removeItem(tryKey(id)); }catch(e){}
+  var p=document.getElementById('try-'+id); if(p){ tryBuild(id); p.dataset.built='1'; }
+}
+function tryPreview(id){
+  var u=document.getElementById('try-url-'+id); if(!u) return;
+  try{ var cfg=opCfg(id); u.textContent=cfg.method+' '+tryUrl(id, cfg); }
+  catch(e){ u.textContent=e.message; }
+}
+document.addEventListener('input', function(e){ var t=e.target&&e.target.closest&&e.target.closest('.try'); if(t&&t.id) tryPreview(t.id.slice(4)); });
+function tryBuild(id){
+  var cfg=opCfg(id), p=document.getElementById('try-'+id); p.textContent='';
+  p.appendChild(el('div',{class:'muted',style:'font-size:12px;margin-bottom:6px'},'So‘rov shu brauzerdan, yuqoridagi token bilan yuboriladi.'));
+  var grid=el('div',{class:'grid-in'});
+  cfg.params.forEach(function(prm){
+    var box=el('div'); box.appendChild(el('label',null,prm.name+' · '+prm.in+(prm.required?' *':'')));
+    var inp;
+    if(prm.enum&&prm.enum.length){ inp=el('select'); if(!prm.required) inp.appendChild(el('option',{value:''},'—')); prm.enum.forEach(function(v){ inp.appendChild(el('option',{value:v},v)); }); }
+    else { inp=el('input',{placeholder:prm.example||'',autocomplete:'off'}); if(prm.in==='path'&&prm.example) inp.value=prm.example; }
+    inp.dataset.pname=prm.name; inp.dataset.pin=prm.in; inp.dataset.req=prm.required?'1':'';
+    box.appendChild(inp); grid.appendChild(box);
+  });
+  if(cfg.params.length) p.appendChild(grid);
+  if(cfg.body){
+    if(cfg.body.is_file){
+      var fg=el('div',{class:'grid-in',style:'margin-top:8px'});
+      cfg.body.fields.forEach(function(f){
+        var isFile=cfg.body.file_fields.indexOf(f)>=0; var box=el('div');
+        box.appendChild(el('label',null,f+(isFile?' (fayl)':'')));
+        var inp=isFile?el('input',{type:'file'}):el('input',{autocomplete:'off'}); inp.dataset.fname=f; box.appendChild(inp); fg.appendChild(box);
+      });
+      p.appendChild(fg);
+    } else {
+      p.appendChild(el('label',null,'So‘rov tanasi — JSON ('+cfg.body.content_type+'); misol kalitlarini o‘z qiymatlaringiz bilan almashtiring'));
+      var ta=el('textarea',{id:'try-body-'+id,spellcheck:'false'}); ta.value=cfg.body.example; p.appendChild(ta);
+    }
+  }
+  p.appendChild(el('div',{class:'try-url',id:'try-url-'+id}));
+  var act=el('div',{style:'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap'});
+  var btn=el('button',{type:'button'},'Yuborish'); btn.onclick=function(){ trySend(id); }; act.appendChild(btn);
+  var clr=el('button',{type:'button',class:'ghost sm'},'Tozalash'); clr.onclick=function(){ tryForget(id); }; act.appendChild(clr);
+  if(cfg.method!=='GET') act.appendChild(el('span',{class:'badge b-warn'},'Serverdagi ma’lumotni o‘zgartiradi — tasdiq so‘raladi'));
+  act.appendChild(el('span',{class:'muted',id:'try-meta-'+id,style:'font-size:12px'}));
+  p.appendChild(act);
+  p.appendChild(el('div',{id:'try-res-'+id,style:'margin-top:10px'}));
+  tryRestore(id); tryPreview(id);
+}
+// «Turlar» bo'limi: turni ochish (chip yoki #ent-<op>-<CODE> havolasi) va misolini try konsolga qo'yish
+function entOpen(id, code){
+  opTab(id, 'ent');
+  var d=document.getElementById('ent-'+id+'-'+code); if(!d) return;
+  d.open=true; d.scrollIntoView({block:'start',behavior:'smooth'});
+}
+function exShow(base, n){
+  var wrap=document.getElementById(base); if(!wrap) return;
+  wrap.querySelectorAll('.ent-ex').forEach(function(d,i){ d.hidden=(i+1)!==n; });
+  wrap.querySelectorAll('.ent-ex-chip').forEach(function(b,i){ b.classList.toggle('on', (i+1)===n); });
+}
+function tryUseFrom(id, preId, label){
+  var src=document.getElementById(preId); if(!src) return;
+  opTab(id, 'try');
+  var ta=document.getElementById('try-body-'+id); if(ta){ ta.value=src.textContent; tryPreview(id); }
+  var meta=document.getElementById('try-meta-'+id); if(meta) meta.textContent='Misol: '+label;
+}
+function tryUse(id, code){
+  var src=document.getElementById('ent-ex-'+id+'-'+code); if(!src) return;
+  opTab(id, 'try');
+  var ta=document.getElementById('try-body-'+id); if(ta){ ta.value=src.textContent; tryPreview(id); }
+  var meta=document.getElementById('try-meta-'+id); if(meta) meta.textContent='Misol: '+code;
+}
+function tryUrl(id, cfg){
+  var path=cfg.path, q=new URLSearchParams(), missing=[];
+  document.getElementById('try-'+id).querySelectorAll('[data-pname]').forEach(function(inp){
+    var v=(inp.value||'').trim();
+    if(inp.dataset.pin==='path'){ if(!v) missing.push(inp.dataset.pname); path=path.split('{'+inp.dataset.pname+'}').join(encodeURIComponent(v)); }
+    else if(inp.dataset.pin==='query'){ if(v!=='') q.append(inp.dataset.pname, v); else if(inp.dataset.req) missing.push(inp.dataset.pname); }
+  });
+  if(missing.length) throw new Error('Majburiy parametr(lar) bo‘sh: '+missing.join(', '));
+  var qs=q.toString(); return path+(qs?'?'+qs:'');
+}
+async function trySend(id){
+  var cfg=opCfg(id), res=document.getElementById('try-res-'+id), meta=document.getElementById('try-meta-'+id); res.textContent='';
+  var url; try{ url=tryUrl(id,cfg); }catch(e){ res.appendChild(el('div',{class:'flash err'},e.message)); return; }
+  var headers={'Accept':'application/json'}; var tok=docToken(); if(tok) headers['Authorization']='Bearer '+tok;
+  var ten=docTenant(); if(ten) headers['X-Tenant-Id']=ten;
+  document.getElementById('try-'+id).querySelectorAll('[data-pin="header"]').forEach(function(inp){ if((inp.value||'').trim()) headers[inp.dataset.pname]=inp.value.trim(); });
+  var body, curlBody='';
+  if(cfg.body){
+    if(cfg.body.is_file){
+      body=new FormData();
+      document.getElementById('try-'+id).querySelectorAll('[data-fname]').forEach(function(inp){
+        if(inp.type==='file'){ if(inp.files[0]) body.append(inp.dataset.fname, inp.files[0]); }
+        else if((inp.value||'')!=='') body.append(inp.dataset.fname, inp.value);
+      });
+      curlBody=" -F '<maydon=qiymat> -F fayl=@<fayl>'";
+    } else {
+      var txt=(document.getElementById('try-body-'+id).value||'').trim();
+      if(txt){ try{ JSON.parse(txt); }catch(e){ res.appendChild(el('div',{class:'flash err'},'JSON xato: '+e.message)); return; }
+        body=txt; headers['Content-Type']='application/json'; curlBody=" -d '"+txt.replace(/'/g,"'\\''")+"'"; }
+    }
+  }
+  if(cfg.method!=='GET' && !confirm(cfg.method+' '+url+'\n\nBu so‘rov serverdagi ma’lumotni o‘zgartirishi mumkin. Yuborilsinmi?')) return;
+  tryRemember(id);
+  var t0=performance.now(); meta.textContent='Yuborilmoqda…';
+  try{
+    var r=await fetch(url,{method:cfg.method,headers:headers,body:body,credentials:'same-origin'});
+    var ms=Math.round(performance.now()-t0); var text=await r.text(); var pretty=text, parsed=null;
+    try{ parsed=JSON.parse(text); pretty=JSON.stringify(parsed,null,2); }catch(e){}
+    meta.textContent='';
+    var head=el('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'});
+    head.appendChild(el('span',{class:'status-pill '+(r.status<300?'ok':(r.status<500?'warn':'bad'))},'HTTP '+r.status));
+    var rid=r.headers.get('x-request-id');
+    head.appendChild(el('span',{class:'muted',style:'font-size:12px'},ms+' ms · '+(r.headers.get('content-type')||'')+(rid?' · request '+rid:'')));
+    if(parsed&&parsed.access_token){
+      var use=el('button',{type:'button',class:'ghost'},'Bu tokenni ishlatish');
+      use.onclick=function(){ document.getElementById('doc-token').value=parsed.access_token; docSaveAuth(); window.scrollTo({top:0,behavior:'smooth'}); };
+      head.appendChild(use);
+    }
+    res.appendChild(head);
+    var hint = r.status===401 ? 'Token yo‘q yoki eskirgan — yuqorida «Mening sessiyam bilan» ni bosing.'
+             : r.status===403 ? 'Ruxsat yo‘q: bu endpoint boshqa rol (masalan SUPERADMIN/ADMIN) yoki boshqa kompaniya uchun.'
+             : r.status===404 ? 'Topilmadi: manzil parametrini (id yoki kod) tekshiring.' : '';
+    if(hint) res.appendChild(el('div',{class:'flash err',style:'margin:8px 0'},hint));
+    res.appendChild(el('pre',{class:'json'},pretty||'(bo‘sh javob)'));
+    var curl="curl -X "+cfg.method+" '"+location.origin+url+"'"+(tok?" -H 'Authorization: Bearer <token>'":'')+(ten?" -H 'X-Tenant-Id: "+ten+"'":'')+(headers['Content-Type']?" -H 'Content-Type: application/json'":'')+curlBody;
+    var cd=el('details'); cd.appendChild(el('summary',{class:'muted',style:'cursor:pointer;font-size:12px'},'curl ko‘rinishi')); cd.appendChild(el('pre',{class:'json'},curl)); res.appendChild(cd);
+  }catch(e){ meta.textContent=''; res.appendChild(el('div',{class:'flash err'},'So‘rov yuborilmadi: '+e)); }
+}
+function docFilter(inputId, sel){
+  var q=(document.getElementById(inputId).value||'').toLowerCase().trim();
+  document.querySelectorAll(sel).forEach(function(n){ n.hidden = !!q && (n.dataset.search||'').toLowerCase().indexOf(q)<0; });
+}
+function docSearch(){
+  var q=(document.getElementById('doc-q').value||'').toLowerCase().trim(); var box=document.getElementById('doc-hits'); box.textContent='';
+  if(q.length<2){ box.hidden=true; return; }
+  var hits=(window.DOC_INDEX||[]).filter(function(o){ return (o.m+' '+o.p+' '+o.t+' '+o.ct).toLowerCase().indexOf(q)>=0; }).slice(0,50);
+  box.hidden=false;
+  if(!hits.length){ box.appendChild(el('div',{class:'muted'},'Topilmadi')); return; }
+  hits.forEach(function(o){
+    var a=el('a',{class:'hit',href:'/retail-admin/api-docs/'+o.c+'#op-'+o.id});
+    a.appendChild(el('span',{class:'method '+o.m},o.m)); a.appendChild(el('span',{class:'op-path'},o.p));
+    a.appendChild(el('span',{class:'muted',style:'font-size:12px'},o.ct+' — '+o.t)); box.appendChild(a);
+  });
+}
+</script>

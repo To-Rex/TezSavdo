@@ -1,0 +1,55 @@
+{% extends "mijoz/base.html" %}
+{% block title %}Yetkazib beruvchilar — MXSell{% endblock %}
+{% block content %}
+<style>
+.addform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.addform .btn{height:44px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row small{color:var(--muted);font-size:12.5px}
+</style>
+<div class="page-head">
+  <div>
+    <h1>Yetkazib beruvchilar</h1>
+    <p>{{ tenant.name if tenant else ('#' ~ tid) }} — korporativ hisobingizning o'z yetkazib beruvchilari. Bu ro'yxat kompaniyaning umumiy yetkazib beruvchilariga qo'shilmaydi.</p>
+  </div>
+  <a class="btn ghost" href="/mijoz">← Kompaniyalar</a>
+</div>
+
+<div class="card">
+  <h2>Yangi yetkazib beruvchi</h2>
+  <form class="addform" method="post" action="/mijoz/yetkazib/qoshish">
+    <input type="hidden" name="tid" value="{{ tid }}">
+    <div class="field"><label>Nomi *</label><input name="name" required></div>
+    <div class="field"><label>Telefon</label><input name="phone" type="tel" placeholder="+998..."></div>
+    <div class="field"><label>INN</label><input name="inn"></div>
+    <div class="field"><label>Izoh</label><input name="note"></div>
+    <button class="btn" type="submit">Qo'shish</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Ro'yxat <small>{{ suppliers|length }} ta</small></h2>
+  {% if suppliers %}
+  <div>
+    {% for s in suppliers %}
+    <div class="row">
+      <div style="min-width:0">
+        <b style="font-size:14px">{{ s.name }}</b>
+        <small> · {% if s.phone %}{{ s.phone }}{% endif %}{% if s.inn %} · INN {{ s.inn }}{% endif %}</small>
+        {% if s.note %}<div style="color:var(--muted);font-size:13px;margin-top:2px">{{ s.note }}</div>{% endif %}
+      </div>
+      <form method="post" action="/mijoz/yetkazib/ochirish" style="margin:0"
+            onsubmit="return confirm('Yetkazib beruvchini o‘chirish?')">
+        <input type="hidden" name="tid" value="{{ tid }}">
+        <input type="hidden" name="supplier_id" value="{{ s.id }}">
+        <button class="btn danger sm" type="submit">O'chirish</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><b>Ro'yxat bo'sh</b>Yuqoridagi forma orqali yetkazib beruvchi qo'shing.</div>
+  {% endif %}
+</div>
+{% endblock %}

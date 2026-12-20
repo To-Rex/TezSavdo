@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ biz.label if biz else 'Distribution 1C' }}{% endblock %} — MXSell</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f6fb" id="trMeta">
+<script>
+(function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t);var m=document.getElementById("trMeta");if(m)m.setAttribute("content",t==="dark"?"#0a0a0b":"#f4f6fb")}catch(e){}})();
+</script>
+<link rel="stylesheet" href="/static/trade/trade.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% from "trade/_icons.html" import ic %}
+<div class="tr-shell">
+  <aside class="tr-side" id="trSide">
+    <div class="tr-brand">
+      <span class="tr-logo">{{ (tenant.name if tenant else 'M')[:1]|upper }}</span>
+      <div class="tr-brand-txt">
+        <b>{{ tenant.name if tenant else 'Kompaniya' }}</b>
+        <small>{{ biz.label if biz else 'Distribution 1C' }}</small>
+      </div>
+      <button class="tr-burger" type="button" id="trBurger" aria-label="Menyu">{{ ic('grid', 18) }}</button>
+    </div>
+    <nav class="tr-nav">
+      {% set ish_keys = ['home','map','orders','sales'] + (['nasiya'] if biz and biz.is_nasiya else []) %}
+      {% set groups = [('Ish', ish_keys), ('Ma’lumot', ['customers','payments','finance','warehouse','reports']), ('Nazorat', ['marking','marking-output','photo-reports']), ('Jamoa', ['staff','devices'])] %}
+      {% for gname, keys in groups %}
+        <div class="tr-nav-sect">{{ gname }}</div>
+        {% for key in keys %}
+          {% for nk, label, href, icon in nav if nk == key %}
+            <a class="tr-link{% if active == nk %} on{% endif %}" href="{{ href }}">
+              <span class="ic">{{ ic(icon, 18) }}</span><span>{{ label }}</span>
+            </a>
+          {% endfor %}
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="tr-side-foot">
+      <a class="tr-link{% if active == 'profile' %} on{% endif %}" href="/trade/profile">
+        <span class="ic">{{ ic('user', 18) }}</span>
+        <span>{{ role_label or 'Profil' }}<small>{{ user.username if user else '' }}</small></span>
+      </a>
+      {% if is_admin %}
+      <a class="tr-link" href="/retail-admin/">
+        <span class="ic">{{ ic('grid', 18) }}</span><span>Admin panel</span>
+      </a>
+      {% endif %}
+      <a class="tr-link danger" href="/retail-admin/logout">
+        <span class="ic">{{ ic('logout', 18) }}</span><span>Chiqish</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="tr-main">
+    <header class="tr-top">
+      <button class="tr-burger top" type="button" id="trBurger2" aria-label="Menyu">{{ ic('grid', 18) }}</button>
+      <div class="tr-title">
+        <h1>{% block page_title %}Bosh sahifa{% endblock %}</h1>
+        <small>{% block page_sub %}{{ today.strftime('%d.%m.%Y') }}{% endblock %}</small>
+      </div>
+      <div class="tr-top-right">
+        <span class="tr-live" id="trLive" title="Jonli ulanish"><i></i> Jonli</span>
+        <button class="tr-icon-btn" type="button" id="trTheme" title="Tun / kun">{{ ic('eye', 18) }}</button>
+        <span class="tr-user" title="{{ user.username if user else '' }}">
+          <b>{{ ((user.first_name or '') ~ ' ' ~ (user.last_name or ''))|trim or (user.username if user else '') }}</b>
+          <small>{{ role_label }}</small>
+        </span>
+      </div>
+    </header>
+
+    {% if request.query_params.get('msg') %}<div class="tr-flash ok">{{ request.query_params.get('msg') }}</div>{% endif %}
+    {% if request.query_params.get('err') %}<div class="tr-flash bad">{{ request.query_params.get('err') }}</div>{% endif %}
+
+    <div class="tr-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="/static/trade/trade.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

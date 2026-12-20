@@ -1,4 +1,6 @@
 {% extends "retail_admin/base.html" %}
+{% set own_head = true %}
+{% from "retail_admin/_nazorat.html" import ico, none_row, pager %}
 {% block title %}Markirovka — MXSell Retail{% endblock %}
 {% block heading %}Markirovka kodlari{% endblock %}
 {% macro th_sort(key, label) -%}
@@ -7,48 +9,74 @@
   {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
 {%- endmacro %}
 
+{%- set ST = {'IN_STOCK': 'Omborda', 'SOLD': 'Sotilgan', 'RETURNED': 'Qaytarilgan', 'WRITTEN_OFF': 'Hisobdan chiqarilgan'} -%}
+{%- set ST_TONE = {'IN_STOCK': 'ok', 'SOLD': 'info', 'RETURNED': 'warn', 'WRITTEN_OFF': 'mute'} -%}
+
 {% block content %}
-<div class="card">
-  <p>
-    {% for st, n in counts.items() %}<span class="badge b-mute">{{ st }}: {{ n }}</span> {% endfor %}
-  </p>
-  <form class="toolbar" method="get" action="/retail-admin/marking">
-    <div><label>Qidirish</label>
-      <input name="q" value="{{ q }}" placeholder="Kod yoki GTIN…" style="width:200px"></div>
-    <div><label>Holat</label>
-      <select name="status" onchange="this.form.submit()">
-        <option value="">Barcha holatlar</option>
-        {% for st in statuses %}<option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
-      </select></div>
-    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
-    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
-    <button type="submit" class="ghost">Qo'llash</button>
-    {% if q or status_filter or date_from or date_to %}
-      <a class="btn ghost" href="/retail-admin/marking">Tozalash</a>{% endif %}
-    <div class="spacer"></div>
-    <span class="count-pill">{{ total }} ta kod</span>
-    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
-  </form>
-  <div class="tablewrap" style="margin-top:10px"><table>
-    <tr><th>{{ th_sort('code','Kod') }}</th><th>{{ th_sort('gtin','GTIN') }}</th>
-        <th>{{ th_sort('status','Holat') }}</th><th>Tovar</th><th>Sotuv</th>
-        <th>ASL</th><th>{{ th_sort('created','Vaqt') }}</th></tr>
-    {% for m in codes %}
-    <tr>
-      <td class="mono">{{ m.code[:40] }}{% if m.code|length > 40 %}…{% endif %}</td>
-      <td class="mono">{{ m.gtin or '—' }}</td>
-      <td><span class="badge {{ 'b-ok' if m.status.value == 'IN_STOCK' else 'b-warn' }}">{{ m.status.value }}</span></td>
-      <td>{{ m.product_id or '—' }}</td>
-      <td>{% if m.sale_id %}<a href="/retail-admin/sales/{{ m.sale_id }}">#{{ m.sale_id }}</a>{% endif %}</td>
-      <td>{% if m.asl_synced %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
-      <td class="muted">{{ m.created_at.strftime('%d.%m %H:%M') }}</td>
-    </tr>
-    {% else %}<tr><td colspan="7" class="muted">Kod yo'q</td></tr>{% endfor %}
-  </table></div>
-  <div class="pager">
-    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
-    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
-    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+{% include "retail_admin/_nazorat.html" %}
+{%- set filtered = q or status_filter or date_from or date_to -%}
+<div class="mk nz">
+  <header class="mk-head">
+    <div class="mk-head-main">
+      <span class="mk-kicker">Nazorat</span>
+      <h2>Markirovka kodlari</h2>
+      <p>Markirovkali tovarning har bir donasida o‘z kodi bor. Kassa sotishda kodni skanerlaydi — kod «Sotilgan» bo‘lib chekka bog‘lanadi, qaytarilsa omborga qaytadi. Qaysi kod qayerda ekanini shu yerdan topasiz.</p>
+    </div>
+    <div class="mk-actions">
+      <a class="mk-btn ghost" href="?{{ qs(format='xlsx') }}" title="Excel (xlsx): filtr bo‘yicha hamma kod">{{ ico('excel') }}Excel</a>
+    </div>
+  </header>
+
+  {% if 'fiscal' in (allowed or []) %}
+  <div class="nz-note">{{ ico('info') }}
+    <span>Fiskal modul «bu kod allaqachon sotilgan» deb rad etgan kodlar bu ro‘yxatda emas — ular alohida sahifada, sababi va chek taqdiri bilan:
+      <a href="/retail-admin/fiscal/sold-codes" title="Fiskal modul «muomaladan chiqarilgan (sotilgan)» deb topgan kodlar — chek shu sabab chiqmagan yoki tovar chekdan chiqarilgan">Modul «sotilgan» degan kodlar →</a></span>
   </div>
+  {% endif %}
+
+  <nav class="mk-strip" aria-label="Kodlar holati">
+    <a class="mk-cell{{ ' on' if not status_filter }}" href="?{{ qs(status='') }}"><span class="k">Hammasi</span><span class="v">{{ counts.values()|sum }}</span><small>bazadagi kodlar</small></a>
+    {% for st, sub in (('IN_STOCK', 'sotuvga tayyor'), ('SOLD', 'chekka bog‘langan'), ('RETURNED', 'omborga qaytgan'), ('WRITTEN_OFF', 'foydalanilmaydi')) %}
+    <a class="mk-cell is-{{ ST_TONE[st] }}{{ ' on' if status_filter == st }}" href="?{{ qs(status=('' if status_filter == st else st)) }}">
+      <span class="k"><i class="mk-dot"></i>{{ ST[st] }}</span><span class="v">{{ counts.get(st, 0) }}</span><small>{{ sub }}</small></a>
+    {% endfor %}
+  </nav>
+
+  <section class="nz-panel">
+    <form class="toolbar nz-bar" method="get" action="/retail-admin/marking">
+      <label class="mk-search">{{ ico('search') }}<input type="search" name="q" value="{{ q }}" placeholder="Kod yoki GTIN…" aria-label="Qidirish"></label>
+      <label class="mk-pick{{ ' set' if status_filter }}">Holat
+        <select name="status" onchange="this.form.submit()">
+          <option value="">Barcha holatlar</option>
+          {% for st in statuses %}<option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ ST.get(st, st) }}</option>{% endfor %}
+        </select></label>
+      <label class="mk-pick{{ ' set' if date_from }}">Sanadan<input type="date" name="date_from" value="{{ date_from }}"></label>
+      <label class="mk-pick{{ ' set' if date_to }}">Sanagacha<input type="date" name="date_to" value="{{ date_to }}"></label>
+      <button type="submit" class="mk-btn ghost">Qo'llash</button>
+      {% if filtered %}<a class="mk-clear" href="/retail-admin/marking">Tozalash</a>{% endif %}
+      <span class="spacer"></span>
+      <span class="mk-count">{{ total }} ta kod</span>
+    </form>
+    <div class="tablewrap"><table>
+      <tr><th>{{ th_sort('code','Kod') }}</th><th>{{ th_sort('gtin','GTIN') }}</th>
+          <th>{{ th_sort('status','Holat') }}</th><th>Tovar</th><th>Sotuv</th>
+          <th title="ASL Belgisi (milliy markirovka tizimi) bilan almashinuv">ASL</th><th>{{ th_sort('created','Vaqt') }}</th></tr>
+      {% for m in codes %}
+      <tr>
+        <td class="nz-code" title="{{ m.code }}">{{ m.code[:40] }}{% if m.code|length > 40 %}…{% endif %}</td>
+        <td class="nz-code">{{ m.gtin or '—' }}</td>
+        <td><span class="mk-state s-{{ ST_TONE.get(m.status.value, 'mute') }}" title="{{ m.status.value }}">{{ ST.get(m.status.value, m.status.value) }}</span></td>
+        <td>{% if m.product_id %}<a href="/retail-admin/products/{{ m.product_id }}" class="nz-main">{{ product_names.get(m.product_id) or ('#' ~ m.product_id) }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if m.sale_id %}<a href="/retail-admin/sales/{{ m.sale_id }}">#{{ m.sale_id }}</a>{% endif %}</td>
+        <td>{% if m.asl_synced %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
+        <td class="nz-when">{{ m.created_at.strftime('%d.%m %H:%M') }}{% if m.sold_at %}<span class="nz-sub">sotildi {{ m.sold_at.strftime('%d.%m %H:%M') }}</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      {% if filtered %}{{ none_row(7, 'Filtrga mos kod topilmadi', 'Qidiruv so‘zini, holat yoki sanani o‘zgartirib ko‘ring.', 'search') }}
+      {% else %}{{ none_row(7, 'Kod yo‘q', 'Markirovkali tovar kirim qilinganda yoki kassada sotilganda kodlari shu yerda paydo bo‘ladi.', 'code') }}{% endif %}
+      {% endfor %}
+    </table></div>
+    {{ pager(page, has_next, qs) }}
+  </section>
 </div>
 {% endblock %}
