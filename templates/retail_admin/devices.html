@@ -1,0 +1,62 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qurilmalar — MXSell Retail{% endblock %}
+{% block heading %}Qurilmalar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/devices">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Nomi / UUID / model / user…" style="width:230px"></div>
+    <div><label>Platforma</label>
+      <select name="platform" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for pl in platforms %}
+        <option value="{{ pl }}" {% if platform_filter == pl %}selected{% endif %}>{{ pl }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>Holat</label>
+      <select name="active" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="1" {% if active_filter == '1' %}selected{% endif %}>Faol</option>
+        <option value="0" {% if active_filter == '0' %}selected{% endif %}>O'chiq</option>
+      </select></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or platform_filter or active_filter %}
+      <a class="btn ghost" href="/retail-admin/devices">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total }} ta qurilma</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th><th>UUID</th>
+        <th>{{ th_sort('platform','Platforma') }}</th><th>{{ th_sort('model','Model') }}</th>
+        <th>OS</th><th>{{ th_sort('app_version','Ilova versiyasi') }}</th>
+        <th>{{ th_sort('user','Foydalanuvchi') }}</th><th>{{ th_sort('active','Holat') }}</th>
+        <th>{{ th_sort('last_seen','Oxirgi faollik') }}</th></tr>
+    {% for d, username in rows %}
+    <tr>
+      <td>{{ d.id }}</td>
+      <td><b>{{ d.name }}</b></td>
+      <td class="mono">{{ d.device_uuid[:18] }}{% if d.device_uuid|length > 18 %}…{% endif %}</td>
+      <td>{{ d.platform or '' }}</td>
+      <td>{{ d.model or '' }}</td>
+      <td>{{ d.os_version or '' }}</td>
+      <td>{{ d.app_version or '' }}</td>
+      <td>{% if d.user_id %}<a href="/retail-admin/users/{{ d.user_id }}">{{ username }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if d.is_active %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">o'chiq</span>{% endif %}</td>
+      <td class="muted">{{ d.last_seen.strftime('%d.%m %H:%M') if d.last_seen else '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="10" class="muted">Qurilma yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MXSell Retail Admin{% endblock %}</title>
+<style>
+:root{
+  --bg:#f7f7f5; --card:#ffffff; --ink:#16181d; --ink2:#3f434c; --muted:#8a8f98;
+  --line:#e8e8e4; --line2:#f0f0ec;
+  --accent:#0d7490; --accent-ink:#0a5c73;
+  --ok:#177245; --okbg:#e8f5ee; --warn:#8a5a00; --warnbg:#fdf3dd;
+  --bad:#b3261e; --badbg:#fdecea; --info:#274f9e; --infobg:#e9effc;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.55}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--accent-ink)}
+
+.layout{display:flex;min-height:100vh}
+.sidebar{width:216px;background:var(--card);border-right:1px solid var(--line);flex-shrink:0;
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:20px 18px 16px;font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+.brand span{color:var(--accent)}
+.sidebar nav{padding:2px 8px 10px;flex:1}
+.sect{padding:16px 10px 5px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sidebar nav a{display:block;padding:7px 10px;border-radius:7px;color:var(--ink2);font-size:13px;margin:1px 0}
+.sidebar nav a:hover{background:var(--line2);color:var(--ink)}
+.sidebar nav a.active{background:var(--ink);color:#fff;font-weight:500}
+.foot{padding:14px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot b{color:var(--ink2);font-weight:600}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--bad)}
+
+.main{flex:1;min-width:0}
+.topbar{position:sticky;top:0;z-index:5;background:rgba(247,247,245,.88);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:14px 26px;display:flex;justify-content:space-between;align-items:center}
+.topbar h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
+.role{font-size:11px;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);
+  padding:3px 10px;border-radius:20px;background:var(--card)}
+.content{padding:24px 26px 60px;max-width:1240px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 20px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:13px;font-weight:650;letter-spacing:.02em;color:var(--ink2);
+  text-transform:uppercase;font-size:11.5px;letter-spacing:.08em}
+.grid{display:grid;gap:14px}
+.grid.cols4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.grid.cols2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.stat .n{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:12px;margin-top:3px}
+
+.tablewrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;
+  text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.b-ok{background:var(--okbg);color:var(--ok)}
+.b-warn{background:var(--warnbg);color:var(--warn)}
+.b-bad{background:var(--badbg);color:var(--bad)}
+.b-info{background:var(--infobg);color:var(--info)}
+.b-mute{background:var(--line2);color:var(--muted)}
+
+form.inline{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;font-weight:500}
+input,select,textarea{padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;
+  background:var(--card);color:var(--ink);transition:border-color .12s}
+input:hover,select:hover{border-color:#d0d0ca}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,116,144,.12)}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--ink)}
+button,.btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:8px 16px;
+  font-size:13px;cursor:pointer;font-weight:600;transition:opacity .12s}
+button:hover,.btn:hover{opacity:.85;color:#fff}
+button.ghost,.btn.ghost{background:var(--card);color:var(--ink2);border:1px solid var(--line);font-weight:500}
+button.ghost:hover,.btn.ghost:hover{border-color:#c9c9c2;opacity:1;color:var(--ink)}
+button.danger{background:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.flash{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:13px;font-weight:500}
+.flash.ok{background:var(--okbg);color:var(--ok)}
+.flash.err{background:var(--badbg);color:var(--bad)}
+.pager{display:flex;gap:8px;margin-top:14px;align-items:center}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
+
+/* toolbar: qidiruv + filtrlar + eksport bitta qatorda */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px}
+.toolbar .spacer{flex:1}
+.count-pill{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:20px;
+  padding:3px 10px;background:var(--line2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.agg{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin:8px 0 2px;
+  font-variant-numeric:tabular-nums}
+.agg b{color:var(--ink);font-weight:650}
+
+/* saralanadigan ustun sarlavhalari */
+th a{color:var(--muted);display:inline-flex;align-items:center;gap:3px}
+th a:hover{color:var(--ink)}
+th a.on{color:var(--ink)}
+th a .arr{font-size:9px}
+
+/* modal dialog (yaratish formalari) */
+dialog{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100% - 40px);
+  box-shadow:0 24px 70px rgba(22,24,29,.25);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(22,24,29,.45);backdrop-filter:blur(3px)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;
+  border-bottom:1px solid var(--line)}
+.dlg-head h3{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.dlg-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;
+  padding:2px 6px;line-height:1;border-radius:6px}
+.dlg-close:hover{background:var(--line2);color:var(--ink);opacity:1}
+.dlg-body{padding:20px 22px}
+.dlg-body form{display:grid;gap:13px}
+.dlg-body .row{display:flex;gap:12px;flex-wrap:wrap}
+.dlg-body .row > div{flex:1;min-width:140px}
+.dlg-body input:not([type=checkbox]),.dlg-body select{width:100%}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+
+/* ko'rinish almashtirgich: jadval / grid */
+.view-toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.view-toggle a{padding:7px 11px;color:var(--muted);font-size:13px;line-height:1;display:flex;align-items:center}
+.view-toggle a:hover{color:var(--ink)}
+.view-toggle a.on{background:var(--ink);color:#fff}
+
+/* item/grid ko'rinishi */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px;margin-top:12px}
+.item-card{border:1px solid var(--line);border-radius:10px;padding:14px 15px;background:var(--card);
+  display:flex;flex-direction:column;gap:7px;transition:border-color .12s}
+.item-card:hover{border-color:#c9c9c2}
+.item-card .t{font-weight:650;font-size:13.5px;letter-spacing:-.01em}
+.item-card .t a{color:var(--ink)}
+.item-card .t a:hover{color:var(--accent)}
+.item-card .kv{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.item-card .kv b{color:var(--ink);font-weight:600}
+.item-card .foot{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+
+/* ko'p tanlovli ro'yxat (aksiya tovarlari) */
+.checklist{border:1px solid var(--line);border-radius:8px;max-height:180px;overflow-y:auto;padding:8px 12px;display:grid;gap:6px}
+.checklist label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--ink2);font-weight:400;cursor:pointer}
+
+/* mini bar-chart (7 kun) */
+.chart{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:8px}
+.chart .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+.chart .bar i{display:block;width:100%;max-width:44px;background:var(--ink);border-radius:5px 5px 2px 2px;
+  min-height:2px;opacity:.88;transition:opacity .12s}
+.chart .bar:hover i{opacity:1;background:var(--accent)}
+.chart .bar span{font-size:10.5px;color:var(--muted)}
+@media(max-width:860px){.sidebar{width:170px}.content{padding:16px 14px 40px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">MXSell <span>Retail</span></div>
+    <nav>
+      <a href="/retail-admin/" {% if request.url.path == '/retail-admin/' %}class="active"{% endif %}>Bosh sahifa</a>
+      <div class="sect">Katalog</div>
+      <a href="/retail-admin/products" {% if '/products' in request.url.path %}class="active"{% endif %}>Tovarlar</a>
+      <a href="/retail-admin/catalog" {% if '/catalog' in request.url.path %}class="active"{% endif %}>Kategoriya · Brend</a>
+      <a href="/retail-admin/promotions" {% if '/promotions' in request.url.path %}class="active"{% endif %}>Aksiyalar</a>
+      <div class="sect">Savdo</div>
+      <a href="/retail-admin/sales" {% if request.url.path.startswith('/retail-admin/sales') %}class="active"{% endif %}>Sotuvlar</a>
+      <a href="/retail-admin/returns" {% if '/returns' in request.url.path %}class="active"{% endif %}>Qaytarishlar</a>
+      <a href="/retail-admin/customers" {% if '/customers' in request.url.path %}class="active"{% endif %}>Mijozlar</a>
+      <div class="sect">Infratuzilma</div>
+      <a href="/retail-admin/warehouses" {% if '/warehouses' in request.url.path %}class="active"{% endif %}>Omborlar</a>
+      <a href="/retail-admin/cashboxes" {% if '/cashboxes' in request.url.path %}class="active"{% endif %}>Kassalar</a>
+      <div class="sect">Tizim</div>
+      {% if is_sa %}
+      <a href="/retail-admin/companies" {% if '/companies' in request.url.path %}class="active"{% endif %}>Kompaniyalar</a>
+      {% endif %}
+      <a href="/retail-admin/branches" {% if '/branches' in request.url.path %}class="active"{% endif %}>Filiallar</a>
+      <a href="/retail-admin/users" {% if '/users' in request.url.path %}class="active"{% endif %}>Foydalanuvchilar</a>
+      <div class="sect">Nazorat</div>
+      <a href="/retail-admin/sync" {% if '/sync' in request.url.path %}class="active"{% endif %}>1C Sinxronizatsiya</a>
+      <a href="/retail-admin/marking" {% if '/marking' in request.url.path %}class="active"{% endif %}>Markirovka</a>
+      <a href="/retail-admin/fiscal" {% if '/fiscal' in request.url.path %}class="active"{% endif %}>Fiskal cheklar</a>
+      <div class="sect">Monitoring</div>
+      <a href="/retail-admin/sessions" {% if '/sessions' in request.url.path %}class="active"{% endif %}>Ish sessiyalari</a>
+      <a href="/retail-admin/devices" {% if '/devices' in request.url.path %}class="active"{% endif %}>Qurilmalar</a>
+      {% if is_sa %}
+      <a href="/retail-admin/api-logs" {% if '/api-logs' in request.url.path %}class="active"{% endif %}>API loglari</a>
+      <a href="/retail-admin/system" {% if '/system' in request.url.path %}class="active"{% endif %}>Tizim holati</a>
+      {% endif %}
+      <div class="sect">Xizmatlar</div>
+      <a href="/retail-admin/notifications" {% if '/notifications' in request.url.path %}class="active"{% endif %}>Bildirishnomalar</a>
+      <a href="/retail-admin/apps" {% if request.url.path.startswith('/retail-admin/apps') %}class="active"{% endif %}>Mobil ilovalar</a>
+      <a href="/retail-admin/desktop-updates" {% if request.url.path.startswith('/retail-admin/desktop-updates') %}class="active"{% endif %}>Desktop yangilanishlar</a>
+      <a href="/retail-admin/ai" {% if request.url.path.startswith('/retail-admin/ai') %}class="active"{% endif %}>MX Agent</a>
+    </nav>
+    <div class="foot">
+      <b>{{ user.username if user else '' }}</b><br>
+      <a href="/retail-admin/logout">Chiqish →</a>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <span class="role">{{ user.user_type.value if user else '' }}{% if not writable %} · faqat ko'rish{% endif %}</span>
+    </div>
+    <div class="content">
+      {% if msg %}<div class="flash ok">{{ msg }}</div>{% endif %}
+      {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<script>
+function openDlg(id){document.getElementById(id).showModal()}
+function openEditDlg(id, btn){
+  var dlg = document.getElementById(id);
+  var form = dlg.querySelector('form');
+  form.action = btn.dataset.action;
+  Object.keys(btn.dataset).forEach(function(k){
+    if (k === 'action') return;
+    var field = form.querySelector('[name="' + k + '"]');
+    if (!field) return;
+    if (field.type === 'checkbox') { field.checked = btn.dataset[k] === '1'; }
+    else { field.value = btn.dataset[k]; }
+  });
+  dlg.showModal();
+}
+document.addEventListener('click', function(e){
+  if (e.target.tagName === 'DIALOG') e.target.close();
+});
+</script>
+</body>
+</html>

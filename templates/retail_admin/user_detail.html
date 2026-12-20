@@ -1,0 +1,83 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ t.username }} — MXSell Retail{% endblock %}
+{% block heading %}Foydalanuvchi: {{ t.username }}{% endblock %}
+{% block content %}
+<div class="grid cols2">
+  <div class="card">
+    <h2>Ma'lumotlar {% if not editable %}<span class="badge b-mute">faqat ko'rish</span>{% endif %}</h2>
+    <form method="post" action="/retail-admin/users/{{ t.id }}/update">
+      <div style="display:grid;gap:12px">
+        <div class="dlg-body" style="padding:0">
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:140px"><label>Ism</label><input name="first_name" value="{{ t.first_name or '' }}"></div>
+          <div style="flex:1;min-width:140px"><label>Familiya</label><input name="last_name" value="{{ t.last_name or '' }}"></div>
+        </div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          <div style="flex:1;min-width:160px"><label>Email</label><input name="email" type="email" value="{{ t.email or '' }}"></div>
+          <div style="flex:1;min-width:140px"><label>Telefon</label><input name="phone_number" value="{{ t.phone_number or '' }}"></div>
+        </div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          <div style="flex:1;min-width:130px"><label>Rol</label>
+            <select name="user_type" {% if t.id == user.id %}disabled{% endif %}>
+              {% for r in roles %}<option value="{{ r }}" {% if t.user_type.value == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+            </select></div>
+          <div style="flex:1;min-width:130px"><label>Holat</label>
+            <select name="user_status" {% if t.id == user.id %}disabled{% endif %}>
+              {% for st in statuses %}<option value="{{ st }}" {% if t.user_status and t.user_status.value == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          {% if is_sa %}
+          <div style="flex:1;min-width:140px"><label>Kompaniya</label>
+            <select name="company_id"><option value="">—</option>
+              {% for c in companies %}<option value="{{ c.id }}" {% if t.company_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select></div>
+          {% endif %}
+          <div style="flex:1;min-width:140px"><label>Filial</label>
+            <select name="branch_id"><option value="">—</option>
+              {% for b in branches %}<option value="{{ b.id }}" {% if t.branch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+            </select></div>
+          <div style="flex:1;min-width:180px"><label>Manager</label>
+            <select name="manager_id"><option value="">—</option>
+              {% for m in managers %}
+              <option value="{{ m.id }}" {% if t.manager_id == m.id %}selected{% endif %}>
+                {{ m.first_name or m.username }} {{ m.last_name or '' }} [{{ m.user_type.value }}]{% if m.company_id %} ({{ company_names.get(m.company_id, '') }}){% endif %}
+              </option>
+              {% endfor %}
+            </select></div>
+        </div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+          <div style="flex:1;min-width:110px"><label>1C ID</label><input name="user_1c_id" value="{{ t.user_1c_id or '' }}"></div>
+          <div style="flex:1;min-width:130px"><label>1C login</label><input name="user_1c_login" value="{{ t.user_1c_login or '' }}"></div>
+          <div style="flex:1;min-width:130px"><label>1C parol</label><input name="user_1c_password" value="{{ t.user_1c_password or '' }}"></div>
+        </div>
+        <div style="margin-top:12px"><label>Yangi parol (bo'sh qoldirsangiz o'zgarmaydi)</label>
+          <input name="password" type="password" minlength="6" autocomplete="new-password" style="max-width:260px"></div>
+        </div>
+        {% if editable %}<div style="margin-top:4px"><button type="submit">Saqlash</button></div>{% endif %}
+      </div>
+    </form>
+    <p class="muted" style="margin-top:12px">
+      Username: <b>{{ t.username }}</b> · Ro'yxatdan o'tgan: {{ t.created_at.strftime('%d.%m.%Y') }}
+      {% if manager %}· Manager: <b>{{ manager.first_name or manager.username }} {{ manager.last_name or '' }}</b>{% endif %}
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Joylashuvlar tarixi (so'nggi 50)</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Vaqt</th><th class="num">Kenglik</th><th class="num">Uzunlik</th><th>Qurilma</th><th>Holat</th></tr>
+      {% for l in locations %}
+      <tr>
+        <td class="muted">{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
+        <td class="num mono">{{ '%.6f'|format(l.latitude) }}</td>
+        <td class="num mono">{{ '%.6f'|format(l.longitude) }}</td>
+        <td>{{ l.device_name or '' }}</td>
+        <td>{% if l.is_active %}<span class="badge b-ok">faol</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">Joylashuv ma'lumoti yo'q</td></tr>{% endfor %}
+    </table></div>
+    <p style="margin-top:10px"><a href="/retail-admin/users">← Foydalanuvchilar</a></p>
+  </div>
+</div>
+{% endblock %}

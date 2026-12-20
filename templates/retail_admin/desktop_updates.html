@@ -1,0 +1,124 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Desktop yangilanishlar — MXSell Retail{% endblock %}
+{% block heading %}Desktop yangilanishlar{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="toolbar">
+    <span class="count-pill">{{ releases|length }} ta reliz</span>
+    {% if latest %}
+    <span class="badge b-ok">Joriy: {{ latest.version }}</span>
+    {% if latest.mandatory %}<span class="badge b-bad">majburiy</span>{% endif %}
+    {% else %}
+    <span class="badge b-mute">Hali reliz yo'q</span>
+    {% endif %}
+    <div class="spacer"></div>
+    {% if deleted_count %}
+      {% if show_deleted %}
+      <a href="/retail-admin/desktop-updates" class="btn ghost">Faqat aktivlar</a>
+      {% else %}
+      <a href="/retail-admin/desktop-updates?deleted=1" class="btn ghost">Olib qo'yilganlar ({{ deleted_count }})</a>
+      {% endif %}
+    {% endif %}
+    {% if is_sa %}<button type="button" onclick="openDlg('dlg-new-release')">+ Yangi versiya yuklash</button>{% endif %}
+  </div>
+
+  <p class="muted" style="margin:10px 0 0;font-size:12px">
+    Desktop ilova <span class="mono">GET /api/v1/app/version</span> orqali eng oxirgi relizni oladi
+    (token talab qilinmaydi). ZIP fayllar MinIO'da saqlanadi, URL rejimi:
+    <span class="mono">{{ url_mode }}</span>. Eng oxirgi yuklangan reliz — joriy versiya.
+  </p>
+</div>
+
+<div class="card">
+  <div class="tablewrap"><table>
+    <tr>
+      <th>Versiya</th><th>Holat</th><th>O'zgarishlar</th>
+      <th>MinIO obyekti</th><th>Sana</th><th></th>
+    </tr>
+    {% for r in releases %}
+    <tr>
+      <td class="mono"><b>{{ r.version }}</b></td>
+      <td>
+        {% if r.deleted_at %}<span class="badge b-mute">olib qo'yilgan</span>
+        {% elif latest and r.id == latest.id %}<span class="badge b-ok">joriy</span>{% endif %}
+        {% if r.mandatory %}<span class="badge b-bad">majburiy</span>{% endif %}
+      </td>
+      <td style="max-width:280px">{{ r.notes or '—' }}</td>
+      <td class="mono muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.object_key }}</td>
+      <td class="muted">{{ r.created_at.strftime('%d.%m.%y %H:%M') }}</td>
+      <td style="white-space:nowrap">
+        <a class="btn ghost" href="/retail-admin/desktop-updates/{{ r.id }}/download">Yuklab olish</a>
+        {% if is_sa %}
+        {% if r.deleted_at %}
+        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/restore"
+              style="display:inline">
+          <button type="submit" class="ghost">Tiklash</button>
+        </form>
+        {% else %}
+        <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
+          data-action="/retail-admin/desktop-updates/{{ r.id }}/update"
+          data-notes="{{ r.notes or '' }}" data-mandatory="{{ '1' if r.mandatory else '0' }}"
+        >Tahrirlash</button>
+        {% if not (latest and r.id == latest.id) %}
+        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/republish"
+              style="display:inline" onsubmit="return confirm('{{ r.version }} qayta joriy qilinsinmi?')">
+          <button type="submit" class="ghost">Qayta joriy qilish</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/retail-admin/desktop-updates/{{ r.id }}/delete"
+              style="display:inline"
+              onsubmit="return confirm('{{ r.version }} ro\'yxatdan olib qo\'yilsinmi? Fayl saqlanadi, keyin tiklash mumkin.')">
+          <button type="submit" class="danger">O'chirish</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Hali versiya yuklanmagan</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+
+{% if is_sa %}
+<dialog id="dlg-new-release">
+  <div class="dlg-head"><h3>Yangi desktop versiya</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/desktop-updates/upload" enctype="multipart/form-data">
+      <div><label>Versiya *</label>
+        <input name="version" required placeholder="masalan 1.0.1"></div>
+      <div><label>ZIP fayl *</label>
+        <input type="file" name="file" accept=".zip,application/zip" required></div>
+      <div><label>O'zgarishlar</label>
+        <textarea name="notes" rows="3" placeholder="Nima yangilandi..."></textarea></div>
+      <div><label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" name="mandatory" value="1" style="width:auto">
+        Majburiy yangilanish (ilova o'tkazib yubora olmaydi)</label></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Yuklash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Relizni tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>O'zgarishlar</label><textarea name="notes" rows="3"></textarea></div>
+      <div><label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" name="mandatory" value="1" style="width:auto">
+        Majburiy yangilanish</label></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

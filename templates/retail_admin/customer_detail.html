@@ -1,0 +1,50 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ c.name }} — MXSell Retail{% endblock %}
+{% block heading %}Mijoz: {{ c.name }}{% endblock %}
+{% block content %}
+<div class="grid cols2">
+  <div class="card">
+    <h2>Ma'lumot</h2>
+    <p>Telefon: <b>{{ c.phone_number or '—' }}</b> · Karta: <span class="mono">{{ c.card_number or '—' }}</span></p>
+    <p>1C kodi: <span class="mono">{{ c.external_id or '—' }}</span></p>
+    <p>Balans:
+      <span class="badge {{ 'b-bad' if c.balance < 0 else 'b-ok' }}" style="font-size:14px">{{ c.balance|money }} so'm</span>
+      {% if c.balance < 0 %}<span class="muted">(mijoz qarzdor)</span>{% endif %}
+    </p>
+    {% set other = c.balances | rejectattr('currency', 'equalto', 'UZS') | list %}
+    {% if other %}
+    <p>Boshqa valyutalar:
+      {% for b in other %}
+      <span class="badge {{ 'b-bad' if b.amount < 0 else 'b-info' }}">{{ b.currency }}: {{ b.amount|money }}</span>
+      {% endfor %}
+    </p>
+    {% endif %}
+    {% if writable %}<h2>Tranzaksiya qo'shish</h2>
+    <form class="inline" method="post" action="/retail-admin/customers/{{ c.id }}/tx">
+      <div><label>Turi</label>
+        <select name="transaction_type">
+          {% for t in tx_types %}<option value="{{ t }}" {% if t == 'PAYMENT' %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select></div>
+      <div><label>Summa</label><input name="amount" required style="width:120px"></div>
+      <div><label>Izoh</label><input name="note" style="width:160px"></div>
+      <button type="submit">Qo'shish</button>
+    </form>
+    <p class="muted" style="margin-top:8px">PAYMENT/RETURN/BONUS balansni oshiradi, SALE kamaytiradi.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Tranzaksiyalar tarixi</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Turi</th><th class="num">Summa</th><th>Sotuv</th><th>Izoh</th><th>Vaqt</th></tr>
+      {% for t in transactions %}
+      <tr>
+        <td><span class="badge {{ 'b-bad' if t.transaction_type.value == 'SALE' else 'b-ok' }}">{{ t.transaction_type.value }}</span></td>
+        <td class="num">{{ t.amount|money }}</td>
+        <td>{% if t.sale_id %}<a href="/retail-admin/sales/{{ t.sale_id }}">#{{ t.sale_id }}</a>{% endif %}</td>
+        <td class="muted">{{ t.note or '' }}</td>
+        <td class="muted">{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">Tranzaksiya yo'q</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

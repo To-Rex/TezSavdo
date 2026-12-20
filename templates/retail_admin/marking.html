@@ -1,0 +1,54 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Markirovka — MXSell Retail{% endblock %}
+{% block heading %}Markirovka kodlari{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <p>
+    {% for st, n in counts.items() %}<span class="badge b-mute">{{ st }}: {{ n }}</span> {% endfor %}
+  </p>
+  <form class="toolbar" method="get" action="/retail-admin/marking">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Kod yoki GTIN…" style="width:200px"></div>
+    <div><label>Holat</label>
+      <select name="status" onchange="this.form.submit()">
+        <option value="">Barcha holatlar</option>
+        {% for st in statuses %}<option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select></div>
+    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or status_filter or date_from or date_to %}
+      <a class="btn ghost" href="/retail-admin/marking">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total }} ta kod</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('code','Kod') }}</th><th>{{ th_sort('gtin','GTIN') }}</th>
+        <th>{{ th_sort('status','Holat') }}</th><th>Tovar</th><th>Sotuv</th>
+        <th>ASL</th><th>{{ th_sort('created','Vaqt') }}</th></tr>
+    {% for m in codes %}
+    <tr>
+      <td class="mono">{{ m.code[:40] }}{% if m.code|length > 40 %}…{% endif %}</td>
+      <td class="mono">{{ m.gtin or '—' }}</td>
+      <td><span class="badge {{ 'b-ok' if m.status.value == 'IN_STOCK' else 'b-warn' }}">{{ m.status.value }}</span></td>
+      <td>{{ m.product_id or '—' }}</td>
+      <td>{% if m.sale_id %}<a href="/retail-admin/sales/{{ m.sale_id }}">#{{ m.sale_id }}</a>{% endif %}</td>
+      <td>{% if m.asl_synced %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">—</span>{% endif %}</td>
+      <td class="muted">{{ m.created_at.strftime('%d.%m %H:%M') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Kod yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

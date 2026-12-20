@@ -1,0 +1,83 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ p.name }} — MXSell Retail{% endblock %}
+{% block heading %}Tovar: {{ p.name }}{% endblock %}
+{% block content %}
+<div class="grid cols2">
+  <div class="card">
+    <h2>Ma'lumotlar</h2>
+    <form method="post" action="/retail-admin/products/{{ p.id }}/update">
+      <div style="display:grid;gap:10px">
+        <div><label>Nomi</label><input name="name" value="{{ p.name }}" required style="width:100%"></div>
+        <div class="inline" style="display:flex;gap:10px;flex-wrap:wrap">
+          <div><label>Birlik</label><input name="unit" value="{{ p.unit }}" style="width:90px"></div>
+          <div><label>QQS %</label><input name="vat_rate" value="{{ p.vat_rate }}" style="width:80px"></div>
+          <div><label>Kategoriya</label>
+            <select name="category_id"><option value="">—</option>
+              {% for c in categories %}<option value="{{ c.id }}" {% if p.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select></div>
+          <div><label>Brend</label>
+            <select name="brand_id"><option value="">—</option>
+              {% for b in brands %}<option value="{{ b.id }}" {% if p.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+            </select></div>
+        </div>
+        <div class="inline" style="display:flex;gap:10px;flex-wrap:wrap">
+          <div><label>Artikul (SKU)</label><input name="sku" value="{{ p.sku or '' }}" style="width:120px"></div>
+          <div><label>MXIK kodi</label><input name="mxik_code" value="{{ p.mxik_code or '' }}" style="width:160px"></div>
+          <div><label>GTIN</label><input name="gtin" value="{{ p.gtin or '' }}" style="width:140px"></div>
+        </div>
+        <div style="display:flex;gap:18px">
+          <label><input type="checkbox" name="is_active" value="1" {% if p.is_active %}checked{% endif %}> Aktiv</label>
+          <label><input type="checkbox" name="is_weighted" value="1" {% if p.is_weighted %}checked{% endif %}> Tarozili</label>
+          <label><input type="checkbox" name="is_marked" value="1" {% if p.is_marked %}checked{% endif %}> Markirovkali</label>
+        </div>
+        <div class="muted">1C kodi: <span class="mono">{{ p.external_id or '—' }}</span></div>
+        {% if writable %}<div><button type="submit">Saqlash</button></div>{% endif %}
+      </div>
+    </form>
+    {% if writable %}<form method="post" action="/retail-admin/products/{{ p.id }}/delete" style="margin-top:12px"
+          onsubmit="return confirm('Tovar o\'chirilsinmi? (soft delete — tarix saqlanadi)')">
+      <button type="submit" class="danger">O'chirish</button>
+    </form>{% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Shtrix-kodlar</h2>
+      {% for b in p.barcodes %}<span class="badge b-mute mono">{{ b.barcode }}</span> {% endfor %}
+      {% if writable %}<form class="inline" method="post" action="/retail-admin/products/{{ p.id }}/barcode" style="margin-top:10px">
+        <input name="barcode" placeholder="Yangi shtrix-kod" required style="width:180px">
+        <button type="submit">Qo'shish</button>
+      </form>{% endif %}
+    </div>
+    <div class="card">
+      <h2>Narxlar</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Filial</th><th class="num">Narx</th><th class="num">Tarozi sloti</th></tr>
+        {% for pr in p.prices %}
+        <tr><td>{% if pr.branch_id %}#{{ pr.branch_id }}{% else %}Umumiy{% endif %}</td>
+            <td class="num">{{ pr.price|money }}</td>
+            <td class="num">{{ pr.scale_plu if pr.scale_plu else '—' }}</td></tr>
+        {% else %}<tr><td colspan="3" class="muted">Narx kiritilmagan</td></tr>{% endfor %}
+      </table></div>
+      {% if writable %}<form class="inline" method="post" action="/retail-admin/products/{{ p.id }}/price" style="margin-top:10px">
+        <div><label>Narx</label><input name="price" style="width:120px" placeholder="o'zgarmasin — bo'sh"></div>
+        <div><label>Tarozi sloti (1–65535)</label><input name="scale_plu" style="width:110px" placeholder="—"></div>
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">Umumiy</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+        <button type="submit">Saqlash</button>
+      </form>{% endif %}
+    </div>
+    <div class="card">
+      <h2>Ombor qoldiqlari</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Ombor</th><th class="num">Qoldiq</th></tr>
+        {% for st, wname in stocks %}
+        <tr><td>{{ wname }}</td><td class="num">{{ st.quantity }}</td></tr>
+        {% else %}<tr><td colspan="2" class="muted">Qoldiq yo'q</td></tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

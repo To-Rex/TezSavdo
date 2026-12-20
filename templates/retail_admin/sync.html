@@ -1,0 +1,83 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}1C Sinxronizatsiya — MXSell Retail{% endblock %}
+{% block heading %}1C Sinxronizatsiya{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <p>
+    <span class="badge b-warn">PENDING: {{ counts.get('PENDING', 0) }}</span>
+    <span class="badge b-info">PROCESSING: {{ counts.get('PROCESSING', 0) }}</span>
+    <span class="badge b-ok">DONE: {{ counts.get('DONE', 0) }}</span>
+    <span class="badge b-bad">FAILED: {{ counts.get('FAILED', 0) }}</span>
+  </p>
+  <form class="toolbar" method="get" action="/retail-admin/sync">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="1C kodi / obyekt ID / xato…" style="width:210px"></div>
+    <div><label>Holat</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Barchasi</option>
+      {% for st in statuses %}
+      <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select></div>
+    <div><label>Obyekt turi</label>
+    <select name="entity" onchange="this.form.submit()">
+      <option value="">Barchasi</option>
+      {% for e in entity_types %}
+      <option value="{{ e }}" {% if entity_filter == e %}selected{% endif %}>{{ e }}</option>
+      {% endfor %}
+    </select></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or status_filter or entity_filter %}
+      <a class="btn ghost" href="/retail-admin/sync">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total }} ta yozuv</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('entity','Obyekt') }}</th>
+        <th>Raqam</th><th>{{ th_sort('status','Holat') }}</th>
+        <th class="num">{{ th_sort('attempts','Urinish') }}</th><th>Xato</th>
+        <th>{{ th_sort('created','Vaqt') }}</th><th></th></tr>
+    {% for q in queue %}
+    <tr>
+      <td>{{ q.id }}</td>
+      <td>{{ q.entity_type.value }}</td>
+      <td class="mono">{{ q.external_id or q.entity_id }}</td>
+      <td><span class="badge {{ 'b-ok' if q.status.value == 'DONE' else ('b-bad' if q.status.value == 'FAILED' else 'b-warn') }}">{{ q.status.value }}</span></td>
+      <td>{{ q.attempts }}</td>
+      <td class="muted" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ q.error or '' }}">{{ (q.error or '')[:60] }}</td>
+      <td class="muted">{{ q.created_at.strftime('%d.%m %H:%M') }}</td>
+      <td>{% if q.status.value == 'FAILED' and writable %}
+        <form method="post" action="/retail-admin/sync/{{ q.id }}/retry">
+          <button type="submit" class="ghost">Qayta yuborish</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="muted">Navbat bo'sh</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?page={{ page - 1 }}&status={{ status_filter }}">← Oldingi</a>{% endif %}
+    {% if has_next %}<a class="btn ghost" href="?page={{ page + 1 }}&status={{ status_filter }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <h2>So'nggi jurnallar</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Yo'nalish</th><th>Obyekt</th><th>Holat</th><th>Xabar</th><th>Vaqt</th></tr>
+    {% for l in logs %}
+    <tr>
+      <td><span class="badge b-info">{{ l.direction.value }}</span></td>
+      <td>{{ l.entity_type or '' }} {{ l.entity_id or '' }}</td>
+      <td>{{ l.status or '' }}</td>
+      <td class="muted">{{ (l.message or '')[:90] }}</td>
+      <td class="muted">{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="muted">Jurnal bo'sh</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

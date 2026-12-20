@@ -1,0 +1,43 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}MX Agent — MXSell Retail{% endblock %}
+{% block heading %}MX Agent (AI tahlil){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Savol bering</h2>
+  <form method="post" action="/retail-admin/ai" class="toolbar">
+    <input name="question" required placeholder="Masalan: bugun nechta sotuv bo'ldi? Eng ko'p sotilgan tovar qaysi?"
+           value="{{ question }}" style="flex:1;min-width:260px" autofocus>
+    <button type="submit">So'rash</button>
+  </form>
+  <p class="muted" style="margin:8px 0 0">AI ma'lumotlar omboriga faqat o'qish (SELECT) so'rovlarini beradi.</p>
+</div>
+
+{% if error %}
+<div class="card"><div class="flash err" style="margin:0">{{ error }}</div></div>
+{% endif %}
+
+{% if result %}
+<div class="card">
+  <h2>Javob</h2>
+  <div style="white-space:pre-wrap;line-height:1.7">{{ result.get('answer') or result.get('formatted') or '—' }}</div>
+  {% if result.get('sql') %}
+  <details style="margin-top:14px">
+    <summary class="muted" style="cursor:pointer">SQL so'rovni ko'rish</summary>
+    <pre class="mono" style="background:var(--line2);padding:12px;border-radius:8px;overflow-x:auto;margin:8px 0 0">{{ result['sql'] }}</pre>
+  </details>
+  {% endif %}
+  {% if result.get('data') %}
+  <details style="margin-top:8px">
+    <summary class="muted" style="cursor:pointer">Ma'lumotlar ({{ result.get('count', result['data']|length) }} qator)</summary>
+    <div class="tablewrap" style="margin-top:8px"><table>
+      {% set first = result['data'][0] %}
+      <tr>{% for k in first.keys() %}<th>{{ k }}</th>{% endfor %}</tr>
+      {% for row in result['data'][:50] %}
+      <tr>{% for v in row.values() %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table></div>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

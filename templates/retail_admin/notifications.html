@@ -1,0 +1,98 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Bildirishnomalar — MXSell Retail{% endblock %}
+{% block heading %}Bildirishnomalar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/notifications">
+    <div><label>Qidirish</label><input name="q" value="{{ q }}" placeholder="Sarlavha / xabar / muallif…" style="width:210px"></div>
+    {% if is_sa %}
+    <div><label>Kompaniya</label>
+      <select name="company" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="none" {% if company_filter == 'none' %}selected{% endif %}>— kompaniyasiz —</option>
+        {% for c in companies %}
+        <option value="{{ c.id }}" {% if company_filter == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select></div>
+    {% endif %}
+    <div><label>Kimga</label>
+      <select name="role" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="all" {% if role_filter == 'all' %}selected{% endif %}>Hammaga</option>
+        {% for r in roles %}
+        <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or company_filter or role_filter %}
+      <a class="btn ghost" href="/retail-admin/notifications">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total }} ta</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi bildirishnoma</button>{% endif %}
+  </form>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('created','Sana') }}</th><th>{{ th_sort('title','Sarlavha') }}</th>
+        <th>Xabar</th><th>{{ th_sort('author','Muallif') }}</th><th>Kimga</th>
+        <th>Kompaniya</th>{% if writable %}<th></th>{% endif %}</tr>
+    {% for n in notifications %}
+    <tr>
+      <td class="muted">{{ n.date or n.created_at.strftime('%d.%m.%Y') }}</td>
+      <td><b>{{ n.title }}</b></td>
+      <td class="muted" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ n.message or '' }}">{{ (n.message or '')[:70] }}</td>
+      <td>{{ n.author or '' }}</td>
+      <td>{% if n.user_type %}<span class="badge b-info">{{ n.user_type }}</span>{% else %}<span class="badge b-mute">Barcha</span>{% endif %}</td>
+      <td>{{ company_names.get(n.company_id, '—') }}</td>
+      {% if writable %}
+      <td>
+        <form method="post" action="/retail-admin/notifications/{{ n.id }}/delete"
+              onsubmit="return confirm('Bildirishnoma o\'chirilsinmi?')">
+          <button type="submit" class="ghost">O'chirish</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Bildirishnoma yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-new">
+  <div class="dlg-head"><h3>Yangi bildirishnoma</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/notifications/create">
+      <div><label>Sarlavha *</label><input name="title" required></div>
+      <div><label>Xabar</label><textarea name="message" rows="4" style="width:100%"></textarea></div>
+      <div class="row">
+        <div><label>Muallif</label><input name="author" value="{{ user.username }}"></div>
+        <div><label>Foydalanuvchi turi (bo'sh = barcha)</label>
+          <select name="user_type"><option value="">Barcha</option>
+            {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+          </select></div>
+      </div>
+      {% if is_sa %}
+      <div><label>Kompaniya (bo'sh = barcha)</label>
+        <select name="company_id"><option value="">Barcha kompaniyalar</option>
+          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Yuborish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

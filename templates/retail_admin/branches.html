@@ -1,0 +1,126 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Filiallar — MXSell Retail{% endblock %}
+{% block heading %}Filiallar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% set view = request.query_params.get('view', 'table') %}
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/branches">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:190px"></div>
+    {% if is_sa %}
+    <div><label>Kompaniya</label>
+      <select name="company" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="none" {% if company_filter == 'none' %}selected{% endif %}>— kompaniyasiz —</option>
+        {% for c in companies %}
+        <option value="{{ c.id }}" {% if company_filter == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select></div>
+    {% endif %}
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or company_filter %}<a class="btn ghost" href="/retail-admin/branches">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ branches|length }} ta filial</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    <span class="view-toggle">
+      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
+    </span>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi filial</button>{% endif %}
+  </form>
+
+  {% if view == 'grid' %}
+  <div class="cards">
+    {% for b in branches %}
+    <div class="item-card">
+      <div class="t">{{ b.name }}</div>
+      <div class="kv"><span>Kompaniya</span><b>{{ company_names.get(b.company_id, '—') }}</b></div>
+      <div class="kv"><span>1C kodi</span><span>{{ b.external_id or '—' }}</span></div>
+      <div class="kv"><span>ID</span><span>{{ b.id }}</span></div>
+    </div>
+    {% else %}<p class="muted">Filial yo'q</p>{% endfor %}
+  </div>
+  {% else %}
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
+        <th>{{ th_sort('external_id','1C kodi') }}</th>
+        <th>{{ th_sort('company','Kompaniya') }}</th>{% if writable %}<th></th>{% endif %}</tr>
+    {% for b in branches %}
+    <tr>
+      <td>{{ b.id }}</td>
+      <td><b>{{ b.name }}</b></td>
+      <td>{{ b.external_id or '—' }}</td>
+      <td>{{ company_names.get(b.company_id, '—') }}</td>
+      {% if writable %}
+      <td>
+        <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
+          data-action="/retail-admin/branches/{{ b.id }}/update" data-name="{{ b.name }}"
+          data-external_id="{{ b.external_id or '' }}"
+          data-company_id="{{ b.company_id or '' }}"
+        >Tahrirlash</button>
+        {% if is_sa %}<a class="btn ghost" href="/retail-admin/branches/{{ b.id }}/reset"
+           title="Sotuvlari, narxlari va qoldig'ini tozalash" style="color:#b3261e">Tozalash…</a>{% endif %}
+      </td>
+      {% endif %}
+    </tr>
+    {% else %}<tr><td colspan="5" class="muted">Filial yo'q</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+</div>
+
+{% if writable %}
+<dialog id="dlg-new">
+  <div class="dlg-head"><h3>Yangi filial</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/branches/create">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div><label>1C kodi (external_id)</label>
+        <input name="external_id" placeholder="masalan F-01 — 1C dagi filial kodi"></div>
+      {% if is_sa %}
+      <div><label>Kompaniya</label>
+        <select name="company_id"><option value="">—</option>
+          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></div>
+      {% else %}
+      <p class="muted" style="margin:0">Filial avtomatik sizning kompaniyangizga bog'lanadi.</p>
+      {% endif %}
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+
+{% if writable %}
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Filialni tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div><label>1C kodi (external_id)</label>
+        <input name="external_id" placeholder="masalan F-01"></div>
+      {% if is_sa %}
+      <div><label>Kompaniya</label>
+        <select name="company_id"><option value="">—</option>
+          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

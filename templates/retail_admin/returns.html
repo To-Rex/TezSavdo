@@ -1,0 +1,64 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Qaytarishlar — MXSell Retail{% endblock %}
+{% block heading %}Qaytarishlar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/returns">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Qaytarish / sotuv raqami…" style="width:200px"></div>
+    <div><label>Filial</label>
+      <select name="branch_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>1C</label>
+      <select name="synced" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="1" {% if synced == '1' %}selected{% endif %}>Yuborilgan</option>
+        <option value="0" {% if synced == '0' %}selected{% endif %}>Navbatda</option>
+      </select></div>
+    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or branch_id or synced or date_from or date_to %}
+      <a class="btn ghost" href="/retail-admin/returns">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ agg_count }} ta · {{ agg_sum|money }}</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>Raqam</th>
+        <th>{{ th_sort('sale','Sotuv') }}</th>
+        <th class="num">{{ th_sort('total','Summa') }}</th>
+        <th class="num">Chegirma</th>
+        <th>Sabab</th><th class="num">Pozitsiya</th><th>1C</th>
+        <th>{{ th_sort('created','Vaqt') }}</th></tr>
+    {% for r in returns %}
+    <tr>
+      <td>{{ r.id }}</td>
+      <td class="mono">{{ r.external_id }}</td>
+      <td><a href="/retail-admin/sales/{{ r.sale_id }}">#{{ r.sale_id }}</a></td>
+      <td class="num">{{ r.total_amount|money }}</td>
+      <td class="num">{{ r.discount_amount|money }}</td>
+      <td>{{ r.reason or '' }}</td>
+      <td class="num">{{ r.items|length }}</td>
+      <td>{% if r.synced_to_1c %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}</td>
+      <td class="muted">{{ r.created_at.strftime('%d.%m %H:%M') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="9" class="muted">Qaytarish yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

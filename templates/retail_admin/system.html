@@ -1,0 +1,40 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Tizim holati — MXSell Retail{% endblock %}
+{% block heading %}Tizim holati{% endblock %}
+{% block content %}
+{% if sys_err %}<div class="flash err">{{ sys_err }}</div>{% endif %}
+
+{% if sys %}
+<div class="grid cols4">
+  <div class="stat"><div class="n">{{ '%.0f'|format(sys.cpu.percent_usage) }}%</div><div class="l">CPU ({{ sys.cpu.total_cores }} yadro)</div></div>
+  <div class="stat"><div class="n">{{ '%.0f'|format(sys.memory.percent) }}%</div><div class="l">Xotira ({{ '%.1f'|format(sys.memory.used / 1073741824) }} / {{ '%.1f'|format(sys.memory.total / 1073741824) }} GB)</div></div>
+  <div class="stat"><div class="n">{{ '%.0f'|format(sys.disks[0].percent if sys.disks else 0) }}%</div><div class="l">Disk</div></div>
+  <div class="stat"><div class="n" style="font-size:15px">{{ '%.0f'|format(sys.system.uptime_seconds / 3600) }} soat</div><div class="l">Uptime · {{ sys.system.hostname }}</div></div>
+</div>
+{% endif %}
+
+{% if db %}
+<div class="grid cols4" style="margin-top:14px">
+  <div class="stat"><div class="n" style="font-size:17px">{{ db.database_size }}</div><div class="l">Baza hajmi</div></div>
+  <div class="stat"><div class="n">{{ db.total_tables }}</div><div class="l">Jadvallar</div></div>
+  <div class="stat"><div class="n">{{ db.active_connections }}/{{ db.max_connections }}</div><div class="l">Ulanishlar</div></div>
+  <div class="stat"><div class="n">{{ '%.1f'|format(db.cache_hit_ratio) }}%</div><div class="l">Kesh samaradorligi</div></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>Eng katta jadvallar</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Jadval</th><th class="num">Qatorlar</th><th class="num">Umumiy hajm</th><th class="num">Indeks</th></tr>
+    {% for t in db.tables[:15] %}
+    <tr>
+      <td class="mono">{{ t.table_name }}</td>
+      <td class="num">{{ t.row_count }}</td>
+      <td class="num">{{ t.total_size }}</td>
+      <td class="num">{{ t.index_size }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  <p class="muted" style="margin-top:8px">PostgreSQL {{ db.server_version }} · {{ db.database_name }}</p>
+</div>
+{% endif %}
+{% endblock %}

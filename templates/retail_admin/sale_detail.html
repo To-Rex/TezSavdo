@@ -1,0 +1,128 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Sotuv {{ s.external_id }} — MXSell Retail{% endblock %}
+{% block heading %}Sotuv {{ s.external_id }}{% endblock %}
+{% block content %}
+<div class="grid cols2">
+  <div class="card">
+    <h2>Umumiy</h2>
+    <p>Summa: <b>{{ s.total_amount|money }} so'm</b> · Chegirma: {{ s.discount_amount|money }}</p>
+    <p>Holat: <span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ s.status.value }}</span>
+       · Fiskal: <span class="badge b-mute">{{ s.fiscal_status.value }}</span>
+       · 1C: {% if s.synced_to_1c %}<span class="badge b-ok">yuborilgan{% if s.onec_document_id %} ({{ s.onec_document_id }}){% endif %}</span>{% else %}<span class="badge b-mute">navbatda</span>{% endif %}</p>
+    <p class="muted">Sotilgan vaqt: {{ s.sold_at.strftime('%d.%m.%Y %H:%M') if s.sold_at else '—' }} ·
+       Serverga kelgan: {{ s.created_at.strftime('%d.%m.%Y %H:%M') }}
+       {% if s.revision %} · <span class="badge b-warn">tahrirlangan · v{{ s.revision }}</span>
+       {{ s.edited_at.strftime('%d.%m.%Y %H:%M') if s.edited_at else '' }}{% if s.edited_by %} · {{ s.edited_by }}{% endif %}{% endif %}</p>
+    {% if s.status.value == 'CANCELLED' %}
+    <p><span class="badge b-bad">Bekor qilingan</span>
+       {{ s.cancelled_at.strftime('%d.%m.%Y %H:%M') if s.cancelled_at else '' }}
+       {% if s.cancelled_by %}· kim: <b>{{ s.cancelled_by }}</b>{% endif %}
+       {% if s.cancel_reason %}· sabab: {{ s.cancel_reason }}{% endif %}</p>
+    <p class="muted">Tovar omborga qaytgan, mijoz qarzi yopilgan, hisobotlarga kirmaydi.</p>
+    {% endif %}
+    {% if customer %}<p>Mijoz: <a href="/retail-admin/customers/{{ customer.id }}">{{ customer.name }}</a></p>{% endif %}
+
+    <h2>Tovarlar</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Tovar</th><th class="num">Miqdor</th><th class="num">Narx</th><th class="num">Chegirma</th><th class="num">Summa</th></tr>
+      {% for i in s.items %}
+      <tr>
+        <td>{{ product_names.get(i.product_id, '#' ~ i.product_id) }}</td>
+        <td class="num">{{ i.quantity }}</td>
+        <td class="num">{{ i.price|money }}</td>
+        <td class="num">{{ i.discount|money }}</td>
+        <td class="num">{{ i.amount|money }}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+
+    <h2 style="margin-top:12px">To'lovlar</h2>
+    {% for p in s.payments %}<span class="badge b-info">{{ p.payment_type.value }}: {{ p.amount|money }}</span> {% else %}<span class="muted">To'lov yo'q</span>{% endfor %}
+  </div>
+
+  <div>
+    {% if s.returns %}
+    <div class="card">
+      <h2>Qaytarishlar</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Raqam</th><th class="num">Summa</th><th>Sabab</th><th>Vaqt</th></tr>
+        {% for r in s.returns %}
+        <tr><td class="mono">{{ r.external_id }}</td><td class="num">{{ r.total_amount|money }}</td>
+            <td>{{ r.reason or '' }}</td><td class="muted">{{ r.created_at.strftime('%d.%m %H:%M') }}</td></tr>
+        {% endfor %}
+      </table></div>
+    </div>
+    {% endif %}
+    {% if revisions %}
+    <div class="card">
+      <h2>O'zgarishlar tarixi</h2>
+      <p class="muted">Har tahrirda oldingi holat to'liq saqlanadi; hech narsa o'chirilmaydi.</p>
+      <div class="tablewrap"><table>
+        <tr><th>v</th><th>Vaqt</th><th>Kim</th><th>Sabab</th><th>Nima o'zgardi</th></tr>
+        {% for r in revisions %}
+        <tr>
+          <td class="mono">{{ r.revision }}</td>
+          <td class="muted" style="white-space:nowrap">{{ r.changed_at.strftime('%d.%m %H:%M') }}</td>
+          <td>{{ r.changed_by or '—' }} <span class="badge b-mute">{{ r.source }}</span></td>
+          <td>{{ r.reason or '' }}</td>
+          <td>
+            {% for name, ch in (r.diff.get('fields') or {}).items() %}
+              <div><b>{{ name }}</b>: {{ ch.get('from') if ch.get('from') is not none else '—' }} → {{ ch.get('to') if ch.get('to') is not none else '—' }}</div>
+            {% endfor %}
+            {% for it in (r.diff.get('items') or []) %}
+              <div><b>{{ it.product_external_id or it.product_id }}</b>:
+                {% if it['from'] %}{{ it['from'].quantity }} × {{ it['from'].price }}{% else %}—{% endif %}
+                → {% if it.to %}{{ it.to.quantity }} × {{ it.to.price }}{% else %}olib tashlandi{% endif %}</div>
+            {% endfor %}
+            {% if r.diff.get('payments') %}
+              <div><b>to'lovlar</b>:
+                {% for p in r.diff.payments['from'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %}
+                → {% for p in r.diff.payments['to'] %}{{ p.payment_type }} {{ p.amount }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+            {% endif %}
+            {% for sc in (r.diff.get('stock_changes') or []) %}
+              <div class="muted">ombor {{ sc.warehouse_external_id or sc.warehouse_id }}: {{ sc.product_external_id or sc.product_id }} {{ sc.delta }} → {{ sc.new_quantity }}</div>
+            {% endfor %}
+            {% if r.diff.get('customer_debt_delta') and r.diff.customer_debt_delta != '0' and r.diff.customer_debt_delta != '0.00' %}
+              <div class="muted">mijoz qarzi: {{ r.diff.customer_debt_delta }}</div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </table></div>
+    </div>
+    {% endif %}
+    {% if marking_codes %}
+    <div class="card">
+      <h2>Markirovka kodlari</h2>
+      {% for m in marking_codes %}<div class="mono" style="margin:4px 0">{{ m.code[:44] }}{% if m.code|length > 44 %}…{% endif %} <span class="badge b-mute">{{ m.status.value }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if fiscal_receipts %}
+    <div class="card">
+      <h2>Fiskal cheklar</h2>
+      <div class="tablewrap"><table>
+        <tr><th>№</th><th>Fiskal raqam</th><th>Holat</th><th>Urinishlar</th></tr>
+        {% for f in fiscal_receipts %}
+        <tr><td>{{ f.id }}</td><td class="mono">{{ f.fiscal_number or '—' }}</td>
+            <td><span class="badge b-mute">{{ f.status.value }}</span></td><td>{{ f.attempts }}</td></tr>
+        {% endfor %}
+      </table></div>
+    </div>
+    {% endif %}
+    {% if s.status.value == 'COMPLETED' and writable %}
+    <div class="card">
+      <h2>Bekor qilish (storno)</h2>
+      <p class="muted">Adashib urilgan sotuv uchun. Sotuv o'chirilmaydi: holati «CANCELLED» bo'ladi,
+         tovar omborga qaytadi, mijozning shu sotuvdan qolgan qarzi yopiladi, 1C ga «CANCEL» boradi.
+         Naqd/karta pulini kassir mijozga qaytaradi. Qaytarish hujjati bor sotuv bekor qilinmaydi.</p>
+      <form method="post" action="/retail-admin/sales/{{ s.id }}/cancel"
+            onsubmit="return confirm('{{ s.external_id }} sotuvi bekor qilinsinmi? Tovar omborga qaytadi.')">
+        <div><label>Sabab</label><input name="reason" maxlength="500" placeholder="Kassir adashib urgan" style="width:100%"></div>
+        <button type="submit" class="danger" style="margin-top:8px">Sotuvni bekor qilish</button>
+      </form>
+    </div>
+    {% endif %}
+    <p><a href="/retail-admin/sales">← Sotuvlar ro'yxati</a></p>
+  </div>
+</div>
+{% endblock %}

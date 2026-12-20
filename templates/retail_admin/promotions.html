@@ -1,0 +1,182 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Aksiyalar — MXSell Retail{% endblock %}
+{% block heading %}Aksiyalar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% set view = request.query_params.get('view', 'table') %}
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/promotions">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Nomi / 1C kodi…" style="width:180px"></div>
+    <div><label>Filial</label>
+      <select name="branch_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="none" {% if branch_id == 'none' %}selected{% endif %}>— barcha filiallar —</option>
+        {% for b in branches %}
+        <option value="{{ b.id }}" {% if branch_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>Turi</label>
+      <select name="type" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for t in discount_types %}
+        <option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label>Holat</label>
+      <select name="active" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        <option value="1" {% if active_filter == '1' %}selected{% endif %}>Aktiv</option>
+        <option value="0" {% if active_filter == '0' %}selected{% endif %}>To'xtatilgan</option>
+      </select></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or branch_id or active_filter or type_filter %}
+      <a class="btn ghost" href="/retail-admin/promotions">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ promotions|length }} ta aksiya</span>
+    <span class="view-toggle">
+      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
+    </span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    {% if writable %}<button type="button" onclick="openDlg('dlg-new')">+ Yangi aksiya</button>{% endif %}
+  </form>
+
+  {% if view == 'grid' %}
+  <div class="cards">
+    {% for pr in promotions %}
+    <div class="item-card">
+      <div class="t">{{ pr.name }}</div>
+      <div class="kv"><span>Turi</span><b>{{ pr.discount_type.value }}</b></div>
+      <div class="kv"><span>Qiymat</span><b>{{ pr.value|money }}</b></div>
+      <div class="kv"><span>Tovarlar</span><b>{{ pr.products|length }} ta</b></div>
+      <div class="kv"><span>Filial</span><span>{{ branch_names.get(pr.branch_id, 'barchasi') }}</span></div>
+      <div class="foot">
+        {% if pr.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">to'xtatilgan</span>{% endif %}
+        {% if writable %}
+        <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle">
+          <button type="submit" class="ghost" style="padding:4px 9px;font-size:12px">{{ "To'xtatish" if pr.is_active else "Yoqish" }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}<p class="muted">Aksiya yo'q</p>{% endfor %}
+  </div>
+  {% else %}
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
+        <th>{{ th_sort('value','Turi / qiymat') }}</th>
+        <th>{{ th_sort('start','Muddat') }}</th>
+        <th>Filial</th><th class="num">Tovarlar</th>
+        <th>{{ th_sort('active','Holat') }}</th><th></th></tr>
+    {% for pr in promotions %}
+    <tr>
+      <td>{{ pr.id }}</td>
+      <td><b>{{ pr.name }}</b>{% if pr.external_id %}<div class="muted mono">{{ pr.external_id }}</div>{% endif %}</td>
+      <td>{{ pr.discount_type.value }} · {{ pr.value|money }}</td>
+      <td class="muted">
+        {{ pr.start_date.strftime('%d.%m.%Y') if pr.start_date else '—' }}
+        → {{ pr.end_date.strftime('%d.%m.%Y') if pr.end_date else '—' }}</td>
+      <td>{{ branch_names.get(pr.branch_id, 'barchasi') }}</td>
+      <td class="num">{{ pr.products|length }}</td>
+      <td>{% if pr.is_active %}<span class="badge b-ok">aktiv</span>{% else %}<span class="badge b-mute">to'xtatilgan</span>{% endif %}</td>
+      <td>
+        {% if writable %}
+        <div style="display:flex;gap:6px">
+          <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
+            data-action="/retail-admin/promotions/{{ pr.id }}/update"
+            data-name="{{ pr.name }}" data-discount_type="{{ pr.discount_type.value }}"
+            data-value="{{ pr.value }}" data-branch_id="{{ pr.branch_id or '' }}"
+            data-start_date="{{ pr.start_date.strftime('%Y-%m-%d') if pr.start_date else '' }}"
+            data-end_date="{{ pr.end_date.strftime('%Y-%m-%d') if pr.end_date else '' }}"
+          >Tahrirlash</button>
+          <form method="post" action="/retail-admin/promotions/{{ pr.id }}/toggle">
+            <button type="submit" class="ghost">{{ "To'xtatish" if pr.is_active else "Yoqish" }}</button>
+          </form>
+        </div>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Aksiya yo'q</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+</div>
+
+{% if writable %}
+<dialog id="dlg-new">
+  <div class="dlg-head"><h3>Yangi aksiya</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/promotions/create">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Turi</label>
+          <select name="discount_type">
+            <option value="PERCENT">PERCENT — foiz chegirma</option>
+            <option value="AMOUNT">AMOUNT — so'mda ayirma</option>
+            <option value="FIXED_PRICE">FIXED_PRICE — qat'iy narx</option>
+          </select></div>
+        <div><label>Qiymat *</label><input name="value" required></div>
+      </div>
+      <div class="row">
+        <div><label>Boshlanish sanasi</label><input type="date" name="start_date"></div>
+        <div><label>Tugash sanasi</label><input type="date" name="end_date"></div>
+        <div><label>Filial (bo'sh = umumiy)</label>
+          <select name="branch_id"><option value="">Umumiy</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div><label>Aksiya tovarlari (belgilang)</label>
+        <div class="checklist">
+          {% for p in promo_products %}
+          <label><input type="checkbox" name="product_ids" value="{{ p.id }}"> {{ p.name }}</label>
+          {% else %}<span class="muted">Tovar yo'q</span>{% endfor %}
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+
+{% if writable %}
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Aksiyani tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Turi</label>
+          <select name="discount_type">
+            <option value="PERCENT">PERCENT</option>
+            <option value="AMOUNT">AMOUNT</option>
+            <option value="FIXED_PRICE">FIXED_PRICE</option>
+          </select></div>
+        <div><label>Qiymat *</label><input name="value" required></div>
+      </div>
+      <div class="row">
+        <div><label>Boshlanish</label><input type="date" name="start_date"></div>
+        <div><label>Tugash</label><input type="date" name="end_date"></div>
+        <div><label>Filial</label>
+          <select name="branch_id"><option value="">Umumiy</option>
+            {% for b in branches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+alembic/
+
+backups/
+
+.env
+.env_example
+
+# App data (should not be committed)
+apps/app_store/data/
+apps/activity/data/
+config/config_notification.json
+# macOS metadata (exFAT sidecar files)
+._*
+.DS_Store
+
+# scripts/pg_tools.sh lokal chiqishi
+pgtools/

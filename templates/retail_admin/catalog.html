@@ -1,0 +1,143 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Kategoriya / Brend — MXSell Retail{% endblock %}
+{% block heading %}Kategoriya va Brendlar{% endblock %}
+{% macro th2(param, dirparam, key, label, cur, curdir) -%}
+<a href="?{{ qs(**{param: key, dirparam: ('asc' if not (cur == key and curdir == 'asc') else 'desc')}) }}"
+   class="{{ 'on' if cur == key else '' }}">{{ label }}
+  {%- if cur == key %} <span class="arr">{{ '▲' if curdir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/catalog">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Kategoriya / brend nomi yoki 1C kodi…" style="width:260px"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q %}<a class="btn ghost" href="/retail-admin/catalog">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ categories|length }} kategoriya · {{ brands|length }} brend</span>
+  </form>
+</div>
+
+<div class="grid cols2">
+  <div class="card">
+    <div class="toolbar" style="padding:0;border:0">
+      <h2 style="margin:0">Kategoriyalar</h2>
+      <div class="spacer"></div>
+      <a class="btn ghost" href="?{{ qs(format='csv', what='categories') }}">CSV</a>
+      {% if writable %}<button type="button" class="ghost" onclick="openDlg('dlg-cat')">+ Yangi</button>{% endif %}
+    </div>
+    <div class="tablewrap" style="margin-top:10px"><table>
+      <tr><th>{{ th2('csort','cdir','id','ID',cat_sort,cat_dir) }}</th>
+          <th>{{ th2('csort','cdir','name','Nomi',cat_sort,cat_dir) }}</th>
+          <th>{{ th2('csort','cdir','external_id','1C kodi',cat_sort,cat_dir) }}</th>
+          <th>Ota</th><th class="num">Tovarlar</th>{% if writable %}<th></th>{% endif %}</tr>
+      {% for c in categories %}
+      <tr><td>{{ c.id }}</td><td><b>{{ c.name }}</b></td><td class="mono">{{ c.external_id or '' }}</td>
+        <td class="muted">{{ cat_names.get(c.parent_id, '—') }}</td>
+        <td class="num">{{ cat_counts.get(c.id, 0) }}</td>
+        {% if writable %}
+        <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit-cat', this)"
+          data-action="/retail-admin/catalog/category/{{ c.id }}/update" data-name="{{ c.name }}"
+          data-external_id="{{ c.external_id or '' }}"
+        >Tahrirlash</button></td>
+        {% endif %}
+      </tr>
+      {% else %}<tr><td colspan="6" class="muted">Bo'sh</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="padding:0;border:0">
+      <h2 style="margin:0">Brendlar</h2>
+      <div class="spacer"></div>
+      <a class="btn ghost" href="?{{ qs(format='csv', what='brands') }}">CSV</a>
+      {% if writable %}<button type="button" class="ghost" onclick="openDlg('dlg-br')">+ Yangi</button>{% endif %}
+    </div>
+    <div class="tablewrap" style="margin-top:10px"><table>
+      <tr><th>{{ th2('bsort','bdir','id','ID',brand_sort,brand_dir) }}</th>
+          <th>{{ th2('bsort','bdir','name','Nomi',brand_sort,brand_dir) }}</th>
+          <th>{{ th2('bsort','bdir','external_id','1C kodi',brand_sort,brand_dir) }}</th>
+          <th class="num">Tovarlar</th>{% if writable %}<th></th>{% endif %}</tr>
+      {% for b in brands %}
+      <tr><td>{{ b.id }}</td><td><b>{{ b.name }}</b></td><td class="mono">{{ b.external_id or '' }}</td>
+        <td class="num">{{ brand_counts.get(b.id, 0) }}</td>
+        {% if writable %}
+        <td><button type="button" class="ghost" onclick="openEditDlg('dlg-edit-br', this)"
+          data-action="/retail-admin/catalog/brand/{{ b.id }}/update" data-name="{{ b.name }}"
+          data-external_id="{{ b.external_id or '' }}"
+        >Tahrirlash</button></td>
+        {% endif %}
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">Bo'sh</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+
+{% if writable %}
+<dialog id="dlg-cat">
+  <div class="dlg-head"><h3>Yangi kategoriya</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/catalog/category">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>Ota kategoriya (ixtiyoriy)</label>
+          <select name="parent_id"><option value="">—</option>
+            {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select></div>
+        <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
+      </div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-br">
+  <div class="dlg-head"><h3>Yangi brend</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/catalog/brand">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+
+{% if writable %}
+<dialog id="dlg-edit-cat">
+  <div class="dlg-head"><h3>Kategoriyani tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlg-edit-br">
+  <div class="dlg-head"><h3>Brendni tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div><label>1C kodi (ixtiyoriy)</label><input name="external_id"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

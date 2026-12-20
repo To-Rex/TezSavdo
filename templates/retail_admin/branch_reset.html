@@ -1,0 +1,68 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Filialni tozalash — {{ branch.name }}{% endblock %}
+{% block heading %}Filialni tozalash: {{ branch.name }}{% endblock %}
+{% block content %}
+<div class="card" style="border-color:#b3261e">
+  <h2 style="color:#b3261e">Diqqat — bu amalni qaytarib bo'lmaydi</h2>
+  <p>«<b>{{ branch.name }}</b>»{% if company %} ({{ company.name }}){% endif %} filialining
+     sotuvlari, narxlari va qoldig'i <b>butunlay o'chiriladi</b>. Filial yangidek bo'ladi.</p>
+
+  <div class="grid cols2">
+    <div>
+      <h3>O'chadi</h3>
+      <div class="tablewrap"><table>
+        <tr><td>Sotuvlar</td><td class="num"><b>{{ preview.sales }}</b></td></tr>
+        <tr><td>Sotuv qatorlari</td><td class="num">{{ preview.sale_items }}</td></tr>
+        <tr><td>To'lovlar</td><td class="num">{{ preview.payments }}</td></tr>
+        <tr><td>Qaytarishlar</td><td class="num">{{ preview.returns }}</td></tr>
+        <tr><td>Sotuvdan kelib chiqqan qarz harakatlari</td><td class="num">{{ preview.debt_transactions }}</td></tr>
+        <tr><td>Narxlar (filialga kiritilgan)</td><td class="num"><b>{{ preview.prices }}</b></td></tr>
+        <tr><td>Qoldiq qatorlari</td><td class="num"><b>{{ preview.stocks }}</b></td></tr>
+        <tr><td>Qoldiq tarixi (harakatlar)</td><td class="num">{{ preview.movements }}</td></tr>
+        <tr><td>1C navbatidagi yozuvlar</td><td class="num">{{ preview.pending_sync }}</td></tr>
+      </table></div>
+    </div>
+    <div>
+      <h3>Qoladi</h3>
+      <ul>
+        <li>Filialning o'zi, 1C kodi, kompaniyasi</li>
+        <li>Omborlar va kassalar (bo'sh holda)</li>
+        <li>Foydalanuvchilar</li>
+        <li>Tovarlar (milliy katalog), kategoriya va brendlar</li>
+        <li>Mijozlar (balansi bo'lsa — balans <b>o'zgarmaydi</b>, faqat shu filial sotuvining harakat yozuvlari ketadi)</li>
+        <li>Markirovka kodlari — sotuvdan uzilib «omborda» holatiga qaytadi</li>
+        <li>Boshqa filiallarning hamma narsasi</li>
+      </ul>
+    </div>
+  </div>
+
+  {% if preview.pending_sync %}
+  <p class="badge b-bad" style="display:inline-block;padding:8px 12px">
+    ⚠ {{ preview.pending_sync }} ta sotuv/qaytarish hali 1C ga yuborilmagan — tozalasangiz ular 1C ga <b>hech qachon yetib bormaydi</b>.
+    Avval «1C Sinxronizatsiya» sahifasida navbat bo'shashini kuting.
+  </p>
+  {% endif %}
+
+  <h3 style="margin-top:14px">Tozalashdan oldin CSV ga saqlab oling</h3>
+  <p>
+    <a class="btn ghost" href="/retail-admin/sales?branch_id={{ branch.id }}&format=csv">Sotuvlar CSV</a>
+    <a class="btn ghost" href="/retail-admin/returns?branch_id={{ branch.id }}&format=csv">Qaytarishlar CSV</a>
+    {% for wid, wname in preview.warehouses %}
+    <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=csv&what=stocks">Qoldiq CSV — {{ wname }}</a>
+    <a class="btn ghost" href="/retail-admin/warehouses/{{ wid }}?format=csv&what=movements">Harakatlar CSV — {{ wname }}</a>
+    {% endfor %}
+  </p>
+
+  <form method="post" action="/retail-admin/branches/{{ branch.id }}/reset"
+        onsubmit="return confirm('Rostdan ham «{{ branch.name }}» filialini tozalaysizmi? Qaytarib bo\'lmaydi.')"
+        style="margin-top:14px;max-width:460px">
+    <div><label>Tasdiqlash uchun filial nomini aynan yozing: <b>{{ branch.name }}</b></label>
+      <input name="confirm_name" autocomplete="off" required placeholder="{{ branch.name }}"></div>
+    <div class="dlg-actions">
+      <a class="btn ghost" href="/retail-admin/branches">Bekor qilish</a>
+      <button type="submit" class="danger">Filialni tozalash</button>
+    </div>
+  </form>
+  <p class="muted" style="margin-top:10px">Tozalashdan keyin: 1C dan PRICE va STOCK qayta yuborilsin; har kassada bir marta «yangilash» bosilsin.</p>
+</div>
+{% endblock %}

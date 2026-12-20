@@ -1,0 +1,121 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Kompaniyalar — MXSell Retail{% endblock %}
+{% block heading %}Kompaniyalar{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% set view = request.query_params.get('view', 'table') %}
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/companies">
+    <div><label>Qidirish</label>
+      <input name="q" value="{{ q }}" placeholder="Nomi / 1C manzili…" style="width:210px"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q %}<a class="btn ghost" href="/retail-admin/companies">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ companies|length }} ta kompaniya</span>
+    <span class="view-toggle">
+      <a href="?{{ qs(view=none) }}" class="{{ 'on' if view != 'grid' else '' }}" title="Jadval">▤</a>
+      <a href="?{{ qs(view='grid') }}" class="{{ 'on' if view == 'grid' else '' }}" title="Grid">▦</a>
+    </span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+    <button type="button" onclick="openDlg('dlg-new')">+ Yangi kompaniya</button>
+  </form>
+
+  {% if view == 'grid' %}
+  <div class="cards">
+    {% for c in companies %}
+    <div class="item-card">
+      <div class="t">{{ c.name }}</div>
+      <div class="kv"><span>INN</span><span class="mono">{{ c.inn or '—' }}</span></div>
+      <div class="kv"><span>Filiallar</span><b>{{ c.branches|length }}</b></div>
+      <div class="kv"><span>Userlar</span><b>{{ user_counts.get(c.id, 0) }}</b></div>
+      <div class="kv"><span>1C URL</span><span class="mono" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.base_url or '—' }}</span></div>
+    </div>
+    {% else %}<p class="muted">Kompaniya yo'q</p>{% endfor %}
+  </div>
+  {% else %}
+  <div class="tablewrap"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('name','Nomi') }}</th>
+        <th>INN</th><th>1C URL</th><th class="num">Filiallar</th>
+        <th class="num">Userlar</th><th></th></tr>
+    {% for c in companies %}
+    <tr>
+      <td>{{ c.id }}</td>
+      <td><b>{{ c.name }}</b></td>
+      <td class="mono">{{ c.inn or '—' }}</td>
+      <td class="mono muted">{{ c.base_url or '—' }}</td>
+      <td class="num">{{ c.branches|length }}</td>
+      <td class="num">{{ user_counts.get(c.id, 0) }}</td>
+      <td>
+        <details>
+          <summary class="muted" style="cursor:pointer">Kalit</summary>
+          <div style="margin-top:8px">
+            {% for k in keys_by_company.get(c.id, []) %}
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+              <span class="mono">{{ k.key[:8] }}••••</span>
+              <form method="post" action="/retail-admin/security-keys/{{ k.id }}/delete"
+                    onsubmit="return confirm('Kalit o\'chirilsinmi?')">
+                <button type="submit" class="ghost" style="padding:3px 8px;font-size:11px">O'chirish</button>
+              </form>
+            </div>
+            {% endfor %}
+            <form class="inline" method="post" action="/retail-admin/companies/{{ c.id }}/security-key">
+              <input name="key" placeholder="Security key" required style="width:150px">
+              <button type="submit" class="ghost">Saqlash</button>
+            </form>
+          </div>
+        </details>
+        <button type="button" class="ghost" onclick="openEditDlg('dlg-edit', this)"
+          data-action="/retail-admin/companies/{{ c.id }}/update"
+          data-name="{{ c.name }}" data-inn="{{ c.inn or '' }}"
+          data-base_url="{{ c.base_url or '' }}" data-asl_belgi_token="{{ c.asl_belgi_token or '' }}"
+        >Tahrirlash</button>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Kompaniya yo'q</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+</div>
+
+<dialog id="dlg-new">
+  <div class="dlg-head"><h3>Yangi kompaniya</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="/retail-admin/companies/create">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>INN</label><input name="inn"></div>
+        <div><label>1C base URL</label><input name="base_url" placeholder="http://..."></div>
+      </div>
+      <div><label>ASL Belgisi token (markirovka)</label><input name="asl_belgi_token"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-edit">
+  <div class="dlg-head"><h3>Kompaniyani tahrirlash</h3>
+    <button type="button" class="dlg-close" onclick="this.closest('dialog').close()">×</button></div>
+  <div class="dlg-body">
+    <form method="post" action="">
+      <div><label>Nomi *</label><input name="name" required></div>
+      <div class="row">
+        <div><label>INN</label><input name="inn"></div>
+        <div><label>1C base URL</label><input name="base_url"></div>
+      </div>
+      <div><label>ASL Belgisi token</label><input name="asl_belgi_token"></div>
+      <div class="dlg-actions">
+        <button type="button" class="ghost" onclick="this.closest('dialog').close()">Bekor qilish</button>
+        <button type="submit">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{% endblock %}

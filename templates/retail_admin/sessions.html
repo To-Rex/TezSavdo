@@ -1,0 +1,56 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Ish sessiyalari — MXSell Retail{% endblock %}
+{% block heading %}Ish sessiyalari{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="card">
+  <form class="toolbar" method="get" action="/retail-admin/sessions">
+    <div><label>Qurilma</label><input name="q" value="{{ q }}" placeholder="Qurilma nomi…" style="width:160px"></div>
+    <div><label>Foydalanuvchi</label>
+      <select name="user_id" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for u in session_users %}<option value="{{ u.id }}" {% if user_filter == u.id|string %}selected{% endif %}>{{ u.username }}</option>{% endfor %}
+      </select></div>
+    <div><label>Ilova</label>
+      <select name="app" onchange="this.form.submit()">
+        <option value="">Barchasi</option>
+        {% for a in apps_list %}<option value="{{ a }}" {% if app_filter == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select></div>
+    <div><label>Sanadan</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label>Sanagacha</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <button type="submit" class="ghost">Qo'llash</button>
+    {% if q or user_filter or app_filter or date_from or date_to %}
+      <a class="btn ghost" href="/retail-admin/sessions">Tozalash</a>{% endif %}
+    <div class="spacer"></div>
+    <span class="count-pill">{{ total }} ta sessiya</span>
+    <a class="btn ghost" href="?{{ qs(format='csv') }}">CSV</a>
+  </form>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>{{ th_sort('id','ID') }}</th><th>{{ th_sort('user','Foydalanuvchi') }}</th>
+        <th>{{ th_sort('session','Sessiya vaqti') }}</th>
+        <th>{{ th_sort('device','Qurilma') }}</th>
+        <th>{{ th_sort('app','Ilova') }}</th><th>Test</th><th>Yaratilgan</th></tr>
+    {% for ws, username in rows %}
+    <tr>
+      <td>{{ ws.id }}</td>
+      <td><a href="/retail-admin/users/{{ ws.user_id }}">{{ username }}</a></td>
+      <td>{{ ws.session.strftime('%d.%m.%Y %H:%M') if ws.session else '—' }}</td>
+      <td>{{ ws.device_name }}</td>
+      <td>{% if ws.app %}<span class="badge b-info">{{ ws.app }}</span>{% endif %}</td>
+      <td>{% if ws.is_testing %}<span class="badge b-warn">test</span>{% else %}<span class="badge b-ok">faol</span>{% endif %}</td>
+      <td class="muted">{{ ws.created_at.strftime('%d.%m %H:%M') }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">Sessiya yo'q</td></tr>{% endfor %}
+  </table></div>
+  <div class="pager">
+    {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+    <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+    {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

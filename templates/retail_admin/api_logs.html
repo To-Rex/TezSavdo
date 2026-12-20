@@ -1,0 +1,412 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}API loglari — MXSell Retail{% endblock %}
+{% block heading %}API loglari{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+<style>
+  .log-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .log-tab{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink2);font-weight:600;font-size:13px}
+  .log-tab:hover{border-color:#c9c9c2;color:var(--ink)}
+  .log-tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .log-tab.active .badge{background:rgba(255,255,255,.18);color:#fff}
+  .log-tablewrap{overflow:auto;max-block-size:70vh;margin:0 -4px;padding:0 4px}
+  .log-tablewrap thead th{position:sticky;inset-block-start:0;background:var(--card);z-index:1}
+  .method-pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.03em}
+  .m-GET{background:#e9effc;color:#274f9e}
+  .m-POST{background:#e8f5ee;color:#177245}
+  .m-PUT,.m-PATCH{background:#fdf3dd;color:#8a5a00}
+  .m-DELETE{background:#fdecea;color:#b3261e}
+  .m-OTHER{background:var(--line2);color:var(--muted)}
+  .url-cell{max-width:390px}
+  .url-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log-pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+    max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;margin:4px 0 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
+  .sec-head label{margin:0}
+  .copy-btn{padding:3px 9px;font-size:11.5px;border-radius:6px}
+  dialog:modal{overscroll-behavior:contain}
+  dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+  #dlg-log{max-width:960px;width:94vw;max-height:90vh}
+  #dlg-log .dlg-body{max-height:calc(90vh - 64px);overflow-y:auto}
+</style>
+
+<div class="grid cols4" style="margin-bottom:14px">
+  <div class="stat">
+    <div class="n">{{ total }} <span class="muted" style="font-size:14px;font-weight:500">/ {{ cap }}</span></div>
+    <div class="l">Umumiy API loglari (bufer)</div>
+  </div>
+  <div class="stat">
+    <div class="n" style="color:{{ 'var(--bad)' if error_total > 0 else 'var(--ink)' }}">{{ error_total }}</div>
+    <div class="l">Alohida xatolar ({{ error_ttl_days }} kun saqlanadi)</div>
+  </div>
+  <div class="stat">
+    <div class="n">{{ filtered_total }}</div>
+    <div class="l">Joriy filtr natijasi</div>
+  </div>
+  <div class="stat">
+    <div class="n" style="font-size:16px;padding-top:4px">{{ storage }}</div>
+    <div class="l">
+      {% if log_enabled %}<span class="badge b-ok">yoqilgan</span>{% else %}<span class="badge b-mute">o'chirilgan</span>{% endif %}
+      <span class="muted" style="margin-left:4px">tana limiti: {{ body_limit_kb }} KB</span>
+    </div>
+  </div>
+</div>
+
+<div class="log-tabs" role="tablist" aria-label="Log bo'limlari">
+  <a href="/retail-admin/api-logs?tab=all"
+     class="log-tab {{ 'active' if tab == 'all' else '' }}"
+     role="tab" aria-selected="{{ 'true' if tab == 'all' else 'false' }}">
+    Barcha API loglari
+    <span class="badge b-info">{{ total }}/{{ cap }}</span>
+  </a>
+  <a href="/retail-admin/api-logs?tab=errors"
+     class="log-tab {{ 'active' if tab == 'errors' else '' }}"
+     role="tab" aria-selected="{{ 'true' if tab == 'errors' else 'false' }}">
+    Xatolar ({{ error_ttl_days }} kun)
+    <span class="badge {{ 'b-bad' if error_total > 0 else 'b-mute' }}">{{ error_total }}</span>
+  </a>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <span class="count-pill">Sahifa {{ page }}/{{ total_pages }} · {{ rows|length }} ta ko'rsatilmoqda</span>
+    <a class="btn ghost" href="?{{ qs(page=page) }}">Yangilash</a>
+    <div class="spacer"></div>
+    {% if tab == 'errors' %}
+    <form method="post" action="/retail-admin/api-logs/clear" style="display:inline"
+          onsubmit="return confirm('Alohida saqlanayotgan barcha xato loglari tozalansinmi?')">
+      <input type="hidden" name="scope" value="errors">
+      <input type="hidden" name="tab" value="errors">
+      <button type="submit" class="danger">Xatolarni tozalash</button>
+    </form>
+    {% else %}
+    <form method="post" action="/retail-admin/api-logs/clear" style="display:inline"
+          onsubmit="return confirm('Faqat umumiy API loglari tozalansinmi? (Alohida 3 kunlik xatolar saqlanib qoladi)')">
+      <input type="hidden" name="scope" value="logs">
+      <input type="hidden" name="tab" value="all">
+      <button type="submit" class="ghost">Umumiy loglarni tozalash</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/retail-admin/api-logs/clear" style="display:inline"
+          onsubmit="return confirm('Barcha umumiy loglar VA 3 kunlik xato loglari to\'liq tozalansinmi?')">
+      <input type="hidden" name="scope" value="all">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <button type="submit" class="danger">Hammasini tozalash</button>
+    </form>
+  </div>
+
+  <form method="get" class="toolbar" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <select name="direction" aria-label="Yo'nalish" onchange="this.form.submit()">
+      <option value="">Yo'nalish: hammasi</option>
+      <option value="in_1c" {% if direction == 'in_1c' %}selected{% endif %}>1C dan kelgan (1C → bizga)</option>
+      <option value="out" {% if direction == 'out' %}selected{% endif %}>1C ga yuborilgan (bizga → 1C)</option>
+      <option value="desktop" {% if direction == 'desktop' %}selected{% endif %}>Kassa / Flutter (→ bizga)</option>
+      <option value="mobile" {% if direction == 'mobile' %}selected{% endif %}>Mobil ilova (→ bizga)</option>
+      <option value="web" {% if direction == 'web' %}selected{% endif %}>Brauzer (→ bizga)</option>
+      <option value="in_other" {% if direction == 'in_other' %}selected{% endif %}>Kassa / ilova / brauzer (→ bizga)</option>
+      <option value="in" {% if direction == 'in' %}selected{% endif %}>Barcha kiruvchi</option>
+    </select>
+    <select name="method" aria-label="Metod" onchange="this.form.submit()">
+      <option value="">Metod: hammasi</option>
+      {% for m in ['GET','POST','PUT','PATCH','DELETE','OPTIONS'] %}
+      <option value="{{ m }}" {% if method == m %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" aria-label="Holat" onchange="this.form.submit()">
+      <option value="">Holat: hammasi</option>
+      <option value="ok" {% if status_class == 'ok' %}selected{% endif %}>Muvaffaqiyatli (&lt;400)</option>
+      <option value="err" {% if status_class == 'err' %}selected{% endif %}>Barcha xatolar (&ge;400 / istisno)</option>
+      <option value="4xx" {% if status_class == '4xx' %}selected{% endif %}>4xx (mijoz xatosi)</option>
+      <option value="5xx" {% if status_class == '5xx' %}selected{% endif %}>5xx / server xatosi</option>
+    </select>
+    <input name="q" value="{{ q_text }}" aria-label="Qidirish"
+           placeholder="URL, query, javob, xato, IP yoki request_id"
+           style="min-width:270px;flex:1">
+    <button type="submit" class="ghost">Filtrlash</button>
+    {% if direction or method or status_class or q_text %}
+    <a class="btn ghost" href="/retail-admin/api-logs?tab={{ tab }}">Filtrni tozalash</a>
+    {% endif %}
+  </form>
+
+  <p class="muted" style="margin:10px 0 0;font-size:12px">
+    Umumiy loglar <b>{{ cap }}</b> tagacha ({{ ttl_hours }} soat), <b>xatolar esa alohida {{ error_ttl_days }} kungacha</b>
+    saqlanadi — oddiy so'rovlar ko'payganda ham xatolar yo'qolmaydi. Har bir yozuvda URL, query, so'rov va javob tanalari
+    (<b>{{ body_limit_kb }} KB</b> gacha), sarlavhalar (maxfiy tokenlar yashirilgan), IP va xato tafsilotlari to'liq saqlanadi.
+  </p>
+</div>
+
+<div class="card">
+  <div class="log-tablewrap" tabindex="0" role="region" aria-label="API loglar jadvali">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ th_sort('time','Vaqt') }}</th>
+          <th>Yo'nalish</th>
+          <th>Metod</th>
+          <th>{{ th_sort('path','URL va javob xulosasi') }}</th>
+          <th>{{ th_sort('status','Holat') }}</th>
+          <th>{{ th_sort('duration','Vaqti / Hajm') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="muted mono" style="white-space:nowrap">{{ r._time }}</td>
+          <td style="white-space:nowrap">
+            {% if r.direction == 'out' %}<span class="badge b-info">bizga → 1C</span>
+            {% elif r.source == '1c' %}<span class="badge b-warn">1C → bizga</span>
+            {% elif r.source == 'desktop' %}<span class="badge b-ok">kassa → bizga</span>
+            {% elif r.source == 'mobile' %}<span class="badge b-ok">mobil → bizga</span>
+            {% elif r.source == 'web' %}<span class="badge b-mute">brauzer → bizga</span>
+            {% else %}<span class="badge b-mute">← bizga</span>{% endif %}
+          </td>
+          <td>
+            <span class="method-pill mono m-{{ r.method if r.method in ['GET','POST','PUT','PATCH','DELETE'] else 'OTHER' }}">{{ r.method }}</span>
+          </td>
+          <td class="url-cell">
+            <div class="mono url-line" title="{{ r.full_url or (r.path ~ ('?' ~ r.query if r.query else '')) }}">
+              {{ r.path }}{% if r.query %}?{{ r.query }}{% endif %}
+            </div>
+            <div class="muted" style="font-size:11.5px;margin-top:2px">
+              {% if r.note %}<span class="badge b-mute" style="font-size:10px">{{ r.note }}</span> {% endif %}
+              {% if r.request_id %}<span class="mono">req:{{ r.request_id }}</span> · {% endif %}
+              {% if r.client %}<span class="mono">{{ r.client }}</span>{% endif %}
+            </div>
+            {% if r.summary %}
+            <div style="font-size:12px;margin-top:2px;color:{{ 'var(--bad)' if (r.status_code is none or r.status_code >= 400 or r.error) else 'var(--warn)' }}">
+              {{ r.summary }}
+            </div>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap">
+            {% if r.error %}<span class="badge b-bad">{{ r.status_code or 'xato' }}</span>
+            {% elif r.status_code is none %}<span class="badge b-bad">tarmoq</span>
+            {% elif r.status_code >= 500 %}<span class="badge b-bad">{{ r.status_code }}</span>
+            {% elif r.status_code >= 400 %}<span class="badge b-warn">{{ r.status_code }}</span>
+            {% else %}<span class="badge b-ok">{{ r.status_code }}</span>{% endif %}
+          </td>
+          <td class="muted mono" style="white-space:nowrap">
+            {{ r.duration_ms }} ms
+            <div style="font-size:11px">{{ r._size }}</div>
+          </td>
+          <td style="white-space:nowrap">
+            <button type="button" class="ghost" onclick="openLogDetail('{{ r.id }}')">Ko'rish</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="muted" style="text-align:center;padding:24px">
+          {% if tab == 'errors' %}So'nggi {{ error_ttl_days }} kunda xato qayd etilmagan (yoki filtrga mos kelmadi){% else %}Log yo'q (yoki filtrga mos kelmadi){% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div class="pager">
+    {% if page > 1 %}
+    <a class="btn ghost" href="?{{ qs(page=page-1) }}">← Oldingi</a>
+    {% endif %}
+    <span class="muted">Sahifa {{ page }} / {{ total_pages }} (jami {{ filtered_total }} ta)</span>
+    {% if page < total_pages %}
+    <a class="btn ghost" href="?{{ qs(page=page+1) }}">Keyingi →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<dialog id="dlg-log" closedby="any" aria-labelledby="dlg-log-title">
+  <div class="dlg-head">
+    <h1 id="dlg-log-title" style="margin:0;font-size:15px;font-weight:650">So'rov tafsilotlari</h1>
+    <form method="dialog" style="margin:0">
+      <button type="submit" class="dlg-close" aria-label="Yopish">×</button>
+    </form>
+  </div>
+  <div class="dlg-body">
+    <div id="lg-loading" class="muted" style="display:none;padding:12px 0">Yuklanmoqda…</div>
+    <div id="lg-content">
+      <div class="tablewrap">
+        <table>
+          <tbody>
+            <tr><th style="width:155px">Log ID / Vaqt</th><td class="mono"><span id="lg-id"></span> · <span id="lg-time"></span></td></tr>
+            <tr><th>Yo'nalish / Manba</th><td id="lg-dir"></td></tr>
+            <tr>
+              <th>So'rov (URL)</th>
+              <td class="mono" style="word-break:break-all">
+                <b id="lg-method"></b> <span id="lg-url"></span>
+                <button type="button" class="ghost copy-btn" style="margin-left:6px" onclick="copyText('lg-url', this)">Nusxalash</button>
+              </td>
+            </tr>
+            <tr id="lg-query-row"><th>Query parametrlari</th><td class="mono" id="lg-query" style="word-break:break-all"></td></tr>
+            <tr><th>Holat / Vaqt / Hajm</th><td class="mono"><span id="lg-status"></span> · <span id="lg-duration"></span> ms · <span id="lg-size"></span> <span id="lg-ctype" class="muted"></span></td></tr>
+            <tr><th>Mijoz IP / User-Agent</th><td class="mono" style="word-break:break-word"><span id="lg-client"></span><div id="lg-ua" class="muted" style="font-size:11.5px"></div></td></tr>
+            <tr id="lg-reqid-row"><th>Request ID</th><td class="mono" id="lg-reqid"></td></tr>
+            <tr id="lg-note-row"><th>Izoh</th><td id="lg-note"></td></tr>
+            <tr id="lg-summary-row"><th>Xulosa</th><td id="lg-summary" style="color:var(--bad);font-weight:500"></td></tr>
+            <tr id="lg-error-row"><th>Xato</th><td class="mono" id="lg-error" style="color:var(--bad);word-break:break-word"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="lg-tb-wrap" style="display:none">
+        <div class="sec-head">
+          <label>Traceback</label>
+          <button type="button" class="ghost copy-btn" onclick="copyText('lg-tb', this)">Nusxalash</button>
+        </div>
+        <pre id="lg-tb" class="mono log-pre" style="color:var(--bad)"></pre>
+      </div>
+
+      <div class="sec-head">
+        <label>So'rov tanasi (Request Body)</label>
+        <button type="button" class="ghost copy-btn" onclick="copyText('lg-reqbody', this)">Nusxalash</button>
+      </div>
+      <pre id="lg-reqbody" class="mono log-pre"></pre>
+
+      <div class="sec-head">
+        <label>Javob tanasi (Response Body)</label>
+        <button type="button" class="ghost copy-btn" onclick="copyText('lg-respbody', this)">Nusxalash</button>
+      </div>
+      <pre id="lg-respbody" class="mono log-pre"></pre>
+
+      <div class="sec-head">
+        <label>So'rov sarlavhalari (Request Headers)</label>
+        <button type="button" class="ghost copy-btn" onclick="copyText('lg-headers', this)">Nusxalash</button>
+      </div>
+      <pre id="lg-headers" class="mono log-pre" style="max-height:170px"></pre>
+
+      <div class="sec-head">
+        <label>Javob sarlavhalari (Response Headers)</label>
+        <button type="button" class="ghost copy-btn" onclick="copyText('lg-respheaders', this)">Nusxalash</button>
+      </div>
+      <pre id="lg-respheaders" class="mono log-pre" style="max-height:170px"></pre>
+    </div>
+
+    <div class="dlg-actions" style="margin-top:14px">
+      <button type="button" class="ghost" id="lg-copy-all" onclick="copyFullJson(this)">To'liq JSON nusxalash</button>
+      <form method="dialog" style="margin:0">
+        <button type="submit" autofocus>Yopish</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<script>
+var _currentLogJson = null;
+
+function prettify(text){
+  if (text === null || text === undefined || text === '') return '—';
+  if (typeof text === 'object') return JSON.stringify(text, null, 2);
+  try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return String(text); }
+}
+
+function formatHeaders(obj){
+  if (!obj || typeof obj !== 'object') return '—';
+  var keys = Object.keys(obj);
+  if (!keys.length) return '—';
+  return keys.map(function(k){ return k + ': ' + obj[k]; }).join('\n');
+}
+
+function setRow(rowId, valId, value){
+  var has = Boolean(value);
+  document.getElementById(rowId).style.display = has ? '' : 'none';
+  if (valId) document.getElementById(valId).textContent = value || '';
+}
+
+function dirLabel(d){
+  if (d.direction === 'out') return 'Chiquvchi (bizga → 1C / tashqi API)';
+  var map = {'1c': '1C → bizga', 'desktop': 'Kassa / Flutter → bizga', 'mobile': 'Mobil ilova → bizga', 'web': 'Brauzer → bizga'};
+  return 'Kiruvchi (' + (map[d.source] || 'boshqa → bizga') + ')';
+}
+
+async function openLogDetail(logId){
+  var dlg = document.getElementById('dlg-log');
+  var loading = document.getElementById('lg-loading');
+  var content = document.getElementById('lg-content');
+  _currentLogJson = null;
+  loading.style.display = '';
+  content.style.display = 'none';
+  dlg.showModal();
+  try {
+    var resp = await fetch('/retail-admin/api-logs/detail/' + encodeURIComponent(logId), {credentials: 'same-origin'});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var d = await resp.json();
+    _currentLogJson = d;
+    var fullUrl = d.full_url || ((d.path || '') + (d.query ? '?' + d.query : ''));
+    document.getElementById('lg-id').textContent = d.id || '—';
+    document.getElementById('lg-time').textContent = d._time || '—';
+    document.getElementById('lg-dir').textContent = dirLabel(d);
+    document.getElementById('lg-method').textContent = d.method || '';
+    document.getElementById('lg-url').textContent = fullUrl;
+    setRow('lg-query-row', 'lg-query', d.query || '');
+    document.getElementById('lg-status').textContent = (d.status_code !== null && d.status_code !== undefined) ? d.status_code : 'xato';
+    document.getElementById('lg-duration').textContent = (d.duration_ms !== null && d.duration_ms !== undefined) ? d.duration_ms : '—';
+    document.getElementById('lg-size').textContent = d._size || '—';
+    document.getElementById('lg-ctype').textContent = d.response_content_type ? ('· ' + d.response_content_type) : '';
+    document.getElementById('lg-client').textContent = d.client || '—';
+    document.getElementById('lg-ua').textContent = d.user_agent || '';
+    setRow('lg-reqid-row', 'lg-reqid', d.request_id || '');
+    setRow('lg-note-row', 'lg-note', d.note || '');
+    setRow('lg-summary-row', 'lg-summary', d.summary || '');
+    setRow('lg-error-row', 'lg-error', d.error || '');
+
+    var tbWrap = document.getElementById('lg-tb-wrap');
+    if (d.traceback) {
+      tbWrap.style.display = '';
+      document.getElementById('lg-tb').textContent = d.traceback;
+    } else {
+      tbWrap.style.display = 'none';
+    }
+
+    document.getElementById('lg-reqbody').textContent = prettify(d.request_body);
+    document.getElementById('lg-respbody').textContent = prettify(d.response_body);
+    document.getElementById('lg-headers').textContent = formatHeaders(d.headers);
+    document.getElementById('lg-respheaders').textContent = formatHeaders(d.response_headers);
+    loading.style.display = 'none';
+    content.style.display = '';
+  } catch (err) {
+    loading.textContent = 'Log tafsilotlarini yuklab bo\'lmadi: ' + err.message;
+  }
+}
+
+function copyText(elId, btn){
+  var text = document.getElementById(elId).textContent || '';
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(function(){
+    var prev = btn.textContent;
+    btn.textContent = 'Nusxalandi ✓';
+    setTimeout(function(){ btn.textContent = prev; }, 1200);
+  });
+}
+
+function copyFullJson(btn){
+  if (!_currentLogJson || !navigator.clipboard) return;
+  navigator.clipboard.writeText(JSON.stringify(_currentLogJson, null, 2)).then(function(){
+    var prev = btn.textContent;
+    btn.textContent = 'Nusxalandi ✓';
+    setTimeout(function(){ btn.textContent = prev; }, 1200);
+  });
+}
+
+// Safari va closedby qo'llamaydigan brauzerlar uchun tashqariga bosib yopish fallback'i
+(function(){
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    var dlg = document.getElementById('dlg-log');
+    var outside = function(e){
+      var r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    var pressedOutside = false;
+    dlg.addEventListener('pointerdown', function(e){ pressedOutside = outside(e); });
+    dlg.addEventListener('pointerup', function(e){ if (pressedOutside && outside(e)) dlg.close(); });
+  }
+})();
+</script>
+{% endblock %}

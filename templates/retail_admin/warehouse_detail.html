@@ -1,0 +1,108 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}{{ w.name }} — MXSell Retail{% endblock %}
+{% block heading %}Ombor: {{ w.name }}{% endblock %}
+{% macro th_sort(key, label) -%}
+<a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"
+   class="{{ 'on' if sort == key else '' }}">{{ label }}
+  {%- if sort == key %} <span class="arr">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}</a>
+{%- endmacro %}
+
+{% block content %}
+{% if writable %}
+<div class="card">
+  <h2>Qoldiq o'zgartirish (kirim / hisobdan chiqarish / tuzatish)</h2>
+  <form class="inline" method="post" action="/retail-admin/warehouses/{{ w.id }}/adjust">
+    <div><label>Tovar</label>
+      <select name="product_id" required style="max-width:260px">
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Miqdor (+/−)</label><input name="quantity" required placeholder="masalan 100 yoki -5" style="width:130px"></div>
+    <div><label>Turi</label>
+      <select name="movement_type">
+        {% for m in movement_types %}<option value="{{ m }}" {% if m == 'INCOME' %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select></div>
+    <div><label>Izoh</label><input name="note" style="width:160px"></div>
+    <button type="submit">Bajarish</button>
+  </form>
+</div>
+{% endif %}
+{% if writable and other_warehouses %}
+<div class="card">
+  <h2>Boshqa omborga o'tkazish</h2>
+  <form class="inline" method="post" action="/retail-admin/warehouses/{{ w.id }}/transfer">
+    <div><label>Tovar</label>
+      <select name="product_id" required style="max-width:260px">
+        {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Miqdor</label><input name="quantity" required placeholder="masalan 12.5" style="width:110px"></div>
+    <div><label>Qayerga</label>
+      <select name="to_warehouse_id" required>
+        {% for ow in other_warehouses %}<option value="{{ ow.id }}">{{ ow.name }}{% if ow.external_id %} ({{ ow.external_id }}){% endif %}</option>{% endfor %}
+      </select></div>
+    <div><label>Izoh</label><input name="note" style="width:160px"></div>
+    <button type="submit">O'tkazish</button>
+  </form>
+  <p class="muted" style="margin:6px 0 0">Bu yerdan chiqim, u yerda kirim — bitta hujjat bilan, tarixda ikkala omborda ko'rinadi. Qoldiq yetmasa o'tkazilmaydi.</p>
+</div>
+{% endif %}
+<div class="grid cols2">
+  <div class="card">
+    <h2>Joriy qoldiqlar</h2>
+    <form class="toolbar" method="get" action="/retail-admin/warehouses/{{ w.id }}">
+      <div><label>Tovar</label>
+        <input name="q" value="{{ q }}" placeholder="Nomi yoki 1C kodi…" style="width:170px"></div>
+      <div><label>Qoldiq</label>
+        <select name="stock" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          <option value="in" {% if stock_filter == 'in' %}selected{% endif %}>Bor (&gt;0)</option>
+          <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Tugagan (0)</option>
+        </select></div>
+      <button type="submit" class="ghost">Qo'llash</button>
+      {% if q or stock_filter %}
+        <a class="btn ghost" href="/retail-admin/warehouses/{{ w.id }}">Tozalash</a>{% endif %}
+      <div class="spacer"></div>
+      <span class="count-pill">{{ stock_total }} ta</span>
+      <a class="btn ghost" href="?{{ qs(format='csv', what='stocks') }}">CSV</a>
+    </form>
+    <div class="tablewrap" style="margin-top:10px"><table>
+      <tr><th>{{ th_sort('name','Tovar') }}</th><th class="num">{{ th_sort('qty','Qoldiq') }}</th></tr>
+      {% for st, pname in stocks %}
+      <tr><td>{{ pname }}</td><td class="num">{{ st.quantity }}</td></tr>
+      {% else %}<tr><td colspan="2" class="muted">Qoldiq yo'q</td></tr>{% endfor %}
+    </table></div>
+    <div class="pager">
+      {% if page > 1 %}<a class="btn ghost" href="?{{ qs(page=page - 1) }}">← Oldingi</a>{% endif %}
+      <span class="muted" style="font-size:12px">{{ page }}-sahifa</span>
+      {% if has_next %}<a class="btn ghost" href="?{{ qs(page=page + 1) }}">Keyingi →</a>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>So'nggi harakatlar (tarix)</h2>
+    <form class="toolbar" method="get" action="/retail-admin/warehouses/{{ w.id }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <input type="hidden" name="stock" value="{{ stock_filter }}">
+      <div><label>Turi</label>
+        <select name="mtype" onchange="this.form.submit()">
+          <option value="">Barchasi</option>
+          {% for m in movement_types %}
+          <option value="{{ m }}" {% if mtype == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select></div>
+      <div class="spacer"></div>
+      <a class="btn ghost" href="?{{ qs(format='csv', what='movements') }}">CSV</a>
+    </form>
+    <div class="tablewrap" style="margin-top:10px"><table>
+      <tr><th>Tovar</th><th class="num">Miqdor</th><th>Turi</th><th>Hujjat</th><th>Vaqt</th></tr>
+      {% for m, pname in movements %}
+      <tr>
+        <td>{{ pname }}</td>
+        <td class="num">{{ m.quantity }}</td>
+        <td><span class="badge {{ 'b-ok' if m.quantity >= 0 else 'b-bad' }}">{{ m.movement_type.value }}</span></td>
+        <td class="mono">{{ m.document_id or '' }}</td>
+        <td class="muted">{{ m.created_at.strftime('%d.%m %H:%M') }}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">Harakat yo'q</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

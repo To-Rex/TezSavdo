@@ -1,0 +1,75 @@
+{% extends "retail_admin/base.html" %}
+{% block title %}Bosh sahifa — MXSell Retail{% endblock %}
+{% block heading %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="grid cols4">
+  <div class="stat"><div class="n">{{ sales_today_count }}</div><div class="l">Bugungi sotuvlar</div></div>
+  <div class="stat"><div class="n">{{ sales_today_sum|money }}</div><div class="l">Bugungi tushum (so'm)</div></div>
+  <div class="stat"><div class="n">{{ products_count }}</div><div class="l">Aktiv tovarlar</div></div>
+  <div class="stat"><div class="n">{{ customers_count }}</div><div class="l">Mijozlar</div></div>
+</div>
+
+<div class="grid cols2" style="margin-top:18px">
+  <div class="card">
+    <h2>So'nggi 7 kun savdosi</h2>
+    <div class="chart">
+      {% for c in chart %}
+      <div class="bar" title="{{ c.label }}: {{ c.value|money }} so'm">
+        <i style="height:{{ c.pct }}%"></i><span>{{ c.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Kam qoldiq (10 dan kam)</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Tovar</th><th>Ombor</th><th class="num">Qoldiq</th></tr>
+      {% for st, pname, wname in low_stock %}
+      <tr><td>{{ pname }}</td><td class="muted">{{ wname }}</td>
+          <td class="num"><span class="badge {{ 'b-bad' if st.quantity <= 3 else 'b-warn' }}">{{ st.quantity }}</span></td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Kam qoldiqli tovar yo'q 🎉</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+<div class="grid cols2" style="margin-top:2px">
+  <div class="card">
+    <h2>1C sinxronizatsiya navbati</h2>
+    <p>
+      <span class="badge b-warn">PENDING: {{ queue_counts.get('PENDING', 0) }}</span>
+      <span class="badge b-info">PROCESSING: {{ queue_counts.get('PROCESSING', 0) }}</span>
+      <span class="badge b-ok">DONE: {{ queue_counts.get('DONE', 0) }}</span>
+      <span class="badge b-bad">FAILED: {{ queue_counts.get('FAILED', 0) }}</span>
+    </p>
+    <p><a href="/retail-admin/sync">Batafsil →</a></p>
+    <h2 style="margin-top:14px">So'nggi sinxronizatsiya jurnallari</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Yo'nalish</th><th>Obyekt</th><th>Holat</th><th>Vaqt</th></tr>
+      {% for l in last_logs %}
+      <tr>
+        <td>{{ l.direction.value }}</td>
+        <td>{{ l.entity_type or '' }} {{ l.entity_id or '' }}</td>
+        <td>{{ l.status or '' }}</td>
+        <td class="muted">{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="muted">Hozircha jurnal bo'sh</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>So'nggi sotuvlar</h2>
+    <div class="tablewrap"><table>
+      <tr><th>ID</th><th>POS raqami</th><th class="num">Summa</th><th>Holat</th><th>1C</th><th>Vaqt</th></tr>
+      {% for s in last_sales %}
+      <tr>
+        <td><a href="/retail-admin/sales/{{ s.id }}">#{{ s.id }}</a></td>
+        <td class="mono">{{ s.external_id }}</td>
+        <td class="num">{{ s.total_amount|money }}</td>
+        <td><span class="badge {{ 'b-ok' if s.status.value == 'COMPLETED' else ('b-bad' if s.status.value == 'CANCELLED' else 'b-warn') }}">{{ s.status.value }}</span></td>
+        <td>{% if s.synced_to_1c %}<span class="badge b-ok">✓</span>{% else %}<span class="badge b-mute">kutmoqda</span>{% endif %}</td>
+        <td class="muted">{{ s.created_at.strftime('%d.%m %H:%M') }}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="muted">Hozircha sotuv yo'q</td></tr>{% endfor %}
+    </table></div>
+    <p style="margin-top:8px"><a href="/retail-admin/sales">Barchasi →</a></p>
+  </div>
+</div>
+{% endblock %}
