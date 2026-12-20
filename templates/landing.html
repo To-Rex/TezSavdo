@@ -264,24 +264,30 @@
     opacity:.3; transition:opacity .3s}
   .btn-link:hover{color:var(--accent)}
   .btn-link:hover:after{opacity:1}
-  .nav-admin{padding:10px 17px; font-size:13.5px}
+  .nav-admin{padding:10px 17px; font-size:13.5px; white-space:nowrap}
+  @media (max-width: 1180px){ .nav-links a{padding:8px} .nav-inner{gap:14px} }
   .menu-panel{display:none}
 
-  /* ---------- hero ---------- */
-  .hero{position:relative; isolation:isolate; overflow-x:clip; padding:clamp(34px, 4.6vw, 66px) 0 clamp(30px, 4vw, 56px)}
+  /* ---------- hero: usturlob — hisob asbobi halqasi ichida sarlavha ---------- */
+  .hero{position:relative; isolation:isolate; overflow:hidden; overflow:clip; display:grid; align-items:center;
+    --ring:min(1240px, 96vw);
+    min-height:clamp(620px, calc(100vh - 130px), 880px); min-height:clamp(620px, calc(100svh - 130px), 880px);
+    padding:clamp(40px, 5vw, 64px) 0 clamp(38px, 4.6vw, 58px)}
+  .hero + .marquee{margin-top:0}
   .hero-glow{position:absolute; left:0; top:0; width:560px; height:560px; margin:-280px 0 0 -280px; border-radius:50%;
     pointer-events:none; z-index:-1; opacity:0; transition:opacity .8s; will-change:transform;
     background:radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 64%)}
   .hero:hover .hero-glow{opacity:1}
-  .hero-inner{display:grid; grid-template-columns:1.06fr .94fr; gap:clamp(28px, 4.5vw, 64px); align-items:center}
+  .hero-inner{text-align:center; min-width:0}
+  .hero-copy{max-width:min(640px, calc(100vw - 524px)); margin:0 auto}
   .hero-label{display:inline-flex; align-items:center; gap:11px; font-family:var(--mono); font-size:11.5px;
     letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-weight:600; margin:0 0 24px;
     animation:fadeUp .9s var(--ease) backwards}
   .hero-label:before{content:""; width:12px; height:12px; background:var(--gold); clip-path:var(--star);
     animation:spin 16s linear infinite}
-  .hero-title{font-family:var(--display); font-weight:500; font-size:clamp(31px, 4.5vw, 56px); line-height:1.05;
-    letter-spacing:-.035em; margin:0 0 26px}
-  html[lang="ru"] .hero-title{font-size:clamp(28px, 4.1vw, 51px)}
+  .hero-title{font-family:var(--display); font-weight:500; font-size:clamp(34px, 5.1vw, 70px); line-height:1.04;
+    letter-spacing:-.04em; margin:0 0 26px}
+  html[lang="ru"] .hero-title{font-size:clamp(30px, 4.5vw, 62px)}
   .hero-title .line{display:block; overflow:hidden; padding-bottom:.08em}
   .hero-title .line > span{display:inline-block; transform:translateY(108%);
     animation:rise 1.05s var(--ease) forwards}
@@ -289,23 +295,108 @@
   .hero-title .line:nth-child(3) > span{animation-delay:.2s}
   .hero-title .accent{color:var(--accent)}
   @keyframes rise{to{transform:translateY(0)}}
-  .hero-sub{font-size:clamp(16px, 1.4vw, 18px); color:var(--ink2); max-width:54ch; margin:0 0 30px;
+  .hero-sub{font-size:clamp(16px, 1.4vw, 18px); color:var(--ink2); max-width:52ch; margin:0 auto 30px;
     animation:fadeUp .9s .3s var(--ease) backwards}
-  .hero-cta{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-bottom:26px;
+  .hero-cta{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 14px; margin-bottom:24px;
     animation:fadeUp .9s .42s var(--ease) backwards}
-  .hero-links{flex-basis:100%; display:flex; flex-wrap:wrap; gap:0 22px}
-  .hero-chips{display:flex; flex-wrap:wrap; gap:8px 22px; animation:fadeUp .9s .54s var(--ease) backwards}
+  .hero-links{flex-basis:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:0 22px}
+  .hero-chips{display:flex; flex-wrap:wrap; justify-content:center; gap:8px 22px; animation:fadeUp .9s .54s var(--ease) backwards}
   .chip{font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:8px}
   .chip:before{content:""; width:8px; height:8px; background:var(--gold); clip-path:var(--star)}
 
-  /* Ravoq ichida chiqayotgan quyosh (shamsa) — kassa oynasining yuqori cheti «ufq» */
-  .hero-visual{position:relative; container-type:inline-size}
-  .hero-orn{position:absolute; left:0; right:0; top:0; margin:0 auto; width:88%; aspect-ratio:440/620;
-    pointer-events:none; will-change:transform}
-  .arch{position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--gold); stroke-width:1;
-    -webkit-mask:linear-gradient(#000 46%, transparent 78%); mask:linear-gradient(#000 46%, transparent 78%)}
-  .arch path{stroke-dasharray:1; stroke-dashoffset:1; animation:draw 2.4s .35s var(--ease) forwards}
-  .arch .arch-i{opacity:.4; animation-delay:.6s}
+  /* jonli tasma: uchta xabar navbat bilan */
+  .hero-feed{position:relative; width:min(318px, 100%); height:36px; margin:28px auto 0; border:1px solid var(--line);
+    border-radius:999px; background:var(--surface); font-size:13px; color:var(--ink2); overflow:hidden;
+    animation:fadeUp .9s .66s var(--ease) backwards}
+  .feed-row{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:9px; opacity:0;
+    white-space:nowrap; animation:feed 9s var(--ease) infinite}
+  .feed-row:first-child{opacity:1}
+  .feed-row:nth-child(2){animation-delay:3s} .feed-row:nth-child(3){animation-delay:6s}
+  .feed-row b{font-weight:650; font-variant-numeric:tabular-nums}
+  @keyframes feed{0%{opacity:0; transform:translateY(10px)} 5%, 30%{opacity:1; transform:none}
+    35%, 100%{opacity:0; transform:translateY(-10px)}}
+  .dot{width:8px; height:8px; border-radius:50%; flex:none}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--gold)}
+
+  /* Usturlob: uch halqa har xil tezlikda, qarama-qarshi aylanadi; matn halqaning bo'sh markazida */
+  .hero-sky{position:absolute; inset:0; z-index:-1; pointer-events:none;
+    -webkit-mask:linear-gradient(transparent, #000 15%, #000 84%, transparent);
+    mask:linear-gradient(transparent, #000 15%, #000 84%, transparent)}
+  .ast{position:absolute; left:50%; top:50%; width:var(--ring); aspect-ratio:1; translate:-50% -50%;
+    animation:astIn 2.4s var(--ease) backwards}
+  @keyframes astIn{from{opacity:0; transform:scale(1.12) rotate(-18deg)}}
+  .ast svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:none; stroke-width:var(--sw, 1);
+    will-change:transform; transition:translate 1s var(--ease)}
+  .ast-a{stroke:var(--gold); animation:spin 260s linear infinite; rotate:var(--turn, 0deg);
+    translate:calc(var(--px, 0) * -5px) calc(var(--py, 0) * -5px)}
+  .ast-a circle{opacity:.5}
+  .ast-a .tk{opacity:.8}
+  .ast-n{fill:var(--gold); stroke:none; font:500 14px var(--mono); letter-spacing:.1em; text-anchor:middle; dominant-baseline:central}
+  .ast-b{stroke:var(--accent); animation:spinBack 200s linear infinite; rotate:calc(var(--turn, 0deg) * -1.6);
+    translate:calc(var(--px, 0) * -10px) calc(var(--py, 0) * -10px)}
+  .ast-b circle{opacity:.5}
+  .ast-g{opacity:.7}
+  .ast-c{stroke:var(--gold); animation:spin 150s linear infinite; rotate:calc(var(--turn, 0deg) * 2.2);
+    translate:calc(var(--px, 0) * -16px) calc(var(--py, 0) * -16px)}
+  .ast-c circle{opacity:.6}
+  .ast svg .ast-d{stroke-dasharray:2 9; opacity:.8}
+  .ast-s{fill:var(--gold); stroke:none}
+
+  /* ko'rsatkich lavhalari — halqa ustida */
+  .plaque{position:absolute; z-index:1; box-sizing:border-box; width:206px; text-align:left; background:var(--surface);
+    border:1px solid var(--line); border-radius:18px; padding:15px 18px 16px; box-shadow:var(--shadow-sm);
+    animation:plaqueIn 1s var(--ease) backwards, bob 9s ease-in-out infinite}
+  .plaque:before{content:""; position:absolute; left:20px; top:-7px; width:13px; height:13px; background:var(--gold);
+    clip-path:var(--star)}
+  @keyframes plaqueIn{from{opacity:0; transform:translateY(20px) scale(.95)}}
+  @keyframes bob{50%{translate:0 -7px}}
+  .plaque-a{width:236px; left:max(18px, calc(50% - var(--ring) * .425 - 118px)); top:calc(50% - var(--ring) * .09 - 70px);
+    animation-delay:.5s, 1.9s}
+  .plaque-b, .plaque-c{right:max(18px, calc(50% - var(--ring) * .425 - 103px))}
+  .plaque-b{top:calc(50% + var(--ring) * .02); animation-delay:.62s, 3.2s}
+  .plaque-c{top:calc(50% + var(--ring) * .02 + 98px); animation-delay:.74s, 4.5s}
+  .pl-label{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); font-weight:600; margin-bottom:6px}
+  .pl-live{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10px;
+    letter-spacing:.1em; text-transform:uppercase; font-weight:500}
+  .pl-live i{width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent)}
+    70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .pl-num{display:block; font-family:var(--display); font-weight:400; font-size:25px; letter-spacing:-.04em; line-height:1.05;
+    font-variant-numeric:tabular-nums; white-space:nowrap}
+  .pl-num small{font-family:var(--sans); font-size:12px; color:var(--muted); font-weight:400; letter-spacing:0}
+  .pl-foot{display:flex; align-items:flex-end; gap:12px; margin-top:13px}
+  .kpi-up{font-size:12px; font-weight:700; color:var(--ok); border:1px solid color-mix(in srgb, var(--ok) 55%, transparent);
+    border-radius:999px; padding:2px 9px}
+  .bars{flex:1; display:flex; align-items:flex-end; justify-content:flex-end; gap:5px; height:36px}
+  .bars span{flex:0 1 20px; height:var(--h); border-radius:3px 3px 1px 1px; background:var(--accent); transform-origin:bottom;
+    animation:grow 1.1s var(--ease) backwards}
+  .bars span:nth-child(even){background:var(--line)}
+  .bars span:nth-child(6){background:var(--gold)}
+  .bars span:nth-child(1){animation-delay:.9s} .bars span:nth-child(2){animation-delay:.98s}
+  .bars span:nth-child(3){animation-delay:1.06s} .bars span:nth-child(4){animation-delay:1.14s}
+  .bars span:nth-child(5){animation-delay:1.22s} .bars span:nth-child(6){animation-delay:1.3s}
+  .bars span:nth-child(7){animation-delay:1.38s}
+  @keyframes grow{from{transform:scaleY(0)}}
+
+  /* tor ekran: halqa — lavhalar ortidan ko'tarilayotgan gumbaz */
+  @media (max-width: 1100px){
+    .hero{display:block; min-height:0; --ring:clamp(780px, 212vw, 1180px); --sw:1.35}
+    .hero-copy{max-width:640px}
+    .hero-read{position:relative; display:grid; grid-template-columns:1.28fr 1fr 1fr; gap:12px; max-width:700px;
+      margin:calc(var(--ring) * .13 + 46px) auto 0}
+    .hero-sky{inset:auto; left:50%; top:calc(var(--ring) * .361 - 18px); width:0; height:0; -webkit-mask:none; mask:none}
+    .ast{-webkit-mask:linear-gradient(#000 24%, transparent 43%); mask:linear-gradient(#000 24%, transparent 43%)}
+    .plaque, .plaque-a, .plaque-b, .plaque-c{position:relative; left:auto; right:auto; top:auto; width:auto}
+    .plaque-b, .plaque-c{display:flex; flex-direction:column; justify-content:center}
+  }
+  @media (max-width: 640px){
+    .hero-title{font-size:clamp(29px, 9.2vw, 44px)}
+    html[lang="ru"] .hero-title{font-size:clamp(25px, 7.9vw, 38px)}
+    .hero-read{grid-template-columns:1fr 1fr}
+    .plaque-a{grid-column:1 / -1}
+  }
+
+  /* Shamsa — yakuniy chaqiriq kartasida */
   .shamsa{aspect-ratio:1; fill:none; stroke-width:var(--sw, 1); overflow:visible}
   .shamsa g{transform-origin:0 0}
   .sh-a{stroke:var(--gold); opacity:.5; animation:spin 120s linear infinite}
@@ -318,61 +409,6 @@
   @keyframes corePulse{50%{transform:scale(1.12)}}
   .shamsa [pathLength]{stroke-dasharray:1; stroke-dashoffset:1; animation:draw 2.6s var(--ease) forwards}
   .sh-a [pathLength]{animation-delay:.7s} .sh-b [pathLength]{animation-delay:.45s} .sh-c [pathLength]{animation-delay:.2s}
-  .hero-orn .shamsa{position:absolute; left:50%; top:168px; top:33cqw; width:49%; translate:-50% -50%; --sw:2.2}
-  .dash{position:relative; z-index:1; margin-top:196px; margin-top:38.5cqw; background:var(--surface);
-    border:1px solid var(--line); border-radius:26px; box-shadow:var(--shadow);
-    transition:transform .6s var(--ease); animation:dashIn 1.25s .3s var(--ease) backwards}
-  @keyframes dashIn{from{opacity:0; transform:translateY(46px) scale(.975)}}
-  .dash-bar{display:flex; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid var(--line2);
-    background:var(--surface2); border-radius:26px 26px 0 0}
-  .dash-dots{display:flex; gap:5px}
-  .dash-dots i{width:8px; height:8px; border-radius:50%; background:var(--line); display:block}
-  .dash-dots i:nth-child(1){background:var(--bad)} .dash-dots i:nth-child(2){background:var(--gold)} .dash-dots i:nth-child(3){background:var(--ok)}
-  .dash-name{font-size:14px; font-weight:700}
-  .dash-name .dim{font-weight:500; color:var(--muted)}
-  .dash-live{margin-left:auto; display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px;
-    letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
-  .dash-live i{width:7px; height:7px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent)}
-    70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
-  .dash-body{padding:20px 24px 14px}
-  .kpi-label{display:block; font-size:13px; color:var(--muted); font-weight:600; margin-bottom:5px}
-  .kpi-line{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:16px}
-  .kpi-number{font-family:var(--display); font-weight:400; font-size:clamp(27px, 3.1vw, 40px);
-    letter-spacing:-.045em; line-height:1; font-variant-numeric:tabular-nums}
-  .kpi-number small{font-family:var(--sans); font-size:13px; color:var(--muted); font-weight:400; letter-spacing:0}
-  .kpi-up{font-size:12px; font-weight:700; color:var(--ok); border:1px solid color-mix(in srgb, var(--ok) 55%, transparent);
-    border-radius:999px; padding:2px 9px}
-  .dash-main{display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:end}
-  .bars{display:flex; align-items:flex-end; gap:9px; height:118px; padding-bottom:3px}
-  .bars span{flex:1; height:var(--h); border-radius:6px 6px 2px 2px; background:var(--accent); transform-origin:bottom;
-    animation:grow 1.1s var(--ease) backwards}
-  .bars span:nth-child(even){background:var(--line)}
-  .bars span:nth-child(6){background:var(--gold)}
-  .bars span:nth-child(1){animation-delay:.7s} .bars span:nth-child(2){animation-delay:.78s}
-  .bars span:nth-child(3){animation-delay:.86s} .bars span:nth-child(4){animation-delay:.94s}
-  .bars span:nth-child(5){animation-delay:1.02s} .bars span:nth-child(6){animation-delay:1.1s}
-  .bars span:nth-child(7){animation-delay:1.18s}
-  @keyframes grow{from{transform:scaleY(0)}}
-  .dash-side{display:grid; gap:10px; padding-bottom:2px}
-  .mini{background:var(--surface2); border:1px solid var(--line2); border-radius:16px; padding:10px 15px}
-  .mini-label{display:block; font-size:12.5px; color:var(--muted); font-weight:600; margin-bottom:2px}
-  .mini-value{font-size:19px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
-  .mini-value small{font-size:11px; color:var(--muted); font-weight:500}
-  .dash-list{margin-top:14px; border-top:1px dashed var(--line); padding-top:8px}
-  .dash-row{display:flex; align-items:center; gap:9px; font-size:13.5px; padding:5px 0; color:var(--ink2);
-    animation:fadeUp .8s var(--ease) backwards}
-  .dash-row:nth-child(1){animation-delay:1.25s} .dash-row:nth-child(2){animation-delay:1.4s} .dash-row:nth-child(3){animation-delay:1.55s}
-  .dash-row b{margin-left:auto; font-weight:650; font-size:13px; font-variant-numeric:tabular-nums}
-  .dot{width:8px; height:8px; border-radius:50%; flex:none}
-  .dot.ok{background:var(--ok)} .dot.warn{background:var(--gold)}
-  .stamp{position:absolute; right:-18px; top:56px; width:96px; height:96px; border-radius:50%;
-    border:1px solid var(--gold); color:var(--brass); display:grid; place-items:center; text-align:center;
-    font-family:var(--mono); font-size:.54rem; line-height:1.55; letter-spacing:.1em; transform:rotate(-11deg);
-    background:var(--surface); z-index:3; box-shadow:var(--shadow-sm); animation:stampIn .9s 1.5s var(--ease) backwards}
-  @keyframes stampIn{from{opacity:0; transform:rotate(18deg) scale(1.5)}}
-  .stamp:before{content:""; position:absolute; inset:7px; border:1px dashed var(--gold); border-radius:50%;
-    animation:spin 44s linear infinite}
 
   /* ---------- tasma (marquee) — ikki chetida adras ---------- */
   .marquee{position:relative; overflow:hidden; padding:28px 0; margin-top:clamp(26px, 4vw, 50px)}
@@ -675,9 +711,6 @@
     .menu-panel .btn{margin-top:12px; justify-content:center; border-bottom:0}
   }
   @media (max-width: 1000px){
-    .hero-inner{grid-template-columns:1fr; gap:34px}
-    .hero-visual{max-width:600px; width:100%; margin:0 auto}
-    .stamp{right:-8px}
     .stats-inner{grid-template-columns:repeat(4,1fr); row-gap:30px}
     .products{grid-template-columns:1fr 1fr}
     .product:first-child{grid-row:auto; grid-column:1 / -1}
@@ -692,8 +725,6 @@
   }
   @media (max-width: 640px){
     .wrap,.nav-inner{padding-left:18px; padding-right:18px}
-    .hero-title{font-size:clamp(27px, 8.6vw, 40px)}
-    html[lang="ru"] .hero-title{font-size:clamp(24px, 7.6vw, 36px)}
     .stats-inner{grid-template-columns:repeat(2,1fr)}
     .products,.modules{grid-template-columns:1fr}
     .cases{grid-template-columns:1fr}
@@ -706,11 +737,6 @@
     .facts{grid-template-columns:1fr}
     .fact:nth-child(2){border-top-color:var(--line)}
     .foot-grid{grid-template-columns:1fr}
-    .dash{transform:none}
-    .dash-main{grid-template-columns:1fr}
-    .dash-side{grid-template-columns:1fr 1fr}
-    .bars{height:104px}
-    .stamp{display:none}
     .faq summary{font-size:15.5px}
     .cta-shamsa{right:-340px; opacity:.45}
   }
@@ -718,7 +744,7 @@
     *, *:before, *:after{animation:none !important; transition:none !important}
     [data-reveal], .section-head[data-reveal] > *{opacity:1 !important}
     .hero-title .line > span{transform:none}
-    .arch path, .shamsa [pathLength]{stroke-dashoffset:0}
+    .shamsa [pathLength]{stroke-dashoffset:0}
     .maqol-q{background-position:0 0}
     .step:before, .step:after, .section-label:before{transform:none !important}
   }
@@ -1035,48 +1061,39 @@ body.dm-body-fs{overflow:hidden}
           <span class="chip" data-i18n="hero.chip2">API orqali integratsiya</span>
           <span class="chip" data-i18n="hero.chip3">Mijozlar ilovasi — Play Market, App Store</span>
         </div>
+        <div class="hero-feed">
+          <div class="feed-row"><span class="dot ok"></span><span data-i18n="dash.row1">Chek chop etildi</span><b>#1248</b></div>
+          <div class="feed-row"><span class="dot ok"></span><span data-i18n="dash.row2">Sinxronlandi</span><b>24</b></div>
+          <div class="feed-row"><span class="dot warn"></span><span data-i18n="dash.row3">Qoldiq ogohlantirish</span><b>3</b></div>
+        </div>
       </div>
 
-      <div class="hero-visual" id="heroVisual">
-        <div class="hero-orn" id="heroOrn" aria-hidden="true">
-          <svg class="arch" viewBox="0 0 440 620"><path pathLength="1" d="M1 620V300C1 170 90 106 220 6C350 106 439 170 439 300V620"/><path class="arch-i" pathLength="1" d="M16 620V302C16 180 100 121 220 26C340 121 424 180 424 302V620"/></svg>
-          <svg class="shamsa" viewBox="-260 -260 520 520" aria-hidden="true"><g class="sh-a"><path pathLength="1" d="M0 -250L176.78 176.78L-250 0L176.78 -176.78L0 250L-176.78 -176.78L250 0L-176.78 176.78Z"/><path pathLength="1" d="M95.67 -230.97L95.67 230.97L-230.97 -95.67L230.97 -95.67L-95.67 230.97L-95.67 -230.97L230.97 95.67L-230.97 95.67Z"/></g><g class="sh-b"><circle pathLength="1" r="178"/><path pathLength="1" d="M0 -178L178 0L0 178L-178 0Z"/><path pathLength="1" d="M125.87 -125.87L125.87 125.87L-125.87 125.87L-125.87 -125.87Z"/><circle class="sh-dash" r="150"/></g><g class="sh-c"><path pathLength="1" d="M0 -96L12.79 -112.27L0 -132L-12.79 -112.27Z"/><path pathLength="1" d="M36.74 -88.69L54.78 -98.83L50.51 -121.95L31.15 -108.62Z"/><path pathLength="1" d="M67.88 -67.88L88.43 -70.34L93.34 -93.34L70.34 -88.43Z"/><path pathLength="1" d="M88.69 -36.74L108.62 -31.15L121.95 -50.51L98.83 -54.78Z"/><path pathLength="1" d="M96 0L112.27 12.79L132 0L112.27 -12.79Z"/><path pathLength="1" d="M88.69 36.74L98.83 54.78L121.95 50.51L108.62 31.15Z"/><path pathLength="1" d="M67.88 67.88L70.34 88.43L93.34 93.34L88.43 70.34Z"/><path pathLength="1" d="M36.74 88.69L31.15 108.62L50.51 121.95L54.78 98.83Z"/><path pathLength="1" d="M0 96L-12.79 112.27L0 132L12.79 112.27Z"/><path pathLength="1" d="M-36.74 88.69L-54.78 98.83L-50.51 121.95L-31.15 108.62Z"/><path pathLength="1" d="M-67.88 67.88L-88.43 70.34L-93.34 93.34L-70.34 88.43Z"/><path pathLength="1" d="M-88.69 36.74L-108.62 31.15L-121.95 50.51L-98.83 54.78Z"/><path pathLength="1" d="M-96 0L-112.27 -12.79L-132 0L-112.27 12.79Z"/><path pathLength="1" d="M-88.69 -36.74L-98.83 -54.78L-121.95 -50.51L-108.62 -31.15Z"/><path pathLength="1" d="M-67.88 -67.88L-70.34 -88.43L-93.34 -93.34L-88.43 -70.34Z"/><path pathLength="1" d="M-36.74 -88.69L-31.15 -108.62L-50.51 -121.95L-54.78 -98.83Z"/><circle pathLength="1" r="88"/><path pathLength="1" d="M26.79 -64.67L37.88 -37.88L64.67 -26.79L53.58 0L64.67 26.79L37.88 37.88L26.79 64.67L0 53.58L-26.79 64.67L-37.88 37.88L-64.67 26.79L-53.58 0L-64.67 -26.79L-37.88 -37.88L-26.79 -64.67L0 -53.58Z"/></g><g class="sh-core"><path d="M0 -26L7.62 -18.38L18.38 -18.38L18.38 -7.62L26 0L18.38 7.62L18.38 18.38L7.62 18.38L0 26L-7.62 18.38L-18.38 18.38L-18.38 7.62L-26 0L-18.38 -7.62L-18.38 -18.38L-7.62 -18.38Z"/><circle r="6"/></g></svg>
+      <div class="hero-read">
+        <div class="hero-sky" id="heroSky" aria-hidden="true">
+          <div class="ast">
+            <svg class="ast-a" viewBox="-600 -600 1200 1200"><defs><path id="astStar" d="M0 -11L3.22 -7.78L7.78 -7.78L7.78 -3.22L11 0L7.78 3.22L7.78 7.78L3.22 7.78L0 11L-3.22 7.78L-7.78 7.78L-7.78 3.22L-11 0L-7.78 -3.22L-7.78 -7.78L-3.22 -7.78Z"/><path id="astGul" d="M0 -25L7.32 -17.68L17.68 -17.68L17.68 -7.32L25 0L17.68 7.32L17.68 17.68L7.32 17.68L0 25L-7.32 17.68L-17.68 17.68L-17.68 7.32L-25 0L-17.68 -7.32L-17.68 -17.68L-7.32 -17.68Z"/><path id="astDur" d="M0 -8L4.5 0L0 8L-4.5 0Z"/></defs><circle r="592"/><circle r="572"/><circle r="546"/><circle class="tk" r="587.5" stroke-width="9" pathLength="360" stroke-dasharray=".12 1.88"/><circle class="tk" r="582" stroke-width="20" pathLength="360" stroke-dasharray=".16 9.84"/><g class="ast-n"><text transform="rotate(0) translate(0 -553.5)">0</text><text transform="rotate(30) translate(0 -553.5)">30</text><text transform="rotate(60) translate(0 -553.5)">60</text><text transform="rotate(90) translate(0 -553.5)">90</text><text transform="rotate(120) translate(0 -553.5)">120</text><text transform="rotate(150) translate(0 -553.5)">150</text><text transform="rotate(180) translate(0 -553.5)">180</text><text transform="rotate(210) translate(0 -553.5)">210</text><text transform="rotate(240) translate(0 -553.5)">240</text><text transform="rotate(270) translate(0 -553.5)">270</text><text transform="rotate(300) translate(0 -553.5)">300</text><text transform="rotate(330) translate(0 -553.5)">330</text></g></svg>
+            <svg class="ast-b" viewBox="-600 -600 1200 1200"><circle r="534"/><circle class="ast-d" r="466"/><g class="ast-g"><use href="#astGul" transform="rotate(0) translate(0 -500)"/><use href="#astGul" transform="rotate(15) translate(0 -500)"/><use href="#astGul" transform="rotate(30) translate(0 -500)"/><use href="#astGul" transform="rotate(45) translate(0 -500)"/><use href="#astGul" transform="rotate(60) translate(0 -500)"/><use href="#astGul" transform="rotate(75) translate(0 -500)"/><use href="#astGul" transform="rotate(90) translate(0 -500)"/><use href="#astGul" transform="rotate(105) translate(0 -500)"/><use href="#astGul" transform="rotate(120) translate(0 -500)"/><use href="#astGul" transform="rotate(135) translate(0 -500)"/><use href="#astGul" transform="rotate(150) translate(0 -500)"/><use href="#astGul" transform="rotate(165) translate(0 -500)"/><use href="#astGul" transform="rotate(180) translate(0 -500)"/><use href="#astGul" transform="rotate(195) translate(0 -500)"/><use href="#astGul" transform="rotate(210) translate(0 -500)"/><use href="#astGul" transform="rotate(225) translate(0 -500)"/><use href="#astGul" transform="rotate(240) translate(0 -500)"/><use href="#astGul" transform="rotate(255) translate(0 -500)"/><use href="#astGul" transform="rotate(270) translate(0 -500)"/><use href="#astGul" transform="rotate(285) translate(0 -500)"/><use href="#astGul" transform="rotate(300) translate(0 -500)"/><use href="#astGul" transform="rotate(315) translate(0 -500)"/><use href="#astGul" transform="rotate(330) translate(0 -500)"/><use href="#astGul" transform="rotate(345) translate(0 -500)"/></g><g class="ast-s"><use href="#astDur" transform="rotate(7.5) translate(0 -500)"/><use href="#astDur" transform="rotate(22.5) translate(0 -500)"/><use href="#astDur" transform="rotate(37.5) translate(0 -500)"/><use href="#astDur" transform="rotate(52.5) translate(0 -500)"/><use href="#astDur" transform="rotate(67.5) translate(0 -500)"/><use href="#astDur" transform="rotate(82.5) translate(0 -500)"/><use href="#astDur" transform="rotate(97.5) translate(0 -500)"/><use href="#astDur" transform="rotate(112.5) translate(0 -500)"/><use href="#astDur" transform="rotate(127.5) translate(0 -500)"/><use href="#astDur" transform="rotate(142.5) translate(0 -500)"/><use href="#astDur" transform="rotate(157.5) translate(0 -500)"/><use href="#astDur" transform="rotate(172.5) translate(0 -500)"/><use href="#astDur" transform="rotate(187.5) translate(0 -500)"/><use href="#astDur" transform="rotate(202.5) translate(0 -500)"/><use href="#astDur" transform="rotate(217.5) translate(0 -500)"/><use href="#astDur" transform="rotate(232.5) translate(0 -500)"/><use href="#astDur" transform="rotate(247.5) translate(0 -500)"/><use href="#astDur" transform="rotate(262.5) translate(0 -500)"/><use href="#astDur" transform="rotate(277.5) translate(0 -500)"/><use href="#astDur" transform="rotate(292.5) translate(0 -500)"/><use href="#astDur" transform="rotate(307.5) translate(0 -500)"/><use href="#astDur" transform="rotate(322.5) translate(0 -500)"/><use href="#astDur" transform="rotate(337.5) translate(0 -500)"/><use href="#astDur" transform="rotate(352.5) translate(0 -500)"/></g></svg>
+            <svg class="ast-c" viewBox="-600 -600 1200 1200"><circle r="444"/><g class="ast-s"><use href="#astStar" transform="rotate(0) translate(0 -444)"/><use href="#astStar" transform="rotate(45) translate(0 -444)"/><use href="#astStar" transform="rotate(90) translate(0 -444)"/><use href="#astStar" transform="rotate(135) translate(0 -444)"/><use href="#astStar" transform="rotate(180) translate(0 -444)"/><use href="#astStar" transform="rotate(225) translate(0 -444)"/><use href="#astStar" transform="rotate(270) translate(0 -444)"/><use href="#astStar" transform="rotate(315) translate(0 -444)"/><use href="#astStar" transform="rotate(22.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(67.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(112.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(157.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(202.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(247.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(292.5) translate(0 -444) scale(.5)"/><use href="#astStar" transform="rotate(337.5) translate(0 -444) scale(.5)"/></g></svg>
+          </div>
         </div>
-        <div class="dash" id="dash">
-          <div class="dash-bar">
-            <span class="dash-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="dash-name">TezSavdo <span class="dim">/ bugun</span></span>
-            <span class="dash-live"><i></i> <span data-i18n="dash.demo">demo</span></span>
-          </div>
-          <div class="dash-body">
-            <span class="kpi-label" data-i18n="dash.sales">Savdo</span>
-            <div class="kpi-line">
-              <span class="kpi-number"><span data-count="84980000">0</span> <small data-i18n="dash.sum">so'm</small></span>
-              <span class="kpi-up">+12.4%</span>
-            </div>
-            <div class="dash-main">
-              <div class="bars" aria-hidden="true">
-                <span style="--h:42%"></span><span style="--h:54%"></span><span style="--h:46%"></span>
-                <span style="--h:64%"></span><span style="--h:55%"></span><span style="--h:82%"></span><span style="--h:70%"></span>
-              </div>
-              <div class="dash-side">
-                <div class="mini">
-                  <span class="mini-label" data-i18n="dash.receipts">Cheklar</span>
-                  <span class="mini-value"><span data-count="1248">0</span></span>
-                </div>
-                <div class="mini">
-                  <span class="mini-label" data-i18n="dash.avg">O'rtacha chek</span>
-                  <span class="mini-value"><span data-count="68125">0</span> <small data-i18n="dash.sum">so'm</small></span>
-                </div>
-              </div>
-            </div>
-            <div class="dash-list">
-              <div class="dash-row"><span class="dot ok"></span><span data-i18n="dash.row1">Chek chop etildi</span><b>#1248</b></div>
-              <div class="dash-row"><span class="dot ok"></span><span data-i18n="dash.row2">Sinxronlandi</span><b>24</b></div>
-              <div class="dash-row"><span class="dot warn"></span><span data-i18n="dash.row3">Qoldiq ogohlantirish</span><b>3</b></div>
+        <div class="plaque plaque-a">
+          <span class="pl-label"><span data-i18n="dash.sales">Savdo</span><span class="pl-live"><i></i><span data-i18n="dash.demo">demo</span></span></span>
+          <span class="pl-num"><span data-count="84980000">0</span> <small data-i18n="dash.sum">so'm</small></span>
+          <div class="pl-foot">
+            <span class="kpi-up">+12.4%</span>
+            <div class="bars" aria-hidden="true">
+              <span style="--h:42%"></span><span style="--h:54%"></span><span style="--h:46%"></span>
+              <span style="--h:64%"></span><span style="--h:55%"></span><span style="--h:82%"></span><span style="--h:70%"></span>
             </div>
           </div>
-          <span class="stamp" aria-hidden="true">API<br>SYNC<br>OK</span>
+        </div>
+        <div class="plaque plaque-b">
+          <span class="pl-label" data-i18n="dash.receipts">Cheklar</span>
+          <span class="pl-num"><span data-count="1248">0</span></span>
+        </div>
+        <div class="plaque plaque-c">
+          <span class="pl-label" data-i18n="dash.avg">O'rtacha chek</span>
+          <span class="pl-num"><span data-count="68125">0</span> <small data-i18n="dash.sum">so'm</small></span>
         </div>
       </div>
     </div>
@@ -2037,24 +2054,9 @@ body.dm-body-fs{overflow:hidden}
     countEls.forEach(animateCount);
   }
 
-  /* hero parallax */
   var fine = false;
   try{ fine = window.matchMedia && window.matchMedia("(pointer: fine)").matches; }catch(e){}
-  var visual = $("#heroVisual"), dash = $("#dash");
-  if(fine && !reduced && visual && dash){
-    var raf = null;
-    visual.addEventListener("pointermove", function(ev){
-      if(raf) return;
-      raf = requestAnimationFrame(function(){
-        raf = null;
-        var r = visual.getBoundingClientRect();
-        var dx = (ev.clientX - r.left) / r.width - .5;
-        var dy = (ev.clientY - r.top) / r.height - .5;
-        dash.style.transform = "perspective(1100px) rotateX(" + (2 - dy * 4) + "deg) rotateY(" + (-4 + dx * 5) + "deg) translateY(" + (dy * -4) + "px)";
-      });
-    });
-    visual.addEventListener("pointerleave", function(){ dash.style.transform = ""; });
-  }
+  var sky = $("#heroSky");
 
   /* ---------- harakat: navbat, yog'du, magnit tugma, parallaks, faol bo'lim ---------- */
   revealEls.forEach(function(el){
@@ -2083,19 +2085,21 @@ body.dm-body-fs{overflow:hidden}
     if(hero && glow) hero.addEventListener("pointermove", function(ev){
       var r = hero.getBoundingClientRect();
       glow.style.transform = "translate3d(" + (ev.clientX - r.left) + "px," + (ev.clientY - r.top) + "px,0)";
+      if(sky){
+        sky.style.setProperty("--px", ((ev.clientX - r.left) / r.width - .5).toFixed(3));
+        sky.style.setProperty("--py", ((ev.clientY - r.top) / r.height - .5).toFixed(3));
+      }
     }, {passive:true});
   }
-  var orn = $("#heroOrn"), sun = orn && orn.querySelector(".shamsa");
-  if(sun && !reduced){
+  /* usturlob halqalari sahifa aylantirilganda qo'shimcha buriladi */
+  if(sky && !reduced){
     var tick = false;
     window.addEventListener("scroll", function(){
       if(tick || window.scrollY > 1400) return;
       tick = true;
       requestAnimationFrame(function(){
         tick = false;
-        var y = window.scrollY;
-        orn.style.transform = "translate3d(0," + (y * -.06) + "px,0)";
-        sun.style.rotate = (y * .06) + "deg";
+        sky.style.setProperty("--turn", (window.scrollY * .035).toFixed(2) + "deg");
       });
     }, {passive:true});
   }
@@ -2112,7 +2116,7 @@ body.dm-body-fs{overflow:hidden}
     var rest = new IntersectionObserver(function(entries){
       entries.forEach(function(e){ e.target.classList.toggle("is-off", !e.isIntersecting); });
     });
-    $$(".shamsa, .marquee, .flow, footer").forEach(function(el){ rest.observe(el); });
+    $$(".hero, .shamsa, .marquee, .flow, footer").forEach(function(el){ rest.observe(el); });
   }
 
   captureUz();
