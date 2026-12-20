@@ -68,7 +68,7 @@ class PwaUnitTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m["name"], "TezSavdo Kassa · Kassa")
         self.assertEqual(len(m["icons"]), 3)
 
-    async def test_standard_icon_is_a_brand_square_with_mx(self):
+    async def test_standard_icon_is_a_brand_square_with_the_mark(self):
         from apps.retail_admin import pwa
         from PIL import Image
 
@@ -76,10 +76,15 @@ class PwaUnitTests(unittest.IsolatedAsyncioTestCase):
         im = Image.open(io.BytesIO(png)).convert("RGB")
         self.assertEqual(im.size, (192, 192))
         self.assertEqual(im.getpixel((3, 3)), pwa.BRAND_BG)          # yashil fon
-        # «MX» harfi oq — markaziy sohada oq piksellar bor
+        # belgi (chaqmoq ustunli «T») oq — markaziy sohada oq piksellar bor
         white = sum(1 for x in range(60, 132) for y in range(60, 132)
                     if im.getpixel((x, y)) == (255, 255, 255))
-        self.assertGreater(white, 50, "«MX» harfi chizilmagan")
+        self.assertGreater(white, 50, "belgi chizilmagan")
+        self.assertEqual(im.getpixel((132, 135)), pwa.BRAND_DOT)     # yonidagi nuqta
+        # dumaloq niqobda (maskable) kesilmasin: belgi markazdan 80% doira ichida
+        far = max(((x - 96) ** 2 + (y - 96) ** 2) ** 0.5 for x in range(192) for y in range(192)
+                  if im.getpixel((x, y)) != pwa.BRAND_BG)
+        self.assertLess(far, 96 * 0.8)
 
     async def test_the_logo_becomes_the_icon_on_a_white_square(self):
         """Logotip ikonkaga aylanadi: nisbat saqlanadi (`contain`), chetlar OQ (qora kvadrat chiqmasin)."""

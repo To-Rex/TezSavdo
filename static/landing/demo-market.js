@@ -1971,16 +1971,22 @@
       c.strokeRect(6, 6, 500, 116);
       c.fillStyle = "#0d7490";
       c.fillRect(22, 26, 76, 76);
+      // TezSavdo belgisi — plitka ichida (shakl static/landing/tezsavdo.svg bilan bir xil, 64 birlik)
+      c.save();
+      c.translate(22, 26);
+      c.scale(76 / 64, 76 / 64);
       c.fillStyle = "#ffffff";
-      c.font = "700 34px system-ui, sans-serif";
-      c.textAlign = "center";
-      c.fillText("MX", 60, 76);
+      c.fill(new Path2D("M15.5 14.5H52L49.5 22H13zM29 22h11l-4.5 10.5h9L24.5 54l5-15.5h-9z"));
+      c.fillStyle = "#6fdef0";
+      c.beginPath(); c.arc(46.5, 48, 4.3, 0, Math.PI * 2); c.fill();
+      c.restore();
       c.textAlign = "left";
       c.font = "700 44px system-ui, sans-serif";
       c.fillStyle = "#ffffff";
-      c.fillText("MX", 118, 74);
+      c.fillText("Tez", 118, 74);
+      var tezW = c.measureText("Tez").width;
       c.fillStyle = "#3fc0d4";
-      c.fillText("Sell Market", 188, 74);
+      c.fillText("Savdo Market", 118 + tezW, 74, 380 - tezW);
       c.font = "600 16px monospace";
       c.fillStyle = "#94a3b8";
       c.fillText("POS · 1C SYNC · E-POS · MXMANAGER", 120, 102);
@@ -2139,7 +2145,7 @@
       pc.fillRect(0, 19, 256, 2);
       pc.fillStyle = "rgba(13,116,144,0.42)";
       pc.font = "700 13px system-ui, sans-serif";
-      pc.fillText("MX", 12, 44);
+      pc.fillText("TS", 12, 44);
       pc.font = "600 8px monospace";
       pc.fillStyle = "rgba(80,70,55,0.5)";
       pc.fillText("SHELF  ·  02", 40, 43);
@@ -2889,7 +2895,7 @@
       fc.fillRect(0, 0, 128, 16);
       fc.fillStyle = "#1f2937";
       fc.font = "700 15px system-ui, sans-serif";
-      fc.fillText("MX", 10, 48);
+      fc.fillText("TEZ", 10, 48);
       fc.fillStyle = "#64748b";
       fc.font = "600 8px monospace";
       fc.fillText("PREMIUM", 10, 64);

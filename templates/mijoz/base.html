@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6f5f0">
 <title>{% block title %}TezSavdo — mijoz kabineti{% endblock %}</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d7490'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='25' fill='white' text-anchor='middle'%3EMX%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d7490'/%3E%3Cg fill='%23fff' stroke='%23fff' stroke-linejoin='round'%3E%3Cpath stroke-width='3' d='M15.5 14.5H52L49.5 22H13z'/%3E%3Cpath stroke-width='2.4' d='M29 22h11l-4.5 10.5h9L24.5 54l5-15.5h-9z'/%3E%3C/g%3E%3Ccircle cx='46.5' cy='48' r='4.3' fill='%236fdef0'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-cyrillic-ext-roman.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:300 800;font-display:swap;src:url(/static/fonts/unbounded-cyrillic-roman.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -178,7 +178,7 @@ footer{padding:26px 20px 90px;text-align:center;color:var(--muted);font-size:12.
 <header class="topbar">
   <span class="topbar-glass" aria-hidden="true"></span>
   <div class="topbar-inner">
-    <a class="brand" href="/mijoz"><span class="brand-mark" aria-hidden="true">MX</span><span class="brand-text">MX<span class="brand-accent">Sell</span></span></a>
+    <a class="brand" href="/mijoz"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%" fill="currentColor" stroke="currentColor" stroke-linejoin="round"><path stroke-width="3" d="M15.5 14.5H52L49.5 22H13z"/><path stroke-width="2.4" d="M29 22h11l-4.5 10.5h9L24.5 54l5-15.5h-9z"/><circle cx="46.5" cy="48" r="4.3" stroke="none" opacity=".6"/></svg></span><span class="brand-text">Tez<span class="brand-accent">Savdo</span></span></a>
     {% if account %}
     <nav class="nav" aria-label="Kabinet">
       <a href="/mijoz" class="{{ 'on' if request.url.path == '/mijoz' }}">

@@ -30,9 +30,18 @@ from fastapi.responses import JSONResponse, Response
 
 router = APIRouter(prefix="/retail-admin", tags=["Veb-kassa"], include_in_schema=False)
 
-#: Standart ikonka rangi (panel urg'usi — magazin) va matni
+#: Standart ikonka rangi (panel urg'usi — magazin) va belgisi
 BRAND_BG = (13, 116, 144)          # #0d7490
 BRAND_INK = (255, 255, 255)
+BRAND_DOT = (111, 222, 240)        # #6fdef0
+#: TezSavdo belgisi, 64 birlikli maydonda: «T» — ustuni chaqmoq (tez), yonidagi nuqta — savdo nuqtasi.
+#: (ko'pburchak, burchak yumaloqligi). `static/landing/tezsavdo.svg` va sahifalardagi belgi bilan BIR XIL
+#: shakl — biri o'zgarsa qolganlari ham.
+MARK = (
+    (((15.5, 14.5), (52, 14.5), (49.5, 22), (13, 22)), 1.5),
+    (((29, 22), (40, 22), (35.5, 32.5), (44.5, 32.5), (24.5, 54), (29.5, 38.5), (20.5, 38.5)), 1.2),
+)
+MARK_DOT = (46.5, 48, 4.3)
 ICON_SIZES = (192, 512)
 
 #: Qobiq keshi versiyasi — qobiq ro'yxati o'zgarsa ko'tarilsin
@@ -61,9 +70,30 @@ def _tenant(request: Request):
 
 # ---------------------------------------------------------------------------------- ikonkalar
 
+def draw_mark(size: int, bg=BRAND_BG, ink=BRAND_INK, dot=BRAND_DOT, scale: float = 1.0):
+    """`bg` rangli kvadratda TezSavdo belgisi (RGB). 4 marta kattada chizilib kichraytiriladi — chetlari silliq;
+    `scale` — belgini markazga nisbatan kichraytiradi (dumaloq niqobli ikonkada chetlari kesilmasin)."""
+    from PIL import Image, ImageDraw
+
+    k = 4 * size / 64
+
+    def at(x: float, y: float) -> tuple:
+        return ((32 + (x - 32) * scale) * k, (32 + (y - 32) * scale) * k)
+
+    big = Image.new("RGB", (size * 4, size * 4), bg)
+    draw = ImageDraw.Draw(big)
+    for points, rounding in MARK:
+        pts = [at(x, y) for x, y in points]
+        draw.polygon(pts, fill=ink)
+        draw.line(pts + pts[:2], fill=ink, width=round(rounding * 2 * scale * k), joint="curve")
+    cx, cy, r = MARK_DOT
+    draw.ellipse((*at(cx - r, cy - r), *at(cx + r, cy + r)), fill=dot)
+    return big.resize((size, size), Image.LANCZOS)
+
+
 def _render_icon(logo: Optional[bytes], size: int) -> bytes:
-    """Ikonka PNG baytlari: logotip bo'lsa oq fonda `contain`; bo'lmasa standart kvadrat + «MX»."""
-    from PIL import Image, ImageDraw, ImageFont
+    """Ikonka PNG baytlari: logotip bo'lsa oq fonda `contain`; bo'lmasa standart kvadrat + TezSavdo belgisi."""
+    from PIL import Image
 
     canvas = Image.new("RGBA", (size, size), (255, 255, 255, 255))
     drawn = False
@@ -85,23 +115,7 @@ def _render_icon(logo: Optional[bytes], size: int) -> bytes:
         except Exception:  # noqa: BLE001 — buzuq rasm: standart ikonka
             drawn = False
     if not drawn:
-        canvas = Image.new("RGB", (size, size), BRAND_BG)
-        draw = ImageDraw.Draw(canvas)
-        font = None
-        for candidate in ("/System/Library/Fonts/Helvetica.ttc",
-                          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
-            try:
-                font = ImageFont.truetype(candidate, int(size * 0.38))
-                break
-            except OSError:
-                continue
-        if font is None:
-            font = ImageFont.load_default()
-        text = "MX"
-        box = draw.textbbox((0, 0), text, font=font)
-        draw.text(((size - (box[2] - box[0])) / 2 - box[0], (size - (box[3] - box[1])) / 2 - box[1]),
-                  text, font=font, fill=BRAND_INK)
-        canvas = canvas.convert("RGBA")
+        canvas = draw_mark(size, scale=0.82)
     out = io.BytesIO()
     canvas.convert("RGB").save(out, format="PNG", optimize=True)
     return out.getvalue()
