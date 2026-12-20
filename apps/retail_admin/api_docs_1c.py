@@ -78,7 +78,7 @@ def _specs_desc() -> str:
 
 
 _BRANCH_KEYS = [
-    _k("branch_id", "yo'q", "MXSell filial id si; berilmasa token egasining filiali."),
+    _k("branch_id", "yo'q", "TezSavdo filial id si; berilmasa token egasining filiali."),
     _k("branch_external_id", "yo'q", "filialning 1C kodi — `branch_id` o'rniga yoki u bilan birga (barcha filiallarga bitta hisob bilan yuborish uchun)."),
     _k("company_id", "yo'q", "faqat SUPERADMIN token uchun; oddiy tokenlarda avtomatik."),
 ]
@@ -166,7 +166,7 @@ ENTITIES: list[Entity] = [
                "`scale_plu` slotni tovar (PRODUCT) bilan ham, narx (PRICE) bilan ham yuborish mumkin — qoida bir xil.",
                "Javobda `detached` — ro'yxatdan chiqib ketgani uchun olib tashlangan shtrix-kodlar soni.",
                "To'plam (`bundle`): avval ichidagi tovarlar (PRODUCT), ularning narxi (PRICE) va qoldig'i (STOCK) yuborilgan bo'lsin, keyin to'plam, keyin to'plamning o'z narxi (PRICE). Rad etiladi (tovarning o'zi ham yozilmaydi): ichida markirovkali / narxsiz / IKPU'siz / nofaol tovar, boshqa to'plam; «ayir» tovarining bo'sh qoldig'i yetmasa — tovarda `allow_negative` bo'lsa `warnings[]` bilan qabul, bo'lmasa rad.",
-               "To'plamda «ayir» (`SUBTRACT`): 1C qoldiqqa qutidagi tovarni QO'SHIB yuboradi (100 ta) — MXSell kassaga 98 ni ko'rsatadi (band). To'plam sotilganda sotuv 1C ga BITTA qator bo'lib boradi (`is_bundle: true`, `bundle_items[]`) — 1C ichidagi tovarlarni o'z qoldig'idan o'zi ayiradi. `bundle_items[]` ning har tovari oddiy qatordagidek o'qiladi: `total_quantity` (jami miqdor), `price` (BIR DONA narxi to'plam qoidasi bilan), `discount` va `amount` (shu tovarning qator summasi, chegirmasiz — oddiy qatordagi `amount` kabi): to'plam narxi ichidagi tovarlarga bir xil foizda bo'lingani; `total_quantity` × `price` = `amount` (bir dona narxi 2 xonagacha yaxlitlanadi — aniq pul `amount` da), to'langani = `amount` − `discount`, yig'indisi = to'plam qatorining `amount` − `discount`. To'plam ichidagilar yig'indisidan QIMMAT bo'lsa ustama `price` ning ichida (`discount` 0), ARZON bo'lsa `price` do'kon narxida va farq `discount` da. `unit_price` — tovarning do'kondagi o'z narxi (ustamasiz). Tortib olishda (`/branch-data/{kod}/sales`, `/branch-data/{kod}/returns`) `bundle.items[]` da ham xuddi shu kalitlar. «Qo'sh» (`ADD`): 1C qoldiqqa qutidagi tovarni QO'SHMAYDI; sotuvda hech narsa ayirilmaydi."],
+               "To'plamda «ayir» (`SUBTRACT`): 1C qoldiqqa qutidagi tovarni QO'SHIB yuboradi (100 ta) — TezSavdo kassaga 98 ni ko'rsatadi (band). To'plam sotilganda sotuv 1C ga BITTA qator bo'lib boradi (`is_bundle: true`, `bundle_items[]`) — 1C ichidagi tovarlarni o'z qoldig'idan o'zi ayiradi. `bundle_items[]` ning har tovari oddiy qatordagidek o'qiladi: `total_quantity` (jami miqdor), `price` (BIR DONA narxi to'plam qoidasi bilan), `discount` va `amount` (shu tovarning qator summasi, chegirmasiz — oddiy qatordagi `amount` kabi): to'plam narxi ichidagi tovarlarga bir xil foizda bo'lingani; `total_quantity` × `price` = `amount` (bir dona narxi 2 xonagacha yaxlitlanadi — aniq pul `amount` da), to'langani = `amount` − `discount`, yig'indisi = to'plam qatorining `amount` − `discount`. To'plam ichidagilar yig'indisidan QIMMAT bo'lsa ustama `price` ning ichida (`discount` 0), ARZON bo'lsa `price` do'kon narxida va farq `discount` da. `unit_price` — tovarning do'kondagi o'z narxi (ustamasiz). Tortib olishda (`/branch-data/{kod}/sales`, `/branch-data/{kod}/returns`) `bundle.items[]` da ham xuddi shu kalitlar. «Qo'sh» (`ADD`): 1C qoldiqqa qutidagi tovarni QO'SHMAYDI; sotuvda hech narsa ayirilmaydi."],
         response="`created`/`updated`, `detached` (olib tashlangan kodlar), `warnings[]` (bo'sh/noto'g'ri kod elementlari), `errors[]`.",
         examples=[
             EntityExample("To'plam (sovg'a to'plami)", "Do'kondagi tovarlardan 20 ta sovg'a qutisi yig'ildi: har birida 2 ta snikers va 1 ta bounti (do'kon qoldig'idan — «ayir») hamda 1 ta o'yinchoq (qoldiqqa kirmagan — «qo'sh»).",
@@ -461,7 +461,7 @@ ENTITIES: list[Entity] = [
             _k("phone_number1", "yo'q", "qo'shimcha (ikkinchi) telefon — faqat aloqa uchun; mobil hisobga bog'lanmaydi. Kalit yo'q — o'zgarmaydi, `\"\"` — tozalanadi."),
             _k("address", "yo'q", "mijoz manzili; saqlanadi va 1C ga qayta yuborishda ishlatiladi."),
             _k("card_number", "yo'q", "chegirma/lo'yallik kartasi raqami (unikal) — kassada karta skanerida."),
-            _k("balance", "yo'q", "UZS saldo: manfiy = mijoz qarzdor. Yuborilsa MXSell balansini to'liq qayta yozadi; `\"\"`/null — o'zgarmaydi (xato emas). `\"600 000\"`, `\"600,000\"` kabi yozuvlar ham o'qiladi."),
+            _k("balance", "yo'q", "UZS saldo: manfiy = mijoz qarzdor. Yuborilsa TezSavdo balansini to'liq qayta yozadi; `\"\"`/null — o'zgarmaydi (xato emas). `\"600 000\"`, `\"600,000\"` kabi yozuvlar ham o'qiladi."),
             _k("balances", "yo'q", "multivalyuta balanslar: `{\"UZS\": -250000, \"USD\": 120.5}` — har valyuta alohida; `UZS` kaliti asosiy `balance` ni ham tenglashtiradi."),
             _k("kind", "yo'q", "`INDIVIDUAL` yoki `CORPORATE` — global mobil hisob turi; berilmasa o'zgarmaydi."),
             _k("role", "yo'q", "`HEAD` / `MANAGER` / `STAFF` (kompaniyadagi lavozim) yoki `CUSTOMER` / `COURIER` / `SUPPLIER` (global hisob roli)."),
@@ -623,7 +623,7 @@ ENTITIES: list[Entity] = [
     ),
     Entity(
         code="SALE", title="Sotuvni import qilish (1C'dan tarixiy)",
-        purpose="1C'da allaqachon bo'lgan sotuvlarni MXSell bazasiga ko'chirish — hisobot va analitikada ko'rinadi. `external_id` bo'yicha idempotent: qayta yuborilgan sotuv dublikat bo'lmaydi.",
+        purpose="1C'da allaqachon bo'lgan sotuvlarni TezSavdo bazasiga ko'chirish — hisobot va analitikada ko'rinadi. `external_id` bo'yicha idempotent: qayta yuborilgan sotuv dublikat bo'lmaydi.",
         methods={"POST": "har item bitta sotuv; yaroqsizlari `errors[]` ga tushadi, qolganlari yoziladi.",
                  "PATCH": "qo'llanmaydi (tahrir uchun `SALE_UPDATE`).",
                  "DELETE": "sotuvni O'CHIRISH — `POST` + `SALE_DELETE` bilan aynan bir xil: item'da `external_id` (yoki `sale_id`), ixtiyoriy `branch_external_id`, `reason`, `removed_at`, `onec_document_id`. Sotuv bekor qilinadi (tovar omborga qaytadi) va «O'chirilgan» deb belgilanadi; bazadan yo'qolmaydi. Storno uchun — `SALE_CANCEL`."},
@@ -663,7 +663,7 @@ ENTITIES: list[Entity] = [
         methods={"POST": "har sotuv bekor qilinadi; idempotent — qayta kelsa `already_cancelled: true`.",
                  "PATCH": "xuddi shu (qayta yuborish)."},
         keys=[
-            _k("external_id", "ha*", "sotuvning POS raqami (*yoki `sale_id` — MXSell id si)."),
+            _k("external_id", "ha*", "sotuvning POS raqami (*yoki `sale_id` — TezSavdo id si)."),
             _k("branch_external_id", "yo'q, tavsiya", "sotuv shu filialniki bo'lishi tekshiriladi."),
             _k("reason", "yo'q", "sabab (≤ 500) — panel, jurnal, kassada ko'rinadi."),
             _k("cancelled_at", "yo'q", "ISO 8601; bo'lmasa server vaqti."),
@@ -672,7 +672,7 @@ ENTITIES: list[Entity] = [
         example={"entity_type": "SALE_CANCEL", "items": [
             {"external_id": "SALE-7821", "branch_external_id": "3", "reason": "Kassir xato urgan", "cancelled_at": "2026-09-08T11:42:00", "onec_document_id": "СТ-000012"}]},
         notes=["Qaytarish hujjati bor (`RETURNED`/`PARTIAL_RETURN`) sotuv bekor qilinmaydi — `errors[]`.",
-               "Fiskal chek MXSell tomonidan bekor qilinmaydi — 1C yoki kassa fiskal moduli qiladi.",
+               "Fiskal chek TezSavdo tomonidan bekor qilinmaydi — 1C yoki kassa fiskal moduli qiladi.",
                "1C dan kelgan bekor qilish 1C ga qaytarib yuborilmaydi."],
         response="`sales[]` — har sotuv: `status`, `already_cancelled`, `restored_stocks[]` (qaytgan qoldiq), `reversed_payments[]`, `customer_debt_reversed`.",
     ),
@@ -681,7 +681,7 @@ ENTITIES: list[Entity] = [
         purpose="Stornodan ALOHIDA amal: sotuv bekor qilinadi (hali qilinmagan bo'lsa — tovar omborga qaytadi, mijoz qarzi yopiladi) va «O'chirilgan» deb belgilanadi. Bazadan hech narsa yo'qolmaydi: sotuv `status: CANCELLED` bilan qoladi, `removed_at` / `removed_by` / `remove_reason` to'ladi; panelda «O'chirilgan» bo'lib ko'rinadi, hisobotlarga kirmaydi.",
         methods={"POST": "har sotuv o'chiriladi; idempotent — qayta kelsa `already_deleted: true`. Xuddi shu ishni `DELETE /api/v1/sync/from-1c` + `entity_type: \"SALE\"` ham qiladi (tana shu, faqat tur nomi `SALE`)."},
         keys=[
-            _k("external_id", "ha*", "sotuvning POS raqami (*yoki `sale_id` — MXSell id si)."),
+            _k("external_id", "ha*", "sotuvning POS raqami (*yoki `sale_id` — TezSavdo id si)."),
             _k("branch_external_id", "yo'q, tavsiya", "sotuv shu filialniki bo'lishi tekshiriladi."),
             _k("reason", "yo'q", "sabab (≤ 500) — panelda va tarixda ko'rinadi."),
             _k("removed_at", "yo'q", "ISO 8601; bo'lmasa server vaqti."),
@@ -693,7 +693,7 @@ ENTITIES: list[Entity] = [
                "Qaytarish hujjati bor (`RETURNED`/`PARTIAL_RETURN`) sotuv ham o'chiriladi: faol qaytarishlari shu amalning o'zida bekor qilinadi (`RETURN_CANCEL` dagi qoida — tovar ombordan qayta chiqadi, qarz tiklanadi), keyin sotuv o'chiriladi; javobda `cancelled_returns[]`. Alohida `RETURN_CANCEL` yuborish shart emas. Oxirida ombor va mijoz qarzi sotuvdan OLDINGI holatda.",
                "Yo hammasi, yo hech narsa: qaytarishlardan birining fiskal cheki chiqqan bo'lsa (`fiscal_status: DONE`) sotuv o'chirilmaydi va boshqa qaytarishlariga ham tegilmaydi — `errors[]`: `…: qaytarishning fiskal cheki chiqarilgan (RET-001) — sotuvni o'chirib bo'lmaydi`.",
                "Yangi holat QO'SHILMAGAN: sotuvlarni o'qiganda `status` — `CANCELLED`; o'chirilganini `removed_at` (bo'sh emas) ko'rsatadi.",
-               "Fiskal chek MXSell tomonidan bekor qilinmaydi. O'chirishni qaytarib bo'lmaydi.",
+               "Fiskal chek TezSavdo tomonidan bekor qilinmaydi. O'chirishni qaytarib bo'lmaydi.",
                "1C dan kelgan o'chirish 1C ga qaytarib yuborilmaydi; kassa / paneldan qilingani 1C ga `CANCEL`, keyin `DELETE` bo'lib boradi."],
         response="`sales[]` — `SALE_CANCEL` dagi natija (`status`, `already_cancelled`, `restored_stocks[]`, `reversed_payments[]`, `customer_debt_reversed`) + `removed_at`, `removed_by`, `remove_reason`, `already_deleted` va `cancelled_returns[]` (birga bekor qilingan qaytarishlar — har biri `RETURN_CANCEL` natijasi shaklida; qaytarishi bo'lmagan sotuvda bo'sh).",
     ),
@@ -703,7 +703,7 @@ ENTITIES: list[Entity] = [
         methods={"POST": "har qaytarish bekor qilinadi; idempotent — qayta kelsa `already_cancelled: true`.",
                  "PATCH": "xuddi shu (qayta yuborish)."},
         keys=[
-            _k("external_id", "ha*", "qaytarishning POS raqami (*yoki `return_id` — MXSell id si)."),
+            _k("external_id", "ha*", "qaytarishning POS raqami (*yoki `return_id` — TezSavdo id si)."),
             _k("branch_external_id", "yo'q, tavsiya", "asl sotuv shu filialniki bo'lishi tekshiriladi."),
             _k("reason", "yo'q", "sabab (≤ 500) — panel, jurnal, kassada ko'rinadi."),
             _k("cancelled_at", "yo'q", "ISO 8601; bo'lmasa server vaqti."),
@@ -904,7 +904,7 @@ ORDER = "CATEGORY → BRAND → WAREHOUSE → CASHBOX → PRODUCT → PRODUCT_TA
 RULES: list[str] = [
     "Bitta so'rovda tavsiya ≤ 1000 element; PRODUCT/PRICE/STOCK/CUSTOMER bulk rejimda yoziladi.",
     "SALE importida `apply_stock` so'rov darajasida: false (standart) — qoldiqqa ta'sir yo'q, true — qoldiq shu sotuvlar bilan kamayadi (`warehouse_external_id` majburiy).",
-    "MXSell da o'chirilgan yozuv 1C dan qayta kelsa avtomatik tiklanadi — 1C katalogning yagona manbai.",
+    "TezSavdo da o'chirilgan yozuv 1C dan qayta kelsa avtomatik tiklanadi — 1C katalogning yagona manbai.",
     "Kodlar (`external_id`, shtrix-kod) normalizatsiya qilinadi: «1 732» → «1732».",
     "Narx/tovar yangilanganda kassa keshlari tozalanadi; kassalar yangilanishni `GET /api/v1/sync/catalog` (delta) orqali o'zi oladi.",
     "Huquq: ADMIN, SUPERADMIN tokeni (SUPERADMIN kompaniyani `X-Tenant-Id` yoki `company_id` bilan tanlaydi).",

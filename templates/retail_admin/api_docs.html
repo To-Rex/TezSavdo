@@ -1,7 +1,7 @@
 {% extends "retail_admin/base.html" %}
 {% set own_head = true %}
 {% from "retail_admin/_ui.html" import kpi %}
-{% block title %}API hujjatlari — MXSell Retail{% endblock %}
+{% block title %}API hujjatlari — TezSavdo Retail{% endblock %}
 {% block heading %}API hujjatlari{% endblock %}
 {% block content %}
 {% include "retail_admin/_api_docs_assets.html" %}
@@ -83,7 +83,7 @@
 <nav class="doc-jump" aria-label="Bo‘limlarga o‘tish">
   <span class="lbl">Bo‘limlar:</span>
   <a href="#sec-start">Boshlash</a>
-  {% if cat.from_1c %}<a href="#sec-1c">1C → MXSell <small>{{ cat.from_1c.entities|length }}</small></a>{% endif %}
+  {% if cat.from_1c %}<a href="#sec-1c">1C → TezSavdo <small>{{ cat.from_1c.entities|length }}</small></a>{% endif %}
   {% for sec in cat.sections %}<a href="#sec-{{ sec.key }}">{{ sec.title }} <small>{{ sec.categories|map(attribute='ops')|map('length')|sum }}</small></a>{% endfor %}
   <a href="#sec-guides">Qo‘llanmalar <small>{{ guides|length }}</small></a>
 </nav>
@@ -134,7 +134,7 @@ curl '{{ '{{ORIGIN}}' }}/api/v1/sales/?limit=20' \
 
 {% if cat.from_1c %}
 <details class="doc-tile" id="sec-1c" open>
-<summary><span>1C → MXSell (<span class="mono">POST /api/v1/sync/from-1c</span>) — turlar bo'yicha</span><span class="chev">▾</span></summary>
+<summary><span>1C → TezSavdo (<span class="mono">POST /api/v1/sync/from-1c</span>) — turlar bo'yicha</span><span class="chev">▾</span></summary>
 <div class="tile-body">
   <div class="muted" style="font-size:12.5px;margin:0 0 8px">Bitta endpoint, <code>entity_type</code> tanlaydi. Har tur uchun kalitlar, misol tana, POST/PATCH/DELETE ma'nosi va qoidalar — turni bosing. Tavsiya etilgan tartib: <code>{{ cat.from_1c.order }}</code>.</div>
   <div class="tile-cards">

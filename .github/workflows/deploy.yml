@@ -9,7 +9,7 @@
 #   SERVER_SSH_PORT  (ixtiyoriy, standart 22)
 #   DOKPLOY_WEBHOOK_URL  Dokploy ilovasining deploy webhook'i — bo'lsa Dokploy o'zi
 #                        deploy qiladi (ilova turi: Docker image,
-#                        image: 127.0.0.1:5000/mxsell-backend:latest)
+#                        image: 127.0.0.1:5000/tezsavdo-backend:latest)
 #   SERVICE_NAME     (ixtiyoriy) webhook bo'lmasa: swarm servisi nomi,
 #                    standart mx-sell-mx-sell-backend-n6vt8r
 #
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: mxsell-backend
+  IMAGE: tezsavdo-backend
 
 jobs:
   build-and-deploy:
@@ -103,13 +103,13 @@ jobs:
           fi
           $SSH bash -s <<'REMOTE'
             set -e
-            if ! docker ps --format '{{.Names}}' | grep -qx mxsell-registry; then
-              docker rm -f mxsell-registry >/dev/null 2>&1 || true
-              docker run -d --name mxsell-registry --restart=always \
+            if ! docker ps --format '{{.Names}}' | grep -qx tezsavdo-registry; then
+              docker rm -f tezsavdo-registry >/dev/null 2>&1 || true
+              docker run -d --name tezsavdo-registry --restart=always \
                 -p 127.0.0.1:5000:5000 \
-                -v mxsell-registry-data:/var/lib/registry \
+                -v tezsavdo-registry-data:/var/lib/registry \
                 registry:2 >/dev/null
-              echo "→ mxsell-registry ishga tushirildi"
+              echo "→ tezsavdo-registry ishga tushirildi"
             fi
             for i in 1 2 3 4 5 6; do
               curl -fsS http://127.0.0.1:5000/v2/ >/dev/null 2>&1 && break || sleep 2

@@ -1,4 +1,4 @@
-# MXSell Retail ↔ 1C integratsiya API
+# TezSavdo Retail ↔ 1C integratsiya API
 
 Oziq-ovqat retail tizimi uchun 1C:Enterprise dasturchisiga mo'ljallangan to'liq spetsifikatsiya. Barcha so'rov tanalari **test uchun to'liq** — nusxalab to'g'ridan-to'g'ri yuborsa bo'ladi.
 
@@ -6,13 +6,13 @@ Integratsiya ikki yo'nalishli:
 
 | Yo'nalish | Tashabbuskor | Nima uzatiladi |
 |---|---|---|
-| **A. 1C → MXSell** | 1C | Katalog: tovar, narx, qoldiq, ombor, mijoz, aksiya |
-| **B. MXSell → 1C** | MXSell (worker) | Operatsiyalar: sotuv, qaytarish |
+| **A. 1C → TezSavdo** | 1C | Katalog: tovar, narx, qoldiq, ombor, mijoz, aksiya |
+| **B. TezSavdo → 1C** | TezSavdo (worker) | Operatsiyalar: sotuv, qaytarish |
 
 POS qurilmalari 1C bilan **hech qachon** to'g'ridan-to'g'ri bog'lanmaydi.
 
 ```
-1C  ⇄  MXSell API (FastAPI)  ⇄  PostgreSQL + Redis  ⇄  POS (lokal baza, offline)
+1C  ⇄  TezSavdo API (FastAPI)  ⇄  PostgreSQL + Redis  ⇄  POS (lokal baza, offline)
 ```
 
 > **Kafolat:** 1C o'chiq yoki servis tayyor bo'lmasa ham savdo to'xtamaydi — operatsiyalar `sync_queue` da `PENDING` holatida kutadi va 1C ulangach avtomatik yetkaziladi. Hech narsa yo'qolmaydi.
@@ -55,9 +55,9 @@ Yangi boshlovchilar uchun — `1C_QUICKSTART.md`; xatolar — `API_ERRORS.md`; o
 
 | Tip | Format | Misol |
 |---|---|---|
-| `id` | butun son — MXSell ichki kodi | `1250` |
+| `id` | butun son — TezSavdo ichki kodi | `1250` |
 | `external_id` | string, max 100 belgi — **1C dagi kod/GUID**. Katalogda 1C beradi, operatsiyalarda POS beradi | `"1C-P-100"`, `"SALE-7821"` |
-| `money` | MXSell javob/payloadlarida **string** (`"30000.00"`); A yo'nalishda qabulda son ham, string ham bo'ladi. So'mda. **Satr har qanday yozuvda qabul qilinadi:** `"600 000"`, `"600,000"`, `"600.000"`, `"1.600.000"` — hammasi 600 000 / 1 600 000; `"600 000,50"` yoki `"600,000.50"` — 600000.50 (ikkala ajratuvchi bo'lsa oxirgisi kasr); `"600,50"` / `"600.5"` — kasr. `"600000 so'm"` ham o'qiladi. Bo'sh satr `""` — berilmagan deb olinadi (o'zgarmaydi). Tushunarsiz yozuv — element `errors[]` ga | `"15000.00"`, `15000`, `"600 000"` |
+| `money` | TezSavdo javob/payloadlarida **string** (`"30000.00"`); A yo'nalishda qabulda son ham, string ham bo'ladi. So'mda. **Satr har qanday yozuvda qabul qilinadi:** `"600 000"`, `"600,000"`, `"600.000"`, `"1.600.000"` — hammasi 600 000 / 1 600 000; `"600 000,50"` yoki `"600,000.50"` — 600000.50 (ikkala ajratuvchi bo'lsa oxirgisi kasr); `"600,50"` / `"600.5"` — kasr. `"600000 so'm"` ham o'qiladi. Bo'sh satr `""` — berilmagan deb olinadi (o'zgarmaydi). Tushunarsiz yozuv — element `errors[]` ga | `"15000.00"`, `15000`, `"600 000"` |
 | `qty` | 3 kasrgacha (tarozili tovar uchun). Satrda bo'shliq/NBSP e'tiborsiz; `,` ham kasr sifatida o'qiladi (`"2,500"` = 2.5); `money` dan farqli, bitta ajratuvchidan keyingi 3 raqam **kasr** (`"2.000"` = 2) | `"2.000"`, `0.454`, `"1 250"` |
 | `datetime` | `YYYY-MM-DDTHH:MM:SS`, server (Toshkent) vaqti | `"2026-08-25T14:52:10"` |
 | `bool` | `true` / `false` | |
@@ -67,7 +67,7 @@ Yangi boshlovchilar uchun — `1C_QUICKSTART.md`; xatolar — `API_ERRORS.md`; o
 
 Har ikkala yo'nalish ham `external_id` ga tayanadi:
 
-- **A:** MXSell yozuvni `external_id` bo'yicha qidiradi — bor bo'lsa **yangilaydi**, yo'q bo'lsa yaratadi. 1C bir xil to'plamni istalgancha qayta yuborishi xavfsiz.
+- **A:** TezSavdo yozuvni `external_id` bo'yicha qidiradi — bor bo'lsa **yangilaydi**, yo'q bo'lsa yaratadi. 1C bir xil to'plamni istalgancha qayta yuborishi xavfsiz.
 - **B:** 1C ham xuddi shunday qilishi **shart**: bitta `external_id` (masalan `SALE-7821`) ikkinchi marta kelsa — yangi hujjat **yaratilmasin**, mavjud hujjat va uning `document_id` si qaytarilsin. Tarmoq uzilib qayta yuborilganda dublikat bo'lmasligi shunga bog'liq (TZ 16-bo'lim).
 
 ### 0.4 Xato formati (A yo'nalishda)
@@ -140,7 +140,7 @@ Yaroqsiz **alohida elementlar** so'rovni yiqitmaydi — ular `200` javobdagi `er
 
 ## 1. Autentifikatsiya
 
-### 1.1 A yo'nalish (1C → MXSell): JWT token
+### 1.1 A yo'nalish (1C → TezSavdo): JWT token
 
 1C uchun alohida `ADMIN` rolli foydalanuvchi ochiladi (admin panel orqali). Login:
 
@@ -225,7 +225,7 @@ curl -s https://SERVER/api/v1/sync/catalog?limit=1 \
   -H "Authorization: Bearer mx1c_440878923de2c2d28dbc2f242e93c13587187xxx"
 ```
 
-### 1.2 B yo'nalish (MXSell → 1C): Basic Auth
+### 1.2 B yo'nalish (TezSavdo → 1C): Basic Auth
 
 Worker har so'rovga `.env` dagi `ONEC_SYNC_LOGIN`/`ONEC_SYNC_PASSWORD` dan Basic Auth qo'shadi. Masalan `onec_user:123` →
 
@@ -237,7 +237,7 @@ Authorization: Basic b25lY191c2VyOjEyMw==
 
 ---
 
-## 2. A yo'nalish — 1C → MXSell (katalog)
+## 2. A yo'nalish — 1C → TezSavdo (katalog)
 
 Bitta universal endpoint:
 
@@ -345,7 +345,7 @@ Brend **umumiy spravochnik** — kompaniyaga bog'lanmaydi, `company_id` yuborilm
 |---|---|---|---|
 | `external_id` | string | **ha** | 1C dagi ombor kodi/GUID — upsert kaliti. Sotuv 1C ga qaytganda `warehouse_external_id` sifatida shu qaytadi |
 | `name` | string | **ha** | ombor nomi |
-| `branch_id` | id | yo'q | MXSell filial kodi (`GET /api/v1/branches/`). Berilmasa token egasining filiali avtomatik olinadi; berilsa mavjudligi va o'z kompaniyangizga tegishliligi tekshiriladi |
+| `branch_id` | id | yo'q | TezSavdo filial kodi (`GET /api/v1/branches/`). Berilmasa token egasining filiali avtomatik olinadi; berilsa mavjudligi va o'z kompaniyangizga tegishliligi tekshiriladi |
 | `company_id` | id | yo'q | faqat SUPERADMIN token uchun; oddiy tokenlarda avtomatik |
 | `branch_external_id` | string | yo'q | omborning filiali — **1C kodi** bilan (o'qishdagi `branch-data/{kod}` kabi); `branch_id` (ichki raqam) o'rniga yoki u bilan birga. Berilmasa — token filiali |
 | `is_main` | bool | yo'q | `true` — **filialning asosiy ombori**: kassa dasturi sukut bo'yicha shu omborni tanlaydi (foydalanuvchiga admin panelda biriktirilgan «asosiy» ombor bo'lmasa). Filialda bittagina — `true` qilinsa o'sha filialdagi boshqalari `false` bo'ladi; `false` — asosiylikni olib tashlash; berilmasa o'zgarmaydi. Admin panelda «Omborlar → Asosiy qilish» / «Asosiydan chiqarish», API'da `PUT /api/v1/warehouses/{id} {"is_main": true|false}` |
@@ -610,11 +610,11 @@ kod yangilanadi (2.4 dagi qoida), bo'sh yuborsa o'zgarmaydi.
 
 | Kalit | Tip | Majburiy | Izoh |
 |---|---|---|---|
-| `product_external_id` | string | **ha*** | tovarning 1C kodi (*yoki `product_id` — MXSell ichki kodi; ikkalasidan biri shart) |
+| `product_external_id` | string | **ha*** | tovarning 1C kodi (*yoki `product_id` — TezSavdo ichki kodi; ikkalasidan biri shart) |
 | `price` | money | **ha*** | sotuv narxi (so'mda). Qayta yuborilsa narx yangilanadi, tovar keshlari avtomatik tozalanadi. *`scale_plu` bilan kelganda ixtiyoriy — faqat slot o'rnatiladi, narx o'zgarmaydi |
 | `scale_plu` | int | yo'q | **tarozi PLU sloti**, 1…65 535. Kompaniya ichida noyob (bitta slot → bitta tovar), kompaniyalar orasida takrorlanishi mumkin. Kassa taroziga `external_id` o'rniga shu raqamni yozadi. `null` yoki `0` — slotni bo'shatish. Faqat tarozili tovarlarga kerak |
 | `branch_external_id` | string | yo'q | **filialning 1C kodi** — o'qishdagi `branch-data/{kod}` kabi. Berilsa narx shu filialga bog'lanadi (token filialidan ustun). Kod token kompaniyasi ichida qidiriladi; topilmasa element `errors[]` ga tushadi. Bitta hisob bilan barcha filiallarga yuborish uchun aynan shu maydon |
-| `branch_id` | id | yo'q | MXSell ichki filial raqami (eski usul, ishlayveradi). **Ikkalasi ham berilmasa — token egasining filiali avtomatik olinadi.** `"branch_id": 0` — **kompaniya narxi**: token kompaniyasining barcha filiallari uchun default. `branch_external_id` bilan birga kelsa bir xil filialni ko'rsatishi shart |
+| `branch_id` | id | yo'q | TezSavdo ichki filial raqami (eski usul, ishlayveradi). **Ikkalasi ham berilmasa — token egasining filiali avtomatik olinadi.** `"branch_id": 0` — **kompaniya narxi**: token kompaniyasining barcha filiallari uchun default. `branch_external_id` bilan birga kelsa bir xil filialni ko'rsatishi shart |
 | `currency` | string | yo'q | narx valyutasi, default `UZS` (`сум`, `so'm`, `860` ham so'm). **Boshqa valyuta** (`USD`, `EUR` …) — `price` shu valyutada: narx amaldagi kurs bilan so'mga o'giriladi (filial narxi — filial kursi, kompaniya narxi `branch_id: 0` — kompaniya kursi), asl qiymati `price_cur` da qoladi, kurs o'zgarsa so'mdagi narx o'zi qayta hisoblanadi. Kurs yuklanmagan bo'lsa narx yozilmaydi — `errors[]` da `CURRENCY_RATE_MISSING` (avval `CURRENCY_RATE` yuboring). Batafsil — `MULTI_CURRENCY.md` 11 |
 | `barcodes` | string[] | yo'q | tovarning shtrix-kodlari — narx bilan birga yuboriladi. PRODUCT dagi bilan bir xil qoida: tovarda bor kod inobatga olinmaydi, yo'g'i **qo'shiladi**, mavjudlari o'chirilmaydi; boshqa tovarga tegishli kod `errors[]` ga tushadi (narx baribir yoziladi). Yangi kod olgan tovar kassaga keyingi delta sinxronizatsiyada keladi. Yuborilmasa — avvalgidek faqat narx |
 
@@ -671,7 +671,7 @@ kod yangilanadi (2.4 dagi qoida), bo'sh yuborsa o'zgarmaydi.
 |---|---|---|---|
 | `product_external_id` | string | **ha*** | tovarning 1C kodi (*yoki `product_id`) |
 | `warehouse_external_id` | string | **ha*** | omborning 1C kodi (*yoki `warehouse_id`) — avval WAREHOUSE sifatida yuborilgan bo'lishi kerak (2.3) |
-| `quantity` | qty | **ha** | **absolut qoldiq** (delta emas!): `120` = omborda hozir 120 dona bor. MXSell farqni o'zi hisoblab `stock_movements` tarixiga `ADJUSTMENT` sifatida yozadi — tarix yo'qolmaydi. Tarozili tovarda kasrli: `"45.500"` |
+| `quantity` | qty | **ha** | **absolut qoldiq** (delta emas!): `120` = omborda hozir 120 dona bor. TezSavdo farqni o'zi hisoblab `stock_movements` tarixiga `ADJUSTMENT` sifatida yozadi — tarix yo'qolmaydi. Tarozili tovarda kasrli: `"45.500"` |
 | `document_id` | string | yo'q | 1C hujjat raqami (`"ПН-000123"` kirim, `"СП-000045"` chiqim). **Berilsa item'ning ma'nosi o'zgaradi** — pastga qarang |
 | `branch_external_id` | string | yo'q | **filial qo'riqchisi** — filialning 1C kodi. Berilsa ombor aynan shu filialniki ekani tekshiriladi: `"001"` (Oqtepa ombori) + `"branch_external_id": "3"` (Сафаробод) → element **rad etiladi, yozilmaydi**. Filialni ombor belgilaydi, bu maydon adashishdan saqlaydi. Tavsiya: har doim yuboring |
 | `cost_price` | pul | yo'q | **tannarx** — bir dona (kg) uchun, so'mda, ≥ 0. Gibrid rejimda kirim shu narxdagi **partiya** bo'lib ochiladi (2.6.0) |
@@ -700,7 +700,7 @@ Ikki shart: har hujjat **o'zgarmas noyob raqam** bilan (raqami har safar boshqa 
 
 #### 2.6.0 Tannarx, yaroqlilik muddati va kirim sanasi — partiya (gibrid rejim)
 
-Kompaniya **gibrid** rejimda bo'lsa (admin panel → Kompaniyalar → «1C bilan ishlash rejimi» → «Gibrid») MXSell partiya (FIFO) hisobini yuritadi: har kirim — alohida partiya (miqdor, tannarx, muddat, kirim sanasi), sotuv eng eski partiyadan chiqadi va sotuv tannarxi o'sha partiyadan olinadi. Buning uchun STOCK elementiga uchta **ixtiyoriy** maydon qo'shiladi — `cost_price`, `expiry_date`, `received_at`:
+Kompaniya **gibrid** rejimda bo'lsa (admin panel → Kompaniyalar → «1C bilan ishlash rejimi» → «Gibrid») TezSavdo partiya (FIFO) hisobini yuritadi: har kirim — alohida partiya (miqdor, tannarx, muddat, kirim sanasi), sotuv eng eski partiyadan chiqadi va sotuv tannarxi o'sha partiyadan olinadi. Buning uchun STOCK elementiga uchta **ixtiyoriy** maydon qo'shiladi — `cost_price`, `expiry_date`, `received_at`:
 
 ```json
 {
@@ -933,7 +933,7 @@ Qoidalar:
 - **butun hujjat yoki o'tadi, yoki yozilmaydi**: tovar topilmasa, miqdor noto'g'ri bo'lsa yoki manba omborda qoldiq yetmasa — `400` (to'g'ridan-to'g'ri yo'lda) / `errors[]` (from-1c da), hech narsa o'zgarmaydi;
 - ikkala ombor token kompaniyasiniki bo'lishi shart; `from` ≠ `to`;
 - o'sha `document_id` **qayta** kelsa — almashtiriladi: har tovar bo'yicha farq qo'llanadi, hujjatdan chiqib ketgan tovar 0 ga qaytariladi, ikki marta ko'chirilmaydi. `PATCH` ham xuddi shu;
-- **`"quantity": 0` — bekor qilish** (WRITE_OFF dagi kabi): shu tovar hujjatdan olib tashlanadi — qoldig'i qabul qiluvchidan olinib **manba omborga qaytadi**, qatorlari 0 bilan `transfer PER-000123 cancelled (was 1.5)` izohida qoladi (o'chirilmaydi); hujjatning **hamma** qatori 0 bo'lsa hujjat butunlay bekor qilinadi (natijasi `DELETE` bilan bir xil). Hujjatda bo'lmagan tovar uchun 0 hech narsa qilmaydi (`warnings[]`); MXSell da yo'q hujjatga faqat 0 lar kelsa — `errors[]`, yangi qator yaratilmaydi. Javobda `stocks[]` bekor qilingan tovarni ham `quantity: "0"` bilan ko'rsatadi;
+- **`"quantity": 0` — bekor qilish** (WRITE_OFF dagi kabi): shu tovar hujjatdan olib tashlanadi — qoldig'i qabul qiluvchidan olinib **manba omborga qaytadi**, qatorlari 0 bilan `transfer PER-000123 cancelled (was 1.5)` izohida qoladi (o'chirilmaydi); hujjatning **hamma** qatori 0 bo'lsa hujjat butunlay bekor qilinadi (natijasi `DELETE` bilan bir xil). Hujjatda bo'lmagan tovar uchun 0 hech narsa qilmaydi (`warnings[]`); TezSavdo da yo'q hujjatga faqat 0 lar kelsa — `errors[]`, yangi qator yaratilmaydi. Javobda `stocks[]` bekor qilingan tovarni ham `quantity: "0"` bilan ko'rsatadi;
 - javobda `stocks[]` — har tovar bo'yicha ko'chirishdan keyingi qoldiq: `from_quantity` (manbada qolgani), `to_quantity` (qabul qiluvchida bo'lgani);
 - kassalar yangi qoldiqni keyingi delta sinxronizatsiyada oladi. Admin panelda ombor sahifasida "Boshqa omborga o'tkazish" — xuddi shu mantiq.
 
@@ -1082,7 +1082,7 @@ PATCH /api/v1/sync/from-1c
 
 #### 2.6.5 Ta'minotchi bilan hisob-kitob — hujjat sarlavhasi, qaytarish, to'lov (gibrid rejim, 2026-12-19)
 
-Gibrid rejimda ta'minotchi qarzini **1C ham, MXSell ham yuritadi**. Ikki marta hisoblanmasligi uchun bitta qoida:
+Gibrid rejimda ta'minotchi qarzini **1C ham, TezSavdo ham yuritadi**. Ikki marta hisoblanmasligi uchun bitta qoida:
 **qarzni o'zgartiradigan har voqea bir marta, o'z hujjat raqami bilan o'tadi**. Ta'minotchi — oddiy kontragent
 (`CUSTOMER`, 2.7); xaridor bo'lgan kontragent ham ta'minotchi bo'lishi mumkin — balansi bitta: **musbat — kompaniya
 unga qarzdor, manfiy — u kompaniyaga qarzdor**.
@@ -1149,13 +1149,13 @@ O'sha raqam qayta kelsa — faqat farq (pul ikki marta hisoblanmaydi); `DELETE` 
 allaqachon bekor qilingan raqam — `DOCUMENT_NOT_FOUND`). «1C boshqaradi» rejimida bu tur qabul qilinmaydi (`HYBRID_ONLY`).
 
 **4. `CUSTOMER` → `balance` ta'minotchi balansini o'zgartirmaydi.** Gibrid rejimda ta'minotchi kontragentining
-`balance` / `balances` qiymati **faqat solishtiriladi** (farq bo'lsa `warnings[]`: 1C dagi va MXSell dagi summa) —
+`balance` / `balances` qiymati **faqat solishtiriladi** (farq bo'lsa `warnings[]`: 1C dagi va TezSavdo dagi summa) —
 aks holda bitta kirim ham hujjat bilan, ham balans bilan ikki marta hisoblanardi. Gibridga o'tishdagi **boshlang'ich
 qarz** — manfiy summali `SUPPLIER_PAYMENT` bilan bir marta yuboriladi. Oddiy mijoz balansi va «1C boshqaradi» rejimi —
 avvalgidek.
 
-**5. MXSell → 1C.** Dasturda kiritilgan ta'minotchi to'lovi 1C ga `SUPPLIER_PAYMENT` bo'lib ketadi (3.3b). 1C uni
-**o'sha raqam** (`SP-<raqam>`) bilan saqlasin: shu raqam qaytib kelsa MXSell takror hisoblamaydi.
+**5. TezSavdo → 1C.** Dasturda kiritilgan ta'minotchi to'lovi 1C ga `SUPPLIER_PAYMENT` bo'lib ketadi (3.3b). 1C uni
+**o'sha raqam** (`SP-<raqam>`) bilan saqlasin: shu raqam qaytib kelsa TezSavdo takror hisoblamaydi.
 
 **6. Qarzdorlik ro'yxatini o'qish (1C tortib oladi).** Ikki `GET` yo'li — faqat o'qiydi, hech narsani o'zgartirmaydi.
 Token — odatdagi 1C kaliti (`Authorization: Bearer …`).
@@ -1265,7 +1265,7 @@ Solishtirish: 1C dagi qarz ≠ `balances[]` bo'lsa, shu ro'yxatdan qaysi hujjat 
 | `address` | string | yo'q | mijoz manzili; berilsa saqlanadi va 1C ga qayta yuborishda ishlatiladi |
 | `card_number` | string | yo'q | chegirma/lo'yallik kartasi raqami — POS da karta skanerlashda qidiriladi (unikal) |
 | `is_supplier` | bool | yo'q | **Ta'minotchi**: mijoz kompaniyaga mahsulot ham yetkazib beradi. Kompaniyaga xos bayroq (`customers.is_supplier`) — A da ta'minotchi, B da oddiy mijoz bo'lishi mumkin; global hisob roliga tegmaydi. Xaridor sifatida hamma narsa avvalgidek (kassada sotib oladi, qarz, kashbek). Balansni 1C boshqaradi: `balance`/`balances` musbat — kompaniya ta'minotchiga qarzdor, manfiy — ta'minotchi kompaniyaga. Kalit yo'q — o'zgarmaydi (yangi mijozda `false`). `true/false`, `1/0`, `"ha"/"yo'q"` qabul qilinadi. Kassa katalogida (`/sync/catalog`) va `GET /customers/` javobida `is_supplier` bo'lib qaytadi; admin paneldan yaratilgan/tahrirlangan mijozda `add_client`/`edit_client` so'roviga ham qo'shiladi |
-| `balance` | money | yo'q | 1C dagi UZS saldo (eski usul, ishlashda davom etadi): manfiy = mijoz qarzdor. **Yuborilsa MXSell balansini to'liq qayta yozadi.** `""` yoki `null` — berilmagan deb olinadi: mijoz qabul qilinadi, balans **o'zgarmaydi** (xato emas). `"600 000"`, `"600,000"` kabi yozuvlar ham o'qiladi (0.2 `money`) |
+| `balance` | money | yo'q | 1C dagi UZS saldo (eski usul, ishlashda davom etadi): manfiy = mijoz qarzdor. **Yuborilsa TezSavdo balansini to'liq qayta yozadi.** `""` yoki `null` — berilmagan deb olinadi: mijoz qabul qilinadi, balans **o'zgarmaydi** (xato emas). `"600 000"`, `"600,000"` kabi yozuvlar ham o'qiladi (0.2 `money`) |
 | `balances` | obyekt | yo'q | **Dinamik multivalyuta balanslar**: `{"UZS": -250000, "USD": 120.5, "EUR": 40}` — kalit istalgan valyuta kodi (2-10 belgi, harf/raqam/_, katta harfda tavsiya etiladi). Har valyuta alohida saqlanadi va upsert qilinadi; yangi valyuta uchun hech narsa sozlash shart emas. `UZS` kaliti yuborilsa asosiy `balance` ham shu qiymatga tenglashtiriladi. Summasi `""`/`null` bo'lgan valyuta o'tkazib yuboriladi (mavjud qoldiq o'zgarmaydi). Noto'g'ri kod/summa `errors[]` ga tushadi |
 | `kind` | string | yo'q | `INDIVIDUAL` (jismoniy) yoki `CORPORATE` (yuridik). Telefon bo'lsa global mobil hisobning turi — **hamma kompaniyada bir xil**. Ism kabi: hisob faqat shu kompaniyaniki bo'lsa yoki 1C turni **o'zgartirib** yuborsa (oldingi yuborganidan farqli) — qo'llanadi va mijoz bog'langan hamma kompaniya kassalariga yetkaziladi; birinchi yuborish yoki eski turni qaytarish — global tur ustun. Berilmasa o'zgarmaydi |
 | `role` | string | yo'q | `HEAD` / `MANAGER` / `STAFF` — korporativ mijoz xodimining kompaniyadagi lavozimi (kompaniya bog'lanishida saqlanadi). `CUSTOMER` / `COURIER` / `SUPPLIER` ham qabul qilinadi — global mobil hisob roli. Boshqa qiymat `warnings[]` ga tushadi |
@@ -1494,7 +1494,7 @@ Filial token kompaniyasiga bog'lanadi; boshqa kompaniya filialini o'zgartirishga
 
 - **Tavsiya etilgan yuborish tartibi** (bog'lamlar topilishi uchun): `CATEGORY` → `BRAND` → `WAREHOUSE` → `CASHBOX` → `PRODUCT` → `PRICE` → `SHELF_LIFE` → `STOCK` → `CUSTOMER` → `PROMOTION`;
 - Bitta so'rovda tavsiya: **≤ 1000 element** (PRODUCT/PRICE/STOCK/CUSTOMER bulk rejimda yoziladi — 500 talik paket ~1 sekundda qabul qilinadi);
-- MXSell da o'chirilgan yozuv 1C dan qayta kelsa — **avtomatik tiklanadi** (1C katalogning yagona manbai);
+- TezSavdo da o'chirilgan yozuv 1C dan qayta kelsa — **avtomatik tiklanadi** (1C katalogning yagona manbai);
 - Narx/tovar yangilanganda POS keshlari avtomatik tozalanadi;
 - POS lar yangilanishni `GET /api/v1/sync/catalog` (delta sync) orqali o'zi oladi — 1C bunga aralashmaydi.
 
@@ -1550,7 +1550,7 @@ POST  /api/v1/sales/{id}/cancel   ← bitta sotuv, kassa/panel uchun (2.12.1)
 
 | Kalit | Majburiy | Izoh |
 |---|---|---|
-| `external_id` | **ha*** | sotuvning POS raqami — `GET /api/v1/sales/` da `external_id` (*yoki `sale_id` — MXSell `id` si) |
+| `external_id` | **ha*** | sotuvning POS raqami — `GET /api/v1/sales/` da `external_id` (*yoki `sale_id` — TezSavdo `id` si) |
 | `branch_external_id` | yo'q, tavsiya | sotuv shu filialniki bo'lishi tekshiriladi; mos kelmasa xato, sotuv o'zgarmaydi |
 | `reason` | yo'q | sabab, admin panel, jurnal va kassada ko'rinadi (≤ 500 belgi) |
 | `cancelled_at` | yo'q | bo'lmasa server vaqti; ISO 8601 |
@@ -1593,7 +1593,7 @@ Qoidalar:
 - mijoz balansida `CORRECTION` qatori (`customer_debt_reversed` summasiga); to'lov qatorlari `CANCELLED` bo'ladi, o'chirilmaydi;
 - **bonus** (2026-11-09): sotuvda bonus bilan to'langan qism mijoz bonus balansiga avtomatik qaytadi — javobda `bonus_refunded` (kassir qaytarmaydi; `reversed_payments[]` dagi `BONUS` qatori shu), shu sotuvdan hisoblangan kashbek qaytarib olinadi — `bonus_revoked` (mijoz uni sarflab bo'lgan bo'lsa, balansdagi qismi). Ikkisi ham `BONUS` navbatida `CORRECTION` bo'lib keladi (`CBX-<sotuv>` / `CBV-<sotuv>`), `CANCEL` konvertida ham `bonus_refunded`/`bonus_revoked` bor;
 - markirovka kodlari yana `IN_STOCK`;
-- **fiskal chek** (`fiscal_status: "DONE"`) MXSell tomonidan bekor qilinmaydi — buni 1C yoki kassa fiskal moduli qiladi;
+- **fiskal chek** (`fiscal_status: "DONE"`) TezSavdo tomonidan bekor qilinmaydi — buni 1C yoki kassa fiskal moduli qiladi;
 - 1C dan kelgan bekor qilish 1C ga **qaytarib yuborilmaydi**. Kassa yoki admin paneldan qilingan bekor qilish esa B yo'nalishda `operation: "CANCEL"` bo'lib boradi (3.1.1);
 - kassalar keyingi sinxronizatsiyada sotuvni `CANCELLED` holatida ko'radi (jurnalda «Bekor qilingan», hisobotdan chiqadi) va yangi qoldiqni oladi.
 
@@ -1685,7 +1685,7 @@ Qoidalar:
   «O'chirilgan». `reclaimed_payments` (qaytarishda berilgan pul) va `reversed_payments` (sotuv puli) bir-birini
   yopadi — to'liq qaytarilgan sotuvda mijoz bilan hisob-kitob qolmaydi;
 - **yo hammasi, yo hech narsa**: qaytarishlardan birining **fiskal cheki chiqqan** bo'lsa (`fiscal_status: "DONE"` —
-  MXSell fiskal qaytarish chekini ortga qaytara olmaydi) sotuv o'chirilmaydi va boshqa qaytarishlariga ham
+  TezSavdo fiskal qaytarish chekini ortga qaytara olmaydi) sotuv o'chirilmaydi va boshqa qaytarishlariga ham
   tegilmaydi — `errors[]`: `SALE-7900: qaytarishning fiskal cheki chiqarilgan (RET-002) — sotuvni o'chirib bo'lmaydi`;
 - bu faqat 1C ning ikki yo'liga tegishli (`SALE_DELETE`, `DELETE` + `SALE`). Oddiy storno (`SALE_CANCEL`) va panel /
   `POST /api/v1/sales/{id}/delete` qaytarish hujjati bor sotuvni **avvalgidek rad etadi** («avval qaytarishni bekor
@@ -1694,7 +1694,7 @@ Qoidalar:
 - tarixda iz qoladi: ombor harakati (`SALE_CANCEL`) va mijoz jurnalidagi tuzatish izohida «O'chirildi: <sabab>»;
 - sotuvlarni o'qiganda (`GET /branch-data/{kod}/sales`, `GET /sales/`) o'chirilgan sotuv **ko'rinadi**: `status:
   "CANCELLED"` + `removed_at` / `removed_by` / `remove_reason`. Oddiy bekor qilingan sotuvda bu uchtasi `null`;
-- fiskal chek MXSell tomonidan bekor qilinmaydi; o'chirishni qaytarib bo'lmaydi;
+- fiskal chek TezSavdo tomonidan bekor qilinmaydi; o'chirishni qaytarib bo'lmaydi;
 - 1C dan kelgan o'chirish 1C ga **qaytarib yuborilmaydi**. Paneldan / API dan qilingani B yo'nalishda avval
   `operation: "CANCEL"` (3.1.1 — sotuv hali bekor qilinmagan bo'lsa), keyin `operation: "DELETE"` bo'lib boradi (3.1.3).
 
@@ -1725,7 +1725,7 @@ POST  /api/v1/returns/{id}/cancel   ← bitta qaytarish, kassa/panel uchun (2.12
 
 | Kalit | Majburiy | Izoh |
 |---|---|---|
-| `external_id` | **ha*** | qaytarishning POS raqami — `GET /api/v1/returns/` da `external_id` (*yoki `return_id` — MXSell `id` si) |
+| `external_id` | **ha*** | qaytarishning POS raqami — `GET /api/v1/returns/` da `external_id` (*yoki `return_id` — TezSavdo `id` si) |
 | `branch_external_id` | yo'q, tavsiya | asl sotuv shu filialniki bo'lishi tekshiriladi; mos kelmasa xato, qaytarish o'zgarmaydi |
 | `reason` | yo'q | sabab, admin panel, jurnal va kassada ko'rinadi (≤ 500 belgi) |
 | `cancelled_at` | yo'q | bo'lmasa server vaqti; ISO 8601 |
@@ -1964,7 +1964,7 @@ POST /api/v1/stock-analysis/
 | `items` | ha | qatorlar — **hammasi bitta so'rovda** (100 000 tagacha): ro'yxatda yo'q, bazada qoldig'i bor tovarlar «Faylda yo'q» bo'lib chiqadi, shuning uchun bo'laklab yuborilmaydi |
 | `external_id` | yo'q (tavsiya) | 1C hujjat / so'rov raqami — idempotentlik kaliti (pastda) |
 | `title` | yo'q | analiz nomi (admin ro'yxatida «Fayl» ustuni); bo'sh — «1C API» |
-| `warehouse_external_id` / `warehouse_id` | yo'q | bitta ombor (1C kodi yoki MXSell id); ikkalasi bo'sh — kompaniyaning hamma ombori yig'indisi. Topilmasa `404` |
+| `warehouse_external_id` / `warehouse_id` | yo'q | bitta ombor (1C kodi yoki TezSavdo id); ikkalasi bo'sh — kompaniyaning hamma ombori yig'indisi. Topilmasa `404` |
 | `counted_at` | yo'q | qoldiq qaysi paytga tegishli (1C hisobot vaqti). «Izlash» shundan keyingi sotuvlarni farqqa qo'shmaydi. Zonasiz — server vaqti; bo'sh — qabul qilingan vaqt |
 | `note` | yo'q | izoh (300 belgigacha) |
 
@@ -2021,7 +2021,7 @@ yuborish xavfsiz); boshqa ma'lumot bo'lsa — `409`. Yangi sverka — yangi `ext
 
 ### 2.16 SALE — 1C'dan sotuv importi (tarixiy)
 
-1C'da allaqachon bo'lgan sotuvlarni MXSell bazasiga ko'chirish uchun. Sotuvlar
+1C'da allaqachon bo'lgan sotuvlarni TezSavdo bazasiga ko'chirish uchun. Sotuvlar
 hisobot va analitikada ko'rinadi; `external_id` bo'yicha idempotent — qayta
 yuborilgan sotuv dublikat bo'lmaydi.
 
@@ -2084,7 +2084,7 @@ Javob: `created` — yangi yozilganlar; `sales[]` — har sotuv
 `total_amount`, `cashier_id?`); topilmagan tovar/kassa/mijoz/kassir/ombor va
 noto'g'ri summa — `errors[]`/`problems[]`, qolgan sotuvlar baribir yoziladi.
 
-## 3. B yo'nalish — MXSell → 1C (operatsiyalar)
+## 3. B yo'nalish — TezSavdo → 1C (operatsiyalar)
 
 1C dasturchisi yaratishi kerak bo'lgan **yagona universal HTTP-servis**. Worker unga har bir sotuv/qaytarishni alohida POST bilan yuboradi:
 
@@ -2181,7 +2181,7 @@ Markirovkali tovar sotilganda `data` ichidagi `marking_codes` maydoni bo'sh bo'l
 | `payments[].cashbox_external_id` | **aralash to'lovda har qator o'z kassasiga tushadi** — masalan yarmi naqd kassaga, yarmi Click kassasiga. POS kassa ko'rsatmasa sotuv kassasi olinadi, ya'ni qiymat hech qachon yo'qolmaydi |
 | `customer_id`, `customer_external_id` | mijozsiz sotuvda `null` |
 | `debt_due_date`, `comment` | **qarz muddati va kassir izohi** (2026-11-15, ixtiyoriy): `debt_due_date` — qarzga sotuvda mijoz qarzni qaytarishi kerak bo'lgan sana (`YYYY-MM-DD`), faqat qarz qolgan sotuvda; `comment` — kassir izohi (500 belgigacha). Ikkalasi faqat bor bo'lsa keladi — muddatsiz va izohsiz sotuvning payloadi avvalgidek. Hisob-kitobga ta'sir qilmaydi; muddat keyin admin panelda o'zgartirilsa 1C ga qayta yuborilmaydi |
-| `promo_discount`, `items[].promotion_id`, `items[].promotion_name`, `items[].promo_discount` | **aksiyalar** (2.8): sotuvdagi va har qatordagi chegirmaning aksiyadan kelgan qismi, qaysi aksiya (MXSell id) va uning chekdagi nomi; `items[].discount` = aksiya + kassir chegirmasi. Aksiyasiz qatorda `promotion_id: null`, `promo_discount: "0"` — eski integratsiyalar buzilmaydi |
+| `promo_discount`, `items[].promotion_id`, `items[].promotion_name`, `items[].promo_discount` | **aksiyalar** (2.8): sotuvdagi va har qatordagi chegirmaning aksiyadan kelgan qismi, qaysi aksiya (TezSavdo id) va uning chekdagi nomi; `items[].discount` = aksiya + kassir chegirmasi. Aksiyasiz qatorda `promotion_id: null`, `promo_discount: "0"` — eski integratsiyalar buzilmaydi |
 
 **Valyuta (2026-11-21).** Sotuvda valyuta ishlatilgan bo'lsa (valyutadagi sotuv, valyutadagi to'lov yoki boshqa valyutada
 berilgan qaytim) payload'ga qo'shiladi: `currency`, `currency_rate`, valyutadagi sotuvda `total_amount_cur`;
@@ -2362,7 +2362,7 @@ Kassa yoki admin paneldan bekor qilingan qaytarish 1C ga shu konvert bilan borad
 
 ### 3.3 PAYMENT — mijozning qarz to'lovi
 
-Mijoz qarzini to'laganda (sotuvsiz, alohida to'lov) MXSell buni ham 1C ga yuboradi. `currency` — qarz valyutasi (qarz shu
+Mijoz qarzini to'laganda (sotuvsiz, alohida to'lov) TezSavdo buni ham 1C ga yuboradi. `currency` — qarz valyutasi (qarz shu
 valyutada kamayadi). Qarz **boshqa valyutada** to'langanda (2026-11-21, masalan dollar qarzi so'mda) qo'shimcha
 `received_currency`, `received_amount`, `received_rate` keladi — kassaga amalda tushgan pul; aks holda bu maydonlar yo'q.
 
@@ -2406,7 +2406,7 @@ Javob — yuqoridagi `data` bilan bir xil maydonlar (`external_id` = `TX-{id}`, 
 
 ### 3.3a BONUS — kashbek harakati (2026-11-07)
 
-Mijozga kashbek hisoblanganda (`cashback_rules` bo'yicha, sotuvdan keyin) MXSell buni ham 1C ga yuboradi — navbat
+Mijozga kashbek hisoblanganda (`cashback_rules` bo'yicha, sotuvdan keyin) TezSavdo buni ham 1C ga yuboradi — navbat
 `BONUS`, bitta sotuv uchun bitta yozuv (`CB-<sotuv raqami>`):
 
 ```json
@@ -2449,7 +2449,7 @@ Bonus bilan to'langan qism sotuvning o'zida `payments[].payment_type: "BONUS"` (
 | `ROLLING` | har bir keshbek olingan kunidan `value` kun (`unit: DAY`) yoki oy (`MONTH`) saqlanadi: 10-noyabrda olingani (1 oy) 10-dekabr kuni oxirida, 12-noyabrdagisi 12-dekabr oxirida kuyadi |
 | `PERIOD` | davr oxirida kuyadi: davr `value` kun (sozlama yoqilgan kundan ketma-ket) yoki `value` kalendar oy; davr ichida qaysi kuni olingan bo'lmasin, davr tugaganda ishlatilmagani kuyadi |
 
-Kuyganda MXSell `kind: "EXPIRE"` harakatini yozadi (`amount` manfiy, bitta mijoz + bitta kuyish sanasi = bitta harakat,
+Kuyganda TezSavdo `kind: "EXPIRE"` harakatini yozadi (`amount` manfiy, bitta mijoz + bitta kuyish sanasi = bitta harakat,
 `external_id: "CBE-<partiya>"`) va uni ham shu navbat/pull bilan beradi — 1C muddatni o'zi hisoblamaydi, bonus hisobini
 harakatlar bilan yuritadi. To'lovda avval eng tez kuyadigan keshbek ishlatiladi; sotuv/qaytarish bekor qilinganda bonus
 o'z muddati bilan qaytadi. Sozlama o'zgarsa yig'ilgan keshbek muddati o'zgarish kunidan qayta sanaladi.
@@ -2471,7 +2471,7 @@ Qoidalar (faqat o'qish): `GET /api/v1/cashback/rules?is_active=true&branch_id=�
 ### 3.3b SUPPLIER_PAYMENT — ta'minotchiga to'lov (gibrid rejim, 2026-12-19)
 
 Gibrid rejimda admin panelda ta'minotchiga to'lov kiritilganda (mijoz kartasi → «Ta'minotchi hisob-kitobi» → «To'lov»)
-MXSell uni 1C ga ham yuboradi — navbat `SUPPLIER_PAYMENT`, har to'lov bitta yozuv (`SP-<raqam>`):
+TezSavdo uni 1C ga ham yuboradi — navbat `SUPPLIER_PAYMENT`, har to'lov bitta yozuv (`SP-<raqam>`):
 
 ```json
 {
@@ -2496,7 +2496,7 @@ MXSell uni 1C ga ham yuboradi — navbat `SUPPLIER_PAYMENT`, har to'lov bitta yo
 
 | Kalit | Izoh |
 |---|---|
-| `external_id` | `SP-{raqam}` — idempotentlik kaliti. 1C to'lovni **shu raqam bilan** saqlasin: keyin o'zi shu to'lovni `SUPPLIER_PAYMENT` qilib qaytarsa (2.6.5) MXSell uni takror hisoblamaydi; boshqa raqam bilan qaytarilsa to'lov ikki marta yoziladi |
+| `external_id` | `SP-{raqam}` — idempotentlik kaliti. 1C to'lovni **shu raqam bilan** saqlasin: keyin o'zi shu to'lovni `SUPPLIER_PAYMENT` qilib qaytarsa (2.6.5) TezSavdo uni takror hisoblamaydi; boshqa raqam bilan qaytarilsa to'lov ikki marta yoziladi |
 | `amount` | to'langan summa (musbat) — kompaniyaning ta'minotchi oldidagi qarzi shuncha kamaydi |
 | `currency` | qaysi valyutadagi qarz to'landi |
 | `payment_type`, `cashbox_external_id` | qanday va qaysi kassadan to'landi (berilgan bo'lsa) |
@@ -2513,7 +2513,7 @@ Javob `200` (yoki `201`):
 }
 ```
 
-- `document_id` ixtiyoriy, lekin **juda tavsiya etiladi** — MXSell uni sotuvga bog'lab saqlaydi (`sales.onec_document_id`), sverka shunga qurilgan;
+- `document_id` ixtiyoriy, lekin **juda tavsiya etiladi** — TezSavdo uni sotuvga bog'lab saqlaydi (`sales.onec_document_id`), sverka shunga qurilgan;
 - **Takroriy `external_id`** — yangi hujjat yaratmasdan o'sha `200` + mavjud `document_id` qaytarilsin;
 - **`4xx`/`5xx` yoki timeout** — worker yozuvni `PENDING` da qoldirib keyingi siklda qayta uradi (10 urinishgacha). Xato tanasi `sync_queue.error` va `sync_logs` da saqlanadi;
 - 1C validatsiya xatosi (masalan noma'lum tovar) — `400` + tushunarli matn qaytaring:
@@ -2527,7 +2527,7 @@ Javob `200` (yoki `201`):
 1C servisini worker'siz tekshirish uchun xuddi worker yuboradigan so'rovni qo'lda yuboring:
 
 ```bash
-curl -s -X POST http://1C-SERVER/hs/mxsell/api/sync \
+curl -s -X POST http://1C-SERVER/hs/tezsavdo/api/sync \
   -u onec_user:123 \
   -H "Content-Type: application/json" \
   -d '{
@@ -2630,7 +2630,7 @@ qaytarishda shu tovarga qaytgan summa (yig'indisi = qaytarish qatorining `amount
 
 ## 6. Ishga tushirish tartibi
 
-1. MXSell adminidan 1C uchun `ADMIN` foydalanuvchi (login/parol) olinadi — A yo'nalish uchun;
+1. TezSavdo adminidan 1C uchun `ADMIN` foydalanuvchi (login/parol) olinadi — A yo'nalish uchun;
 2. 1C dan boshlang'ich katalog to'liq yuklanadi (2.10-tartibda): kategoriya → brend → ombor → kassa → tovar → narx → qoldiq → mijoz → aksiya;
 3. 1C tomonida universal qabul servisi yoziladi (3-bo'lim) va manzili + Basic Auth ma'lumotlari backend jamoasiga beriladi (`.env` ga yoziladi);
 4. Test: bitta sotuv o'tkaziladi → `sync_logs` da `TO_1C · DONE` va 1C da hujjat paydo bo'lishi tekshiriladi; o'sha yozuv retry qilinib dublikat yaratilmasligi tekshiriladi (3.4);

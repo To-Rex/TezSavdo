@@ -116,7 +116,7 @@ class PosSyncResultItem(BaseModel):
     )  # created | duplicate | error
     id: Optional[int] = Field(
         None,
-        description="Yaratilgan yoki mavjud yozuvning MXSell id si; error da null.",
+        description="Yaratilgan yoki mavjud yozuvning TezSavdo id si; error da null.",
         examples=[8100],
     )
     # Xato: o'zbekcha izoh; asl texnik matn va barqaror kod alohida
@@ -606,7 +606,7 @@ class NoBarcodeAckResponse(BaseModel):
 
 
 class SyncQueueResponse(BaseModel):
-    """MXSell → 1C navbati yozuvi (GET /api/v1/sync/queue): worker har yozuvni 1C servisiga yuboradi."""
+    """TezSavdo → 1C navbati yozuvi (GET /api/v1/sync/queue): worker har yozuvni 1C servisiga yuboradi."""
 
     id: int = Field(description="Navbat yozuvi id (retry uchun).", examples=[123])
     entity_type: SyncEntityType = Field(
@@ -614,7 +614,7 @@ class SyncQueueResponse(BaseModel):
         examples=["SALE"],
     )
     entity_id: int = Field(
-        description="Yuborilayotgan yozuvning MXSell id si (sotuv id, qaytarish id, tranzaksiya id).",
+        description="Yuborilayotgan yozuvning TezSavdo id si (sotuv id, qaytarish id, tranzaksiya id).",
         examples=[8100],
     )
     external_id: Optional[str] = Field(
@@ -666,7 +666,7 @@ class SyncLogResponse(BaseModel):
         examples=["8100"],
     )
     direction: str = Field(
-        description="Yo'nalish: FROM_1C (1C → MXSell paketi), TO_1C (MXSell → 1C yuborish), FROM_POS (POS to'plami), TO_POS.",
+        description="Yo'nalish: FROM_1C (1C → TezSavdo paketi), TO_1C (TezSavdo → 1C yuborish), FROM_POS (POS to'plami), TO_POS.",
         examples=["FROM_1C"],
     )
     status: Optional[str] = Field(

@@ -33,7 +33,7 @@ Sahifada mijozlarga **havola va QR** (kompaniya va har filial uchun — `?start=
    * hisob kompaniyaga allaqachon bog'langan → `EXISTING`;
    * kompaniyada shu telefonli mijoz bor → bog'lanadi, `LINKED`;
    * yo'q va **«Yangi mijozni ro'yxatdan o'tkazish»** yoqilgan → yangi mijoz (Telegramdagi ismi bilan), `CREATED`.
-     **«1C ga yuborish»** yoqilgan va kompaniyada 1C sozlangan bo'lsa avval 1C da (`add_client`, izoh «MXSell Telegram
+     **«1C ga yuborish»** yoqilgan va kompaniyada 1C sozlangan bo'lsa avval 1C da (`add_client`, izoh «TezSavdo Telegram
      bot: mijoz o'zi ro'yxatdan o'tdi») va o'sha kod bilan yoziladi. 1C javob bermasa mijoz ochilmaydi, mijozga «keyinroq
      urinib ko'ring», xato admin sahifada (`last_error`);
    * **ism yaroqsiz** (`register.name_problem`) — Telegram nomi faqat raqam / emoji / salomlashish (`😀😀😀`, `12345`,

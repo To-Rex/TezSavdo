@@ -1,6 +1,6 @@
 """1C kodlarini (external_id) javoblarga biriktirish.
 
-Muammo: o'qish API'lari faqat MXSell ichki id'larini qaytarardi
+Muammo: o'qish API'lari faqat TezSavdo ichki id'larini qaytarardi
 (`product_id: 1250`), 1C esa o'z kodlarini biladi (`"1732"`). Har safar
 moslik jadvalini tuzib o'tirmaslik uchun bog'langan yozuvning `external_id`
 si javobga qo'shiladi.

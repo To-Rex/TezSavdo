@@ -1,8 +1,8 @@
-# MX Food — MXSellBackend uchun qo‘shimcha Kitchen API specification
+# MX Food — TezSavdoPos uchun qo‘shimcha Kitchen API specification
 Sana: 2026-10-29 · Versiya: 1.0 · Holat: **PROPOSED — implementatsiya/deploy tasdiqlanmagan**
 
 ## 1. Maqsad va chegaralar
-Backend joriy manbasi: MXSellBackend commit `433c3dc`, `docs/KITCHEN.md`, `apps/kitchen/{routes,schemas,services,models}.py`, kitchen migratsiyasi va testlari.
+Backend joriy manbasi: TezSavdoPos commit `433c3dc`, `docs/KITCHEN.md`, `apps/kitchen/{routes,schemas,services,models}.py`, kitchen migratsiyasi va testlari.
 Bu hujjat backend kodi emas. Hech qaysi backend fayli yoki baza o‘zgartirilmagan. JSON namunalar sun’iy ma’lumot; bajarilgan API natijalari emas.
 
 Foydalanuvchi tasdiqlagan talablar:

@@ -18,7 +18,7 @@ async def api_docs_postman(request: Request, user: User = Depends(get_admin_user
     return Response(
         content=body,
         media_type="application/json; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="mxsell-api.postman_collection.json"'},
+        headers={"Content-Disposition": 'attachment; filename="tezsavdo-api.postman_collection.json"'},
     )
 
 @router.get("/api-docs/token")

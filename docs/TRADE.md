@@ -1,6 +1,6 @@
 # Distribution 1C paneli (`/trade`)
 
-Distribyutorlik / tashqi savdo kompaniyalari uchun **alohida xodim paneli**. MXSell admin
+Distribyutorlik / tashqi savdo kompaniyalari uchun **alohida xodim paneli**. TezSavdo admin
 panelidan (`/retail-admin`) mustaqil ko'rinish, lekin **bitta login** va bitta sessiya
 cookie'si (`retail_admin_token`) ishlatiladi. Faqat `business_type = DISTRIBUTION`
 kompaniyalarida ochiladi — boshqa turlarda 404, shu sabab mavjud modullarga ta'sir qilmaydi.

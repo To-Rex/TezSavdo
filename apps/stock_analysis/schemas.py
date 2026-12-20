@@ -23,7 +23,7 @@ class StockAnalysisIn(BaseModel):
         None, max_length=255,
         description="Analiz nomi — admin paneldagi ro'yxatda «Fayl» ustunida. Bo'sh — «1C API».",
         examples=["Остатки на 04.10.2026"])
-    warehouse_id: Optional[int] = Field(None, description="Ombor (MXSell id). Bo'sh va `warehouse_external_id` ham bo'sh — kompaniyaning hamma ombori yig'indisi.")
+    warehouse_id: Optional[int] = Field(None, description="Ombor (TezSavdo id). Bo'sh va `warehouse_external_id` ham bo'sh — kompaniyaning hamma ombori yig'indisi.")
     warehouse_external_id: Optional[str] = Field(None, max_length=100, description="Ombor 1C kodi (`warehouse_id` o'rniga).", examples=["1000"])
     counted_at: Optional[datetime] = Field(
         None,

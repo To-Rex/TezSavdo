@@ -1,6 +1,6 @@
 """Sotuv nuqtasi (kassa stansiyasi): Kassa 1, Kassa 2 … — kassa dasturi
 ishlayotgan joy. Kassalar (Naqd, Karta — `cashboxes`) 1C'ga to'lov turi sifatida
-ketadi; sotuv nuqtasi esa faqat MXSell ichida: hisobot uchun, 1C'ga chiqmaydi.
+ketadi; sotuv nuqtasi esa faqat TezSavdo ichida: hisobot uchun, 1C'ga chiqmaydi.
 """
 from datetime import datetime
 from decimal import Decimal

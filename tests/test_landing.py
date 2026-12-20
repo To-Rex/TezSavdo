@@ -3,7 +3,7 @@
     uv run python -m unittest discover -s tests -p 'test_landing.py' -v
 
 `GET /` hamma domenda bitta yo'l: `mxfood.uz` → MX Food sahifasi (`templates/landing_food.html`),
-`fit.mxsoft.uz` → MX Fit sahifasi (`templates/landing_fit.html`), qolgan hamma domen → MXSell sahifasi
+`fit.mxsoft.uz` → MX Fit sahifasi (`templates/landing_fit.html`), qolgan hamma domen → TezSavdo sahifasi
 (`templates/landing.html`). Domen faqat ommaviy sahifalardan birini tanlaydi — admin panel, API va boshqa yo'llar
 domenga bog'liq emas.
 
@@ -33,11 +33,11 @@ FIT_FILE = ROOT / "templates" / "landing_fit.html"
 FILES = {landing.SELL: SELL_FILE, landing.FOOD: FOOD_FILE, landing.FIT: FIT_FILE}
 
 # (tur, asosiy manzil, nom) — `<head>` va tuzilgan ma'lumot testlari shu ro'yxat bo'yicha yuradi
-SITES = ((landing.SELL, "https://mxsell.uz", "MXSell"),
+SITES = ((landing.SELL, "https://tezsavdo.uz", "TezSavdo"),
          (landing.FOOD, "https://mxfood.uz", "MX Food"),
          (landing.FIT, "https://fit.mxsoft.uz", "MX Fit"))
 
-SELL_TITLE = "<title>MXSell — do'kon uchun kassa, ombor va 1C dasturi</title>"
+SELL_TITLE = "<title>TezSavdo — do'kon uchun kassa, ombor va 1C dasturi</title>"
 FOOD_TITLE = "<title>MX Food — restoran, kafe va choyxona uchun dastur</title>"
 FIT_TITLE = "<title>MX Fit — fitnes zal uchun dastur</title>"
 VERIFY_TAG = r'<meta name="(?:google-site-verification|yandex-verification|msvalidate\.01)"'
@@ -92,7 +92,7 @@ class HostTests(unittest.TestCase):
             for host in ("fit.mxsoft.uz", "www.fit.mxsoft.uz", "FIT.MXSOFT.UZ", "fit.mxsoft.uz:443", "fit.mxsoft.uz."):
                 self.assertEqual(landing.variant_for(host), landing.FIT, host)
             # Qolgan hamma domen, IP, bo'sh — avvalgi sahifa
-            for host in ("market.mxsoft.uz", "mxsell.uz", "www.mxsell.uz", "localhost", "127.0.0.1:8002", "[::1]:8002",
+            for host in ("market.mxsoft.uz", "tezsavdo.uz", "www.tezsavdo.uz", "localhost", "127.0.0.1:8002", "[::1]:8002",
                          "", None, "example.com", "notmxfood.uz", "mxfood.uz.example.com", "evil-mxfood.uz", "mxfood.uzz",
                          "food.mxfood.uz", "fit.mxsoft.uz.example.com", "evil-fit.mxsoft.uz"):
                 self.assertEqual(landing.variant_for(host), landing.SELL, host)
@@ -142,7 +142,7 @@ class HostTests(unittest.TestCase):
             self.assertEqual(landing.request_hosts(r), ["mxfood.uz"])
             r = request({"Host": "fit.mxsoft.uz", "X-Forwarded-Host": "fit.mxsoft.uz"})
             self.assertEqual(landing.variant_of(r), landing.FIT)
-            for headers in ({"Host": "market.mxsoft.uz"}, {"Host": "mxsell.uz", "X-Forwarded-Host": "mxsell.uz"}, {}):
+            for headers in ({"Host": "market.mxsoft.uz"}, {"Host": "tezsavdo.uz", "X-Forwarded-Host": "tezsavdo.uz"}, {}):
                 self.assertEqual(landing.variant_of(request(headers)), landing.SELL, headers)
 
 
@@ -160,9 +160,9 @@ class PageTests(unittest.TestCase):
         html = landing.page(landing.FOOD)
         self.assertIn(FOOD_TITLE, html)
         self.assertIn('href="/retail-admin/login"', html)            # kirish — nisbiy manzil: har domenda o'zida
-        self.assertIn('href="https://mxsell.uz/"', html)
+        self.assertIn('href="https://tezsavdo.uz/"', html)
         self.assertNotIn("/*@", html)                                # yig'ish belgisi qolmagan
-        self.assertNotIn("MXSell — biznes", html)
+        self.assertNotIn("TezSavdo — biznes", html)
         # Hamma narsa ichida yoki o'z serverimizdan: tashqi skript, uslub, shrift yo'q
         self.assertEqual(re.findall(r'<(?:script|img|iframe)[^>]+src="(?:https?:)?//[^"]*"', html), [])
         self.assertEqual(re.findall(r'<link rel="stylesheet"', html), [])
@@ -177,10 +177,10 @@ class PageTests(unittest.TestCase):
         html = landing.page(landing.FIT)
         self.assertIn(FIT_TITLE, html)
         self.assertIn('href="/retail-admin/login"', html)            # kirish — nisbiy manzil: har domenda o'zida
-        self.assertIn('href="https://mxsell.uz/"', html)
+        self.assertIn('href="https://tezsavdo.uz/"', html)
         self.assertIn('href="https://mxfood.uz/"', html)
         self.assertNotIn("/*@", html)                                # yig'ish belgisi qolmagan
-        self.assertNotIn("MXSell — biznes", html)
+        self.assertNotIn("TezSavdo — biznes", html)
         # Hamma narsa ichida yoki o'z serverimizdan: tashqi skript, uslub, shrift yo'q
         self.assertEqual(re.findall(r'<(?:script|img|iframe)[^>]+src="(?:https?:)?//[^"]*"', html), [])
         self.assertEqual(re.findall(r'<link rel="stylesheet"', html), [])
@@ -404,7 +404,7 @@ class SeoTests(unittest.TestCase):
         self.assertEqual(uz, {"a": "x <div>ichki</div> y", "b": "eski"})
 
     def test_addresses_come_from_settings_never_from_the_request(self):
-        self.assertEqual((seo.site_url(landing.SELL), seo.site_url(landing.FOOD)), ("https://mxsell.uz", "https://mxfood.uz"))
+        self.assertEqual((seo.site_url(landing.SELL), seo.site_url(landing.FOOD)), ("https://tezsavdo.uz", "https://mxfood.uz"))
         self.assertEqual(seo.page_url(landing.FOOD, "ru"), "https://mxfood.uz/ru")
         with no_env(LANDING_SELL_URL="https://Market.MXSoft.uz/", LANDING_FOOD_URL="http://food.test:8443"):
             self.assertEqual(seo.site_url(landing.SELL), "https://market.mxsoft.uz")
@@ -412,13 +412,13 @@ class SeoTests(unittest.TestCase):
             html = landing.rendered(landing.SELL, "en")                               # sozlama o'zgardi — kesh yangilandi
             self.assertIn('<link rel="canonical" href="https://market.mxsoft.uz/en">', html)
             self.assertIn("Sitemap: https://market.mxsoft.uz/sitemap.xml", seo.robots(landing.SELL))
-        for bad in ("javascript:alert(1)", 'https://x.uz/"><script>', "https://x.uz/path", "mxsell.uz", "ftp://x.uz", "https://"):
+        for bad in ("javascript:alert(1)", 'https://x.uz/"><script>', "https://x.uz/path", "tezsavdo.uz", "ftp://x.uz", "https://"):
             with no_env(LANDING_SELL_URL=bad):
-                self.assertEqual(seo.site_url(landing.SELL), "https://mxsell.uz", bad)
+                self.assertEqual(seo.site_url(landing.SELL), "https://tezsavdo.uz", bad)
         # Soxta domen bilan kelgan so'rov ham o'sha manzillarni oladi
         res = landing.response_for(request({"Host": "evil.example", "X-Forwarded-Host": "evil.example"}), "ru")
         html = res.body.decode()
-        self.assertIn('<link rel="canonical" href="https://mxsell.uz/ru">', html)
+        self.assertIn('<link rel="canonical" href="https://tezsavdo.uz/ru">', html)
         self.assertNotIn("evil.example", html)
         self.assertNotIn("evil.example", landing.robots_for(request({"Host": "evil.example"})).body.decode())
         self.assertNotIn("evil.example", landing.sitemap_for(request({"Host": "evil.example"})).body.decode())
@@ -441,7 +441,7 @@ class SeoTests(unittest.TestCase):
 
     def test_robots_and_sitemap(self):
         old_rules = ("User-agent: *\nAllow: /\nDisallow: /retail-admin\nDisallow: /api\nDisallow: /setup\n")
-        for variant, origin in ((landing.SELL, "https://mxsell.uz"), (landing.FOOD, "https://mxfood.uz"), (landing.FIT, "https://fit.mxsoft.uz")):
+        for variant, origin in ((landing.SELL, "https://tezsavdo.uz"), (landing.FOOD, "https://mxfood.uz"), (landing.FIT, "https://fit.mxsoft.uz")):
             robots = seo.robots(variant)
             self.assertTrue(robots.startswith(old_rules), variant)                       # qoidalar avvalgidek
             self.assertEqual(robots[len(old_rules):], f"\nSitemap: {origin}/sitemap.xml\n")
@@ -457,7 +457,7 @@ class SeoTests(unittest.TestCase):
         from PIL import Image
 
         folder = ROOT / "static" / "landing"
-        for key in ("mxsell", "mxfood", "mxfit"):
+        for key in ("tezsavdo", "mxfood", "mxfit"):
             self.assertIn("<svg", (folder / f"{key}.svg").read_text(encoding="utf-8"))
             for size in (48, 180, 192, 512):
                 with Image.open(folder / f"{key}-{size}.png") as im:
@@ -508,11 +508,11 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(SELL_TITLE, sell)
             self.assertIn(FOOD_TITLE, food)
             self.assertIn(FIT_TITLE, fit)
-            for host in ("market.mxsoft.uz", "mxsell.uz", "www.mxsell.uz", "127.0.0.1:8002"):
+            for host in ("market.mxsoft.uz", "tezsavdo.uz", "www.tezsavdo.uz", "127.0.0.1:8002"):
                 r = await client.get("/", headers={"Host": host})
                 self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/html; charset=utf-8"), host)
                 self.assertEqual(r.text, sell, host)
-                self.assertIn('<link rel="canonical" href="https://mxsell.uz/">', r.text)      # asosiy manzil bitta
+                self.assertIn('<link rel="canonical" href="https://tezsavdo.uz/">', r.text)      # asosiy manzil bitta
             for host in ("mxfood.uz", "www.mxfood.uz", "MXFOOD.UZ:443"):
                 r = await client.get("/", headers={"Host": host})
                 self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/html; charset=utf-8"), host)
@@ -536,7 +536,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_language_addresses_over_http(self):
         async with self.client() as client:
-            for host, variant in (("mxfood.uz", landing.FOOD), ("mxsell.uz", landing.SELL), ("market.mxsoft.uz", landing.SELL),
+            for host, variant in (("mxfood.uz", landing.FOOD), ("tezsavdo.uz", landing.SELL), ("market.mxsoft.uz", landing.SELL),
                                   ("fit.mxsoft.uz", landing.FIT)):
                 for path, lang in (("/", "uz"), ("/ru", "ru"), ("/en", "en")):
                     r = await client.get(path, headers={"Host": host})
@@ -556,7 +556,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_robots_and_sitemap_over_http(self):
         async with self.client() as client:
             for host, origin in (("mxfood.uz", "https://mxfood.uz"), ("www.mxfood.uz", "https://mxfood.uz"),
-                                 ("mxsell.uz", "https://mxsell.uz"), ("market.mxsoft.uz", "https://mxsell.uz")):
+                                 ("tezsavdo.uz", "https://tezsavdo.uz"), ("market.mxsoft.uz", "https://tezsavdo.uz")):
                 r = await client.get("/robots.txt", headers={"Host": host})
                 self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/plain; charset=utf-8"), host)
                 self.assertIn("Disallow: /retail-admin\nDisallow: /api\n", r.text)
@@ -568,8 +568,8 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await client.head("/sitemap.xml", headers={"Host": host})).status_code, 200)
                 self.assertEqual((await client.head("/robots.txt", headers={"Host": host})).status_code, 200)
             # Sahifa aytgan rasm va ikonkalar shu serverdan ochiladi
-            for path in ("/static/landing/mxfood-og-ru.jpg", "/static/landing/mxsell-og-uz.jpg", "/static/landing/mxfood-48.png",
-                         "/static/landing/mxsell.svg", "/static/fonts/unbounded-cyrillic-roman.woff2"):
+            for path in ("/static/landing/mxfood-og-ru.jpg", "/static/landing/tezsavdo-og-uz.jpg", "/static/landing/mxfood-48.png",
+                         "/static/landing/tezsavdo.svg", "/static/fonts/unbounded-cyrillic-roman.woff2"):
                 self.assertEqual((await client.get(path, headers={"Host": "mxfood.uz"})).status_code, 200, path)
 
     async def test_ownership_verification_files(self):
@@ -584,7 +584,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                     "yandex_65ed419aea3368d9.html", "google0000000000000000.html"):
             self.assertIsNone(seo.verification_file(bad), bad)
         async with self.client() as client:
-            for host in ("mxsell.uz", "mxfood.uz", "market.mxsoft.uz"):
+            for host in ("tezsavdo.uz", "mxfood.uz", "market.mxsoft.uz"):
                 r = await client.get("/" + name, headers={"Host": host})
                 self.assertEqual((r.status_code, r.headers["content-type"], r.text), (200, "text/html; charset=utf-8", text), host)
                 self.assertEqual((await client.head("/" + name, headers={"Host": host})).status_code, 200)
@@ -600,7 +600,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             for code in ("bb7cb0e4d31da9ac", "036af029473d180b", "0cb0d2976c08d152"):
                 yandex = f"yandex_{code}.html"
                 self.assertIn(f"<body>Verification: {code}</body>", (ROOT / "static" / "verify" / yandex).read_text(encoding="utf-8"))
-                for host in ("mxsell.uz", "mxfood.uz", "market.mxsoft.uz"):
+                for host in ("tezsavdo.uz", "mxfood.uz", "market.mxsoft.uz"):
                     r = await client.get("/" + yandex, headers={"Host": host})
                     self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/html; charset=utf-8"), (host, code))
                     self.assertEqual(r.text, seo.verification_file(yandex), (host, code))
@@ -608,16 +608,16 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             # Papkadagi har fayl to'g'ri nomda — aks holda u sayt ildizidan ochilmaydi
             for file in sorted((ROOT / "static" / "verify").iterdir()):
                 self.assertRegex(file.name, seo.VERIFY_NAME, file.name)
-                r = await client.get("/" + file.name, headers={"Host": "mxsell.uz"})
+                r = await client.get("/" + file.name, headers={"Host": "tezsavdo.uz"})
                 self.assertEqual((r.status_code, r.text), (200, file.read_text(encoding="utf-8")), file.name)
         # Papkaga qo'yilgan boshqa fayl ham ochiladi; papkada yo'q fayl — 404
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "yandex_0123456789abcdef.html").write_text("Verification: 0123456789abcdef", encoding="utf-8")
             with patch.object(seo, "VERIFY_DIR", Path(tmp)):
                 async with self.client() as client:
-                    r = await client.get("/yandex_0123456789abcdef.html", headers={"Host": "mxsell.uz"})
+                    r = await client.get("/yandex_0123456789abcdef.html", headers={"Host": "tezsavdo.uz"})
                     self.assertEqual((r.status_code, r.text), (200, "Verification: 0123456789abcdef"))
-                    self.assertEqual((await client.get("/" + name, headers={"Host": "mxsell.uz"})).status_code, 404)
+                    self.assertEqual((await client.get("/" + name, headers={"Host": "tezsavdo.uz"})).status_code, 404)
 
     async def test_without_a_database_everything_still_goes_to_setup(self):
         fake_app = SimpleNamespace(state=SimpleNamespace(db_connected=False))
@@ -627,7 +627,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
         fake_app.state.db_connected = True
         res = await self.m.landing_page(request({"Host": "mxfood.uz"}, app=fake_app))
         self.assertIn(FOOD_TITLE, res.body.decode())
-        res = await self.m.landing_page_ru(request({"Host": "mxsell.uz"}, app=fake_app))
+        res = await self.m.landing_page_ru(request({"Host": "tezsavdo.uz"}, app=fake_app))
         self.assertIn('<html lang="ru"', res.body.decode())
         # Baza yo'q paytda ham robots va xarita javob beradi (setup sahifasiga ketmaydi)
         self.alive.stop()
@@ -641,12 +641,12 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await client.get("/google65ed419aea3368d9.html", headers={"Host": "mxfood.uz"})).status_code, 200)
 
     async def test_demo_market_section_and_local_3d_assets(self):
-        """3D Demo Market: market.mxsoft.uz va mxsell.uz da uch tilda ishlaydi; Three.js o'z serverimizdan, CDN yo'q."""
+        """3D Demo Market: market.mxsoft.uz va tezsavdo.uz da uch tilda ishlaydi; Three.js o'z serverimizdan, CDN yo'q."""
         sell_raw = landing.page(landing.SELL)
         self.assertEqual(re.findall(r'<(?:script|img|iframe)[^>]+src="(?:https?:)?//[^"]*"', sell_raw), [])
         self.assertEqual(re.findall(r'<link rel="stylesheet"', sell_raw), [])
         async with self.client() as client:
-            for host in ("market.mxsoft.uz", "mxsell.uz"):
+            for host in ("market.mxsoft.uz", "tezsavdo.uz"):
                 for path, phrase in (
                     ("/", "Virtual supermarketga kiring"),
                     ("/ru", "Зайдите в 3D-супермаркет"),
@@ -658,7 +658,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                     self.assertIn(phrase, r.text)
                     self.assertIn('src="/static/landing/demo-market.js"', r.text)
             for asset in ("/static/landing/demo-market.js", "/static/vendor/three.module.min.js"):
-                res = await client.get(asset, headers={"Host": "mxsell.uz"})
+                res = await client.get(asset, headers={"Host": "tezsavdo.uz"})
                 self.assertEqual(res.status_code, 200, asset)
                 self.assertGreater(len(res.content), 10_000, asset)
             demo_js = (ROOT / "static" / "landing" / "demo-market.js").read_text(encoding="utf-8")

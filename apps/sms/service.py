@@ -289,7 +289,7 @@ async def sender_name(control: AsyncSession, gw: SmsGateway, tid: int) -> str:
     if gw.sender_name:
         return gw.sender_name
     row = (await control.execute(select(tenancy.Tenant.name).where(tenancy.Tenant.id == tid))).scalar_one_or_none()
-    return (row or "MXSell").strip()[:60]
+    return (row or "TezSavdo").strip()[:60]
 
 
 async def notify_order(control: AsyncSession, tid: Optional[int], action: str, order, **extra) -> Optional[SmsMessage]:

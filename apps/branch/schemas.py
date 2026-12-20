@@ -104,7 +104,7 @@ class BranchUpdate(BranchFiscalFields, BranchLocationFields):
 
 
 class BranchResponse(BranchBase, BranchFiscalFields, BranchLocationFields):
-    id: int = Field(description="Filial id (MXSell ichki kodi).", examples=[5])
+    id: int = Field(description="Filial id (TezSavdo ichki kodi).", examples=[5])
     created_at: datetime = Field(
         description="Yaratilgan vaqt (server, Toshkent).", examples=["2026-09-09T12:30:00"]
     )

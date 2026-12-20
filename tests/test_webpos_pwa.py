@@ -65,7 +65,7 @@ class PwaUnitTests(unittest.IsolatedAsyncioTestCase):
     async def test_manifest_without_a_tenant_still_works(self):
         """Kompaniya keshda yo'q — standart nom (o'rnatish baribir ishlaydi)."""
         m = json.loads((await self.manifest(None)).body)
-        self.assertEqual(m["name"], "MXSell Kassa · Kassa")
+        self.assertEqual(m["name"], "TezSavdo Kassa · Kassa")
         self.assertEqual(len(m["icons"]), 3)
 
     async def test_standard_icon_is_a_brand_square_with_mx(self):

@@ -1,6 +1,6 @@
 {% extends "retail_admin/base.html" %}
 {% set own_head = true %}
-{% block title %}MCP ulanishlari — MXSell Retail{% endblock %}
+{% block title %}MCP ulanishlari — TezSavdo Retail{% endblock %}
 {% block heading %}MCP ulanishlari{% endblock %}
 {% block content %}
 {% include "retail_admin/_marketing.html" %}
@@ -165,7 +165,7 @@
     <div class="mk-head-main">
       <span class="mk-kicker">MX Agent · MCP</span>
       <h2>Saytni o‘z AI ingizga ulang</h2>
-      <p>Claude yoki Cursor kabi AI dasturingizni MXSell ga ulasangiz, unga oddiy so‘z bilan savol berasiz — «bugun qancha sotuv bo‘ldi?» — u javobni shu saytdan o‘zi o‘qib beradi. MCP — AI dasturlarini boshqa tizimlarga ulaydigan ochiq standart. AI faqat sizning ruxsatlaringiz doirasida ishlaydi.</p>
+      <p>Claude yoki Cursor kabi AI dasturingizni TezSavdo ga ulasangiz, unga oddiy so‘z bilan savol berasiz — «bugun qancha sotuv bo‘ldi?» — u javobni shu saytdan o‘zi o‘qib beradi. MCP — AI dasturlarini boshqa tizimlarga ulaydigan ochiq standart. AI faqat sizning ruxsatlaringiz doirasida ishlaydi.</p>
     </div>
     <div class="mk-actions">
       <a class="mk-btn ghost" href="/retail-admin/ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>MX Agent</a>
@@ -193,7 +193,7 @@
       <div class="mcp-pane" data-app="desktop">
         <ol>
           <li>Claude Desktop yoki claude.ai da <b>Sozlamalar → Connectors</b> ni oching.</li>
-          <li><b>Add custom connector</b> ni bosing, nomiga <b>MXSell</b> deb yozing.</li>
+          <li><b>Add custom connector</b> ni bosing, nomiga <b>TezSavdo</b> deb yozing.</li>
           <li>Pastdagi manzilni nusxalab, <b>URL</b> maydoniga qo‘ying va saqlang. Boshqa hech narsa (login, OAuth) kerak emas.</li>
         </ol>
         <div class="mcp-snip"><div class="hd"><b>Ulanish manzili</b><small>Connectors → Add custom connector → URL</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-url">Nusxa olish</button></div>
@@ -204,7 +204,7 @@
         <ol>
           <li>Kompyuteringizda <b>terminal</b>ni oching.</li>
           <li>Pastdagi buyruqni qo‘yib, <b>Enter</b> ni bosing — bir marta yetarli.</li>
-          <li>Claude Code ni ochib savol bering: «MXSell da bugungi sotuvlar qancha?»</li>
+          <li>Claude Code ni ochib savol bering: «TezSavdo da bugungi sotuvlar qancha?»</li>
         </ol>
         <div class="mcp-snip"><div class="hd"><b>Buyruq</b><small>terminalda bir marta</small><button type="button" class="ghost mcp-copy" data-copy="mcp-s-cc">Nusxa olish</button></div>
           <pre id="mcp-s-cc">{{ created.claude_code if created else '' }}</pre></div>
@@ -229,7 +229,7 @@
       </div>
     </div>
     <div class="mcp-once-f">
-      <span>Ulandimi? AI dasturingizdan «MXSell dagi kompaniyalarni ko‘rsat» deb so‘rang — ro‘yxat chiqsa, hammasi joyida.</span>
+      <span>Ulandimi? AI dasturingizdan «TezSavdo dagi kompaniyalarni ko‘rsat» deb so‘rang — ro‘yxat chiqsa, hammasi joyida.</span>
       <button type="button" id="mcp-done">Tayyor — kalitni yashirish</button>
     </div>
   </section>

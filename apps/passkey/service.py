@@ -5,7 +5,7 @@ Bu modul faqat bizning qoidalarimiz:
 
 * **RP ID / origin** so'rov domenidan (`X-Forwarded-Host` / `X-Forwarded-Proto` — Traefik ortida). Faqat HTTPS;
   istisno — `localhost` / `127.0.0.1` (lokal sinov). Passkey qaysi domenda yaratilgan bo'lsa FAQAT o'sha domenda
-  ishlaydi (`market.mxsoft.uz` dagisi `mxsell.uz` da ko'rinmaydi) — bu WebAuthn'ning o'zi, chetlab o'tilmaydi.
+  ishlaydi (`market.mxsoft.uz` dagisi `tezsavdo.uz` da ko'rinmaydi) — bu WebAuthn'ning o'zi, chetlab o'tilmaydi.
 * **Challenge** — bazada (`passkey_challenges`), 5 daqiqa, BIR MARTALIK: tekshiruvdan oldin `DELETE … RETURNING`
   bilan olinadi — natija qanday bo'lsa ham qayta ishlatib bo'lmaydi.
 * **Foydalanuvchini tasdiqlash (UV) majburiy**: ro'yxatdan o'tkazishda ham, kirishda ham qurilma egasini (Face ID,
@@ -60,9 +60,9 @@ from apps.passkey.control_models import CONTROL, LOGIN, REGISTER, TENANT, Passke
 from config import tenancy
 from config.security import JWT_SECRET_KEY
 
-_log = logging.getLogger("mxsell.passkey")
+_log = logging.getLogger("tezsavdo.passkey")
 
-RP_NAME = "MXSell"
+RP_NAME = "TezSavdo"
 #: challenge yashash vaqti — shundan keyin yaroqsiz
 CHALLENGE_TTL = timedelta(minutes=5)
 #: brauzer oynasi uchun maslahat (ms) — challenge bilan bir xil
@@ -167,7 +167,7 @@ class Owner:
         """WebAuthn user handle: hisob uchun barqaror, tashqariga hech narsa bildirmaydi (server siri bilan HMAC).
         Bir qurilmada bitta hisobga ikkinchi passkey yaratilsa avvalgisining o'rniga yoziladi."""
         stamp = self.created_at.replace(microsecond=0).isoformat() if self.created_at else ""
-        msg = f"mxsell-passkey:{self.kind}:{self.tenant_id or 0}:{self.user_id}:{stamp}".encode()
+        msg = f"tezsavdo-passkey:{self.kind}:{self.tenant_id or 0}:{self.user_id}:{stamp}".encode()
         return hmac.new(JWT_SECRET_KEY.encode(), msg, hashlib.sha256).digest()
 
     def matches(self, row) -> bool:

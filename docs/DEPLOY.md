@@ -13,13 +13,13 @@ sekin/yopiq bo'lgani uchun build **serverda emas, GitHub'da** qilinadi:
 git push (main yoki new)
   → GitHub Actions: Dockerfile bo'yicha image yig'adi (python:3.10-slim, uv, pg_dump 18)
   → docker save | ssh | docker load — image serverga SSH orqali boradi
-  → serverdagi lokal registry (127.0.0.1:5000) ga push: 127.0.0.1:5000/mxsell-backend:latest
+  → serverdagi lokal registry (127.0.0.1:5000) ga push: 127.0.0.1:5000/tezsavdo-backend:latest
   → Dokploy webhook → Dokploy o'zi deploy qiladi (docker pull lokal registry'dan, internetsiz)
   → https://market.mxsoft.uz/retail-admin/login 200 tekshiruvi
 ```
 
-Lokal registry (`registry:2`, konteyner `mxsell-registry`, faqat 127.0.0.1:5000,
-ma'lumot `mxsell-registry-data` volume'da) workflow tomonidan o'zi ko'tariladi —
+Lokal registry (`registry:2`, konteyner `tezsavdo-registry`, faqat 127.0.0.1:5000,
+ma'lumot `tezsavdo-registry-data` volume'da) workflow tomonidan o'zi ko'tariladi —
 Dokploy "Docker image" turidagi ilova uchun `docker pull` qiladi, u internetga
 chiqmasdan shu yerdan oladi. Webhook secret'i bo'lmasa workflow swarm servisini
 to'g'ridan-to'g'ri yangilaydi.
@@ -31,20 +31,20 @@ Fayllar: `Dockerfile`, `.dockerignore`, `.github/workflows/deploy.yml`.
 
 1. Serverda (bajarilgan, 2026-09-09): `ubuntu` foydalanuvchisi `docker`
    guruhida, `~/.ssh/authorized_keys` da deploy kaliti
-   (`github-actions-mxsell-deploy`). Maxfiy kalit ishlab chiquvchi
-   kompyuterida: `~/.ssh/mxsell_deploy`.
+   (`github-actions-tezsavdo-deploy`). Maxfiy kalit ishlab chiquvchi
+   kompyuterida: `~/.ssh/tezsavdo_deploy`.
 2. GitHub → repo → Settings → Secrets and variables → Actions → New secret:
 
    | Secret | Qiymat |
    |---|---|
    | `SERVER_HOST` | `95.182.117.242` |
    | `SERVER_USER` | `ubuntu` |
-   | `SERVER_SSH_KEY` | `~/.ssh/mxsell_deploy` faylining TO'LIQ matni (`-----BEGIN OPENSSH PRIVATE KEY-----` dan oxirigacha) |
+   | `SERVER_SSH_KEY` | `~/.ssh/tezsavdo_deploy` faylining TO'LIQ matni (`-----BEGIN OPENSSH PRIVATE KEY-----` dan oxirigacha) |
    | `DOKPLOY_WEBHOOK_URL` | Dokploy → ilova → Deployments → Webhook URL (o'rnatilgan) |
    | `SERVICE_NAME` | (ixtiyoriy) webhook bo'lmasa: swarm servisi, standart `mx-sell-mx-sell-backend-n6vt8r` |
 
 3. Dokploy'da ilova: Provider/Build type → **Docker image**, image nomi
-   `127.0.0.1:5000/mxsell-backend:latest`, registry login bo'sh. Shundan
+   `127.0.0.1:5000/tezsavdo-backend:latest`, registry login bo'sh. Shundan
    keyin Dokploy build qilmaydi; har deploy (webhook yoki "Deploy" tugmasi)
    lokal registry'dan pull qilib konteynerni qayta ko'taradi. Env:
 
@@ -61,7 +61,7 @@ Fayllar: `Dockerfile`, `.dockerignore`, `.github/workflows/deploy.yml`.
 
 Yangi deploy'lar Dokploy orqali (webhook); env, domen, Traefik sozlamalari
 Dokploy'da qoladi. Eski image'lardan oxirgi 5 tasi serverda qoladi (orqaga qaytish:
-`docker service update --image mxsell-backend:<eski sha> --resolve-image never <servis>`).
+`docker service update --image tezsavdo-backend:<eski sha> --resolve-image never <servis>`).
 
 ## Joriy server (2026-09-25): market.mxsoft.uz — Dokploy, Postgres va Redis bitta hostda
 
@@ -78,13 +78,13 @@ har domenda bir xil ishlaydi. Domenga faqat bosh sahifa (`GET /`) qaraydi (`apps
 
 | Domen | Bosh sahifa |
 |---|---|
-| `market.mxsoft.uz`, `mxsell.uz` va boshqa har qanday domen / IP | MXSell — `templates/landing.html` |
+| `market.mxsoft.uz`, `tezsavdo.uz` va boshqa har qanday domen / IP | TezSavdo — `templates/landing.html` |
 | `mxfood.uz`, `www.mxfood.uz` | MX Food (restoran / oshxona) — `templates/landing_food.html` |
 | `fit.mxsoft.uz`, `www.fit.mxsoft.uz` | MX Fit (fitnes zal) — `templates/landing_fit.html` |
 
 - Domen `Host` dan va proksi qo'ygan `X-Forwarded-Host` dan o'qiladi; port, `www.` va harf kattaligi hisobga
   olinmaydi. Traefik (Dokploy) `Host` ni o'zgartirmaydi — qo'shimcha sozlama kerak emas.
-- Yangi domen Dokploy'da ulansa — o'zi MXSell sahifasini oladi. Sahifani boshqa domenda ham ko'rsatish:
+- Yangi domen Dokploy'da ulansa — o'zi TezSavdo sahifasini oladi. Sahifani boshqa domenda ham ko'rsatish:
   `.env` da `LANDING_FOOD_HOSTS=mxfood.uz,boshqa-domen.uz` yoki `LANDING_FIT_HOSTS=fit.mxsoft.uz,boshqa-domen.uz`
   (vergul bilan, `www.` yozilmaydi; berilmasa `mxfood.uz` / `fit.mxsoft.uz`). `off` — o'sha sahifa o'chadi.
   Bitta domen ikkala ro'yxatda bo'lsa — MX Food sahifasi ustun turadi.
@@ -97,7 +97,7 @@ har domenda bir xil ishlaydi. Domenga faqat bosh sahifa (`GET /`) qaraydi (`apps
 - Kirish (cookie) har domenda alohida: `mxfood.uz` da kirgan foydalanuvchi `market.mxsoft.uz` da qayta kiradi.
 
 Tekshirish: `curl -s https://mxfood.uz/ | grep -o '<title>[^<]*'` → «MX Food — …»; `fit.mxsoft.uz` da
-«MX Fit — …»; `market.mxsoft.uz` va `mxsell.uz` da «MXSell — …». Testlar: `tests/test_landing.py` (baza kerak emas).
+«MX Fit — …»; `market.mxsoft.uz` va `tezsavdo.uz` da «TezSavdo — …». Testlar: `tests/test_landing.py` (baza kerak emas).
 
 ### SEO (qidiruv tizimlari)
 
@@ -110,7 +110,7 @@ Kod: `apps/landing_seo.py`. Sahifa matni brauzerda emas, serverda tayyorlanadi �
 | Tuzilgan ma'lumot | JSON-LD: `Organization`, `WebSite` (sayt nomi), `WebPage`, `FAQPage` — savol-javoblar sahifada ko'rinib turganining o'zi |
 | `robots.txt` | Qoidalar avvalgidek, oxirida `Sitemap:` — shu sahifaning asosiy manzilidagi xarita |
 | `sitemap.xml` | Uch til manzili, har birida `hreflang` havolalari |
-| Asosiy manzil | MXSell — `https://mxsell.uz` (`LANDING_SELL_URL`), MX Food — `https://mxfood.uz` (`LANDING_FOOD_URL`). `market.mxsoft.uz` o'sha sahifani ko'rsatadi, lekin `canonical` bilan `mxsell.uz` ga ishora qiladi — qidiruvda bitta manzil chiqadi |
+| Asosiy manzil | TezSavdo — `https://tezsavdo.uz` (`LANDING_SELL_URL`), MX Food — `https://mxfood.uz` (`LANDING_FOOD_URL`). `market.mxsoft.uz` o'sha sahifani ko'rsatadi, lekin `canonical` bilan `tezsavdo.uz` ga ishora qiladi — qidiruvda bitta manzil chiqadi |
 | Rasm va ikonkalar | `static/landing/` — `<kalit>-og-<til>.jpg` (1200×630), `<kalit>.svg`, `-48/-180/-192/-512.png` |
 
 Manzillar (`canonical`, `og:url`, xarita) so'rov domenidan emas, yuqoridagi sozlamadan yig'iladi — soxta `Host` bilan
@@ -118,7 +118,7 @@ kelgan so'rov sahifaga begona manzil yoza olmaydi.
 
 **Egasi bir marta qiladigan ishlar** (koddan qilib bo'lmaydi):
 
-1. Google Search Console va Yandex Webmaster'da `mxsell.uz` va `mxfood.uz` ni qo'shing. Tasdiqlashning uch yo'li:
+1. Google Search Console va Yandex Webmaster'da `tezsavdo.uz` va `mxfood.uz` ni qo'shing. Tasdiqlashning uch yo'li:
    - **fayl** (eng oson): qidiruv tizimi bergan `google….html` / `yandex_….html` faylini `static/verify/` ga qo'yib push
      qiling — u sayt ildizidan (`https://<domen>/google….html`), hamma domenda ochiladi. Qo'yilgan fayllar — `static/verify/` papkasining
      o'zida (2026-11-19: Google'niki bitta, Yandex'niki uchta — Yandex har domenga alohida fayl beradi). Papkaga
@@ -127,8 +127,8 @@ kelgan so'rov sahifaga begona manzil yoza olmaydi.
    - **meta teg**: kodni `.env` ga yozing — `SEO_GOOGLE_VERIFICATION=…`, `SEO_YANDEX_VERIFICATION=…`
      (`SEO_BING_VERIFICATION` ham bor; bir nechta kod — vergul bilan). Teg hamma domenning bosh sahifasiga chiqadi;
    - **DNS yozuvi** — kodga bog'liq emas.
-2. Ikkalasida `https://mxsell.uz/sitemap.xml` va `https://mxfood.uz/sitemap.xml` ni yuboring.
-3. `www.mxsell.uz` va `www.mxfood.uz` HTTPS'da ochilmayapti (2026-11-19): Dokploy'da shu domenlarni ham qo'shing
+2. Ikkalasida `https://tezsavdo.uz/sitemap.xml` va `https://mxfood.uz/sitemap.xml` ni yuboring.
+3. `www.tezsavdo.uz` va `www.mxfood.uz` HTTPS'da ochilmayapti (2026-11-19): Dokploy'da shu domenlarni ham qo'shing
    (sertifikat olinadi) yoki DNS'dan olib tashlang — ochilmaydigan manzil qidiruvda xato bo'lib ko'rinadi.
 
 Matnni o'zgartirish: sarlavha va tavsif — sahifa skriptidagi `var meta` / `var META` (uch til; sarlavha 60 belgigacha,

@@ -1,10 +1,10 @@
-# MXSellBackend Kitchen v2 — qayta ko‘rik
+# TezSavdoPos Kitchen v2 — qayta ko‘rik
 
 Sana: 2026-11-01. Usul: lokal manba kodini specification v2 bilan statik solishtirish.
 
 **Xulosa:** oldingi ko‘p bo‘shliqlar yopilgan, lekin barcha blockerlar yopilmagan. Ayniqsa qarz/qaytarish, filial hisoboti va printer recovery bo‘yicha quyidagi tuzatishlar kerak.
 
-Bu tekshiruv deploy yoki real ishlash tasdig‘i emas. Backend testlari, build, migratsiya va xizmatlar ishga tushirilmadi. `C:\dev\savdo` ichidagi hech bir fayl o‘zgartirilmadi. Quyidagi yo‘llar `C:\dev\savdo\MXSellBackend` ga nisbatan berilgan.
+Bu tekshiruv deploy yoki real ishlash tasdig‘i emas. Backend testlari, build, migratsiya va xizmatlar ishga tushirilmadi. `C:\dev\savdo` ichidagi hech bir fayl o‘zgartirilmadi. Quyidagi yo‘llar `C:\dev\savdo\TezSavdoPos` ga nisbatan berilgan.
 
 ## Kodda mavjud bo‘lgan yangi imkoniyatlar
 

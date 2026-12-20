@@ -93,7 +93,7 @@ def is_demo_phone(phone: str) -> bool:
 async def _send_sms(phone: str, code: str) -> None:
     """Tasdiqlash kodi: avval umumiy SMS shlyuzi (admin panel, `apps/sms`), bo'lmasa eski `.env` provayderi;
     xato bo'lsa faqat log."""
-    text = f"MXSell tasdiqlash kodi: {code}"
+    text = f"TezSavdo tasdiqlash kodi: {code}"
 
     async def _post():
         try:

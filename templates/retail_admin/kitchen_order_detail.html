@@ -1,6 +1,6 @@
 {% extends "retail_admin/base.html" %}
 {% from "retail_admin/_ui.html" import hint %}
-{% block title %}Buyurtma {{ o.id }} — MXSell Oshxona{% endblock %}
+{% block title %}Buyurtma {{ o.id }} — TezSavdo Oshxona{% endblock %}
 {% block heading %}<a href="/retail-admin/kitchen/orders{% if o.status.value != 'OPEN' %}?status={{ o.status.value }}{% endif %}" class="muted" style="text-decoration:none">Buyurtmalar</a> › #{{ o.id }}{% endblock %}
 {% block content %}
 <div class="card">

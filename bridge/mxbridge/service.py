@@ -144,7 +144,7 @@ def install_service(*, start: bool = True) -> tuple[bool, str]:
         win32serviceutil.InstallService(
             "mxbridge.service.MXBridgeService", SERVICE_NAME, SERVICE_TITLE,
             startType=win32service.SERVICE_AUTO_START, exeName=exe, exeArgs=args,
-            description="Yuz terminali bilan MXSell serveri orasidagi ko'prik (MXBridge)",
+            description="Yuz terminali bilan TezSavdo serveri orasidagi ko'prik (MXBridge)",
         )
     except Exception as e:  # noqa: BLE001
         text = str(e)
@@ -208,7 +208,7 @@ def _service_class():
     class MXBridgeService(win32serviceutil.ServiceFramework):
         _svc_name_ = SERVICE_NAME
         _svc_display_name_ = SERVICE_TITLE
-        _svc_description_ = "Yuz terminali bilan MXSell backend orasidagi ko'prik"
+        _svc_description_ = "Yuz terminali bilan TezSavdo backend orasidagi ko'prik"
 
         def SvcStop(self) -> None:                       # noqa: N802 — pywin32 nomi
             self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)   # noqa: N802

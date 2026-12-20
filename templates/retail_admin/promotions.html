@@ -1,7 +1,7 @@
 {# partial (cheksiz ro'yxatning keyingi qismi): faqat qatorlar — sahifa qobig'isiz (`_rows_only.html`) #}
 {% extends ("retail_admin/_rows_only.html" if partial else "retail_admin/base.html") %}
 {% from "retail_admin/_rmenu.html" import rmenu, ic %}
-{% block title %}Aksiyalar — MXSell Retail{% endblock %}
+{% block title %}Aksiyalar — TezSavdo Retail{% endblock %}
 {% block heading %}Aksiyalar{% endblock %}
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"

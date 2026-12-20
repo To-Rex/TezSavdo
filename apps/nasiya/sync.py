@@ -1,4 +1,4 @@
-"""1C → MXSell: nasiya tariflari (`CREDIT_TARIFF`) va nasiya shartnomalari (`INSTALLMENT`).
+"""1C → TezSavdo: nasiya tariflari (`CREDIT_TARIFF`) va nasiya shartnomalari (`INSTALLMENT`).
 
 - `CREDIT_TARIFF` — `external_id` bo'yicha idempotent upsert (`name`, `percent`, `months`, `is_active`).
 - `INSTALLMENT` — shartnoma + to'lov grafigi; `external_id` (yoki `id`/`number`) bo'yicha idempotent.

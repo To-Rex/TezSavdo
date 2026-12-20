@@ -33,7 +33,7 @@ CODE_LENGTH = 16
 CODE_RE = re.compile(r"^[a-z0-9]{8,32}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 URL_RE = re.compile(r"^https://[^\s<>\"']{4,290}$")
-SIGNUP_COMMENT = "MXSell mobil ilova: mijoz o'zi ro'yxatdan o'tdi"
+SIGNUP_COMMENT = "TezSavdo mobil ilova: mijoz o'zi ro'yxatdan o'tdi"
 DEFAULT_NAME = "Mobil ilova mijozi"
 VIA_LABELS = {"EXISTING": "avval bog'langan", "LINKED": "mijoz topildi", "CREATED": "yangi mijoz",
               "CONFIRMED": "do'konda tasdiqlandi"}

@@ -13,7 +13,7 @@ har kim o'z profilida sozlasin.»
 - **Kirish**: login sahifasida «Passkey bilan kirish» tugmasi yoki login maydonini bosganda brauzer taklif qilgan
   passkey. Kompyuterda telefondagi passkey'ni QR-kod orqali ishlatish ham mumkin (brauzerning o'zi taklif qiladi).
 - **Domen**: passkey qaysi manzilda yaratilgan bo'lsa FAQAT o'sha yerda ishlaydi (`market.mxsoft.uz` dagisi
-  `mxsell.uz` da ko'rinmaydi) — bu WebAuthn qoidasi. Boshqa manzil uchun o'sha manzilda alohida qo'shiladi.
+  `tezsavdo.uz` da ko'rinmaydi) — bu WebAuthn qoidasi. Boshqa manzil uchun o'sha manzilda alohida qo'shiladi.
   Profil sahifasi buni ko'rsatadi («… uchun» belgisi).
 - **Telefon yo'qolsa** — profil sahifasidan o'sha passkey'ni o'chiring. Parol bilan kirish har doim ishlayveradi.
 - **Profil surati** — «Profil» sahifasining yuqori chapidagi avatar yonidagi tugma yoki «Surat yuklash» orqali

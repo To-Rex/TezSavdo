@@ -32,7 +32,7 @@ from apps.customer.mobile_service import ensure_account_and_link, normalize_phon
 from apps.customer.models import Customer
 from config import tenancy
 
-SIGNUP_COMMENT = "MXSell Telegram bot: mijoz o'zi ro'yxatdan o'tdi"
+SIGNUP_COMMENT = "TezSavdo Telegram bot: mijoz o'zi ro'yxatdan o'tdi"
 # Ulanish turi (`join(connection=…)`, `apps/customer/signup_confirm.py`)
 NEW, PENDING, KEPT = "NEW", "PENDING", "KEPT"
 DEFAULT_NAME = "Telegram mijoz"

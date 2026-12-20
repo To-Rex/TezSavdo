@@ -1,7 +1,7 @@
 {% extends "retail_admin/base.html" %}
 {% set own_head = true %}
 {% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
-{% block title %}Bildirishnomalar — MXSell Retail{% endblock %}
+{% block title %}Bildirishnomalar — TezSavdo Retail{% endblock %}
 {% block heading %}Bildirishnomalar{% endblock %}
 {%- macro sort_chip(key, d, label) -%}
 <a class="sx-chip {{ 'on' if sort == key and dir == d }}" href="?{{ qs(sort=key, dir=d, page=none) }}">{{ label }}</a>

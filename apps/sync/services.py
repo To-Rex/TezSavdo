@@ -4077,7 +4077,7 @@ async def apply_stock_transfer(
     olib tashlanadi, qoldig'i manba omborga qaytadi, qatorlari «cancelled
     (was N)» izohi bilan qoladi; hamma qator 0 bo'lsa hujjat butunlay bekor
     qilinadi. Hujjatda bo'lmagan tovar uchun 0 — hech narsa qilmaydi
-    (warnings[]); MXSell da yo'q hujjatga faqat 0 kelsa — errors[], yangi
+    (warnings[]); TezSavdo da yo'q hujjatga faqat 0 kelsa — errors[], yangi
     qator yaratilmaydi. Qoldiqning hozirgi holati javobdagi stocks[] da qaytadi.
     """
     result = TransferResult(document_id=_norm_code(doc.get("document_id")) or "")

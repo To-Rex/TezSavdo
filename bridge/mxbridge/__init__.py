@@ -1,4 +1,4 @@
-"""MXBridge — zaldagi yuz terminali bilan MXSell backend orasidagi ko'prik.
+"""MXBridge — zaldagi yuz terminali bilan TezSavdo backend orasidagi ko'prik.
 
 Bu paket backenddan MUSTAQIL: uni import qilmaydi, u ham bu paketni import qilmaydi.
 Ikki tomon faqat HTTP / WebSocket orqali gaplashadi (docs/FITNESS_FACE_TERMINAL.md, 5-bo'lim).

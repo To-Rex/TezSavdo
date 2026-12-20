@@ -66,6 +66,6 @@ class CartRemovalOut(BaseModel):
     branch_id: Optional[int] = None
     cart_id: str = ""
     sale_external_id: Optional[str] = None
-    sale_id: Optional[int] = Field(None, description="Savat sotilgan chekning MXSell id si (sotuv serverga kelgan bo'lsa).")
+    sale_id: Optional[int] = Field(None, description="Savat sotilgan chekning TezSavdo id si (sotuv serverga kelgan bo'lsa).")
     happened_at: datetime
     undone: bool = False

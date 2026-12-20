@@ -1,7 +1,7 @@
 # Backend change request — complete the kitchen on a PAID table's release
 
 Status: **requested; not edited in the client.** Contract re-read from the pulled
-`C:\dev\savdo\MXSellBackend` at `ae311d6` (read-only; nothing there was changed).
+`C:\dev\savdo\TezSavdoPos` at `ae311d6` (read-only; nothing there was changed).
 
 ## Owner's question (2026-11-12)
 

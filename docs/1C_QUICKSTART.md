@@ -243,14 +243,14 @@ Keyin: `CUSTOMER` (mijozlar), `PROMOTION` (aksiyalar), `CASHBOX` (kassalar), `CU
 
 ## 5. 1C kodi (1C:Enterprise 8.3) — namuna
 
-Quyidagi funksiya istalgan turni yuboradi. O'z konfiguratsiyangizga moslang va avval `ТолькоПроверка = Истина` bilan sinang (namuna MXSell tomonida 1C muhitida ishga tushirib tekshirilmagan).
+Quyidagi funksiya istalgan turni yuboradi. O'z konfiguratsiyangizga moslang va avval `ТолькоПроверка = Истина` bilan sinang (namuna TezSavdo tomonida 1C muhitida ishga tushirib tekshirilmagan).
 
 ```bsl
-// Отправка пакета в MXSell. Элементы — Массив структур с ключами как в документации.
+// Отправка пакета в TezSavdo. Элементы — Массив структур с ключами как в документации.
 // ТолькоПроверка = Истина — режим проверки: запрос проверяется, ничего не сохраняется.
-Функция ОтправитьВMXSell(ТипСущности, Элементы, HTTPМетод = "POST", ТолькоПроверка = Ложь) Экспорт
+Функция ОтправитьВTezSavdo(ТипСущности, Элементы, HTTPМетод = "POST", ТолькоПроверка = Ложь) Экспорт
 
-	Сервер  = "market.mxsoft.uz";   // адрес сервера MXSell
+	Сервер  = "market.mxsoft.uz";   // адрес сервера TezSavdo
 	КлючAPI = "mx1c_...";            // ключ: админ-панель → «API kalitlar»
 
 	Тело = Новый Структура;
@@ -281,7 +281,7 @@ Quyidagi funksiya istalgan turni yuboradi. O'z konfiguratsiyangizga moslang va a
 	ЧтениеJSON.Закрыть();
 
 	Если Ответ.КодСостояния <> 200 Тогда
-		ВызватьИсключение "MXSell " + Формат(Ответ.КодСостояния, "ЧГ=") + ": " + Строка(Результат.Получить("message"));
+		ВызватьИсключение "TezSavdo " + Формат(Ответ.КодСостояния, "ЧГ=") + ": " + Строка(Результат.Получить("message"));
 	КонецЕсли;
 
 	Возврат Результат;   // processed, created, updated, errors, problems, warnings
@@ -296,7 +296,7 @@ Quyidagi funksiya istalgan turni yuboradi. O'z konfiguratsiyangizga moslang va a
 Элемент.Вставить("quantity", 25);
 Элементы.Добавить(Элемент);
 
-Результат = ОтправитьВMXSell("STOCK", Элементы, "POST", Истина);   // сначала проверка
+Результат = ОтправитьВTezSavdo("STOCK", Элементы, "POST", Истина);   // сначала проверка
 Для Каждого Ошибка Из Результат.Получить("errors") Цикл
 	Сообщить(Ошибка);
 КонецЦикла;

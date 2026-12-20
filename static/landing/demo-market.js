@@ -1,4 +1,4 @@
-/* MXSell 3D Virtual Demo Market — First-Person Walkthrough, Carried 3D Basket,
+/* TezSavdo 3D Virtual Demo Market — First-Person Walkthrough, Carried 3D Basket,
  * 3D Product Hand-Inspection, Fullscreen Arena & Live POS / E-POS / 1C Flow (120+ FPS).
  * Self-hosted Three.js (/static/vendor/three.module.min.js), zero external requests, zero DB load.
  */
@@ -421,7 +421,7 @@
       stock: "Qoldiq",
       outOfStock: "Tugadi",
       clickGrab: "Bosish / E — qo'lga olib ko'rish",
-      checkoutAim: "MXSell Kassa · Bosish / C — to'lov va fiskal chek",
+      checkoutAim: "TezSavdo Kassa · Bosish / C — to'lov va fiskal chek",
       scanned: "Skanerlandi",
       added: "Korzinkaga solindi",
       inspecting: "Qo'lda ko'rilmoqda",
@@ -431,16 +431,16 @@
       fallback2d: "2D tezkor rejim (WebGL o'chiq)",
       loading3d: "3D supermarket yuklanmoqda...",
       receiptTitle: "FISKAL CHEK · E-POS",
-      receiptStore: "MXSell Demo Supermarket · Kassa #01",
+      receiptStore: "TezSavdo Demo Supermarket · Kassa #01",
       receiptPaid: "To'lov usuli",
       receiptSync: "1C SINXRON: OK",
       receiptFiscal: "E-POS: IMZOLANDI",
       pay_cash: "Naqd pul",
       pay_card: "Plastik karta",
       pay_bonus: "Keshbek bonus (-5%)",
-      signs: ["01 · SUT VA ICHIMLIK", "02 · CHOY VA BAKALEYA", "03 · NON VA TAROZI PLU", "04 · MXSELL KASSA",
+      signs: ["01 · SUT VA ICHIMLIK", "02 · CHOY VA BAKALEYA", "03 · NON VA TAROZI PLU", "04 · TEZSAVDO KASSA",
               "05 · OZIQ-OVQAT", "06 · KONSERVA", "07 · ICHIMLIKLAR", "08 · UY BUYUMLARI"],
-      entrance: "XUSH KELIBSIZ · MXSELL SUPERMARKET",
+      entrance: "XUSH KELIBSIZ · TEZSAVDO SUPERMARKET",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "Korzinkada",
       posTotal: "JAMI TO'LOV",
@@ -454,7 +454,7 @@
       stock: "Остаток",
       outOfStock: "Нет в наличии",
       clickGrab: "Клик / E — взять в руку и осмотреть",
-      checkoutAim: "Касса MXSell · Клик / C — оплата и фискальный чек",
+      checkoutAim: "Касса TezSavdo · Клик / C — оплата и фискальный чек",
       scanned: "Отсканировано",
       added: "Положено в корзину",
       inspecting: "Осмотр в руке",
@@ -464,16 +464,16 @@
       fallback2d: "Быстрый 2D-режим (WebGL выкл.)",
       loading3d: "Загрузка 3D-супермаркета...",
       receiptTitle: "ФИСКАЛЬНЫЙ ЧЕК · E-POS",
-      receiptStore: "MXSell Demo Супермаркет · Касса #01",
+      receiptStore: "TezSavdo Demo Супермаркет · Касса #01",
       receiptPaid: "Способ оплаты",
       receiptSync: "1С СИНХР.: OK",
       receiptFiscal: "E-POS: ПОДПИСАН",
       pay_cash: "Наличные",
       pay_card: "Банковская карта",
       pay_bonus: "Кешбэк бонус (-5%)",
-      signs: ["01 · МОЛОКО И НАПИТКИ", "02 · ЧАЙ И БАКАЛЕЯ", "03 · ПЕКАРНЯ И ВЕСЫ PLU", "04 · КАССА MXSELL",
+      signs: ["01 · МОЛОКО И НАПИТКИ", "02 · ЧАЙ И БАКАЛЕЯ", "03 · ПЕКАРНЯ И ВЕСЫ PLU", "04 · КАССА TEZSAVDO",
               "05 · ПРОДУКТЫ", "06 · КОНСЕРВЫ", "07 · НАПИТКИ", "08 · ХОЗТОВАРЫ"],
-      entrance: "ДОБРО ПОЖАЛОВАТЬ · MXSELL СУПЕРМАРКЕТ",
+      entrance: "ДОБРО ПОЖАЛОВАТЬ · TEZSAVDO СУПЕРМАРКЕТ",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "В корзине",
       posTotal: "К ОПЛАТЕ",
@@ -487,7 +487,7 @@
       stock: "Stock",
       outOfStock: "Sold out",
       clickGrab: "Click / E — pick up & inspect in hand",
-      checkoutAim: "MXSell POS · Click / C — checkout & fiscal receipt",
+      checkoutAim: "TezSavdo POS · Click / C — checkout & fiscal receipt",
       scanned: "Scanned",
       added: "Placed in basket",
       inspecting: "Holding in hand",
@@ -497,16 +497,16 @@
       fallback2d: "Fast 2D mode (WebGL off)",
       loading3d: "Loading 3D supermarket...",
       receiptTitle: "FISCAL RECEIPT · E-POS",
-      receiptStore: "MXSell Demo Supermarket · Till #01",
+      receiptStore: "TezSavdo Demo Supermarket · Till #01",
       receiptPaid: "Payment method",
       receiptSync: "1C SYNC: OK",
       receiptFiscal: "E-POS: SIGNED",
       pay_cash: "Cash",
       pay_card: "Bank card",
       pay_bonus: "Cashback bonus (-5%)",
-      signs: ["01 · DAIRY & DRINKS", "02 · TEA & GROCERY", "03 · BAKERY & SCALE PLU", "04 · MXSELL POS",
+      signs: ["01 · DAIRY & DRINKS", "02 · TEA & GROCERY", "03 · BAKERY & SCALE PLU", "04 · TEZSAVDO POS",
               "05 · GROCERY", "06 · CANNED GOODS", "07 · DRINKS", "08 · HOUSEHOLD"],
-      entrance: "WELCOME · MXSELL SUPERMARKET",
+      entrance: "WELCOME · TEZSAVDO SUPERMARKET",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "In basket",
       posTotal: "TOTAL DUE",
@@ -1958,7 +1958,7 @@
     }
     scene.add(slatInst);
 
-    // MXSell Illuminated Wall Brand Sign (mounted on back wall)
+    // TezSavdo Illuminated Wall Brand Sign (mounted on back wall)
     var brandSignCanvas = document.createElement("canvas");
     brandSignCanvas.width = 512;
     brandSignCanvas.height = 128;
@@ -2233,7 +2233,7 @@
     scaleGroup.add(scaleHead);
 
     // -------------------------------------------------------------------------
-    // ZONE 4: MXSell POS Checkout Counter (Interactive in 3D!)
+    // ZONE 4: TezSavdo POS Checkout Counter (Interactive in 3D!)
     // -------------------------------------------------------------------------
     var posGroup = new THREE.Group();
     posGroup.position.set(10, 0, 15.05);
@@ -2352,7 +2352,7 @@
       cu.fillRect(0, 0, 256, 26);
       cu.fillStyle = "#ffffff";
       cu.font = "700 14px system-ui, sans-serif";
-      cu.fillText("MXSELL · KASSA", 12, 18);
+      cu.fillText("TEZSAVDO · KASSA", 12, 18);
       cu.fillStyle = "#94a3b8";
       cu.font = "600 13px system-ui, sans-serif";
       cu.fillText(txt.posTotal, 12, 50);
@@ -2562,7 +2562,7 @@
       ctx.fillText("KASSA", 70, 28);
       ctx.fillStyle = "#3fc0d4";
       ctx.font = "600 12px monospace";
-      ctx.fillText("MXSELL · E-POS", 70, 50);
+      ctx.fillText("TEZSAVDO · E-POS", 70, 50);
       var tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       var sign = new THREE.Mesh(
@@ -3036,7 +3036,7 @@
       envMapIntensity: 1.35
     });
 
-    // Branded MXSell handle grip sleeve texture
+    // Branded TezSavdo handle grip sleeve texture
     var handleCanvas = document.createElement("canvas");
     handleCanvas.width = 256;
     handleCanvas.height = 64;
@@ -3051,7 +3051,7 @@
       hc.font = "800 22px system-ui, sans-serif";
       hc.textAlign = "center";
       hc.textBaseline = "middle";
-      hc.fillText("MXSELL MARKET", 128, 33);
+      hc.fillText("TEZSAVDO MARKET", 128, 33, 240);
     })();
     var handleTex = new THREE.CanvasTexture(handleCanvas);
     handleTex.colorSpace = THREE.SRGBColorSpace;
@@ -3204,7 +3204,7 @@
       seatBase.position.set(0, 0.64, 0.30);
       rig.add(seatBase);
 
-      // Branded MXSell Push Handlebar (y = 0.94m, z = +0.45m)
+      // Branded TezSavdo Push Handlebar (y = 0.94m, z = +0.45m)
       var handleBar = new THREE.Mesh(getCylGeo(0.021, 0.021, 0.48, 16), handleBrandMat);
       handleBar.rotation.z = Math.PI / 2;
       handleBar.rotation.x = -0.45;
@@ -3981,8 +3981,8 @@
         c.beginPath(); c.arc(frontX + 36, 336, 5.5, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.arc(frontX + 36, 392, 5.5, 0, Math.PI * 2); c.fill();
       } else if (cashier) {
-        // Authentic MXSell Supermarket Cashier Uniform:
-        // Deep navy-teal branded vest over crisp white polo shirt + vivid cyan piping + MXSELL chest emblem!
+        // Authentic TezSavdo Supermarket Cashier Uniform:
+        // Deep navy-teal branded vest over crisp white polo shirt + vivid cyan piping + TEZSAVDO chest emblem!
         c.fillStyle = "#0b4f64";
         c.fillRect(0, 68, 512, 444);
         // Subtle vertical vest panel stitching
@@ -4010,7 +4010,7 @@
         c.beginPath(); c.arc(frontX, 108, 3.2, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.arc(frontX, 138, 3.2, 0, Math.PI * 2); c.fill();
 
-        // Vivid MXSell cyan V-neck trim & zipper line
+        // Vivid TezSavdo cyan V-neck trim & zipper line
         c.strokeStyle = "#3fc0d4";
         c.lineWidth = 5;
         c.beginPath();
@@ -4025,14 +4025,14 @@
         c.fillStyle = "#3fc0d4";
         c.fillRect(0, 444, 512, 16);
 
-        // Crisp embroidered "MXSELL" badge on left chest (clearly readable above counter!)
+        // Crisp embroidered "TEZSAVDO" badge on left chest (clearly readable above counter!)
         c.fillStyle = "#ffffff";
         c.fillRect(frontX + 36, 152, 78, 38);
         c.fillStyle = "#0d7490";
         c.fillRect(frontX + 36, 152, 78, 12);
         c.fillStyle = "#0f172a";
         c.font = "800 15px system-ui, sans-serif";
-        c.fillText("MXSELL", frontX + 43, 181);
+        c.fillText("TEZSAVDO", frontX + 43, 181, 64);
       } else {
         // Tailored shirt / knitwear / tunic: crisp neckline trim, placket, buttons & subtle chest pocket
         c.fillStyle = shadeHex(shirtHex, 0.78);
@@ -4093,7 +4093,7 @@
       return hairTexCache[hairHex];
     }
 
-    // Smartphone glowing screen material (MXSell Mijoz app in shopper's hand!)
+    // Smartphone glowing screen material (TezSavdo Mijoz app in shopper's hand!)
     var phoneScreenMat = (function () {
       var pc = document.createElement("canvas");
       pc.width = 64;
@@ -4105,7 +4105,7 @@
       cx.fillRect(0, 0, 64, 24);
       cx.fillStyle = "#ffffff";
       cx.font = "700 11px system-ui, sans-serif";
-      cx.fillText("MXSell", 10, 16);
+      cx.fillText("TezSavdo", 10, 16);
       cx.fillStyle = "#334155";
       cx.fillRect(6, 34, 52, 22);
       cx.fillRect(6, 62, 52, 22);
@@ -4134,7 +4134,7 @@
         skin.userData.lifted = true;
       }
       var shirt = getOutfitMat(opt.shirt || 0x334155, !!opt.cashier, female, !!opt.jacket);
-      // Cashiers wear crisp white polo sleeves under their branded MXSell vest!
+      // Cashiers wear crisp white polo sleeves under their branded TezSavdo vest!
       var sleeveHex = opt.cashier ? 0xf1f5f9 : (opt.shirt || 0x334155);
       var sleeveMatP = pmat(sleeveHex, 0.78);
       if (!sleeveMatP.userData.fb) { sleeveMatP.bumpMap = fabricBumpTex; sleeveMatP.bumpScale = 0.004; sleeveMatP.userData.fb = true; }
@@ -4289,7 +4289,7 @@
         thumb.rotation.x = 0.42;
         thumb.rotation.z = -side * 0.25;
 
-        // Optional Smartphone in right hand (shopper browsing MXSell app!)
+        // Optional Smartphone in right hand (shopper browsing TezSavdo app!)
         if (side === 1 && opt.phone) {
           var phBody = cube(handGrp, pmat(0x111827, 0.25), 0.010, 0.135, 0.068, -0.018, -0.025, 0.032);
           phBody.rotation.y = 0.28;
@@ -4572,7 +4572,7 @@
     addPerson({ x: 15.95, z: 16.05, rotY: Math.PI, shirt: 0x2f5d4a, pants: 0x2b3440,
       skin: 0xd8ab86, hair: 0x2a1d14, female: true, bag: true, basket: true, phase: 0.9 });
 
-    // Kassirlar — MXSell uniforma, naushnik-mikrofon, beyjik, peshtaxta orqasida
+    // Kassirlar — TezSavdo uniforma, naushnik-mikrofon, beyjik, peshtaxta orqasida
     addPerson({ x: 10, z: 14.08, rotY: 0, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
       skin: 0xc99872, hair: 0x171310, badge: true, longSleeves: true, phase: 0.3 });
     addPerson({ x: 4, z: 14.08, rotY: 0, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
@@ -4689,7 +4689,7 @@
             p.elbowL.rotation.x = -0.22;
             p.elbowR.rotation.x = -0.22;
           } else if (p.holdsPhone) {
-            // Shopper reading shopping list / MXSell Mijoz app on smartphone!
+            // Shopper reading shopping list / TezSavdo Mijoz app on smartphone!
             p.armR.rotation.x = -0.54 + Math.sin(p.phase * 0.6) * 0.03;
             p.elbowR.rotation.x = -0.92;
             p.head.rotation.x = 0.22;
@@ -5310,7 +5310,7 @@
     // Input handling (Pointer Lock + Drag Look / Drag Rotate Held Item + WASD + Virtual D-Pad)
     var dom = renderer.domElement;
     dom.setAttribute("tabindex", "0");
-    dom.setAttribute("aria-label", "MXSell 3D Virtual Supermarket");
+    dom.setAttribute("aria-label", "TezSavdo 3D Virtual Supermarket");
 
     var dragging = false;
     var pointerDownPos = { x: 0, y: 0 };
@@ -5548,7 +5548,7 @@
       tooltip.replaceChildren();
       if (isKassa) {
         var kTitle = document.createElement("b");
-        kTitle.textContent = "MXSell Kassa #0" + (hoveredCheckoutLane || 1);
+        kTitle.textContent = "TezSavdo Kassa #0" + (hoveredCheckoutLane || 1);
         var kHint = document.createElement("small");
         kHint.textContent = txt.checkoutAim;
         tooltip.appendChild(kTitle);

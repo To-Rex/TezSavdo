@@ -232,7 +232,7 @@ class BulkImportRoutesTests(D.DebtDueTests):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.media_type,
                          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        self.assertIn("import-mxsell.xlsx", resp.headers["content-disposition"])
+        self.assertIn("import-tezsavdo.xlsx", resp.headers["content-disposition"])
         self.assertEqual(openpyxl.load_workbook(io.BytesIO(resp.body)).sheetnames,
                          ["Tovarlar", "Qoldiq", "Narxlar"])
 

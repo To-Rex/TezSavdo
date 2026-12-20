@@ -1,4 +1,4 @@
-# MXSell backend — GitHub Actions'da yig'iladi, serverga tayyor image sifatida
+# TezSavdo backend — GitHub Actions'da yig'iladi, serverga tayyor image sifatida
 # yuboriladi (.github/workflows/deploy.yml). Serverda hech qanday build,
 # apt, Docker Hub yoki ghcr.io so'rovi bo'lmaydi.
 #

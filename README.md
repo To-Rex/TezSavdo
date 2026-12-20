@@ -1,4 +1,4 @@
-# MX-Soft Distr Backend
+# TezSavdoPos
 
 FastAPI asosidagi distribyutorlik boshqaruv tizimi uchun backend xizmati. Autentifikatsiya, foydalanuvchi boshqaruvi, kompaniya va filial, qurilma, lokatsiya kuzatuvi, ish sessiyalari, xabarnomalar, tizim monitoringi hamda AI so'rovlar kabi modullarni o'z ichiga oladi.
 

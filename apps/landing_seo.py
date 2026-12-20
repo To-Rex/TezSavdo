@@ -13,7 +13,7 @@ Organization, WebSite, WebPage, FAQPage — savol-javoblar sahifaning o'zidan) v
 `sitemap.xml` ham shu yerdan (`robots`, `sitemap`).
 
 Manzillar so'rov domenidan EMAS, sozlamadan yig'iladi — domen nomini mijoz yuboradi (`apps/landing.py`):
-    LANDING_SELL_URL   MXSell sahifasining asosiy manzili (standart https://mxsell.uz)
+    LANDING_SELL_URL   TezSavdo sahifasining asosiy manzili (standart https://tezsavdo.uz)
     LANDING_FOOD_URL   MX Food sahifasiniki            (standart https://mxfood.uz)
     LANDING_FIT_URL    MX Fit sahifasiniki             (standart https://fit.mxsoft.uz)
 Bir xil sahifani ko'rsatadigan boshqa domenlar (`market.mxsoft.uz`) `canonical` bilan shu asosiy manzilga ishora qiladi.
@@ -79,7 +79,7 @@ class Site:
 
 
 SITES = {
-    "sell": Site("mxsell", "MXSell", ("MX Sell", "mxsell.uz"), "LANDING_SELL_URL", "https://mxsell.uz", False),
+    "sell": Site("tezsavdo", "TezSavdo", ("Tez Savdo", "tezsavdo.uz"), "LANDING_SELL_URL", "https://tezsavdo.uz", False),
     "food": Site("mxfood", "MX Food", ("MXFood", "mxfood.uz"), "LANDING_FOOD_URL", "https://mxfood.uz", True),
     "fit": Site("mxfit", "MX Fit", ("MXFit", "fit.mxsoft.uz"), "LANDING_FIT_URL", "https://fit.mxsoft.uz", True),
 }

@@ -221,7 +221,7 @@ Umumiy format (`apps/base/errors.py`): matn — `detail`, barqaror kod — `erro
 - **Majburiy yangilanish.** «Mobil ilovalar» bo'limida har ilova o'z tegi bilan — umumiy ilovadagi tekshiruv o'sha.
 - **Do'konlar.** Har ilova alohida joylanadi. Apple shablon asosidagi ilovani odatda kompaniyaning o'z dasturchi
   hisobidan talab qiladi (bitta hisobdan ko'p nusxa rad etilishi mumkin).
-- **SMS matni** umumiy («MXSell tasdiqlash kodi: …») — operator tasdiqlagan shablon, alohida ilova uchun o'zgarmaydi.
+- **SMS matni** umumiy («TezSavdo tasdiqlash kodi: …») — operator tasdiqlagan shablon, alohida ilova uchun o'zgarmaydi.
 - **Do'kon tekshiruvi (App Review).** Demo raqamlar (`CUSTOMER_MOBILE_API.md` «OTP qoidalari») alohida ilovada ham
   ishlaydi: tekshiruvchi shu raqam bilan kiradi va kompaniyaga yangi mijoz bo'lib qo'shiladi — buning uchun «Yangi
   mijozni ro'yxatdan o'tkazish» yoqilgan bo'lsin (yoki demo raqam mijozlar ro'yxatiga oldindan kiritilsin).

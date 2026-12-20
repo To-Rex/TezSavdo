@@ -12,7 +12,7 @@ async def products_import_template(kind: str = "", user: User = Depends(get_admi
 
     chosen = kind if kind in imp.KINDS else None
     content = await run_in_threadpool(imp.template_bytes, chosen)
-    name = f"import-{chosen}.xlsx" if chosen else "import-mxsell.xlsx"
+    name = f"import-{chosen}.xlsx" if chosen else "import-tezsavdo.xlsx"
     return Response(content=content, media_type=table_export.XLSX_MEDIA_TYPE,
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 

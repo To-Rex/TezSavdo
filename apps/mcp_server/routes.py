@@ -30,7 +30,7 @@ router = APIRouter(include_in_schema=False)
 
 LATEST = "2025-06-18"
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "mxsell", "title": "MXSell", "version": "1.0.0"}
+SERVER_INFO = {"name": "tezsavdo", "title": "TezSavdo", "version": "1.0.0"}
 MAX_BODY = 1_000_000
 MAX_BATCH = 20
 
@@ -144,7 +144,7 @@ async def _serve(request: Request, raw: str) -> Response:
         if e.status == 401:
             service.note_failure(ip)
         return _reply(_error(None, AUTH_ERROR, e.message, {"code": e.code}), e.status,
-                      {"WWW-Authenticate": 'Bearer realm="MXSell MCP"'} if e.status == 401 else None)
+                      {"WWW-Authenticate": 'Bearer realm="TezSavdo MCP"'} if e.status == 401 else None)
     body = await request.body()
     if len(body) > MAX_BODY:
         return _reply(_error(None, INVALID_REQUEST, "So'rov juda katta"), 413)

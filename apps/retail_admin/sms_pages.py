@@ -203,7 +203,7 @@ async def _test(control: AsyncSession, user: User, tid: Optional[int], phone: st
         return _redirect(back, err="Avval kompaniya tanlang")
     if service.norm_phone(phone) is None:
         return _redirect(back, err="Telefon raqam noto'g'ri — +998901234567 ko'rinishida kiriting")
-    body = (text or "").strip() or "MXSell: SMS shlyuzi sinovi — xabar yetib keldi."
+    body = (text or "").strip() or "TezSavdo: SMS shlyuzi sinovi — xabar yetib keldi."
     pair = await service.runtime(control, tid) if tid != service.GLOBAL_TID else None
     if tid == service.GLOBAL_TID:
         g = await service.global_runtime(control)

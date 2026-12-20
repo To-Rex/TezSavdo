@@ -169,7 +169,7 @@ class McpServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.status_code, 200, r.text)
             self.assertEqual(r.headers["content-type"], "application/json")
             res = r.json()["result"]
-            self.assertEqual((res["protocolVersion"], res["serverInfo"]["name"]), ("2025-06-18", "mxsell"))
+            self.assertEqual((res["protocolVersion"], res["serverInfo"]["name"]), ("2025-06-18", "tezsavdo"))
             self.assertEqual(res["capabilities"], {"tools": {"listChanged": False}})
             self.assertIn("list_companies", res["instructions"])
             self.assertNotIn("mcp-session-id", {k.lower() for k in r.headers})            # holatsiz server

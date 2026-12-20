@@ -1,7 +1,7 @@
 {% extends "retail_admin/base.html" %}
 {% set own_head = true %}
 {% from "retail_admin/_nazorat.html" import ico, none_row, pager, ago %}
-{% block title %}1C Sinxronizatsiya — MXSell Retail{% endblock %}
+{% block title %}1C Sinxronizatsiya — TezSavdo Retail{% endblock %}
 {% block heading %}1C Sinxronizatsiya{% endblock %}
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"

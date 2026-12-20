@@ -1,4 +1,4 @@
-/* MXSell veb-kassa — TPrints ko'prigi (egasining talabi 2026-12-08: «veb-kassada TPrints yordamida chek
+/* TezSavdo veb-kassa — TPrints ko'prigi (egasining talabi 2026-12-08: «veb-kassada TPrints yordamida chek
  * chiqarish» — kassa dasturi kabi).
  *
  * TPrints — Windows'dagi alohida lokal chop etish xizmati (`http://127.0.0.1:9100`, `POST /print`), kassa

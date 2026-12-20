@@ -100,7 +100,7 @@ class WarehouseUpdate(BaseModel):
 
 
 class WarehouseResponse(WarehouseBase):
-    id: int = Field(description="Ombor id (MXSell ichki kodi).", examples=[4])
+    id: int = Field(description="Ombor id (TezSavdo ichki kodi).", examples=[4])
     branch_external_id: Optional[str] = Field(
         None,
         description="Ombor filialining 1C kodi (branch_id bo'yicha); filial yoki kodi bo'lmasa null.",
@@ -125,7 +125,7 @@ class WarehouseResponse(WarehouseBase):
 
 class StockResponse(BaseModel):
     id: int = Field(description="Qoldiq yozuvi id.", examples=[1])
-    product_id: int = Field(description="Tovar id (MXSell ichki kodi).", examples=[1])
+    product_id: int = Field(description="Tovar id (TezSavdo ichki kodi).", examples=[1])
     warehouse_id: int = Field(description="Ombor id.", examples=[4])
     product_external_id: Optional[str] = Field(
         None, description="Tovarning 1C kodi; kod biriktirilmagan bo'lsa null.", examples=["76315"]
@@ -290,7 +290,7 @@ class StockTransferItem(BaseModel):
         examples=["76315"],
     )
     product_id: Optional[int] = Field(
-        None, description="Tovar id (MXSell ichki kodi); product_external_id berilmasa shart.",
+        None, description="Tovar id (TezSavdo ichki kodi); product_external_id berilmasa shart.",
         examples=[1],
     )
     quantity: Decimal = Field(

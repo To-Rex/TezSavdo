@@ -136,11 +136,11 @@ qayta yuborish xavfsiz: `quantity` — jami son, qo'shilmaydi.
 |---|---|---|
 | 1C yuboradigan qoldiq (`STOCK`) | qutidagi tovarni **qo'shib** (100 ta) | qutidagi tovarni **qo'shmasdan** (100 ta, quti alohida) |
 | Kassa ko'radi | 98 (band ayirilgan) | 100 |
-| To'plam sotilganda MXSell | tovar qoldig'ini 2 ga kamaytiradi | tegmaydi |
+| To'plam sotilganda TezSavdo | tovar qoldig'ini 2 ga kamaytiradi | tegmaydi |
 | To'plam sotuvi 1C ga kelganda 1C | o'z qoldig'idan ham 2 tani **ayirishi kerak** | hech narsa qilmaydi |
 
 «Ayir» kalitida 1C to'plam yig'ilganda o'z qoldig'idan ayirmasin — aks holda tovar ikki marta ayiriladi (1C 98
-yuboradi, MXSell yana 2 tani band qiladi → kassa 96 ko'radi).
+yuboradi, TezSavdo yana 2 tani band qiladi → kassa 96 ko'radi).
 
 ### 5.4 To'plam sotuvi 1C ga qanday keladi
 

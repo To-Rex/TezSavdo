@@ -1,4 +1,4 @@
-/* tinyasr C-API uchun kichik qatlam (MXSell).
+/* tinyasr C-API uchun kichik qatlam (TezSavdo).
  *
  * Nega kerak: tinyasr `staticlib` beradi (`libtinyasr.a`) — uni Python `ctypes` bilan yuklab bo'lmaydi.
  * Shu fayl statik kutubxonaga bog'lanib, bitta umumiy kutubxona (`libtinyasr_ffi.so` / `.dylib`) yasaydi va

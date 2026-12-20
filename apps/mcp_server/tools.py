@@ -124,7 +124,7 @@ TOOLS: tuple[Tool, ...] = (
          "UNDONE …), qaytarish mumkinmi va mumkin bo'lmasa — nega.",
          _obj({"company_id": COMPANY, "limit": {"type": "integer", "description": "1–100, standart 20"}}), audit=False),
     Tool("search_api", "API qidirish",
-         "MXSell API endpointlarini kalit so'z bo'yicha qidirish (manzil, usul, vazifa, tana kalitlari): 1C, kassa, mobil ilova, "
+         "TezSavdo API endpointlarini kalit so'z bo'yicha qidirish (manzil, usul, vazifa, tana kalitlari): 1C, kassa, mobil ilova, "
          "oshxona, analitika va boshqalar.", _obj({"query": S}, ["query"]), tenant=False, audit=False),
     Tool("get_endpoint", "Endpoint hujjati",
          "Bitta endpointning to'liq hujjati: parametrlar, tana kalitlari (majburiyligi bilan), javob (HAMMA kalitlar, joriy "
@@ -167,7 +167,7 @@ TOOLS: tuple[Tool, ...] = (
 BY_NAME = {t.name: t for t in TOOLS}
 
 INSTRUCTIONS = (
-    "MXSell — ko'p kompaniyali retail tizimi (magazin, oshxona, fitnes): 1C bilan sinxron, kassa dasturi, ombor, sotuv, mijozlar, "
+    "TezSavdo — ko'p kompaniyali retail tizimi (magazin, oshxona, fitnes): 1C bilan sinxron, kassa dasturi, ombor, sotuv, mijozlar, "
     "aksiyalar. Bu MCP server superadmin nomidan ishlaydi — o'sha ruxsatlar bilan. Tartib: list_companies → describe_data (bilim "
     "xaritasi) → query (faqat o'qish). O'zgartirish: list_actions → joriy qiymatlarni query bilan o'qing → perform_action "
     "(DARHOL bajariladi — har yozuvdan oldin foydalanuvchidan rozilik oling); xato bo'lsa undo_action. sql_write — faqat panel "

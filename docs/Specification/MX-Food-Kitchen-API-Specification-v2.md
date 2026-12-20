@@ -1,4 +1,4 @@
-# MX Food — MXSellBackend Kitchen API specification v2
+# MX Food — TezSavdoPos Kitchen API specification v2
 
 Sana: 2026-10-30. Hujjat versiyasi: **2.0 — birlashtirilgan topshiriq**.
 
@@ -289,7 +289,7 @@ Quyidagi material 2026-10-29 specification’dan saqlangan. U **v2 hujjatning ba
 Sana: 2026-10-29 · Versiya: 1.0 · Holat: **PROPOSED — implementatsiya/deploy tasdiqlanmagan**
 
 ## 1. Maqsad va chegaralar
-Backend joriy manbasi: MXSellBackend commit `433c3dc`, `docs/KITCHEN.md`, `apps/kitchen/{routes,schemas,services,models}.py`, kitchen migratsiyasi va testlari.
+Backend joriy manbasi: TezSavdoPos commit `433c3dc`, `docs/KITCHEN.md`, `apps/kitchen/{routes,schemas,services,models}.py`, kitchen migratsiyasi va testlari.
 Bu hujjat backend kodi emas. Hech qaysi backend fayli yoki baza o‘zgartirilmagan. JSON namunalar sun’iy ma’lumot; bajarilgan API natijalari emas.
 
 Foydalanuvchi tasdiqlagan talablar:
@@ -3492,7 +3492,7 @@ Flutterda avval identity/context+readonly map/catalog, keyin bron/orders, quanti
 
 # C. Lokal koddan o‘qilgan route inventari
 
-Sana: 2026-10-30. Prefix: /api/v1/kitchen/v2. Faqat dekoratorlar inventari; runtime, biznes mantiqi yoki deploy dalili emas. A bo‘limdagi yangi taklif route’lari bu ro‘yxatda bo‘lmasligi tabiiy. Manba: MXSellBackend/apps/kitchen/v2.
+Sana: 2026-10-30. Prefix: /api/v1/kitchen/v2. Faqat dekoratorlar inventari; runtime, biznes mantiqi yoki deploy dalili emas. A bo‘limdagi yangi taklif route’lari bu ro‘yxatda bo‘lmasligi tabiiy. Manba: TezSavdoPos/apps/kitchen/v2.
 
 | Method | Relative path | Manba |
 |---|---|---|
@@ -3627,11 +3627,11 @@ Yangi endpointlar uchun request va success/error response namunalari, curl/OpenA
 
 Ushbu fayl mustaqil yuboriladi; quyidagi manbalarni ochish shart emas, ular kelib chiqishni ko‘rsatadi:
 - 2026-10-29 MX-Food-Kitchen-API-Specification-v1.md — E01–E85 to‘liq bazaviy body/response.
-- 2026-10-29 MXSellBackend-Kitchen-v2-Review — dastlabki statik audit; eskirgan “yo‘q” da’volari A bo‘limda aniqlashtirildi.
+- 2026-10-29 TezSavdoPos-Kitchen-v2-Review — dastlabki statik audit; eskirgan “yo‘q” da’volari A bo‘limda aniqlashtirildi.
 - MX-Food docs/api/PARTNER_MAPPING.md — integratsiya va blockerlar.
 - docs/reviews/F5-E-management-integration.md va F5-E2-management-followup.md — members version, inactive places, v1 yozuvlar, retail report cheklovlari.
 - docs/PRINTING_INTEGRATION.md — Windows/TPrints adapteri va server job tiklanishi chegarasi.
 - docs/ATTENDANCE_INTEGRATION.md — GPS kontrakti; “deployed” degan manba iborasi ushbu hujjatda mustaqil deploy tasdig‘i sifatida qabul qilinmadi.
-- MXSellBackend apps/kitchen/v2/routes_stations.py, schemas.py, routes_places.py, routes_print.py, routes_attendance.py — 2026-10-30 aniqlashtirishlari.
+- TezSavdoPos apps/kitchen/v2/routes_stations.py, schemas.py, routes_places.py, routes_print.py, routes_attendance.py — 2026-10-30 aniqlashtirishlari.
 
 Bu hujjat yig‘ilganda backend testlari, DB/migratsiya, servis yoki real HTTP chaqiruvi bajarilmadi. Eski specification o‘chirilmadi; yangi v2 alohida fayl.

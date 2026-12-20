@@ -36,7 +36,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-logger = logging.getLogger("mxsell.errors")
+logger = logging.getLogger("tezsavdo.errors")
 
 DEBUG = os.getenv("DEBUG", "false").strip().lower() in ("1", "true", "yes")
 

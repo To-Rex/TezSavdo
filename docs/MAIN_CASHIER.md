@@ -59,7 +59,7 @@ tasdiqlagani (javobda ham, admin panelda «Qaytarishlar» ro'yxati va chek sahif
 Tasdiq internet bilan ishlaydi (server tekshiradi). Chekni bekor qilish (storno) avvalgidek asosiy kassir
 va rahbarlarda.
 
-Chek raqami bilan: `GET /api/v1/sales/lookup/{raqam}` — MXSell id, POS `external_id` yoki 1C hujjat raqami.
+Chek raqami bilan: `GET /api/v1/sales/lookup/{raqam}` — TezSavdo id, POS `external_id` yoki 1C hujjat raqami.
 Har qatorda `returned_quantity` (allaqachon qaytarilgan) bor; qolgan = `quantity − returned_quantity`.
 Qoidalar: bir tovardan sotilganidan ko'p qaytarib bo'lmaydi (400), bekor qilingan chekdan qaytarib
 bo'lmaydi (400), hammasi qaytarilsa chek `RETURNED`, qismi — `PARTIAL_RETURN`. Qaytarish va bekor qilish

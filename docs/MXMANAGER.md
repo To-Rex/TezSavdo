@@ -6,7 +6,7 @@ yuboradi, kassadan kelgan etiketka ro'yxatlarini, 1C ning shtrixsiz tovarlarini,
 o'tayotgan tovarlarni ko'rsatadi. Asosan **Windows** da ishlatiladi (macOS va Linux'da ham ishlaydi).
 
 Kim ishlatadi: **omborchi** (WAREHOUSE) yoki **menejer** — filialga biriktirilgan hisob bilan. Dastur faqat
-MXSell backend bilan gaplashadi (1C bilan to'g'ridan-to'g'ri emas): katalog, narx, qoldiq, aksiyalar va ro'yxatlar
+TezSavdo backend bilan gaplashadi (1C bilan to'g'ridan-to'g'ri emas): katalog, narx, qoldiq, aksiyalar va ro'yxatlar
 backenddan keladi. Kassa (NaqdSavdo) va MXManager bitta backendga ulanadi.
 
 Bu qo'llanmada: o'rnatish va yangilanish, kirish, har bir sahifa, etiketka o'zgaruvchilari (`{{…}}`), printerlar,
@@ -225,7 +225,7 @@ Qoidalar:
 | `{{barcodes}}` | | hamma shtrix-kodlar, vergul bilan |
 | `{{code}}` | `kod`, `kodi`, `artikul`, `артикул`, `код` | 1C kodi, bo'lmasa artikul, bo'lmasa id |
 | `{{external_id}}` | `ic_kod`, `id_1c`, `kod_1c` | 1C kodi |
-| `{{sku}}`, `{{id}}` | | artikul, MXSell id |
+| `{{sku}}`, `{{id}}` | | artikul, TezSavdo id |
 | `{{unit}}` | `birlik`, `birligi`, `olchov`, `o'lchov`, `единица` | o'lchov birligi |
 | `{{plu}}` | `tarozi`, `tarozi_kodi`, `plu_kod` | tarozi sloti (PLU) |
 | `{{mxik}}`, `{{gtin}}` | | MXIK kodi, GTIN |

@@ -2,7 +2,7 @@
 
 Kassa dasturi — do'kondagi sotuv joyi (POS): tovarni skanerlash, savat, to'lov, chek, mijoz, qaytarish,
 smena. Ichki nomi **MXSale** (`pubspec` `mxsale`, versiya 1.6.6). Manba: `NaqdSavdoMobile` repozitoriysi,
-branch `oziq-ovqat` (Flutter + GetX + Drift/SQLite). Dastur **faqat MXSell backend** bilan gaplashadi
+branch `oziq-ovqat` (Flutter + GetX + Drift/SQLite). Dastur **faqat TezSavdo backend** bilan gaplashadi
 (`https://market.mxsoft.uz/api/v1`, JWT) — 1C bilan to'g'ridan-to'g'ri ishlamaydi; 1C ma'lumotni backend
 orqali ko'radi.
 
@@ -479,7 +479,7 @@ yig'indisi bilan). Chekni qayta chiqarish — «Kvitansiya» → «Chek chiqaris
 «Savatdan o'chirilganlar» (`GET /cart-removals/?sale_id=`) — asosiy kassir va rahbarlarga.
 
 **Chek raqami bilan topish:** «Chek raqami — qaytarish uchun» → «Topish» (`GET /sales/lookup/{raqam}` —
-MXSell id, kassa `external_id` yoki 1C raqami); chek kodi skanerlansa ham ochiladi.
+TezSavdo id, kassa `external_id` yoki 1C raqami); chek kodi skanerlansa ham ochiladi.
 
 **Qaytarish** («Mahsulotni qaytarish»: tovarni skanerlash yoki «Hammasini qaytarish» → «Qaytarish»).
 - Asosiy kassir, admin, CEO, menejer — o'zi. Oddiy kassirda tugma qulf belgili: oyna ochilishidan oldin

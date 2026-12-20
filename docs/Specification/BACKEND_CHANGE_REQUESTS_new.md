@@ -33,7 +33,7 @@ Backend tayyorligi Flutter integratsiyasi ham tayyor degani emas.
 # Backend change request 2 � print a receipt for an already-closed sale
 
 Status: **requested; not edited in the client.** Contract re-read from the pulled
-`C:\dev\savdo\MXSellBackend` (read-only; nothing there was changed or run).
+`C:\dev\savdo\TezSavdoPos` (read-only; nothing there was changed or run).
 
 ## The gap (evidence)
 
@@ -112,7 +112,7 @@ prints from the **stored sale snapshot** (never a recomputed total).
 # Backend change request 3 - a dish without a kitchen section and one ticket per table
 
 Status: **requested; not edited in the client.** Contract re-read from the pulled
-`C:\dev\savdo\MXSellBackend` (read-only; nothing there was changed or run).
+`C:\dev\savdo\TezSavdoPos` (read-only; nothing there was changed or run).
 
 ## Symptom (owner, 2026-11-13)
 
@@ -176,7 +176,7 @@ if station_id not in tickets:
 # Backend change request 4 - a settle-time "print receipt" choice on `SettleIn`
 
 Status: **requested; not edited in the client.** `SettleIn` was re-read READ-ONLY in the pulled
-`C:\dev\savdo\MXSellBackend\apps\kitchen\v2\schemas.py` (nothing there was changed or run).
+`C:\dev\savdo\TezSavdoPos\apps\kitchen\v2\schemas.py` (nothing there was changed or run).
 
 ## The gap (evidence)
 
@@ -260,7 +260,7 @@ the client must not show a switch the server ignores.
 # Backend change request 6 - reopen a kitchen day closed by mistake, same date
 
 Status: **requested; not edited in the client.** Contract re-read READ-ONLY in
-`C:\\dev\\savdo\\MXSellBackend\\apps\\kitchen\\v2\\{routes_days.py,models.py,days.py}`.
+`C:\\dev\\savdo\\TezSavdoPos\\apps\\kitchen\\v2\\{routes_days.py,models.py,days.py}`.
 
 ## Symptom and evidence
 
@@ -343,7 +343,7 @@ flips a closed day to OPEN locally and never recomputes a closed report.
 # Backend change request 7 - the bill document needs the line unit and the historical service rate
 
 Status: **requested; not edited in the client.** Contract re-read READ-ONLY in
-`C:\\dev\\savdo\\MXSellBackend\\apps\\kitchen\\v2\\{printing.py,routes_orders.py,models.py,pricing.py}`.
+`C:\\dev\\savdo\\TezSavdoPos\\apps\\kitchen\\v2\\{printing.py,routes_orders.py,models.py,pricing.py}`.
 
 ## Symptoms and evidence
 
@@ -403,7 +403,7 @@ The receipt prints `qty` (and the unit only when a line carries one), the exact 
 Status: **requested; the client works around it and documents the limits.** The public
 `GET /api/v1/app/version` was read from the deployed OpenAPI
 (`https://market.mxsoft.uz/openapi.json`) and from the pulled
-`C:\dev\savdo\MXSellBackend\apps\desktop_update\{routes,schemas,models}.py` (READ-ONLY).
+`C:\dev\savdo\TezSavdoPos\apps\desktop_update\{routes,schemas,models}.py` (READ-ONLY).
 The deployed service already answers correctly:
 
 ```text
@@ -511,7 +511,7 @@ Status: **PROPOSED / REQUESTED (Dependency for perpetual offline report delivery
 to automatically deliver daily/weekly/monthly revenue and attendance summaries to Telegram.
 Currently, the service relies on the owner's personal JWT session token captured during bot setup.
 
-According to the MXSell contract (`apps/user/jwt_handler.py`):
+According to the TezSavdo contract (`apps/user/jwt_handler.py`):
 - `ACCESS_TOKEN_EXPIRE_DAYS = 30`
 - `REFRESH_TOKEN_EXPIRE_DAYS = 30`
 
@@ -519,7 +519,7 @@ If an owner does not open the MX Food staff app before their session expires (`e
 the bot cannot renew access headless because:
 1. The existing Flutter client sends only `session.accessToken` and does not forward `refreshToken`.
 2. The bot service deliberately refuses to ask for or store the owner's plaintext password.
-3. Telegram bot tokens (`123456:ABC...`) do not grant access to MXSell REST APIs.
+3. Telegram bot tokens (`123456:ABC...`) do not grant access to TezSavdo REST APIs.
 
 ## Proposed backend contract (Architectural Proposal)
 Provide a scoped, headless delegation mechanism for companion reporting bots:
@@ -553,13 +553,13 @@ Response:
    - Grants ONLY read-only report and menu permissions: `reports.read`, `attendance.report`, `catalog.read`, `branches.list`.
    - Never grants write, financial settlement (`billing.*`), order release (`places.release`), table completion, or user management permissions.
 2. **Revocation & Key Rotation**:
-   - The owner can revoke or rotate the delegation token at any time from MXSell web or staff app (`DELETE /api/v1/kitchen/v2/bot-delegation/{token_id}`).
+   - The owner can revoke or rotate the delegation token at any time from TezSavdo web or staff app (`DELETE /api/v1/kitchen/v2/bot-delegation/{token_id}`).
    - Issuing a new token allows clean rotation without downtime.
 3. **Owner Authority Binding**:
    - The delegation token must be bound to the creating owner's active status.
-   - If the owner's role is demoted from `OWNER`, the account is deactivated, or the company is blocked in MXSell, the delegation token must be invalidated immediately.
+   - If the owner's role is demoted from `OWNER`, the account is deactivated, or the company is blocked in TezSavdo, the delegation token must be invalidated immediately.
 4. **Audit Logging**:
-   - Every request made with a delegation token must be logged in MXSell's `api_log` with `actor_type="BOT_DELEGATION"`, `token_id`, `company_id`, target endpoint, timestamp, and source IP.
+   - Every request made with a delegation token must be logged in TezSavdo's `api_log` with `actor_type="BOT_DELEGATION"`, `token_id`, `company_id`, target endpoint, timestamp, and source IP.
 
 ## Impact & Current Workaround
 - **Current state without Request 9**: Bot functions normally within the remaining validity of the owner's

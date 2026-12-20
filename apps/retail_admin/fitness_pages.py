@@ -2164,7 +2164,7 @@ async def pos_page(
     tid = tenancy.current_tenant_id()
     tenant = tenancy.cached_tenants().get(tid) if tid else None
     till = webpos_context(
-        title="Fitnes kassa", company=(tenant.name if tenant else "") or "MXSell",
+        title="Fitnes kassa", company=(tenant.name if tenant else "") or "TezSavdo",
         api="/retail-admin/fitness/pos/api", back_url="/retail-admin/fitness", shift_url="/retail-admin/fitness/cashbox",
         storage=f"webpos.fit.{tid or 0}.{getattr(user, 'id', 0)}", guests=True,
         extra={"guestsApi": "/retail-admin/fitness/guests", "guestDoor": True,

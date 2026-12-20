@@ -1,6 +1,6 @@
 # Mijoz ilovasi uchun backend talablari (Korzinka uslubidagi yangilanish)
 
-Mijoz ilovasi (MX Sell) yangi ko'rinishga o'tdi:
+Mijoz ilovasi (Tez Savdo) yangi ko'rinishga o'tdi:
 - chegirma narxi va foizi;
 - mahsulot va kategoriya rasmlari;
 - savat ostida tavsiyalar;
@@ -46,7 +46,7 @@ Barcha yo'llar `/api/v1/mobile` ostida.
 
   "old_price": 30980,
   "labels": ["Variantlar bor"],
-  "image_url": "https://cdn.mxsell.uz/products/P1-400.webp"
+  "image_url": "https://cdn.tezsavdo.uz/products/P1-400.webp"
 }
 ```
 
@@ -85,7 +85,7 @@ Shu katalog javobidagi `categories[]` ning har bir elementiga:
 {
   "id": 12,
   "name": "Shirinliklar",
-  "image_url": "https://cdn.mxsell.uz/categories/12.webp",
+  "image_url": "https://cdn.tezsavdo.uz/categories/12.webp",
   "color": "#F8D7E3"
 }
 ```
@@ -112,7 +112,7 @@ Kategoriya kartasida rasm yuklash va rang tanlagich. Rang uchun 6–8 ta tayyor 
 `GET /companies` javobidagi `companies[]` elementiga:
 
 ```json
-{ "tenant_id": 1, "company_name": "LOLA MARKET", "customer_id": 55, "logo_url": "https://cdn.mxsell.uz/companies/1.png" }
+{ "tenant_id": 1, "company_name": "LOLA MARKET", "customer_id": 55, "logo_url": "https://cdn.tezsavdo.uz/companies/1.png" }
 ```
 
 - Kvadrat, 256×256 px, shaffof yoki oq fonli.
@@ -173,7 +173,7 @@ GET /companies/{tenant_id}/banners?branch_id=21
     {
       "id": 5,
       "title": "Nescafe sovg'aga",
-      "image_url": "https://cdn.mxsell.uz/banners/5.webp",
+      "image_url": "https://cdn.tezsavdo.uz/banners/5.webp",
       "link": { "type": "category", "value": "12" },
       "starts_at": "2026-11-01T00:00:00+05:00",
       "ends_at": "2026-11-30T23:59:59+05:00"

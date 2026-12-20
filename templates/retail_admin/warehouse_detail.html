@@ -1,5 +1,5 @@
 {% extends "retail_admin/base.html" %}
-{% block title %}{{ w.name }} — Ombor — MXSell Retail{% endblock %}
+{% block title %}{{ w.name }} — Ombor — TezSavdo Retail{% endblock %}
 {% block heading %}Ombor: {{ w.name }}{% endblock %}
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"

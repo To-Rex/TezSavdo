@@ -1,4 +1,4 @@
-# MXSell Mijoz Ilovasi (Mobil) — API Hujjatlari
+# TezSavdo Mijoz Ilovasi (Mobil) — API Hujjatlari
 
 Mijoz mobil ilovasi uchun to'liq API. Barcha so'rovlar JSON, javoblar JSON.
 Asosiy manzil: `https://market.mxsoft.uz`

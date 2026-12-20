@@ -113,8 +113,8 @@ class PasskeyRulesTests(unittest.TestCase):
         rp = service.relying_party(fake_request("market.mxsoft.uz"))
         self.assertEqual((rp.rp_id, rp.origin), ("market.mxsoft.uz", "https://market.mxsoft.uz"))
         # Traefik ortida: ilova http bilan ko'radi, proksi asl domen va sxemani beradi
-        rp = service.relying_party(fake_request("app:8002", proto="https", forwarded_host="mxsell.uz", scheme="http"))
-        self.assertEqual((rp.rp_id, rp.origin), ("mxsell.uz", "https://mxsell.uz"))
+        rp = service.relying_party(fake_request("app:8002", proto="https", forwarded_host="tezsavdo.uz", scheme="http"))
+        self.assertEqual((rp.rp_id, rp.origin), ("tezsavdo.uz", "https://tezsavdo.uz"))
         rp = service.relying_party(fake_request("localhost:8193", scheme="http"))
         self.assertEqual((rp.rp_id, rp.origin), ("localhost", "http://localhost:8193"))
         self.assertEqual(service.relying_party(fake_request("market.test:443")).origin, "https://market.test")

@@ -9,7 +9,7 @@ class LabelRequestItemIn(BaseModel):
     """Ro'yxatning bitta qatori — tovar surati. Tovarni MXManager o'z katalogidan
     product_id / product_external_id / barcode bo'yicha topadi; topilmasa nomi bilan chop etadi."""
 
-    product_id: Optional[int] = Field(None, description="Tovar id (MXSell).", examples=[1])
+    product_id: Optional[int] = Field(None, description="Tovar id (TezSavdo).", examples=[1])
     product_external_id: Optional[str] = Field(None, max_length=64, description="Tovarning 1C kodi.", examples=["76315"])
     barcode: Optional[str] = Field(None, max_length=64, description="Skanerlangan shtrix-kod.", examples=["4780012345678"])
     name: str = Field(min_length=1, max_length=255, description="Tovar nomi (yuborilgan paytdagi).", examples=["Kolbasa Doktorskaya"])

@@ -92,7 +92,7 @@ class CategoryUpdate(BaseModel):
 
 
 class CategoryResponse(CategoryBase):
-    id: int = Field(description="Kategoriya id (MXSell ichki kodi).", examples=[3])
+    id: int = Field(description="Kategoriya id (TezSavdo ichki kodi).", examples=[3])
     created_at: datetime = Field(
         description="Yaratilgan vaqt (server, Toshkent).", examples=["2026-09-09T12:30:00"]
     )
@@ -151,7 +151,7 @@ class BrandUpdate(BaseModel):
 
 
 class BrandResponse(BrandBase):
-    id: int = Field(description="Brend id (MXSell ichki kodi).", examples=[2])
+    id: int = Field(description="Brend id (TezSavdo ichki kodi).", examples=[2])
     created_at: datetime = Field(
         description="Yaratilgan vaqt (server, Toshkent).", examples=["2026-09-09T12:30:00"]
     )
@@ -496,7 +496,7 @@ class ProductMxikResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: int = Field(description="Tovar id (MXSell ichki kodi).", examples=[1])
+    id: int = Field(description="Tovar id (TezSavdo ichki kodi).", examples=[1])
     external_id: Optional[str] = Field(
         None, description="1C dagi tovar kodi — moslashtirish kaliti (PRODUCT.external_id).", examples=["1C-PRD-0001"]
     )
@@ -544,7 +544,7 @@ class BundleOut(BaseModel):
 
 
 class ProductResponse(ProductBase):
-    id: int = Field(description="Tovar id (MXSell ichki kodi).", examples=[1])
+    id: int = Field(description="Tovar id (TezSavdo ichki kodi).", examples=[1])
     is_bundle: bool = Field(
         False,
         description="Tovar — TO'PLAM (sovg'a to'plami): ichida boshqa tovarlar (`bundle.items`). Kassa uni bitta qator "
@@ -630,7 +630,7 @@ class ProductLookupResponse(BaseModel):
     kiritilmagan tovar ham topiladi — kirim aynan narxi hali yo'q tovarga
     ham qilinadi. Faqat o'z kompaniyasi tovarlari."""
 
-    id: int = Field(description="Tovar id (MXSell ichki kodi).", examples=[1])
+    id: int = Field(description="Tovar id (TezSavdo ichki kodi).", examples=[1])
     external_id: Optional[str] = Field(None, description="Tovarning 1C kodi — kirim hujjatida id_product_order.", examples=["2321"])
     name: str = Field(description="Nomi.", examples=["Gugurt"])
     unit: str = Field("dona", description="O'lchov birligi.", examples=["dona"])

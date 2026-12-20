@@ -417,12 +417,12 @@ def base_of_request(request) -> str:
     return public_base(scheme, host)
 
 
-def snippets(base: str, raw: str, name: str = "mxsell") -> dict:
+def snippets(base: str, raw: str, name: str = "tezsavdo") -> dict:
     """Mijozlar uchun tayyor sozlamalar. `raw` — xom kalit (faqat yaratilganda)."""
     import json
 
     url, secret_url = f"{base}/mcp", f"{base}/mcp/k/{raw}"
-    server = re.sub(r"[^a-z0-9_-]+", "-", (name or "mxsell").lower()).strip("-")[:40] or "mxsell"
+    server = re.sub(r"[^a-z0-9_-]+", "-", (name or "tezsavdo").lower()).strip("-")[:40] or "tezsavdo"
     cursor = json.dumps({"mcpServers": {server: {"url": url, "headers": {"Authorization": f"Bearer {raw}"}}}},
                         ensure_ascii=False, indent=2)
     return {

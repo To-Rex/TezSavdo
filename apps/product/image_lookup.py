@@ -35,7 +35,7 @@ ALLOWED_IMAGE_HOSTS = (
 LICENSE = "CC BY-SA 3.0 (Open Food Facts hamjamiyati)"
 FIELDS = "code,product_name,product_name_uz,product_name_ru,product_name_en,brands,quantity,image_url,image_front_url,image_small_url,image_front_small_url,image_thumb_url"
 TIMEOUT = 8.0
-USER_AGENT = "MXSell-Retail-Admin/1.0 (product image lookup; https://market.mxsoft.uz)"
+USER_AGENT = "TezSavdo-Retail-Admin/1.0 (product image lookup; https://market.mxsoft.uz)"
 MAX_BARCODES = 5
 
 # (method, url) → (status, headers, body) — testlar almashtiradi

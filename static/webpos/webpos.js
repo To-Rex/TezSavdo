@@ -1,4 +1,4 @@
-/* MXSell veb-kassa — kassa dasturining («NaqdSavdoMobile», Klassik ko'rinish) brauzerdagi nusxasi.
+/* TezSavdo veb-kassa — kassa dasturining («NaqdSavdoMobile», Klassik ko'rinish) brauzerdagi nusxasi.
  *
  * Bir sahifa, qayta yuklanmaydi. Hamma ma'lumot `window.WEBPOS.api` dagi JSON yo'llardan (fitnes zalda
  * `/retail-admin/fitness/pos/api`): `boot`, `catalog`, `lookup`, `categories`, `customers`, `checkout`, `sales`,

@@ -1,6 +1,6 @@
 {% extends "retail_admin/base.html" %}
 {% from "retail_admin/_ui.html" import kpi %}
-{% block title %}Ish sessiyalari — MXSell Retail{% endblock %}
+{% block title %}Ish sessiyalari — TezSavdo Retail{% endblock %}
 {% block heading %}Ish sessiyalari{% endblock %}
 {% macro th_sort(key, label) -%}
 <a href="?{{ qs(sort=key, dir='asc' if not (sort == key and dir == 'asc') else 'desc') }}"

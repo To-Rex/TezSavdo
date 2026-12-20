@@ -113,7 +113,7 @@ def _render_icon(logo: Optional[bytes], size: int) -> bytes:
 async def till_manifest(request: Request):
     """O'rnatish manifesti — kompaniya nomi va logotipi bilan, `display: standalone`."""
     tenant = _tenant(request)
-    name = getattr(tenant, "name", "") or "MXSell Kassa"
+    name = getattr(tenant, "name", "") or "TezSavdo Kassa"
     icons = [{"src": f"/retail-admin/kassa-icon-{size}.png", "sizes": f"{size}x{size}",
               "type": "image/png", "purpose": "any"} for size in ICON_SIZES]
     icons.append({"src": "/retail-admin/kassa-icon-512.png", "sizes": "512x512",
@@ -190,7 +190,7 @@ async def till_service_worker(request: Request):
     return resp
 
 
-_SW_TEMPLATE = """/* MXSell veb-kassa service worker — yasalgan (apps/retail_admin/pwa.py). Qo'lda tahrirlanmaydi.
+_SW_TEMPLATE = """/* TezSavdo veb-kassa service worker — yasalgan (apps/retail_admin/pwa.py). Qo'lda tahrirlanmaydi.
  * Scope: /retail-admin/kassa — boshqa admin sahifalariga TEGMAYDI.
  * Qobiq (JS, CSS, shrift) keshlanadi — ilova internetsiz ham ochiladi.
  * API va POST so'rovlari keshdan BERILMAYDI — sotuv/katalog/mijoz serverga boradi.

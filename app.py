@@ -270,7 +270,7 @@ async def lifespan(app: FastAPI):
         pass
 
 API_DESCRIPTION = """
-MXSell Retail backend: kassa (desktop POS), 1C sinxronizatsiya, admin panel va ma'lumot o'qish API'lari.
+TezSavdo Retail backend: kassa (desktop POS), 1C sinxronizatsiya, admin panel va ma'lumot o'qish API'lari.
 
 **Umumiy qoidalar**
 - Autentifikatsiya: `Authorization: Bearer <JWT>` (`POST /api/v1/authentication/login`) yoki `X-API-KEY`.
@@ -319,7 +319,7 @@ OPENAPI_TAGS = [
 ]
 
 app = FastAPI(
-    title="MXSell Retail API",
+    title="TezSavdoPos API",
     description=API_DESCRIPTION,
     version="1.0.1",
     lifespan=lifespan,
@@ -373,7 +373,7 @@ install_kitchen_v2_errors(app)
 
 
 # Ommaviy landing — domenga qarab (`apps/landing.py`): mxfood.uz → MX Food (restoran / oshxona),
-# qolgan hamma domen → MXSell (kassa / ombor / 1C). Admin panelga alohida kirish (`/retail-admin/login`).
+# qolgan hamma domen → TezSavdo (kassa / ombor / 1C). Admin panelga alohida kirish (`/retail-admin/login`).
 # Har til o'z manzilida — qidiruv tizimi uchun sahifa tayyor holda (`apps/landing_seo.py`):
 # `/` o'zbekcha, `/ru`, `/en`; `/uz` — `/` ning o'zi (301). HEAD ham javob oladi (havola tekshirgichlar).
 def _landing(request: Request, lang: str):

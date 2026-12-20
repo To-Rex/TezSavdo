@@ -189,7 +189,7 @@ class CashboxReorder(BaseModel):
 class CashboxResponse(CashboxBase):
     """Kassa yozuvi (javob) — ichki id yonida filialning 1C kodi."""
 
-    id: int = Field(description="Kassaning MXSell ichki id si.", examples=[1])
+    id: int = Field(description="Kassaning TezSavdo ichki id si.", examples=[1])
     branch_external_id: Optional[str] = Field(
         None,
         description="Kassa filialining 1C kodi (branches.external_id); filialsiz yoki kod biriktirilmagan bo'lsa null. Server to'ldiradi.",
@@ -598,7 +598,7 @@ class PaymentResponse(BaseModel):
 class SaleResponse(BaseModel):
     """Sotuv (javob): ichki id'lar yonida 1C kodlari, qarz/to'lov bo'linishi, bekor qilish va tahrir belgilari."""
 
-    id: int = Field(description="Sotuvning MXSell ichki id si.", examples=[8100])
+    id: int = Field(description="Sotuvning TezSavdo ichki id si.", examples=[8100])
     external_id: str = Field(description="POS bergan unikal sotuv raqami.", examples=["S-1788933224242-4"])
     branch_id: Optional[int] = Field(
         None,
@@ -964,7 +964,7 @@ class SaleCancelResponse(BaseModel):
         None, description="Sabab.", examples=["Kassir xato urgan"]
     )
     fiscal_status: FiscalStatus = Field(
-        description="Fiskal chek holati (NOT_REQUIRED, PENDING, DONE, FAILED); DONE bo'lsa chekni MXSell emas, 1C/kassa fiskal moduli bekor qiladi.",
+        description="Fiskal chek holati (NOT_REQUIRED, PENDING, DONE, FAILED); DONE bo'lsa chekni TezSavdo emas, 1C/kassa fiskal moduli bekor qiladi.",
         examples=["NOT_REQUIRED"],
     )
     onec_document_id: Optional[str] = Field(
@@ -1122,7 +1122,7 @@ class ReturnCreate(BaseModel):
     )
     sale_id: Optional[int] = Field(
         None,
-        description="Asl sotuvning MXSell id si. sale_external_id o'rniga; ikkalasi ham bo'lsa sale_id ustun.",
+        description="Asl sotuvning TezSavdo id si. sale_external_id o'rniga; ikkalasi ham bo'lsa sale_id ustun.",
         examples=[8100],
     )
     sale_external_id: Optional[str] = Field(
@@ -1299,7 +1299,7 @@ class ReturnItemResponse(BaseModel):
 class ReturnResponse(BaseModel):
     """Qaytarish (javob): asl sotuv va filial/ombor/kassa/mijozning 1C kodlari bilan."""
 
-    id: int = Field(description="Qaytarishning MXSell ichki id si.", examples=[301])
+    id: int = Field(description="Qaytarishning TezSavdo ichki id si.", examples=[301])
     external_id: str = Field(
         description="POS bergan unikal qaytarish raqami.", examples=["R-1788933224242-4"]
     )

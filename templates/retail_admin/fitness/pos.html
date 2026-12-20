@@ -518,7 +518,7 @@
 
   function showReceipt(sale){
     var d = new Date();
-    var html = '<h3>{{ tenant.name if tenant else "MXSell" }}</h3>'
+    var html = '<h3>{{ tenant.name if tenant else "TezSavdo" }}</h3>'
       + '<div class="sub">' + esc(sale.created_at || '') + ' · chek ' + esc(sale.external_id || '') + '</div>'
       + '<hr><table>'
       + (sale.items || []).map(function(it){

@@ -4,7 +4,7 @@
 
     mxfood.uz, www.mxfood.uz   →  templates/landing_food.html   (MX Food — restoran / oshxona)
     fit.mxsoft.uz              →  templates/landing_fit.html    (MX Fit — fitnes zal)
-    qolgan hamma domen          →  templates/landing.html        (MXSell — avvalgi sahifa, o'zgarmagan)
+    qolgan hamma domen          →  templates/landing.html        (TezSavdo — avvalgi sahifa, o'zgarmagan)
 
 Notanish domen, IP manzil, domen sarlavhasi yo'q so'rov — hammasi avvalgi sahifani oladi: yangi domen ulansa hech
 narsa buzilmaydi. Domen nomini mijoz yuboradi, shuning uchun u FAQAT shu ommaviy sahifalardan birini tanlaydi — undan
@@ -105,7 +105,7 @@ def request_hosts(request: Request) -> list[str]:
 def variant_for(hosts) -> str:
     """Domen(lar) → sahifa turi. Bitta nom (matn) ham, nomlar ro'yxati ham beriladi.
 
-    Tartib muhim: avval MX Food (avvalgi xatti-harakat o'zgarmasin), keyin MX Fit, aks holda MXSell."""
+    Tartib muhim: avval MX Food (avvalgi xatti-harakat o'zgarmasin), keyin MX Fit, aks holda TezSavdo."""
     if isinstance(hosts, str) or hosts is None:
         hosts = [hosts]
     names = [clean_host(h) for h in hosts]

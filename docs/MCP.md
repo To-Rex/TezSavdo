@@ -1,6 +1,6 @@
 # MCP — saytni o'z AI ingizga ulash
 
-MXSell **MCP server** (Model Context Protocol) beradi: markaziy superadmin saytni o'zining AI mijoziga — **Claude Code**,
+TezSavdo **MCP server** (Model Context Protocol) beradi: markaziy superadmin saytni o'zining AI mijoziga — **Claude Code**,
 **Claude Desktop / claude.ai** (custom connector), **Cursor** va boshqa MCP mijozlariga — ulaydi. Shundan keyin AI sayt
 bilan to'g'ridan-to'g'ri ishlaydi: kompaniyalar ro'yxati, ma'lumotlar tuzilishi, faqat o'qiydigan SQL, panel amallari
 (yaratish, tahrirlash, o'chirish), amalni orqaga qaytarish, API hujjatlari va loglar.
@@ -54,11 +54,11 @@ Transport — **Streamable HTTP**, protokol `2025-06-18` (`2025-03-26`, `2024-11
 **Claude Code** (terminalda bir marta):
 
 ```bash
-claude mcp add --transport http mxsell https://market.mxsoft.uz/mcp \
+claude mcp add --transport http tezsavdo https://market.mxsoft.uz/mcp \
   --header "Authorization: Bearer mxmcp_live_…"
 ```
 
-So'ng Claude Code da: «MXSell da bugun nechta sotuv bo'ldi?» — u `list_companies` → `query` ni o'zi chaqiradi.
+So'ng Claude Code da: «TezSavdo da bugun nechta sotuv bo'ldi?» — u `list_companies` → `query` ni o'zi chaqiradi.
 
 **Claude Desktop / claude.ai** — Sozlamalar → Connectors → «Add custom connector» → **yashirin manzil**
 `https://market.mxsoft.uz/mcp/k/mxmcp_live_…` (OAuth kerak emas). Bu mijozlar sarlavha yubora olmaydi, shuning uchun kalit
@@ -70,7 +70,7 @@ ishlamay qoladi.
 ```json
 {
   "mcpServers": {
-    "mxsell": {
+    "tezsavdo": {
       "url": "https://market.mxsoft.uz/mcp",
       "headers": { "Authorization": "Bearer mxmcp_live_…" }
     }

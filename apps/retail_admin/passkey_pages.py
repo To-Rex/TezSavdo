@@ -35,7 +35,7 @@ from config.database import get_async_session, get_control_session
 from config.redis import rate_limit_check
 
 router = APIRouter(prefix="/retail-admin", tags=["Retail Admin"], include_in_schema=False)
-_log = logging.getLogger("mxsell.passkey")
+_log = logging.getLogger("tezsavdo.passkey")
 
 #: JSON tanasi chegarasi — passkey javobi bir necha KB
 MAX_BODY = 64 * 1024

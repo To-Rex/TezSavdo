@@ -2,7 +2,7 @@
 {% set own_head = true %}
 {% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
 {% from "retail_admin/_customer_confirm.html" import confirm_card with context %}
-{% block title %}Telegram bot (mijoz) — MXSell Retail{% endblock %}
+{% block title %}Telegram bot (mijoz) — TezSavdo Retail{% endblock %}
 {% block heading %}Telegram bot — mijozlar{% endblock %}
 {% block content %}
 {% include "retail_admin/_marketing.html" %}
@@ -271,7 +271,7 @@
       <div class="sx-switches">
         <label class="mk-switch"><span><b>Yangi mijozni ro‘yxatdan o‘tkazish</b><small>Raqami mijozlar ro‘yxatida yo‘q odam botda o‘zi ro‘yxatdan o‘tadi (Telegramdagi ismi bilan). O‘chirilsa — «do‘konga murojaat qiling» deyiladi.</small></span>
           <span class="mk-tg"><input type="checkbox" name="signup" {% if bot.signup %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
-        <label class="mk-switch {{ '' if onec_ready else 'dim' }}"><span><b>Yangi mijozni 1C ga yuborish</b><small>{% if onec_ready %}Yangi mijoz avval 1C da ochiladi (<span class="sx-code">add_client</span>) va o‘sha kod bilan yoziladi; 1C javob bermasa mijozga «keyinroq urinib ko‘ring» deyiladi.{% else %}Kompaniyada 1C manzili / login sozlanmagan — yangi mijoz faqat MXSell da ochiladi.{% endif %}</small></span>
+        <label class="mk-switch {{ '' if onec_ready else 'dim' }}"><span><b>Yangi mijozni 1C ga yuborish</b><small>{% if onec_ready %}Yangi mijoz avval 1C da ochiladi (<span class="sx-code">add_client</span>) va o‘sha kod bilan yoziladi; 1C javob bermasa mijozga «keyinroq urinib ko‘ring» deyiladi.{% else %}Kompaniyada 1C manzili / login sozlanmagan — yangi mijoz faqat TezSavdo da ochiladi.{% endif %}</small></span>
           <span class="mk-tg"><input type="checkbox" name="signup_1c" {% if bot.signup_1c %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>
         <label class="mk-switch"><span><b>Buyurtma xabarlari</b><small>Qabul qilindi, yig‘ilmoqda, tayyor, yo‘lda, yetkazildi («Qabul qildim» tugmasi bilan), bekor qilindi — bepul, SMS dan alohida.</small></span>
           <span class="mk-tg"><input type="checkbox" name="notify_orders" {% if bot.notify_orders %}checked{% endif %} {% if not writable %}disabled{% endif %}><i></i></span></label>

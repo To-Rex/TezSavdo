@@ -64,7 +64,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
     — pul qaytdi / boshlang'ich qarz.
   - **Xatti-harakat o'zgarishi (faqat gibrid rejim):** ta'minotchi kontragentining `CUSTOMER` → `balance` / `balances`
     qiymati balansni endi USTIDAN YOZMAYDI — faqat solishtiriladi (`warnings[]`). Oddiy mijoz — avvalgidek.
-  - **MXSell → 1C:** gibrid rejimda dasturda kiritilgan ta'minotchi to'lovi navbatga `SUPPLIER_PAYMENT` bo'lib tushadi
+  - **TezSavdo → 1C:** gibrid rejimda dasturda kiritilgan ta'minotchi to'lovi navbatga `SUPPLIER_PAYMENT` bo'lib tushadi
     (`SP-<raqam>`); 1C uni shu raqam bilan saqlasin — qaytib kelsa takror hisoblanmaydi.
 
 ## 2026-12-18
@@ -261,7 +261,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
 - **Tovar tavsiflari** (`docs/1C_RETAIL_API.md` 2.4, `apps/product/specs.py`) — o'lcham, material, kafolat,
   model va hokazo 37 ta IXTIYORIY maydon. Mavjud so'rovlar va javoblar o'zgarmagan (bo'sh maydon javobga
   kirmaydi; kassa / MXManager katalogi tegmagan).
-  - 1C → MXSell: `PRODUCT` da `specs: {...}` yoki yassi kalitlar (`height_mm`, `color`, `has_warranty`, …).
+  - 1C → TezSavdo: `PRODUCT` da `specs: {...}` yoki yassi kalitlar (`height_mm`, `color`, `has_warranty`, …).
     Kalit yuborilmasa — mavjud qiymat o'zgarmaydi; yaroqsiz qiymat faqat o'sha tovar `errors[]` ga tushadi,
     tovar baribir yoziladi.
   - API: `ProductCreate` / `ProductUpdate` da ixtiyoriy `specs` obyekti; javobda faqat to'ldirilganlari.
@@ -274,7 +274,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
 
 - **Sotuvni o'chirish** — stornodan alohida yangi amal (`docs/1C_RETAIL_API.md` 2.12b, 3.1.3); mavjud so'rovlar
   o'zgarmagan, bekor qilish (`SALE_CANCEL`, `POST /sales/{id}/cancel`) avvalgidek ishlaydi.
-  - 1C → MXSell: yangi tur `SALE_DELETE` (`external_id` / `sale_id`, ixtiyoriy `branch_external_id`, `reason`,
+  - 1C → TezSavdo: yangi tur `SALE_DELETE` (`external_id` / `sale_id`, ixtiyoriy `branch_external_id`, `reason`,
     `removed_at`, `onec_document_id`); sinov rejimida (`dry_run`) rad etiladi. Xuddi shu ish `DELETE` usuli bilan ham:
     `DELETE /api/v1/sync/from-1c` + `entity_type: "SALE"` (avval `SALE` uchun `DELETE` 400 qaytarardi) — tana va javob
     (`sales[]`) bir xil.
@@ -289,7 +289,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
     o'zgarmaydi. Oddiy storno (`SALE_CANCEL`) va panel / API o'zgarmagan.
   - Sotuv javoblarida (`GET /api/v1/sales/`, `/branch-data/{kod}/sales`) uchta qo'shimcha maydon: `removed_at`,
     `removed_by`, `remove_reason` — o'chirilmagan sotuvda `null`.
-  - MXSell → 1C: paneldan / API dan o'chirilgan sotuv `operation: "CANCEL"` (avvalgidek), keyin yangi
+  - TezSavdo → 1C: paneldan / API dan o'chirilgan sotuv `operation: "CANCEL"` (avvalgidek), keyin yangi
     `operation: "DELETE"` bo'lib boradi; `DELETE` ni bilmaydigan 1C uchun storno baribir `CANCEL` bilan yetadi.
 
 - **To'plam sotilgan chek tahrirlanadi** (`PATCH /api/v1/sales/{id}`, 1C `SALE_UPDATE`; `docs/BUNDLES.md` 5.4a) —
@@ -407,7 +407,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
     Sotuv qatorida ixtiyoriy `bundle_items` (fiskal bo'linish), sotuv / qaytarish javobida qatorning `bundle` surati;
     `GET /fiscal/pending-returns` qatorida `bundle`. To'plam faqat butunligicha qaytariladi (`400 BUNDLE_RETURN_WHOLE`),
     to'plamli chek tahrirlanmaydi.
-  - MXSell → 1C: sotuv va qaytarish hujjatining to'plam qatorida `is_bundle: true` va `bundle_items[]`.
+  - TezSavdo → 1C: sotuv va qaytarish hujjatining to'plam qatorida `is_bundle: true` va `bundle_items[]`.
   - `GET /products…` javoblarida `is_bundle` (va to'plamda `bundle`). `GET /warehouses/stocks` — avvalgidek to'liq qoldiq.
 
 - **Fitnes: chegirma tasdiqlash olib tashlandi** (`docs/FITNESS.md` 8; faqat admin panel — **kassa / 1C / mobil API
@@ -690,14 +690,14 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
   yevro va boshqa valyutada hisoblaydi, to'lovni har xil valyutada qabul qiladi, qaytimni istalgan valyutada beradi;
   valyutada qarzga sotilsa qarz shu valyutada yuradi. Yoqilmagan filialda **hech narsa o'zgarmagan**. To'liq tavsif —
   `MULTI_CURRENCY.md`.
-  - **1C → MXSell:** yangi tur `CURRENCY_RATE` (`POST /sync/from-1c`): `currency`, `rate` (1 birlik valyuta necha so'm),
+  - **1C → TezSavdo:** yangi tur `CURRENCY_RATE` (`POST /sync/from-1c`): `currency`, `rate` (1 birlik valyuta necha so'm),
     ixtiyoriy `multiplier`, `date`, `branch_external_id`, `name`, `external_id`. `CASHBOX` ga ixtiyoriy `currency`.
   - **Kassa:** `GET /sync/catalog` → `settings.currency_sale` (`enabled`, `base`, `rates[]`). Sotuvda ixtiyoriy
     `currency`, `currency_rate`, `total_amount_cur`, `change[]`; `items[].price_cur`, `amount_cur`;
     `payments[].currency`, `currency_rate`, `amount_cur`. Qaytarishda `currency`, `total_amount_cur`, `debt_amount_cur` va
     qator / to'lov darajasidagi shu maydonlar. Qarz undirishda (`POST /customers/transactions`) ixtiyoriy
     `received_currency`, `received_amount`, `received_rate`. Mavjud maydonlar **so'mda qoladi** va o'zgarmagan.
-  - **MXSell → 1C:** `SALE`, `RETURN`, `PAYMENT` payload'iga valyuta maydonlari **faqat valyuta ishlatilgan hujjatda**
+  - **TezSavdo → 1C:** `SALE`, `RETURN`, `PAYMENT` payload'iga valyuta maydonlari **faqat valyuta ishlatilgan hujjatda**
     qo'shiladi — oddiy (so'mdagi) hujjat payload'i aynan avvalgidek. Tortib olish javoblariga (`branch-data/{kod}/sales`,
     `returns`, `payments`) shu maydonlar qo'shildi (so'mda: `UZS` / `1` / `null`).
   - Yangi xato kodlari: `CURRENCY_INVALID`, `CURRENCY_RATE_REQUIRED` (`API_ERRORS.md` 3a).
@@ -770,7 +770,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
 ## 2026-11-16
 
 - **Telegram mijoz boti** (`docs/TELEGRAM_SHOP.md`): mijoz botda raqamini ulashib o'zi ro'yxatdan o'tishi mumkin — kompaniya
-  sozlamasi yoqilgan va 1C sozlangan bo'lsa 1C ga odatdagi `add_client` (izoh «MXSell Telegram bot: mijoz o'zi ro'yxatdan
+  sozlamasi yoqilgan va 1C sozlangan bo'lsa 1C ga odatdagi `add_client` (izoh «TezSavdo Telegram bot: mijoz o'zi ro'yxatdan
   o'tdi», `kind: INDIVIDUAL`, `role: CUSTOMER`) keladi. 1C uchun yangi maydon yoki tur yo'q.
 - Yangi yo'llar (faqat Telegram do'kon ilovasi uchun, mijoz tokeni bilan): `POST /api/v1/telegram/shop/{bot}/session`,
   `GET /api/v1/telegram/shop/qr.svg`, `/debts`, `/history`, `/products`; webhook `POST /api/v1/telegram/shop/{tid}/webhook/{sir}`.
@@ -780,7 +780,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
 
 - **Qarz muddati va sotuv izohi**: kassa sotuvida (`POST /sync/pos` → `sales[]`, `POST /sales/`) ixtiyoriy `debt_due_date`
   (`YYYY-MM-DD`, faqat qarz qolgan sotuvda saqlanadi, o'tgan sana rad etilmaydi) va `comment` (500 belgidan uzuni
-  qisqartiriladi, sotuv rad etilmaydi). Sotuv javobida ham shu ikki maydon. MXSell → 1C sotuv payloadida (3.1) faqat bor
+  qisqartiriladi, sotuv rad etilmaydi). Sotuv javobida ham shu ikki maydon. TezSavdo → 1C sotuv payloadida (3.1) faqat bor
   bo'lsa keladi. Oshxona nasiyasining `debt_due_date` i sotuvga ham yoziladi.
 - **Katalog sozlamasi** `settings.debt_due_required` (`GET /sync/catalog`): qarzga sotuvda muddat majburiymi. Standart — `true`
   (shu kuni o'zgardi: avval `false`; mavjud kompaniyalarda ham yoqildi, administrator o'chira oladi). Kassa sanasiz qarzga
@@ -805,7 +805,7 @@ o'zgarishlar faqat qo'shimcha (yangi ixtiyoriy maydon, yangi tur, yangi manzil),
 - **Keshbek 1C ga**: hisoblangan bonuslar 1C navbatiga `BONUS` bo'lib tushadi; o'qish — `/cashback/transactions`,
   `/cashback/rules`, `/branch-data/{kod}/cashback`.
 - **Keshbek qoidasi mijoz turi bo'yicha**: `customer_kind` — `ALL` | `INDIVIDUAL` | `CORPORATE`.
-- **Qaytarishni bekor qilish (storno)**: 1C dan `RETURN_CANCEL`; MXSell → 1C `RETURN/CANCEL`.
+- **Qaytarishni bekor qilish (storno)**: 1C dan `RETURN_CANCEL`; TezSavdo → 1C `RETURN/CANCEL`.
 
 ## 2026-11-02
 

@@ -286,7 +286,7 @@ class PromotionCategoryResponse(BaseModel):
 
 
 class PromotionResponse(PromotionBase):
-    id: int = Field(description="Aksiya id (MXSell ichki kodi).", examples=[1])
+    id: int = Field(description="Aksiya id (TezSavdo ichki kodi).", examples=[1])
     branch_external_id: Optional[str] = Field(
         None, description="Aksiya filialining 1C kodi; umumiy aksiyada null.", examples=["1"]
     )

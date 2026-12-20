@@ -262,7 +262,7 @@ class HelperUnitTests(unittest.TestCase):
         api = knowledge.api_map(app_module.app)
         # 1C hujjat turlari, integratsiya manzillari va qo'llanmalar — qidirmasdan topish uchun
         for needle in ("STOCK — Qoldiq [POST/PATCH/DELETE]", "PRODUCT — Tovar [POST]", "POST /api/v1/sync/from-1c — ",
-                       "get_1c_entity(code)", "get_endpoint(method, path)", "1c — MXSell Retail ↔ 1C integratsiya API", "[1C sinxronizatsiya]"):
+                       "get_1c_entity(code)", "get_endpoint(method, path)", "1c — TezSavdo Retail ↔ 1C integratsiya API", "[1C sinxronizatsiya]"):
             self.assertIn(needle, api)
         self.assertLess(len(api), 12000)
         self.assertEqual(knowledge.api_map(app_module.app), api)                        # barqaror (kesh)

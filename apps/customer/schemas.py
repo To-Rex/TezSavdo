@@ -79,7 +79,7 @@ class CustomerBase(BaseModel):
 
 
 class CustomerVia1CCreate(BaseModel):
-    """Mijozni avval 1C da ochib, keyin MXSell ga yozish uchun.
+    """Mijozni avval 1C da ochib, keyin TezSavdo ga yozish uchun.
 
     Maydonlar 1C ning `add_client` interfeysi bilan bir xil nomlanadi.
     """
@@ -87,17 +87,17 @@ class CustomerVia1CCreate(BaseModel):
     client_name: str = Field(
         min_length=1,
         max_length=255,
-        description="Mijoz nomi / F.I.Sh. (1–255 belgi) — so'rovda shu nom bilan keladi; 1C `add_client` ga `name` bo'lib yuboriladi, MXSell'da name bo'ladi.",
+        description="Mijoz nomi / F.I.Sh. (1–255 belgi) — so'rovda shu nom bilan keladi; 1C `add_client` ga `name` bo'lib yuboriladi, TezSavdo'da name bo'ladi.",
         examples=["Aliyev Vali"],
     )
     address: Optional[str] = Field(
         None,
-        description="Manzil — 1C'ga ham, MXSell'ga ham yoziladi. Berilmasa bo'sh.",
+        description="Manzil — 1C'ga ham, TezSavdo'ga ham yoziladi. Berilmasa bo'sh.",
         examples=["Toshkent, Amir Temur ko'chasi 15"],
     )
     phone: Optional[str] = Field(
         None,
-        description="Telefon (+998...) — 1C `add_client` ga `phone_number` bo'lib yuboriladi, MXSell'da phone_number sifatida saqlanadi.",
+        description="Telefon (+998...) — 1C `add_client` ga `phone_number` bo'lib yuboriladi, TezSavdo'da phone_number sifatida saqlanadi.",
         examples=["+998901234567"],
     )
     phone_number1: Optional[str] = Field(
@@ -112,12 +112,12 @@ class CustomerVia1CCreate(BaseModel):
     )
     comment: Optional[str] = Field(
         None,
-        description="1C'dagi kontragent izohi — faqat 1C'ga boradi, MXSell'da saqlanmaydi.",
+        description="1C'dagi kontragent izohi — faqat 1C'ga boradi, TezSavdo'da saqlanmaydi.",
         examples=["Kassadan yaratildi"],
     )
     card_number: Optional[str] = Field(
         None,
-        description="Loyallik kartasi raqami (unikal) — MXSell'da saqlanadi va 1C `add_client` so'roviga `card_number` bo'lib qo'shiladi.",
+        description="Loyallik kartasi raqami (unikal) — TezSavdo'da saqlanadi va 1C `add_client` so'roviga `card_number` bo'lib qo'shiladi.",
         examples=["CARD-0001"],
     )
     is_supplier: Optional[bool] = Field(
@@ -147,7 +147,7 @@ class CustomerCreate(CustomerBase):
 
     comment: Optional[str] = Field(
         None,
-        description="Mijoz izohi (ixtiyoriy) — kompaniyada 1C sozlangan bo'lsa 1C'dagi mijoz kartasiga `comment` bo'lib yoziladi; MXSell bazasida saqlanmaydi (ustuni yo'q).",
+        description="Mijoz izohi (ixtiyoriy) — kompaniyada 1C sozlangan bo'lsa 1C'dagi mijoz kartasiga `comment` bo'lib yoziladi; TezSavdo bazasida saqlanmaydi (ustuni yo'q).",
         examples=["Doimiy xaridorimiz"],
     )
     kind: Optional[str] = Field(
@@ -265,7 +265,7 @@ class CustomerBalanceResponse(BaseModel):
 class CustomerResponse(CustomerBase):
     """Mijoz (javob) — UZS balans va valyutalar kesimidagi balanslar bilan."""
 
-    id: int = Field(description="Mijozning MXSell ichki id si.", examples=[1])
+    id: int = Field(description="Mijozning TezSavdo ichki id si.", examples=[1])
     balance: Decimal = Field(
         description="UZS balans (moslik uchun; balances[] dagi UZS bilan bir xil). Manfiy — qarz.",
         examples=[-60000],

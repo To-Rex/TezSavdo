@@ -406,7 +406,7 @@ async def lookup_product(
     current_user: User = Depends(get_current_user_by_token),
 ):
     """Tovarni kod bo'yicha topish — shtrix-kod (asosiy yoki qo'shimcha),
-    1C kodi (external_id) yoki MXSell id. Narxi kiritilmagan tovar ham
+    1C kodi (external_id) yoki TezSavdo id. Narxi kiritilmagan tovar ham
     topiladi (omborchi kirimi shunga muhtoj); faqat o'z kompaniyasi
     tovarlari, o'chirilganlar emas. Topilmasa 404."""
     code = code.strip()

@@ -234,7 +234,7 @@ tejashning ikki yo'li bor — chaqiruvlar sonini kamaytirish va takrorlanadigan 
 «API hujjatlari» bo'limini ko'ra oladigan rollar (SUPERADMIN, ADMIN, MANAGER, CEO) yordamchidan integratsiya haqida
 so'rashi mumkin — u hujjatdan (`get_1c_entity`, `get_endpoint`, `read_guide`, `search_api`) javob beradi:
 
-- **API xaritasi** (`knowledge.api_map`) system matnida: 1C → MXSell hujjat turlari (`entity_type` + usullar),
+- **API xaritasi** (`knowledge.api_map`) system matnida: 1C → TezSavdo hujjat turlari (`entity_type` + usullar),
   integratsiya endpointlari (sinxron, filial ma'lumotlari, ko'prik, qoldiq analizi, etiketka, cashback), qolgan
   bo'limlar nomi bilan va qo'llanmalar ro'yxati. Model qidirib o'tirmaydi — kerakli tur hujjatini birinchi qadamda ochadi.
 - **To'liq va reaktiv registr** (`apps/ai_chat/api_watch.py`, 2026-12-19): katalog OpenAPI sxemasidan (668 endpoint)

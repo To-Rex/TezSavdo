@@ -99,7 +99,7 @@ async def push_cart_removals(
 async def list_cart_removals(
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
-    sale_id: Optional[int] = Query(None, description="Shu chekning savatidan o'chirilganlar (MXSell id)."),
+    sale_id: Optional[int] = Query(None, description="Shu chekning savatidan o'chirilganlar (TezSavdo id)."),
     sale_external_id: Optional[str] = Query(None, description="…yoki chekning POS raqami bo'yicha."),
     cashier_id: Optional[int] = None,
     station_id: Optional[int] = None,
@@ -156,7 +156,7 @@ async def list_cart_removals(
 
 
 async def describe(session: AsyncSession, rows) -> list[CartRemovalOut]:
-    """Yozuvlarga sotuv nuqtasi nomi, chekning MXSell id si va kassirning hozirgi ismi qo'shiladi."""
+    """Yozuvlarga sotuv nuqtasi nomi, chekning TezSavdo id si va kassirning hozirgi ismi qo'shiladi."""
     station_ids = {r.station_id for r in rows if r.station_id}
     stations = dict((await session.execute(
         select(PosStation.id, PosStation.name).where(PosStation.id.in_(station_ids))

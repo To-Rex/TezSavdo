@@ -1,7 +1,7 @@
 [project]
 name = "mxbridge"
 version = "0.1.0"
-description = "MXBridge — zaldagi yuz terminali bilan MXSell backend orasidagi ko'prik (Windows xizmati)"
+description = "MXBridge — zaldagi yuz terminali bilan TezSavdo backend orasidagi ko'prik (Windows xizmati)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Proprietary" }

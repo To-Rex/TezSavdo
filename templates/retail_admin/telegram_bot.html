@@ -2,7 +2,7 @@
 {% set own_head = true %}
 {% from "retail_admin/_rmenu.html" import rmenu, ic %}
 {% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
-{% block title %}Telegram bot (kuryer) — MXSell Retail{% endblock %}
+{% block title %}Telegram bot (kuryer) — TezSavdo Retail{% endblock %}
 {% block heading %}Telegram bot — kuryerlar{% endblock %}
 {% block content %}
 {% include "retail_admin/_marketing.html" %}
@@ -138,7 +138,7 @@
         <h4 class="sx-ident-name">{{ (global_bot.bot_name if shared and global_bot else bot.bot_name) or 'Telegram bot' }}
           {% if bot_handle %}<a href="https://t.me/{{ bot_handle[1:] }}" target="_blank" rel="noopener">{{ bot_handle }} ↗</a>{% endif %}
           <span class="mk-state {{ 'running' if running else 'paused' }}">{{ 'ishlayapti' if running else 'to‘xtatilgan' }}</span></h4>
-        <p>{{ 'Umumiy MXSell boti — bir nechta kompaniya uchun bitta bot. Kuryer xabarida kompaniya nomi ko‘rinadi.' if shared else 'O‘z botingiz — o‘z nomi va rasmi bilan, faqat sizning kuryerlaringiz uchun.' }}</p>
+        <p>{{ 'Umumiy TezSavdo boti — bir nechta kompaniya uchun bitta bot. Kuryer xabarida kompaniya nomi ko‘rinadi.' if shared else 'O‘z botingiz — o‘z nomi va rasmi bilan, faqat sizning kuryerlaringiz uchun.' }}</p>
       </div>
       {% if writable %}
       <div class="sx-ident-acts">
@@ -154,7 +154,7 @@
       {% endif %}
     </div>
     <div class="sx-facts">
-      <div class="sx-fact"><span class="l">Ulanish turi</span><span class="v">{{ 'Umumiy MXSell boti' if shared else 'O‘z boti' }}</span></div>
+      <div class="sx-fact"><span class="l">Ulanish turi</span><span class="v">{{ 'Umumiy TezSavdo boti' if shared else 'O‘z boti' }}</span></div>
       <div class="sx-fact"><span class="l">{{ 'Kompaniya yoqgan' if shared else 'Ishga tushgan' }}</span><span class="v">{{ bot.started_at.strftime('%d.%m.%Y %H:%M') if bot.started_at else '—' }}</span></div>
       <div class="sx-fact"><span class="l">Oxirgi faollik</span><span class="v">{{ bot.last_event_at.strftime('%d.%m.%Y %H:%M') if bot.last_event_at else 'hali yo‘q' }}</span></div>
       <div class="sx-fact"><span class="l">Oxirgi xato</span><span class="v {{ 'bad' if bot.last_error else 'ok' }}">{{ bot.last_error or 'xato yo‘q' }}</span></div>
@@ -178,7 +178,7 @@
   <div class="mk-sec-head"><div><h3>Botni ulash</h3><p>Ikki yo‘ldan birini tanlang. Keyin kuryerlarga kod berasiz — ular shu botga kiradi.</p></div></div>
   <div class="sx-choice">
     <div class="sx-opt {{ 'rec' if g_ready else '' }}">
-      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('globe') }}</span><h4>Umumiy MXSell boti</h4>{% if g_ready %}<span class="tag">tavsiya</span>{% endif %}</div>
+      <div class="sx-opt-head"><span class="sx-opt-ic">{{ sx_icon('globe') }}</span><h4>Umumiy TezSavdo boti</h4>{% if g_ready %}<span class="tag">tavsiya</span>{% endif %}</div>
       {% if g_ready %}
       <p>@{{ global_bot.bot_username }} — hozir {{ 'ishlayapti' if g_running else 'to‘xtatilgan' }}. Sozlash kerak emas: bir tugma bilan yoqasiz, kuryerlarga kod berasiz, ular shu botga kiradi. Kuryer bir nechta kompaniyada ishlasa bitta chatda hammasini ko‘radi (xabarda kompaniya nomi bor).</p>
       {% else %}

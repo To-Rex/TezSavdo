@@ -271,7 +271,7 @@ class SmsGatewayTests(unittest.IsolatedAsyncioTestCase):
         from apps.sms.control_models import SmsMessage
 
         self.assertFalse(await service.otp_configured())
-        self.assertFalse(await service.send_otp("+998901112233", "MXSell tasdiqlash kodi: 123456"))
+        self.assertFalse(await service.send_otp("+998901112233", "TezSavdo tasdiqlash kodi: 123456"))
         self.assertFalse(await mobile_service.sms_configured())
         async with self.tenancy.control_session() as cs:
             res = await mobile_service.request_code(cs, "+998901112233")
@@ -281,7 +281,7 @@ class SmsGatewayTests(unittest.IsolatedAsyncioTestCase):
             await cs.commit()
         self.assertTrue(await service.otp_configured())
         self.assertTrue(await mobile_service.sms_configured())
-        self.assertTrue(await service.send_otp("+998901112233", "MXSell tasdiqlash kodi: 654321"))
+        self.assertTrue(await service.send_otp("+998901112233", "TezSavdo tasdiqlash kodi: 654321"))
         async with self.tenancy.control_session() as cs:
             row = (await cs.execute(select(SmsMessage).order_by(SmsMessage.id.desc()).limit(1))).scalar_one()
         self.assertEqual((row.tenant_id, row.gateway_tenant_id, row.kind, row.priority, row.status), (0, 0, "OTP", "urgent", "SENT"))
@@ -375,11 +375,11 @@ class SmsGatewayTests(unittest.IsolatedAsyncioTestCase):
             await service.use_shared(cs, self.tid, created_by=None)
             await service.send(cs, self.tid, "+998901234567", "Lola Market: #1240 buyurtmangiz tayyor", kind="ORDER_READY")
             await cs.commit()
-        self.assertTrue(await service.send_otp("+998905554433", "MXSell tasdiqlash kodi: 111222"))   # Vali
-        self.assertTrue(await service.send_otp("+998901112233", "MXSell tasdiqlash kodi: 333444"))   # Ali (bog'langan hisob)
-        self.assertTrue(await service.send_otp("+998977770000", "MXSell tasdiqlash kodi: 555666"))   # begona — boshqa kompaniya mijozi
+        self.assertTrue(await service.send_otp("+998905554433", "TezSavdo tasdiqlash kodi: 111222"))   # Vali
+        self.assertTrue(await service.send_otp("+998901112233", "TezSavdo tasdiqlash kodi: 333444"))   # Ali (bog'langan hisob)
+        self.assertTrue(await service.send_otp("+998977770000", "TezSavdo tasdiqlash kodi: 555666"))   # begona — boshqa kompaniya mijozi
         FakeXabarchi.fail_next = {"code": "quota_exceeded", "status": 429}
-        self.assertFalse(await service.send_otp("+998905554433", "MXSell tasdiqlash kodi: 777888"))  # Vali, yuborilmadi
+        self.assertFalse(await service.send_otp("+998905554433", "TezSavdo tasdiqlash kodi: 777888"))  # Vali, yuborilmadi
 
         async with self.tenancy.control_session() as cs:
             people = await service.company_otp_phones(cs, self.tid)
@@ -397,7 +397,7 @@ class SmsGatewayTests(unittest.IsolatedAsyncioTestCase):
         for role in ("ADMIN", "MANAGER", "SUPERVISOR", "SUPERADMIN"):
             html = await page(role)
             for needle in ("+998905554433", "+998901112233", "Vali Karimov", f"/retail-admin/customers/{vali_id}", "Ali Valiyev",
-                           "MXSell tasdiqlash kodi: 111222", "MXSell tasdiqlash kodi: 333444", "MXSell tasdiqlash kodi: 777888",
+                           "TezSavdo tasdiqlash kodi: 111222", "TezSavdo tasdiqlash kodi: 333444", "TezSavdo tasdiqlash kodi: 777888",
                            '<option value="OTP"', "+998901234567", "quota_exceeded"):
                 self.assertIn(needle, html, f"{role}: {needle}")
             for foreign in ("555666", "+998977770000"):      # boshqa kompaniya mijozi: raqami ham, kodi ham chiqmaydi
@@ -412,7 +412,7 @@ class SmsGatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(can_write(manager))
         self.assertTrue(can_write(self.adm))
         html = await page("MANAGER")
-        self.assertIn("MXSell tasdiqlash kodi: 111222", html)
+        self.assertIn("TezSavdo tasdiqlash kodi: 111222", html)
         for control in ('action="/retail-admin/sms/test"', 'action="/retail-admin/sms/enable"', 'action="/retail-admin/sms/disable"',
                         'action="/retail-admin/sms/use-own"', 'action="/retail-admin/sms/use-shared"', 'action="/retail-admin/sms/forget-key"',
                         ">Saqlash</button>"):

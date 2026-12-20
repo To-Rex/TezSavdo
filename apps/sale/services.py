@@ -1747,7 +1747,7 @@ async def delete_sale(
         returns = list((await session.execute(
             select(SaleReturn).where(SaleReturn.sale_id == sale.id, RETURN_ACTIVE).order_by(SaleReturn.id)
         )).scalars().all())
-        # Fiskal qaytarish chekini MXSell ortga qaytara olmaydi — hech narsaga tegmasdan OLDIN rad etamiz
+        # Fiskal qaytarish chekini TezSavdo ortga qaytara olmaydi — hech narsaga tegmasdan OLDIN rad etamiz
         fiscal = [r.external_id for r in returns if (r.fiscal_status or "NOT_REQUIRED") == "DONE"]
         if fiscal:
             raise SaleDeleteError(
@@ -1853,7 +1853,7 @@ async def cancel_return(
     - 1C dan kelmagan bekor qilish 1C navbatiga RETURN + `CANCEL` bo'lib tushadi.
 
     Fiskal cheki chiqarilgan (`fiscal_status = DONE`) qaytarish bekor qilinmaydi — ReturnCancelError: fiskal
-    moduldagi qaytarish chekini MXSell qaytara olmaydi, bunday holatda tovar yangi chek bilan qayta sotiladi.
+    moduldagi qaytarish chekini TezSavdo qaytara olmaydi, bunday holatda tovar yangi chek bilan qayta sotiladi.
     Qayta chaqirilsa (allaqachon bekor qilingan) — hech narsa o'zgarmaydi, `already_cancelled=True` (idempotent).
     """
     from apps.warehouse.models import StockMovement

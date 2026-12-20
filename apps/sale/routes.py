@@ -519,7 +519,7 @@ async def lookup_sale(
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
-    """Chekni raqami bo'yicha topish (kassadagi «chek raqami bilan qaytarish»): MXSell id,
+    """Chekni raqami bo'yicha topish (kassadagi «chek raqami bilan qaytarish»): TezSavdo id,
     POS bergan external_id yoki 1C hujjat raqami — qaysi biri mos kelsa. Har qatorda
     `returned_quantity` bor, shuning uchun kassa qancha qaytarish mumkinligini biladi."""
     number = number.strip()

@@ -301,12 +301,12 @@ NOTES: dict[str, str] = {
     "GET /api/v1/marking/by-code": "Bitta kod holatini tekshirish (DataMatrix matni bo'yicha).",
     "PUT /api/v1/marking/{marking_id}": "Kod holatini qo'lda o'zgartirish.",
     "GET /api/v1/fiscal/receipts": "Fiskal cheklar ro'yxati (holati PENDING/SUCCESS/FAILED, davr).",
-    "GET /api/v1/sync/queue": "MXSell → 1C navbati (SALE/RETURN/PAYMENT yozuvlari; holati PENDING/DONE/FAILED).",
+    "GET /api/v1/sync/queue": "TezSavdo → 1C navbati (SALE/RETURN/PAYMENT yozuvlari; holati PENDING/DONE/FAILED).",
     "POST /api/v1/sync/queue/{queue_id}/retry": "Navbatdagi yozuvni qayta yuborishga qo'yish (FAILED → PENDING).",
     "GET /api/v1/sync/logs": "Sinxronizatsiya jurnali (1C'dan kelganlar va yuborilganlar, xatolari bilan).",
 }
 NOTES.setdefault("POST /api/v1/sync/from-1c",
-                 "1C → MXSell: tovar, narx, qoldiq, ombor, kassa, filial, mijoz, aksiya va hujjatlar (kirim/chiqim, "
+                 "1C → TezSavdo: tovar, narx, qoldiq, ombor, kassa, filial, mijoz, aksiya va hujjatlar (kirim/chiqim, "
                  "ko'chirish, hisobdan chiqarish, reviziya, sotuv/qaytarishni bekor qilish, sotuvni tahrirlash) — `entity_type` bo'yicha; "
                  "har tur «Turlar» bo'limida. `STOCK` / `SUPPLIER_RETURN` da ixtiyoriy `document` yoki `documents` "
                  "so'rov ildizida hujjat sarlavhasini beradi (qatorlarda `amount`/`line_total`/`total_amount` — qatorning o'z summasi).")
@@ -327,7 +327,7 @@ for _m in ("GET", "POST", "PUT", "PATCH", "DELETE"):
 
 # Sxemada izohi yo'q kalitlar uchun — nom bo'yicha umumiy tushuntirish.
 KEY_HINTS: dict[str, str] = {
-    "id": "Yozuvning MXSell ichki id si (server beradi).",
+    "id": "Yozuvning TezSavdo ichki id si (server beradi).",
     "logo_url": "Kompaniya logotipi — public rasm manzili (token shart emas, `?v=` versiya); logotip yo'q — null.",
     "image_url": "Rasm manzili — public (`?v=` versiya); tovar API'da katta (≤1200 px), mijoz katalogida 400×400 karta (kesilmagan); rasm yo'q — null.",
     "image_large_url": "Tovar rasmi (katta, ≤1200 px, WEBP) — public manzil; rasm yo'q — null.",
@@ -431,7 +431,7 @@ KEY_HINTS: dict[str, str] = {
 # Bosh sahifadagi «Eng kerakli endpointlar» — (usul, manzil, qisqa nom); sxemada bo'lmagani tashlab ketiladi.
 QUICK_LINKS: list[tuple[str, str, str]] = [
     ("POST", "/api/v1/authentication/login", "Token olish (login, parol)"),
-    ("POST", "/api/v1/sync/from-1c", "1C → MXSell: tovar, narx, qoldiq, mijoz, hujjatlar"),
+    ("POST", "/api/v1/sync/from-1c", "1C → TezSavdo: tovar, narx, qoldiq, mijoz, hujjatlar"),
     ("GET", "/api/v1/branch-data/{code}/sales", "Filial sotuvlari (1C o'qiydi)"),
     ("GET", "/api/v1/branch-data/{code}/returns", "Filial qaytarishlari"),
     ("GET", "/api/v1/branch-data/{code}/payments", "Filial qarz to'lovlari (1C o'qiydi)"),
@@ -646,7 +646,7 @@ class Catalog:
     index_json: str
     quick: list[dict] = field(default_factory=list)
     login_example: str = '{"username": "kassir1", "password": "***"}'
-    from_1c: dict = field(default_factory=dict)  # bosh sahifadagi «1C → MXSell» bloki (api_docs_1c)
+    from_1c: dict = field(default_factory=dict)  # bosh sahifadagi «1C → TezSavdo» bloki (api_docs_1c)
     signature: str = ""                          # joriy sxema + yopiq routelar + 1C hujjatlari imzosi
     hidden_count: int = 0
 
@@ -1274,8 +1274,8 @@ def postman_collection(cat: Catalog, origin: str = "https://market.mxsoft.uz") -
             items.append({"name": sec.title, "item": sub})
     return {
         "info": {
-            "name": "MXSell API",
-            "description": "MXSell API — bo'limlar bo'yicha papkalangan. Token: POST /api/v1/authentication/login.",
+            "name": "TezSavdo API",
+            "description": "TezSavdo API — bo'limlar bo'yicha papkalangan. Token: POST /api/v1/authentication/login.",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
         "variable": [

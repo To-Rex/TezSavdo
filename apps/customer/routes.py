@@ -456,7 +456,7 @@ async def create_customer(
             client_name=payload["name"],
             address=payload.get("address"),
             phone=payload.get("phone_number"),
-            comment=client_comment or "MXSell orqali yaratildi",
+            comment=client_comment or "TezSavdo orqali yaratildi",
             kind=kind,
             role=link_role or "CUSTOMER",
             is_active=True,
@@ -519,7 +519,7 @@ ATTACH_RESULT_HEADER = "X-Attach-Result"
 
 async def attach_account(session: AsyncSession, tenant_id: int, account, user: User, linked_ids: list[int],
                          *, branch_id: Optional[int] = None, company=None,
-                         comment: str = "MXSell kassa: QR orqali biriktirildi") -> tuple[Customer, str]:
+                         comment: str = "TezSavdo kassa: QR orqali biriktirildi") -> tuple[Customer, str]:
     """Global hisobni kompaniya mijoziga bog'laydi: bog'langan → telefon → yangi (1C sozlangan bo'lsa avval 1C da).
 
     Mantiq QR kassa (`attach_customer_by_qr`) va admin panelidagi «Tasdiqlash» tugmasi uchun BITTA yo'l.
@@ -649,7 +649,7 @@ async def create_customer_via_1c(
     session: AsyncSession = Depends(get_async_session),
     current_user: User = Depends(get_current_user_by_token),
 ):
-    """Mijozni avval 1C da ochadi, so'ng MXSell ga o'sha kod bilan yozadi.
+    """Mijozni avval 1C da ochadi, so'ng TezSavdo ga o'sha kod bilan yozadi.
 
     1C manzili foydalanuvchi kompaniyasidan (`companies.base_url`), Basic
     auth esa foydalanuvchining 1C login/paroli bilan olinadi — ya'ni kim

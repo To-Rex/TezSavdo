@@ -146,7 +146,7 @@ async def _confirm_request(request_id: int, *, section: str, next: str, session:
         customer, _result = await attach_account(
             session, tid, account, user, list(linked_ids),
             branch_id=row.branch_id or getattr(user, "branch_id", None),
-            company=company, comment="MXSell admin panel: tasdiqlandi",
+            company=company, comment="TezSavdo admin panel: tasdiqlandi",
         )
         await session.commit()
         await session.refresh(customer)

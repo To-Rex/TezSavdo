@@ -16,7 +16,7 @@ qo'shiladi: model birinchi qadamdayoq to'g'ri so'rov yozadi. Xarita:
 Xaritada yo'q jadvallar uchun `list_tables` / `describe_table` vositalari o'z joyida. Xarita modelga ketadi,
 foydalanuvchiga ko'rsatilmaydi (ichki tuzilish maxfiy — `agent.SECRECY_*`).
 
-API xaritasi (`api_map`) — xuddi shu g'oya integratsiya savollari uchun (1C dasturchisi): 1C → MXSell hujjat turlari
+API xaritasi (`api_map`) — xuddi shu g'oya integratsiya savollari uchun (1C dasturchisi): 1C → TezSavdo hujjat turlari
 (`entity_type`), integratsiyaga tegishli endpointlar va qo'llanmalar ro'yxati. Model qidirib o'tirmasdan kerakli tur
 yoki manzil hujjatini to'g'ridan-to'g'ri ochadi (`get_1c_entity`, `get_endpoint`, `read_guide`). «API hujjatlari»
 bo'limini ko'ra oladigan rollarga beriladi; ilovaning API katalogidan yig'iladi (deploy davomida o'zgarmaydi).
@@ -197,7 +197,7 @@ def api_map(app) -> str:
     parts.append(f"Registr: {cat.op_count} endpoint ({cat.hidden_count} yopiq/ichki), {len(docs_1c.ENTITIES)} 1C turi, "
                  f"{len(guides_key)} qo'llanma — joriy kod bilan sinxron; yopiq API larni ham qidiruv topadi.")
     types = [f"{e.code} — {e.title} [{'/'.join(e.method_list)}]" for e in docs_1c.BY_CODE.values()]
-    parts.append("1C → MXSell: POST /api/v1/sync/from-1c, tanada entity_type. Turlar (get_1c_entity(code) — kalitlar va misol):\n"
+    parts.append("1C → TezSavdo: POST /api/v1/sync/from-1c, tanada entity_type. Turlar (get_1c_entity(code) — kalitlar va misol):\n"
                  + "\n".join(types))
     parts.append("PRODUCT: tovar tavsiflari — `specs` yoki yassi (`height_mm`, `warranty_months`, `color` …) — ixtiyoriy; "
                  "kelmagan kalit o'zgarmaydi. To'liq — `get_1c_entity('PRODUCT')`.")

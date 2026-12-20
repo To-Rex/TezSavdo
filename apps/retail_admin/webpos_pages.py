@@ -66,7 +66,7 @@ async def shop_till(request: Request, user: User = Depends(get_admin_user)):
     from apps.retail_admin.di import TILL_ONLY_ROLES, role_value
     back_url = "" if role_value(user) in TILL_ONLY_ROLES else "/retail-admin/?panel=1"
     till = webpos_context(
-        title="Kassa", company=(getattr(tenant, "name", "") or "MXSell"), api="", back_url=back_url,
+        title="Kassa", company=(getattr(tenant, "name", "") or "TezSavdo"), api="", back_url=back_url,
         shift_url="", storage=f"webpos.shop.{tid}.{user.id}", adapter="retail",
         extra={"retail": {"token": token, "api": "/api/v1", "tenant": tid, "user_id": user.id,
                           "branch_id": getattr(user, "branch_id", None)}},

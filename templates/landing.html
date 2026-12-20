@@ -7,12 +7,12 @@
 <script>
   (function(){try{var t=localStorage.getItem("mx-theme");if(t!=="dark"&&t!=="light"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}document.documentElement.setAttribute("data-theme",t)}catch(e){}})();
 </script>
-<meta name="description" content="MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
+<meta name="description" content="TezSavdo — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d7490'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='25' fill='white' text-anchor='middle'%3EMX%3C/text%3E%3C/svg%3E">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MXSell — do'kon uchun kassa, ombor va 1C dasturi">
-<meta property="og:description" content="MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
-<title>MXSell — do'kon uchun kassa, ombor va 1C dasturi</title>
+<meta property="og:title" content="TezSavdo — do'kon uchun kassa, ombor va 1C dasturi">
+<meta property="og:description" content="TezSavdo — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi.">
+<title>TezSavdo — do'kon uchun kassa, ombor va 1C dasturi</title>
 <style>
 /* unbounded-cyrillic-ext-roman.woff2 */
 @font-face {
@@ -512,7 +512,7 @@
     .bars{height:120px}
     .stamp{width:86px; height:86px; right:-2px; top:52%; font-size:.48rem}
   }
-/* Mijozlar bo'limi (MXSell mijoz ilovasi) */
+/* Mijozlar bo'limi (TezSavdo mijoz ilovasi) */
 .mijoz-grid{display:grid;grid-template-columns:1fr .9fr;gap:38px;align-items:center}
 .mijoz-steps{list-style:none;margin:0;padding:0;counter-reset:ms;display:flex;flex-direction:column;gap:20px}
 .mijoz-steps li{position:relative;padding-left:54px;counter-increment:ms}
@@ -790,7 +790,7 @@ body.dm-body-fs{overflow:hidden}
   <section class="hero">
     <div class="wrap hero-inner">
       <div class="hero-copy">
-        <p class="hero-label" data-i18n="hero.label">MXSell platformasi</p>
+        <p class="hero-label" data-i18n="hero.label">TezSavdo platformasi</p>
         <h1 class="hero-title">
           <span class="line"><span data-i18n="hero.t1">Savdo, ombor</span></span>
           <span class="line"><span data-i18n="hero.t2">va 1C —</span></span>
@@ -823,7 +823,7 @@ body.dm-body-fs{overflow:hidden}
         <div class="dash" id="dash">
           <div class="dash-bar">
             <span class="dash-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="dash-name">MXSell <span class="dim">/ bugun</span></span>
+            <span class="dash-name">TezSavdo <span class="dim">/ bugun</span></span>
             <span class="dash-live"><i></i> <span data-i18n="dash.demo">demo</span></span>
           </div>
           <div class="dash-body">
@@ -907,7 +907,7 @@ body.dm-body-fs{overflow:hidden}
         <article class="product" data-reveal>
           <div class="product-head">
             <span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg></span>
-            <div><div class="prod-tag" data-i18n="p2.tag">Admin panel</div><h3 class="prod-name" data-i18n="p2.name">MXSell Retail</h3></div>
+            <div><div class="prod-tag" data-i18n="p2.tag">Admin panel</div><h3 class="prod-name" data-i18n="p2.name">TezSavdo Retail</h3></div>
           </div>
           <p data-i18n="p2.desc">Ombor, narxlar, xodimlar va hisobotlar — bitta ekranda, filiallar kesimida.</p>
           <ul>
@@ -950,7 +950,7 @@ body.dm-body-fs{overflow:hidden}
         <button type="button" class="dm-cam-btn" data-dm-cam="chiller" aria-pressed="false" data-i18n="dm.cam1">01 · Sut va ichimlik</button>
         <button type="button" class="dm-cam-btn" data-dm-cam="gondola" aria-pressed="false" data-i18n="dm.cam2">02 · Choy va bakaleya</button>
         <button type="button" class="dm-cam-btn" data-dm-cam="bakery" aria-pressed="false" data-i18n="dm.cam3">03 · Non va tarozi PLU</button>
-        <button type="button" class="dm-cam-btn" data-dm-cam="checkout" aria-pressed="false" data-i18n="dm.cam4">04 · MXSell Kassa</button>
+        <button type="button" class="dm-cam-btn" data-dm-cam="checkout" aria-pressed="false" data-i18n="dm.cam4">04 · TezSavdo Kassa</button>
         <button type="button" class="dm-cam-btn" data-dm-cam="overview" aria-pressed="false" data-i18n="dm.camAll">Umumiy zal</button>
       </div>
 
@@ -1188,8 +1188,8 @@ body.dm-body-fs{overflow:hidden}
     <div class="wrap">
       <div class="section-head" data-reveal>
         <span class="section-label" data-i18n="int.label">1C integratsiya</span>
-        <h2 class="section-title" data-i18n-html="int.title">1C va MXSell — <span class="accent">bir tilda.</span></h2>
-        <p class="section-sub" data-i18n="int.sub">Sotuvlar 1C'ga, katalog va qoldiq MXSell'ga: ikki tomonlama almashinuv. Har yozuv o'z ID'si bilan keladi — qayta yuborish ham xavfsiz, dublikat bo'lmaydi.</p>
+        <h2 class="section-title" data-i18n-html="int.title">1C va TezSavdo — <span class="accent">bir tilda.</span></h2>
+        <p class="section-sub" data-i18n="int.sub">Sotuvlar 1C'ga, katalog va qoldiq TezSavdo'ga: ikki tomonlama almashinuv. Har yozuv o'z ID'si bilan keladi — qayta yuborish ham xavfsiz, dublikat bo'lmaydi.</p>
       </div>
       <div class="int-grid">
         <div data-reveal>
@@ -1214,7 +1214,7 @@ body.dm-body-fs{overflow:hidden}
           </div>
           <div class="flow-node">
             <span class="n-ico">MX</span>
-            <div><b>MXSell</b><span data-i18n="flow.mx">Savdo va ombor</span></div>
+            <div><b>TezSavdo</b><span data-i18n="flow.mx">Savdo va ombor</span></div>
           </div>
           <div class="flow-legend">
             <span><i></i> <span data-i18n="flow.legend1">Sotuv, qaytarish, qarz</span></span>
@@ -1324,7 +1324,7 @@ body.dm-body-fs{overflow:hidden}
         </details>
         <details>
           <summary data-i18n="q2">1C bilan qanday bog'lanadi?</summary>
-          <div class="a" data-i18n="a2">Ikki tomonlama API orqali: 1C katalog, narx va qoldiqni yuboradi; MXSell sotuv, qaytarish va qarzlarni 1C'ga yetkazadi. Har yozuv external_id bilan keladi, shuning uchun qayta yuborish xavfsiz.</div>
+          <div class="a" data-i18n="a2">Ikki tomonlama API orqali: 1C katalog, narx va qoldiqni yuboradi; TezSavdo sotuv, qaytarish va qarzlarni 1C'ga yetkazadi. Har yozuv external_id bilan keladi, shuning uchun qayta yuborish xavfsiz.</div>
         </details>
         <details>
           <summary data-i18n="q3">Qaysi qurilmalarda ishlaydi?</summary>
@@ -1355,7 +1355,7 @@ body.dm-body-fs{overflow:hidden}
       <div class="section-head" data-reveal>
         <span class="section-label" data-i18n="mijoz.label">Mijozlar uchun</span>
         <h2 class="section-title" data-i18n-html="mijoz.title">Do'koningiz endi <span class="accent">mijoz cho'ntagida.</span></h2>
-        <p class="section-sub" data-i18n="mijoz.sub">Mijoz telefoni bilan kiradi, katalogdan buyurtma beradi, tarixini kuzatadi. Kuryer manzilni ochib yetkazadi — hammasi MXSell ichida.</p>
+        <p class="section-sub" data-i18n="mijoz.sub">Mijoz telefoni bilan kiradi, katalogdan buyurtma beradi, tarixini kuzatadi. Kuryer manzilni ochib yetkazadi — hammasi TezSavdo ichida.</p>
       </div>
       <div class="mijoz-grid" data-reveal>
         <ol class="mijoz-steps">
@@ -1365,7 +1365,7 @@ body.dm-body-fs{overflow:hidden}
         </ol>
         <div class="mijoz-app">
           <div class="mijoz-app-card">
-            <div class="mijoz-app-head"><span class="mijoz-mark" aria-hidden="true">MX</span><div><b>MXSell</b><span data-i18n="mijoz.appsub">mijoz ilovasi</span></div></div>
+            <div class="mijoz-app-head"><span class="mijoz-mark" aria-hidden="true">MX</span><div><b>TezSavdo</b><span data-i18n="mijoz.appsub">mijoz ilovasi</span></div></div>
             <p data-i18n="mijoz.appdesc">Korporativ mijozlar uchun ham: xodimlar, o'z yetkazib beruvchilari va buyurtmalar tarixi.</p>
             <div class="mijoz-stores">
               <a class="store-badge" href="https://play.google.com/store/apps/details?id=uz.mxsoft.mxsell" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.5c-.5.8-.8 1.7-1 2.7L2.3 10c-.2 1.2.4 2.4 1.4 3 .9.6 2.1.7 3.2.3.4-.1.7-.3 1-.6.5.8 1.2 1.4 2.1 1.8.9-.4 1.6-1 2.1-1.8.3.3.6.5 1 .6 1.1.4 2.3.3 3.2-.3 1-.6 1.6-1.8 1.4-3l-.7-3.8c-.2-1-.5-1.9-1-2.7L4 3.5Z"/><path d="M3.6 12.2v6.3a2 2 0 0 0 2 2h12.8a2 2 0 0 0 2-2v-6.3"/></svg><span><small data-i18n="mijoz.download">Yuklab olish</small>Google Play</span></a>
@@ -1417,7 +1417,7 @@ body.dm-body-fs{overflow:hidden}
         <div class="foot-h" data-i18n="foot.product">Mahsulot</div>
         <div class="foot-links">
           <a href="#mahsulot" data-i18n="foot.kassa">NaqdSavdo Kassa</a>
-          <a href="#mahsulot" data-i18n="foot.admin">MXSell Retail</a>
+          <a href="#mahsulot" data-i18n="foot.admin">TezSavdo Retail</a>
           <a href="#mahsulot" data-i18n="foot.label">MXManager</a>
           <a href="#demo-market" data-i18n="nav.demo">3D Demo</a>
         </div>
@@ -1461,7 +1461,7 @@ body.dm-body-fs{overflow:hidden}
     uz: {},
     ru: {
       "nav.products":"Продукты","nav.cases":"Применение","nav.modules":"Возможности","nav.integration":"1С","nav.roles":"Роли","nav.faq":"Вопросы","nav.start":"Запуск","nav.admin":"Админ-панель",
-      "hero.label":"Платформа MXSell",
+      "hero.label":"Платформа TezSavdo",
       "hero.t1":"Продажи, склад","hero.t2":"и 1С —","hero.t3":"в одной системе.",
       "hero.sub":"Касса, остатки, 1С и этикетки — одна платформа для ежедневной работы. Без интернета продажи не останавливаются; при подключении всё синхронизируется само. А ваши клиенты входят по телефону и заказывают из вашего каталога.",
       "hero.cta1":"Смотреть платформу","hero.cta2":"Интеграция 1С","hero.cta3":"Кабинет клиента",
@@ -1475,7 +1475,7 @@ body.dm-body-fs{overflow:hidden}
       "p1.tag":"Кассовая программа","p1.name":"NaqdSavdo Касса",
       "p1.desc":"Касса offline-first: продажи не зависят от интернета. Чек, фискальный и маркировка — просто для кассира, точно для отчётов.",
       "p1.b1":"Чеки, платежи и возвраты; наличные, карта, перевод, бонус, долг","p1.b2":"Фискальный модуль (E-POS) и маркировка DataMatrix","p1.b3":"Весы, PLU и штрихкоды","p1.b4":"Офлайн-очередь — отправка при подключении","p1.b5":"Смены, X/Z-отчёты и кассовые станции","p1.b6":"Один сценарий на Windows и Android","p1.note":"Для кого: кассир, продавец и менеджер филиала.",
-      "p2.tag":"Админ-панель","p2.name":"MXSell Retail","p2.desc":"Склад, цены, сотрудники и отчёты — на одном экране, по филиалам.",
+      "p2.tag":"Админ-панель","p2.name":"TezSavdo Retail","p2.desc":"Склад, цены, сотрудники и отчёты — на одном экране, по филиалам.",
       "p2.b1":"Остатки и история движений: приход, расход, перемещение, ревизия","p2.b2":"Цены, акции и правила скидок","p2.b3":"Клиенты, долги и история платежей","p2.b4":"Отчёты, аналитика и экспорт Excel","p2.note":"Для кого: руководитель, менеджер, кладовщик и бухгалтер.",
       "p3.tag":"Этикетки","p3.name":"MXManager","p3.desc":"Настольный помощник для этикеток и весов — шаблоны, PLU и очередь товаров без штрихкода.",
       "p3.b1":"Шаблоны этикеток и живой предпросмотр","p3.b2":"PLU весов и проверка","p3.b3":"Очередь товаров без штрихкода","p3.note":"Для кого: кладовщик и сотрудник торговой точки.",
@@ -1509,8 +1509,8 @@ body.dm-body-fs{overflow:hidden}
       "m3.i4t":"Отчёты","m3.i4d":"Продажи, остатки, кассиры, периоды; Excel.",
       "m3.i5t":"Синхронизация 1С","m3.i5d":"Каталог, цены, остатки и продажи — двусторонне.",
       "m3.i6t":"Аудит","m3.i6d":"История изменений; очистки — в отдельном аудите.",
-      "int.label":"Интеграция 1С","int.title":"1С и MXSell — <span class='accent'>на одном языке.</span>",
-      "int.sub":"Продажи в 1С, каталог и остатки в MXSell: двусторонний обмен. Каждая запись со своим ID — повторная отправка безопасна, дублей нет.",
+      "int.label":"Интеграция 1С","int.title":"1С и TezSavdo — <span class='accent'>на одном языке.</span>",
+      "int.sub":"Продажи в 1С, каталог и остатки в TezSavdo: двусторонний обмен. Каждая запись со своим ID — повторная отправка безопасна, дублей нет.",
       "int.i1":"Продажи, возвраты и долги — в 1С","int.i2":"Каталог и товары — из 1С","int.i3":"Цены и остатки — из 1С","int.i4":"Клиенты и контрагенты — в обе стороны",
       "int.i5":"Идемпотентность по `external_id`: повторная отправка не создаёт дубль","int.i6":"Режим остатков: `apply_stock` — управляет 1С (STOCK отдельно или вместе с продажей)",
       "flow.onec":"Источник учёта","flow.mx":"Продажи и склад","flow.auto":"автоматически","flow.legend1":"Продажи, возвраты, долги","flow.legend2":"Каталог, цены, остатки",
@@ -1533,7 +1533,7 @@ body.dm-body-fs{overflow:hidden}
       "st3.t":"Запуск","st3.d":"Кассы начинают работу; синхронизация идёт в фоне автоматически.",
       "faq.label":"Вопросы","faq.title":"Частые <span class='accent'>вопросы.</span>",
       "q1":"Касса работает без интернета?","a1":"Да. Продажи идут офлайн: чеки и остатки хранятся локально, при подключении очередь отправляется автоматически. Записи идемпотентны — повторная отправка не создаёт дубль.",
-      "q2":"Как связана с 1С?","a2":"Через двусторонний API: 1С отправляет каталог, цены и остатки; MXSell передаёт продажи, возвраты и долги. Каждая запись с external_id — повторная отправка безопасна.",
+      "q2":"Как связана с 1С?","a2":"Через двусторонний API: 1С отправляет каталог, цены и остатки; TezSavdo передаёт продажи, возвраты и долги. Каждая запись с external_id — повторная отправка безопасна.",
       "q3":"На каких устройствах работает?","a3":"Касса — на Windows и Android; админ-панель — в браузере. Весы, фискальный модуль и принтер этикеток работают вместе с кассой.",
       "q4":"А если несколько филиалов?","a4":"У каждого филиала свой склад, кассы и сотрудники; руководство видит все филиалы в одной панели. Граница филиала сохраняется на уровне данных.",
       "q5":"Как проверяется и восстанавливается остаток?","a5":"Каждое движение попадает в историю. Ревизия позволяет ввести подсчитанное количество; можно сравнить с остатком 1С и увидеть расхождения. Очистки остаются в отдельном аудите.",
@@ -1541,12 +1541,12 @@ body.dm-body-fs{overflow:hidden}
       "q7":"Как клиенты заказывают?","a7":"Клиент входит по номеру телефона (SMS-код), собирает корзину из каталога компании и оформляет заказ. После подтверждения в вашей панели заказ становится продажей и долгом; курьер открывает адрес в Google Maps и доставляет.",
       "cta.title":"Начните сегодня. <span class='accent'>Завтра отчёт готов.</span>","cta.sub":"Единая точка входа для кассы и офиса. Управляйте филиалами, складом и сотрудниками в админ-панели.","cta.btn":"Войти в админ-панель","cta.btn2":"Смотреть продукты","cta.note":"Админ-панель — с существующим аккаунтом.",
       "foot.desc":"Единая платформа для кассы, склада и 1С. Продукт MX-Soft.","foot.product":"Продукт","foot.platform":"Платформа","foot.enter":"Вход",
-      "foot.kassa":"NaqdSavdo Касса","foot.admin":"MXSell Retail","foot.label":"MXManager","foot.made":"Сделано в Узбекистане","a11y.skip":"Перейти к содержимому",
-      "nav.customer":"Клиентам","mijoz.label":"Для клиентов","mijoz.title":"Ваш магазин теперь <span class='accent'>в кармане клиента.</span>","mijoz.sub":"Клиент входит по номеру телефона, заказывает из каталога и следит за историей. Курьер открывает адрес и доставляет — всё внутри MXSell.","mijoz.s1t":"Вход по телефону","mijoz.s1d":"Подтверждение по SMS-коду — пароли не нужны.","mijoz.s2t":"Заказ","mijoz.s2d":"Каталог компании, корзина и комментарий — за две минуты.","mijoz.s3t":"Доставка","mijoz.s3d":"Курьер открывает адрес в Google Maps, статус обновляется.","mijoz.appsub":"приложение для клиентов","mijoz.appdesc":"И для корпоративных клиентов: сотрудники, свои поставщики и история заказов.","mijoz.download":"Скачать","mijoz.btn":"Войти в веб-кабинет","mijoz.f1t":"Вход без пароля","mijoz.f1d":"Телефон и SMS-код — аккаунт создаётся сам.","mijoz.f2t":"Каталог и заказ","mijoz.f2d":"Живой каталог компании, цены и корзина.","mijoz.f3t":"История заказов","mijoz.f3d":"Статус и состав каждого заказа сохраняются.","mijoz.f4t":"Курьер и адрес","mijoz.f4d":"Доставка через Google Maps, статус обновляется.","mijoz.f5t":"Корпоративный аккаунт","mijoz.f5d":"Список сотрудников и своих поставщиков.","mijoz.f6t":"Долг и счёт","mijoz.f6d":"Подтверждённый заказ записывается как долг (DEBT).",
+      "foot.kassa":"NaqdSavdo Касса","foot.admin":"TezSavdo Retail","foot.label":"MXManager","foot.made":"Сделано в Узбекистане","a11y.skip":"Перейти к содержимому",
+      "nav.customer":"Клиентам","mijoz.label":"Для клиентов","mijoz.title":"Ваш магазин теперь <span class='accent'>в кармане клиента.</span>","mijoz.sub":"Клиент входит по номеру телефона, заказывает из каталога и следит за историей. Курьер открывает адрес и доставляет — всё внутри TezSavdo.","mijoz.s1t":"Вход по телефону","mijoz.s1d":"Подтверждение по SMS-коду — пароли не нужны.","mijoz.s2t":"Заказ","mijoz.s2d":"Каталог компании, корзина и комментарий — за две минуты.","mijoz.s3t":"Доставка","mijoz.s3d":"Курьер открывает адрес в Google Maps, статус обновляется.","mijoz.appsub":"приложение для клиентов","mijoz.appdesc":"И для корпоративных клиентов: сотрудники, свои поставщики и история заказов.","mijoz.download":"Скачать","mijoz.btn":"Войти в веб-кабинет","mijoz.f1t":"Вход без пароля","mijoz.f1d":"Телефон и SMS-код — аккаунт создаётся сам.","mijoz.f2t":"Каталог и заказ","mijoz.f2d":"Живой каталог компании, цены и корзина.","mijoz.f3t":"История заказов","mijoz.f3d":"Статус и состав каждого заказа сохраняются.","mijoz.f4t":"Курьер и адрес","mijoz.f4d":"Доставка через Google Maps, статус обновляется.","mijoz.f5t":"Корпоративный аккаунт","mijoz.f5d":"Список сотрудников и своих поставщиков.","mijoz.f6t":"Долг и счёт","mijoz.f6d":"Подтверждённый заказ записывается как долг (DEBT).",
       "nav.demo":"3D-демо","hero.ctaDemo":"3D-магазин (демо)",
       "dm.label":"Интерактивное 3D-демо · 120 FPS","dm.title":"Зайдите в 3D-супермаркет — <span class='accent'>проверьте кассу вживую.</span>",
       "dm.sub":"Вращайте 3D-полки на 360°, нажимайте на товары или сканируйте штрихкод: товар летит в корзину, весы считают PLU, печатается фискальный чек E-POS и уходит в 1С.",
-      "dm.camWalk":"Прогулка 3D","dm.camAll":"Общий зал","dm.cam1":"01 · Молоко и напитки","dm.cam2":"02 · Чай и бакалея","dm.cam3":"03 · Пекарня и весы PLU","dm.cam4":"04 · Касса MXSell",
+      "dm.camWalk":"Прогулка 3D","dm.camAll":"Общий зал","dm.cam1":"01 · Молоко и напитки","dm.cam2":"02 · Чай и бакалея","dm.cam3":"03 · Пекарня и весы PLU","dm.cam4":"04 · Касса TezSavdo",
       "dm.startBtn":"Запустить 3D-магазин","dm.hint":"Вращайте на 360° мышью или пальцем · Нажмите на товар для добавления · WASD или экранные кнопки — ходьба",
       "dm.fsBtn":"На весь экран","dm.fsExit":"Свернуть","dm.fpsLock":"Управление мышью","dm.look":"Мышь",
       "dm.basket":"Корзина","dm.trolley":"Тележка","dm.carryToggle":"Корзина или тележка",
@@ -1562,7 +1562,7 @@ body.dm-body-fs{overflow:hidden}
     },
     en: {
       "nav.products":"Products","nav.cases":"Use cases","nav.modules":"Capabilities","nav.integration":"1C","nav.roles":"Roles","nav.faq":"FAQ","nav.start":"Get started","nav.admin":"Admin panel",
-      "hero.label":"The MXSell platform",
+      "hero.label":"The TezSavdo platform",
       "hero.t1":"Sales, stock","hero.t2":"and 1C —","hero.t3":"in one system.",
       "hero.sub":"Checkout, stock, 1C and labels — one platform for daily work. Sales don't stop without internet; everything syncs itself once connected. Your customers sign in by phone and order from your catalog.",
       "hero.cta1":"Explore the platform","hero.cta2":"1C integration","hero.cta3":"Customer cabinet",
@@ -1576,7 +1576,7 @@ body.dm-body-fs{overflow:hidden}
       "p1.tag":"POS app","p1.name":"NaqdSavdo POS",
       "p1.desc":"Offline-first checkout: sales don't depend on the internet. Receipts, fiscal and marking — simple for the cashier, exact for reports.",
       "p1.b1":"Receipts, payments and returns; cash, card, transfer, bonus, debt","p1.b2":"Fiscal module (E-POS) and DataMatrix marking","p1.b3":"Scales, PLU and barcodes","p1.b4":"Offline queue — syncs when connected","p1.b5":"Shifts, X/Z reports and till stations","p1.b6":"The same flow on Windows and Android","p1.note":"For: cashier, salesperson and branch manager.",
-      "p2.tag":"Admin panel","p2.name":"MXSell Retail","p2.desc":"Stock, prices, staff and reports — one screen, across branches.",
+      "p2.tag":"Admin panel","p2.name":"TezSavdo Retail","p2.desc":"Stock, prices, staff and reports — one screen, across branches.",
       "p2.b1":"Stock and movement history: income, write-off, transfer, audit","p2.b2":"Prices, promotions and discount rules","p2.b3":"Customers, debts and payment history","p2.b4":"Reports, analytics and Excel export","p2.note":"For: owner, manager, storekeeper and accountant.",
       "p3.tag":"Labels","p3.name":"MXManager","p3.desc":"Desktop companion for labels and scales — templates, PLU and a no-barcode queue.",
       "p3.b1":"Label templates and live preview","p3.b2":"Scale PLU and checks","p3.b3":"No-barcode product queue","p3.note":"For: storekeeper and store staff.",
@@ -1610,8 +1610,8 @@ body.dm-body-fs{overflow:hidden}
       "m3.i4t":"Reports","m3.i4d":"Sales, stock, cashiers, periods; Excel.",
       "m3.i5t":"1C sync","m3.i5d":"Catalog, prices, stock and sales — two-way.",
       "m3.i6t":"Audit","m3.i6d":"History of changes; purges are kept in a separate audit.",
-      "int.label":"1C integration","int.title":"1C and MXSell — <span class='accent'>the same language.</span>",
-      "int.sub":"Sales to 1C, catalog and stock to MXSell: two-way exchange. Every record carries its own ID — resending is safe, no duplicates.",
+      "int.label":"1C integration","int.title":"1C and TezSavdo — <span class='accent'>the same language.</span>",
+      "int.sub":"Sales to 1C, catalog and stock to TezSavdo: two-way exchange. Every record carries its own ID — resending is safe, no duplicates.",
       "int.i1":"Sales, returns and debts — to 1C","int.i2":"Catalog and products — from 1C","int.i3":"Prices and stock — from 1C","int.i4":"Customers and contractors — both ways",
       "int.i5":"Idempotency by `external_id`: resending never creates a duplicate","int.i6":"Stock mode: `apply_stock` — 1C decides (STOCK separately or with the sale)",
       "flow.onec":"Accounting source","flow.mx":"Sales and stock","flow.auto":"automatic","flow.legend1":"Sales, returns, debt","flow.legend2":"Catalog, prices, stock",
@@ -1634,7 +1634,7 @@ body.dm-body-fs{overflow:hidden}
       "st3.t":"Go live","st3.d":"Tills start working; sync continues automatically in the background.",
       "faq.label":"FAQ","faq.title":"Frequently asked <span class='accent'>questions.</span>",
       "q1":"Does the POS work without internet?","a1":"Yes. Sales continue offline: receipts and stock stay local; the queue syncs automatically once connected. Records are idempotent — resending never duplicates.",
-      "q2":"How does it connect to 1C?","a2":"Through a two-way API: 1C sends catalog, prices and stock; MXSell delivers sales, returns and debts. Every record has an external_id, so resending is safe.",
+      "q2":"How does it connect to 1C?","a2":"Through a two-way API: 1C sends catalog, prices and stock; TezSavdo delivers sales, returns and debts. Every record has an external_id, so resending is safe.",
       "q3":"Which devices are supported?","a3":"The POS runs on Windows and Android; the admin panel runs in a browser. Scales, the fiscal module and the label printer work alongside the till.",
       "q4":"What about multiple branches?","a4":"Each branch has its own warehouse, tills and staff; management sees all branches in one panel. Branch boundaries are enforced at the data level.",
       "q5":"How is stock verified and restored?","a5":"Every movement is logged. An inventory audit lets you enter the counted quantity; you can compare with 1C and see discrepancies. Purges remain in a separate audit.",
@@ -1642,12 +1642,12 @@ body.dm-body-fs{overflow:hidden}
       "q7":"How do customers order?","a7":"A customer signs in by phone (SMS code), builds a cart from the company catalog and places an order. Once confirmed in your panel, the order becomes a sale and debt; the courier opens the address in Google Maps and delivers.",
       "cta.title":"Start today. <span class='accent'>The report is ready tomorrow.</span>","cta.sub":"One entry point for the till and the office. Manage branches, stock and staff in the admin panel.","cta.btn":"Enter admin panel","cta.btn2":"Explore products","cta.note":"Admin panel — with your existing account.",
       "foot.desc":"One platform for checkout, stock and 1C. An MX-Soft product.","foot.product":"Product","foot.platform":"Platform","foot.enter":"Entry",
-      "foot.kassa":"NaqdSavdo POS","foot.admin":"MXSell Retail","foot.label":"MXManager","foot.made":"Made in Uzbekistan","a11y.skip":"Skip to content",
-      "nav.customer":"Customers","mijoz.label":"For customers","mijoz.title":"Your store now lives <span class='accent'>in the customer's pocket.</span>","mijoz.sub":"Customers sign in with their phone, order from the catalog and follow the history. The courier opens the address and delivers — all inside MXSell.","mijoz.s1t":"Sign in by phone","mijoz.s1d":"SMS-code confirmation — no passwords to remember.","mijoz.s2t":"Place an order","mijoz.s2d":"Company catalog, cart and a note — in two minutes.","mijoz.s3t":"Delivery","mijoz.s3d":"The courier opens the address in Google Maps and updates the status.","mijoz.appsub":"customer app","mijoz.appdesc":"For corporate customers too: staff, their own suppliers and order history.","mijoz.download":"Download","mijoz.btn":"Open the web cabinet","mijoz.f1t":"Passwordless sign-in","mijoz.f1d":"Phone and SMS code — the account creates itself.","mijoz.f2t":"Catalog and ordering","mijoz.f2d":"The company's live catalog, prices and cart.","mijoz.f3t":"Order history","mijoz.f3d":"Status and contents of every order are kept.","mijoz.f4t":"Courier and address","mijoz.f4d":"Delivery via Google Maps, status updates.","mijoz.f5t":"Corporate account","mijoz.f5d":"A list of staff and your own suppliers.","mijoz.f6t":"Debt and balance","mijoz.f6d":"A confirmed order is recorded as debt (DEBT).",
+      "foot.kassa":"NaqdSavdo POS","foot.admin":"TezSavdo Retail","foot.label":"MXManager","foot.made":"Made in Uzbekistan","a11y.skip":"Skip to content",
+      "nav.customer":"Customers","mijoz.label":"For customers","mijoz.title":"Your store now lives <span class='accent'>in the customer's pocket.</span>","mijoz.sub":"Customers sign in with their phone, order from the catalog and follow the history. The courier opens the address and delivers — all inside TezSavdo.","mijoz.s1t":"Sign in by phone","mijoz.s1d":"SMS-code confirmation — no passwords to remember.","mijoz.s2t":"Place an order","mijoz.s2d":"Company catalog, cart and a note — in two minutes.","mijoz.s3t":"Delivery","mijoz.s3d":"The courier opens the address in Google Maps and updates the status.","mijoz.appsub":"customer app","mijoz.appdesc":"For corporate customers too: staff, their own suppliers and order history.","mijoz.download":"Download","mijoz.btn":"Open the web cabinet","mijoz.f1t":"Passwordless sign-in","mijoz.f1d":"Phone and SMS code — the account creates itself.","mijoz.f2t":"Catalog and ordering","mijoz.f2d":"The company's live catalog, prices and cart.","mijoz.f3t":"Order history","mijoz.f3d":"Status and contents of every order are kept.","mijoz.f4t":"Courier and address","mijoz.f4d":"Delivery via Google Maps, status updates.","mijoz.f5t":"Corporate account","mijoz.f5d":"A list of staff and your own suppliers.","mijoz.f6t":"Debt and balance","mijoz.f6d":"A confirmed order is recorded as debt (DEBT).",
       "nav.demo":"3D Demo","hero.ctaDemo":"3D Virtual store",
       "dm.label":"Interactive 3D Demo · 120 FPS","dm.title":"Step inside the 3D supermarket — <span class='accent'>test the POS live.</span>",
       "dm.sub":"Rotate the 3D shelves 360°, click any item or scan a barcode: products fly into the basket, scales compute PLU weight, an E-POS fiscal receipt prints and syncs to 1C.",
-      "dm.camWalk":"3D Walk","dm.camAll":"Store overview","dm.cam1":"01 · Dairy and drinks","dm.cam2":"02 · Tea and grocery","dm.cam3":"03 · Bakery and PLU","dm.cam4":"04 · MXSell POS",
+      "dm.camWalk":"3D Walk","dm.camAll":"Store overview","dm.cam1":"01 · Dairy and drinks","dm.cam2":"02 · Tea and grocery","dm.cam3":"03 · Bakery and PLU","dm.cam4":"04 · TezSavdo POS",
       "dm.startBtn":"Launch 3D supermarket","dm.hint":"Drag to orbit 360° · Click any product on the shelf to add · Walk with WASD or the on-screen D-pad",
       "dm.fsBtn":"Fullscreen","dm.fsExit":"Exit fullscreen","dm.fpsLock":"Mouse look","dm.look":"Mouse",
       "dm.basket":"Basket","dm.trolley":"Trolley","dm.carryToggle":"Basket or trolley",
@@ -1663,9 +1663,9 @@ body.dm-body-fs{overflow:hidden}
     }
   };
   var meta = {
-    uz:{title:"MXSell — do'kon uchun kassa, ombor va 1C dasturi", desc:"MXSell — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi."},
-    ru:{title:"MXSell — программа для магазина: касса, склад и 1С", desc:"MXSell — программа для магазина и торговой сети: касса, работающая без интернета, складской учёт, интеграция с 1С, этикетки, весы и приложение для клиентов."},
-    en:{title:"MXSell — retail POS, inventory and 1C integration", desc:"MXSell is retail software for shops and chains in Uzbekistan: an offline-first POS, inventory, two-way 1C integration, labels, scales and a customer ordering app."}
+    uz:{title:"TezSavdo — do'kon uchun kassa, ombor va 1C dasturi", desc:"TezSavdo — do'kon va savdo tarmog'i uchun dastur: internetsiz ishlaydigan kassa, ombor hisobi, 1C integratsiyasi, etiketka, tarozi va mijozlar ilovasi."},
+    ru:{title:"TezSavdo — программа для магазина: касса, склад и 1С", desc:"TezSavdo — программа для магазина и торговой сети: касса, работающая без интернета, складской учёт, интеграция с 1С, этикетки, весы и приложение для клиентов."},
+    en:{title:"TezSavdo — retail POS, inventory and 1C integration", desc:"TezSavdo is retail software for shops and chains in Uzbekistan: an offline-first POS, inventory, two-way 1C integration, labels, scales and a customer ordering app."}
   };
   var UZ = {};
   /* Server sahifani manzildagi tilda tayyor beradi (/ru, /en): qaysi til ekani va o'zbekcha matnlar shu yerda */

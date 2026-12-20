@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}MXSell Retail Admin{% endblock %}</title>
-<meta name="description" content="MXSell Retail — kompaniya savdosi, ombor va sinxronizatsiyani boshqarish paneli.">
+<title>{% block title %}TezSavdo Retail Admin{% endblock %}</title>
+<meta name="description" content="TezSavdo Retail — kompaniya savdosi, ombor va sinxronizatsiyani boshqarish paneli.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f5f6f7" id="metaTheme">
 <script>
@@ -890,7 +890,7 @@ html.is-embed .layout{display:block;min-height:0}html.is-embed body{background:v
   <aside class="sidebar" id="sidebar" aria-label="Bo'limlar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">MX</span>
-      <div>MXSell <span>Retail</span></div>
+      <div>TezSavdo <span>Retail</span></div>
       <button type="button" class="sb-toggle" id="sb-toggle" aria-label="Sidebarni yig'ish" aria-expanded="true" aria-controls="sidebar" title="Sidebarni yig'ish" onclick="sbToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
       <button type="button" class="nav-close" aria-label="Menyuni yopish" onclick="navOpen(false)">×</button>
     </div>
@@ -1193,7 +1193,7 @@ html.is-embed .layout{display:block;min-height:0}html.is-embed body{background:v
         <button type="button" class="nav-toggle" aria-label="Menyu" aria-controls="sidebar" aria-expanded="false" onclick="navOpen()">☰</button>
         <div class="tb-heading">
           <nav class="tb-crumb" aria-label="Joylashuv">
-            {% set brand = 'MXSell ' ~ (biz.brand if biz else 'Retail') %}
+            {% set brand = 'TezSavdo ' ~ (biz.brand if biz else 'Retail') %}
             {% if 'home' in allowed %}<a href="/retail-admin/">{{ brand }}</a>{% else %}<span>{{ brand }}</span>{% endif %}
             <span class="tb-slash" aria-hidden="true">/</span><span class="tb-here">{{ nav_crumb.name }}</span>
             {% if biz and biz.is_kitchen %}<span class="biz-chip" title="Kompaniya faoliyat turi: oshxona">Oshxona</span>{% endif %}{% if biz and biz.is_fitness %}<span class="biz-chip" title="Kompaniya faoliyat turi: fitnes zal">Fitnes</span>{% endif %}{% if biz and biz.is_clothing %}<span class="biz-chip" title="Kompaniya faoliyat turi: kiyim-kechak">Kiyim-kechak</span>{% endif %}{% if biz and biz.is_nasiya %}<span class="biz-chip" title="Kompaniya faoliyat turi: nasiya savdo">Nasiya savdo</span>{% endif %}{% if biz and biz.is_distribution %}<a class="biz-chip" href="/trade" title="Distribution 1C xodim paneli">Distribution 1C paneli →</a>{% endif %}{% if biz and biz.is_nasiya %}<a class="biz-chip" href="/trade" title="Nasiya savdo xodim paneli">Nasiya savdo paneli →</a>{% endif %}

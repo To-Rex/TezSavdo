@@ -195,7 +195,7 @@ bor (har valyutadagi qatorga yarim sent). Bekor qilish (storno) qarzni o'sha val
   to'lansa qo'shimcha: `received_currency`, `received_amount`, `received_rate` — kassaga amalda tushgan pul.
   Masalan dollar qarzi so'mda: `{"amount": 20, "currency": "USD", "received_currency": "UZS", "received_amount": 257000, "received_rate": 12850}`.
 
-## 7. 1C ga (MXSell → 1C)
+## 7. 1C ga (TezSavdo → 1C)
 
 Valyuta maydonlari **faqat valyuta ishlatilgan** hujjatda qo'shiladi — oddiy (so'mdagi) sotuv, qaytarish va to'lovning
 payload'i aynan avvalgidek.

@@ -1,4 +1,4 @@
-/* MXSell veb-kassa — MAGAZIN moslagichi (egasining talabi 2026-12-04: «magazin kassirlari uchun ham veb-kassa, kassa
+/* TezSavdo veb-kassa — MAGAZIN moslagichi (egasining talabi 2026-12-04: «magazin kassirlari uchun ham veb-kassa, kassa
  * dasturi singari to'liq funksionallik va sozlamalar bilan; kassir login-paroli bilan kirsa to'g'ri veb-kassaga»).
  *
  * Yadro (`webpos.js`) — ekran, savat, to'lov paneli, oynalar. Bu fayl uning ma'lumot manbai va do'kon qoidalarini
@@ -103,7 +103,7 @@
         if (this.p) return this.p;
         this.p = new Promise(function (res) {
           try {
-            var rq = indexedDB.open("mxsell-webpos", 1);
+            var rq = indexedDB.open("tezsavdo-webpos", 1);
             rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
             rq.onsuccess = function () { res(rq.result); };
             rq.onerror = function () { res(null); };
@@ -1465,7 +1465,7 @@
             row("To‘liq qayta yuklash", "Katalogni serverdan boshidan olish (ombor/narx shubhali bo‘lsa)", '<button type="button" class="wp-btn tonal rs-sm" data-sa="full">Qayta yuklash</button>') +
             row("Yuborilmagan sotuvlar", outbox().length ? outbox().length + " ta" : "yo‘q", '<button type="button" class="wp-btn tonal rs-sm" data-sa="outbox">Ochish</button>');
         } else {
-          html = '<div class="rs-about"><b>MXSell veb-kassa</b><p>Kassa dasturining brauzerdagi nusxasi: o‘sha API, o‘sha qoidalar. Sotuvlar, qaytarishlar, qarz va bonus serverda kassa dasturidagi kabi yoziladi.</p>' +
+          html = '<div class="rs-about"><b>TezSavdo veb-kassa</b><p>Kassa dasturining brauzerdagi nusxasi: o‘sha API, o‘sha qoidalar. Sotuvlar, qaytarishlar, qarz va bonus serverda kassa dasturidagi kabi yoziladi.</p>' +
             '<p class="rs-note">Qurilma: ' + esc(DEV) + "<br>Kassir: " + esc(prof ? fullName(prof) + " (" + prof.username + ")" : "") + "<br>Fiskal modul (E-POS), apparat printer va tarozini to‘g‘ridan-to‘g‘ri boshqarish — faqat kassa dasturida.</p></div>";
         }
         pane.innerHTML = html;

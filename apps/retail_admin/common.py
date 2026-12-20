@@ -2136,7 +2136,7 @@ DESKTOP_APP_TABS = [
              "Oshxona / restoran uchun desktop dastur; relizlari kassa va MXManager'nikidan alohida yuritiladi."},
     {"key": "mxbridge", "title": "MXBridge (yuz terminali)", "api": "GET /api/v1/app/version?app=mxbridge",
      "hint": "ZIP — `pyinstaller mxbridge.spec` natijasi (ichida MXBridge.exe). Zaldagi kompyuterga o'rnatiladi, "
-             "yuz terminali bilan MXSell backend orasidagi ko'prik (docs/FITNESS_FACE_TERMINAL.md). "
+             "yuz terminali bilan TezSavdo backend orasidagi ko'prik (docs/FITNESS_FACE_TERMINAL.md). "
              "O'zi ishga tushganda va bir necha soatda bir marta tekshiradi; yangilanish navbat bo'sh paytda almashadi."},
 ]
 def _desktop_app(value: str | None) -> str:

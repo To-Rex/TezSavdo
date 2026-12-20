@@ -52,7 +52,7 @@ class SupplierBalanceRow(BaseModel):
 
 
 class SupplierBalanceResponse(BaseModel):
-    id: int = Field(description="MXSell ichki id si.", examples=[15])
+    id: int = Field(description="TezSavdo ichki id si.", examples=[15])
     external_id: Optional[str] = Field(None, description="1C dagi kodi (`CUSTOMER.external_id`).", examples=["1C-C-700"])
     name: str = Field(examples=["MCHJ \"Ta'minot\""])
     phone_number: Optional[str] = Field(None, examples=["+998901112233"])

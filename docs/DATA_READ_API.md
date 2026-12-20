@@ -1,9 +1,9 @@
-# MXSell'dan ma'lumot olish — sodda qo'llanma
+# TezSavdo'dan ma'lumot olish — sodda qo'llanma
 
-Bu hujjat **1C (yoki boshqa tashqi tizim) MXSell'dagi ma'lumotlarni qanday o'qib olishini** tushuntiradi.
+Bu hujjat **1C (yoki boshqa tashqi tizim) TezSavdo'dagi ma'lumotlarni qanday o'qib olishini** tushuntiradi.
 
 Yonidagi hujjatlar:
-- [1C_RETAIL_API.md](1C_RETAIL_API.md) — **yozish**: 1C → MXSell yuklash (tovar, narx, qoldiq, mijoz...) va MXSell → 1C sotuvlar;
+- [1C_RETAIL_API.md](1C_RETAIL_API.md) — **yozish**: 1C → TezSavdo yuklash (tovar, narx, qoldiq, mijoz...) va TezSavdo → 1C sotuvlar;
 - [DATABASE_MAP.md](DATABASE_MAP.md) — **baza xaritasi**: jadvallar, bog'lanishlar, tozalash skriptlari.
 
 ---
@@ -11,12 +11,12 @@ Yonidagi hujjatlar:
 ## 1. Tizim qanday ishlaydi — bir qarashda
 
 ```
-1C  ⇄  MXSell server  ⇄  Do'kondagi POS kassalar
+1C  ⇄  TezSavdo server  ⇄  Do'kondagi POS kassalar
 ```
 
-- **1C** va **MXSell** — ikkita alohida tizim. Ikkalasida ham kompaniya va filiallar bor.
-- 1C MXSell'ga katalog **yuklaydi** (tovar, narx, qoldiq, mijoz...).
-- MXSell 1C'ga sotuv, qaytarish va qarz to'lovlarini **o'zi yuborib turadi**; 1C xohlasa istalgan ma'lumotni **o'zi tortib oladi** — bu hujjat ana shu "olish" haqida.
+- **1C** va **TezSavdo** — ikkita alohida tizim. Ikkalasida ham kompaniya va filiallar bor.
+- 1C TezSavdo'ga katalog **yuklaydi** (tovar, narx, qoldiq, mijoz...).
+- TezSavdo 1C'ga sotuv, qaytarish va qarz to'lovlarini **o'zi yuborib turadi**; 1C xohlasa istalgan ma'lumotni **o'zi tortib oladi** — bu hujjat ana shu "olish" haqida.
 
 **Ikkala tizimni bitta narsa bog'laydi — `external_id`, ya'ni 1C'ning o'z kodi.** 1C nima yuklagan bo'lsa (tovar "1732", ombor "002", mijoz "K-0001") — hamma javoblarda o'sha kod qaytadi. 1C hech narsani taxmin qilmaydi.
 
@@ -51,7 +51,7 @@ Shunda **bitta 1C hisobi** bilan barcha filiallarga yuboriladi — "qaysi hisobd
 | Item'da nima bor | Narx/ombor/kassa qaysi filialga tushadi |
 |---|---|
 | hech narsa | token egasining filiali (avvalgidek) |
-| `branch_id: 14` | MXSell ichki raqami (avvalgidek) |
+| `branch_id: 14` | TezSavdo ichki raqami (avvalgidek) |
 | `branch_external_id: "1"` | filialning 1C kodi — token filialidan ustun |
 
 Kod token kompaniyasi ichida qidiriladi: begona kompaniya filialining kodi `errors[]` ga tushadi, yozilmaydi. `STOCK` da bu kerak emas — u ombor kodi (`warehouse_external_id`) orqali keladi, ombor o'z filialini biladi. Batafsil: [1C_RETAIL_API.md](1C_RETAIL_API.md) 2.3, 2.5, 2.8, 2.9.
@@ -160,7 +160,7 @@ Tovar ichidagi narx qatori:
 
 ## 5. Sotuvlarni olish
 
-**Asosiy yo'l — o'zi keladi.** MXSell har sotuvni sizning qabul servisingizga (`ONEC_SYNC_URL`) avtomatik POST qiladi ([1C_RETAIL_API.md](1C_RETAIL_API.md), 3-bo'lim).
+**Asosiy yo'l — o'zi keladi.** TezSavdo har sotuvni sizning qabul servisingizga (`ONEC_SYNC_URL`) avtomatik POST qiladi ([1C_RETAIL_API.md](1C_RETAIL_API.md), 3-bo'lim).
 
 **Qo'shimcha yo'l — o'zingiz tortib olasiz:**
 
@@ -339,11 +339,11 @@ Faqat yuborilgan maydonlar o'zgaradi; `items[]`/`payments[]` berilsa to'liq alma
 | Faqat **qarzga** olganlari | `GET /api/v1/customers/15/sales?has_debt=true` |
 | Faqat **qarzsiz** (naqd/karta) olganlari | `GET /api/v1/customers/15/sales?has_debt=false` |
 | Qarz harakati (olgan / to'lagan) | `GET /api/v1/customers/15/transactions` |
-| **Yangi mijoz ochish** (avval 1C da, keyin MXSell da) | `POST /api/v1/customers/via-1c` |
+| **Yangi mijoz ochish** (avval 1C da, keyin TezSavdo da) | `POST /api/v1/customers/via-1c` |
 
 ### Yangi mijozni 1C orqali ochish
 
-Kassada yangi mijoz qo'shilganda uni **avval 1C da** ochib, 1C bergan kod bilan MXSell ga yozish kerak — shunda sotuvlar 1C da to'g'ri mijozga tushadi.
+Kassada yangi mijoz qo'shilganda uni **avval 1C da** ochib, 1C bergan kod bilan TezSavdo ga yozish kerak — shunda sotuvlar 1C da to'g'ri mijozga tushadi.
 
 ```
 POST /api/v1/customers/via-1c
@@ -359,7 +359,7 @@ Authorization: Bearer {token}
 }
 ```
 
-> Bu — MXSell API'sining **kiruvchi** formati (`client_name`, `phone`). 1C `add_client` ga ular **`name`** va **`phone_number`** nomlari bilan yuboriladi — takroriy eski nomlar yuborilmaydi.
+> Bu — TezSavdo API'sining **kiruvchi** formati (`client_name`, `phone`). 1C `add_client` ga ular **`name`** va **`phone_number`** nomlari bilan yuboriladi — takroriy eski nomlar yuborilmaydi.
 
 Server nima qiladi:
 
@@ -553,7 +553,7 @@ Mijozning joriy bonus qoldig'i avvalgidek `GET /customers/{id}/summary`.`bonus_b
 | Omborlar | `GET /api/v1/warehouses/` | `branch_id` |
 | Qoldiqlar | `GET /api/v1/warehouses/stocks` | `warehouse_id` yoki `warehouse_external_id` (ombor 1C kodi, masalan `?warehouse_external_id=003`; ko'rinadigan faol omborlarda yo'q kod — 404), `product_id`, `date_from` / `date_to` — faqat shu davrda o'zgargan qoldiqlar (oxirgi o'zgarish vaqti `updated_at`, hali o'zgarmaganida yaratilgan vaqt; `date_from` kiradi, `date_to` kirmaydi; vaqt zonasiz — server vaqti). `quantity` — joriy qoldiq. Masalan 1C oxirgi so'rovidan beri o'zgarganlarini oladi: `?date_from=2026-10-10T09:00:00`. Tartib — id bo'yicha |
 | Qoldiq harakatlari tarixi | `GET /api/v1/warehouses/stock-movements` | `warehouse_id`, `product_id`, `document_id` — 1C hujjati raqami bo'yicha aynan o'sha qatorlar |
-| Tovarni kod bo'yicha topish | `GET /api/v1/products/lookup/{code}` | shtrix-kod (asosiy/qo'shimcha), 1C kodi yoki MXSell id; **narxsiz tovar ham** topiladi (kassa dasturidagi omborchi kirimi uchun), faqat o'z kompaniyasi; `/by-barcode` esa avvalgidek faqat narxli tovarni beradi |
+| Tovarni kod bo'yicha topish | `GET /api/v1/products/lookup/{code}` | shtrix-kod (asosiy/qo'shimcha), 1C kodi yoki TezSavdo id; **narxsiz tovar ham** topiladi (kassa dasturidagi omborchi kirimi uchun), faqat o'z kompaniyasi; `/by-barcode` esa avvalgidek faqat narxli tovarni beradi |
 | Kassalar | `GET /api/v1/cashboxes/` | `branch_id`, `is_active`. Javobda `id`, `name`, `type` (`CASH` / `CARD` / `TRANSFER` / `OTHER`; eski kassada `null` — tur belgilanmagan, nomidan taxmin qilinmaydi, admin panel «Kassalar» yoki `PUT /cashboxes/{id}` `{"type": "CARD"}` bilan belgilanadi), `is_active`, `branch_id` (`null` — umumiy, hamma filial uchun), `branch_external_id`, `sort_order`. Smena/X hisobotidagi `by_cashbox[].type` bilan bir xil lug'at |
 | Kassalar tartibi | `POST /api/v1/cashboxes/reorder` `{"ids": [3,1,2]}` | ro'yxat `sort_order` (keyin id) bo'yicha keladi; admin panel «Kassalar» sahifasida ↑↓ va o'rin raqami bilan ham o'zgartiriladi; kassa dasturi to'lov maydonlarini shu tartibda ko'rsatadi |
 | Filiallar | `GET /api/v1/branches/` | — |

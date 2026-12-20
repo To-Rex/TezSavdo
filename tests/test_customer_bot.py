@@ -491,7 +491,7 @@ class CustomerBotTests(unittest.IsolatedAsyncioTestCase):
         from fastapi import HTTPException
 
         await self.own_bot()
-        # 1) Yangi raqam, 1C sozlanmagan — MXSell da yangi mijoz (Telegram ismi bilan)
+        # 1) Yangi raqam, 1C sozlanmagan — TezSavdo da yangi mijoz (Telegram ismi bilan)
         await self.update(self.tid, self.msg(2101, "/start"))
         await self.update(self.tid, self.contact(2101, "+998935550001", first="Vali", last="Karimov"))
         link = await self.link(self.tid, 2101)

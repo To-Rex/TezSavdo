@@ -1,7 +1,7 @@
 {% extends "retail_admin/base.html" %}
 {% set own_head = true %}
 {% from "retail_admin/_services_kit.html" import sx_styles, sx_icon %}
-{% block title %}Umumiy SMS shlyuzi — MXSell Retail{% endblock %}
+{% block title %}Umumiy SMS shlyuzi — TezSavdo Retail{% endblock %}
 {% block heading %}Umumiy SMS shlyuzi{% endblock %}
 {% block content %}
 {% include "retail_admin/_marketing.html" %}
@@ -115,7 +115,7 @@
       {% if on %}
       <form method="post" action="/retail-admin/sms/global/test" class="sx-form">
         <div><label for="sms-test-phone">Telefon *</label><input id="sms-test-phone" name="phone" required placeholder="+998 90 123 45 67" inputmode="tel" autocomplete="tel"></div>
-        <div><label for="sms-test-text">Matn</label><textarea name="text" id="sms-test-text" rows="3" maxlength="1000" placeholder="MXSell: umumiy SMS shlyuzi sinovi."></textarea>
+        <div><label for="sms-test-text">Matn</label><textarea name="text" id="sms-test-text" rows="3" maxlength="1000" placeholder="TezSavdo: umumiy SMS shlyuzi sinovi."></textarea>
           <div class="sms-counter"><span><b id="sms-test-len">0</b> belgi</span><span><b id="sms-test-seg">1</b> segment</span></div></div>
         <div class="sx-foot"><button type="submit">Yuborish</button><span class="muted">Haqiqiy SMS — limitdan hisoblanadi. Natija pastdagi jurnalda.</span></div>
       </form>

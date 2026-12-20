@@ -58,7 +58,7 @@ class NetworkInterface(BaseModel):
 class SystemInfo(BaseModel):
     """Server haqida umumiy ma'lumot."""
 
-    hostname: str = Field(description="Server nomi.", examples=["mxsell-prod-1"])
+    hostname: str = Field(description="Server nomi.", examples=["tezsavdo-prod-1"])
     os_name: str = Field(description="Operatsion tizim.", examples=["Linux"])
     os_version: str = Field(description="OT versiyasi (kernel).", examples=["#1 SMP PREEMPT_DYNAMIC Ubuntu 6.8.0-45-generic"])
     architecture: str = Field(description="Arxitektura.", examples=["x86_64"])

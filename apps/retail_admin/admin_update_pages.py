@@ -77,7 +77,7 @@ async def customer_update(
                     client_name=customer.name,
                     phone=customer.phone_number,
                     address=customer.address,
-                    comment="MXSell admin panel: mijoz tahrirlandi",
+                    comment="TezSavdo admin panel: mijoz tahrirlandi",
                     company=company,
                     kind=kind,
                     role=role,

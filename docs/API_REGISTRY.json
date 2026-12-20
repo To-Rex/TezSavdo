@@ -5,7 +5,7 @@
   "hidden": 39,
   "ops": 707
  },
- "digest": "a6f973abef33fa2cd1a0656e574931101326f38a",
+ "digest": "4f5efd302f87e529cbe3525a091926513767b3c1",
  "entities": {
   "BRANCH": {
    "digest": "688db46f5abd5ff051211039f867cab755d88e4c",
@@ -49,7 +49,7 @@
    "title": "To'plamni sochib yuborish"
   },
   "CASHBOX": {
-   "digest": "0af429615b5746ec2d5749fb978f2d4598c9cb9e",
+   "digest": "e2b2239d33ced4a3352584fdb91e9c462cc344b1",
    "keys": [
     "external_id",
     "name",
@@ -110,7 +110,7 @@
    "title": "Valyuta kursi"
   },
   "CUSTOMER": {
-   "digest": "d7e7c1bf055a015d241b5d52b088c3eeac5dd278",
+   "digest": "d336d010ece9eefcf146f12cf80ba02c3fb060fd",
    "keys": [
     "external_id",
     "name",
@@ -207,7 +207,7 @@
    "title": "Narx"
   },
   "PRODUCT": {
-   "digest": "93b1310f129cd82859a67830e0bfb1f0f6af8ba3",
+   "digest": "21eb382c0fe0cec37a5e13474dc0c13b958fe079",
    "keys": [
     "external_id",
     "name",
@@ -257,7 +257,7 @@
    "title": "Tovar tamg'alari (nasiya)"
   },
   "PROMOTION": {
-   "digest": "6a7d6e4621363338a8fb91b40443f89095b61dc0",
+   "digest": "b996d54bc4fafac2928a47e67a15850c7c43adb9",
    "keys": [
     "external_id",
     "name",
@@ -294,7 +294,7 @@
    "title": "Aksiya"
   },
   "RETURN_CANCEL": {
-   "digest": "cb0f7e9e51d71e1892edb3fc286dc5f518dde40d",
+   "digest": "3928361f2dc3958e0b401fc8c14321bd2ff8a52c",
    "keys": [
     "external_id",
     "branch_external_id",
@@ -310,7 +310,7 @@
    "title": "Qaytarishni bekor qilish (storno)"
   },
   "SALE": {
-   "digest": "40c6e8fe68e2ff4fc4219b3c7d082254c99b2d3a",
+   "digest": "3c067bd60e9f1748f575f10b07cfb19e88cee25e",
    "keys": [
     "external_id",
     "branch_external_id",
@@ -329,11 +329,11 @@
     "PATCH",
     "DELETE"
    ],
-   "purpose": "1C'da allaqachon bo'lgan sotuvlarni MXSell bazasiga ko'chirish — hisobot va analitikada ko'rinadi. `external_id` bo'yicha idempotent: qayta yuborilgan sotuv dublikat bo'lmaydi.",
+   "purpose": "1C'da allaqachon bo'lgan sotuvlarni TezSavdo bazasiga ko'chirish — hisobot va analitikada ko'rinadi. `external_id` bo'yicha idempotent: qayta yuborilgan sotuv dublikat bo'lmaydi.",
    "title": "Sotuvni import qilish (1C'dan tarixiy)"
   },
   "SALE_CANCEL": {
-   "digest": "c4d8a3c41c5f8839f11461867533e9b14b5f2d96",
+   "digest": "0980b0687f38ab7885b2d5141fbb61e271c578a3",
    "keys": [
     "external_id",
     "branch_external_id",
@@ -349,7 +349,7 @@
    "title": "Sotuvni bekor qilish (storno)"
   },
   "SALE_DELETE": {
-   "digest": "aa932fdfb93def26d8aa29ad59765d448e007958",
+   "digest": "43df60809b34cde8b926ee154ec648bba93ec2e5",
    "keys": [
     "external_id",
     "branch_external_id",
@@ -486,7 +486,7 @@
    "title": "Ta'minotchiga qaytarish"
   },
   "WAREHOUSE": {
-   "digest": "825660044ceb528c628f0fa1a4fb513983e991eb",
+   "digest": "c27dcba47b2d15e9018025ab45c8bda344521a4c",
    "keys": [
     "external_id",
     "name",
@@ -521,10 +521,10 @@
  },
  "guides": {
   "1c": {
-   "chars": 162045,
-   "digest": "704aa1b1ccea4f5177e6cfd8fc2af650da6d7b6e",
+   "chars": 162125,
+   "digest": "1b55aa8d04a3eaf10f0b9ee79c072335b1f30a44",
    "file": "1C_RETAIL_API.md",
-   "title": "MXSell Retail ↔ 1C integratsiya API"
+   "title": "TezSavdo Retail ↔ 1C integratsiya API"
   },
   "admin-roles": {
    "chars": 16347,
@@ -539,8 +539,8 @@
    "title": "AI yordamchi (eski — API hujjat sahifasidagi tab, olib tashlangan)"
   },
   "ai-chat": {
-   "chars": 63639,
-   "digest": "7bd9342518e442ff373d3931ebb7a3fb8c49dcc7",
+   "chars": 63641,
+   "digest": "db0a02b3325cc15e16a35482610ee01a4d6997b7",
    "file": "AI_CHAT.md",
    "title": "MX Agent — AI chat (admin panel)"
   },
@@ -557,8 +557,8 @@
    "title": "Filial bo'ylab umumiy kassa sozlamalari — «Hammaga yuklash»"
   },
   "bundles": {
-   "chars": 19723,
-   "digest": "5881ed45dfe90eeecd6874c7ec658f901be64590",
+   "chars": 19727,
+   "digest": "87e49426f18269b4166d9fd8a55170ad2532dd5f",
    "file": "BUNDLES.md",
    "title": "To'plam (sovg'a to'plami)"
   },
@@ -569,22 +569,22 @@
    "title": "Savatdan o'chirilganlar"
   },
   "changelog": {
-   "chars": 71370,
-   "digest": "bbc6ebf5d6c80059b8080b061eb871a292a488e5",
+   "chars": 71390,
+   "digest": "30836beac18f27e16bb541ce1a18261bc0f0df24",
    "file": "API_CHANGELOG.md",
    "title": "API o'zgarishlar jurnali"
   },
   "customer-app": {
-   "chars": 16042,
-   "digest": "74913b29fc914c6fa06140222fa18a3afb7be1f4",
+   "chars": 16044,
+   "digest": "81b8f30a39dbb31e532e37798889f68d29608abc",
    "file": "CUSTOMER_APP.md",
    "title": "Alohida mijoz ilovasi — bitta kompaniyaning o'z ilovasi"
   },
   "customer-mobile": {
-   "chars": 65704,
-   "digest": "74057e6e648e89605433764a588c5825b35fe457",
+   "chars": 65706,
+   "digest": "dfa31fea66e6d6ffc49e66a264a9d1f94aa467a9",
    "file": "CUSTOMER_MOBILE_API.md",
-   "title": "MXSell Mijoz Ilovasi (Mobil) — API Hujjatlari"
+   "title": "TezSavdo Mijoz Ilovasi (Mobil) — API Hujjatlari"
   },
   "database": {
    "chars": 28750,
@@ -593,10 +593,10 @@
    "title": "Ma'lumotlar ombori xaritasi"
   },
   "ecosystem": {
-   "chars": 8664,
-   "digest": "f905531351c33ec8dcc733b229d9e4cc5817956c",
+   "chars": 8668,
+   "digest": "ab2389272138d841edf7385446bc78cd4f7fc658",
    "file": "ECOSYSTEM.md",
-   "title": "MXSell ekotizimi — dasturlar, ular nima qiladi va qanday bog'lanadi"
+   "title": "TezSavdo ekotizimi — dasturlar, ular nima qiladi va qanday bog'lanadi"
   },
   "errors": {
    "chars": 24253,
@@ -605,8 +605,8 @@
    "title": "Xatolar lug'ati — 1C integratsiyasi"
   },
   "kassa": {
-   "chars": 73754,
-   "digest": "13fbaf5fbf9304dd86de9cae4638a2aff9cca101",
+   "chars": 73758,
+   "digest": "15692caa2522a26a45c72e65681f6d4782c7307d",
    "file": "KASSA.md",
    "title": "Kassa dasturi (MXSale) — to'liq qo'llanma"
   },
@@ -635,20 +635,20 @@
    "title": "Tugayotgan tovarlar — chegara, ro'yxat, xabar, Excel"
   },
   "main-cashier": {
-   "chars": 8355,
-   "digest": "f343bfb42a1260e05090059053283e600e55f136",
+   "chars": 8357,
+   "digest": "43f1461e133f4feb69e6ece1d7f2d43b83b4db7c",
    "file": "MAIN_CASHIER.md",
    "title": "Asosiy kassir — qaytarish va chekni bekor qilish"
   },
   "mcp": {
-   "chars": 10635,
-   "digest": "6b2f730d41ac93de6842cec1455e419f3f069714",
+   "chars": 10643,
+   "digest": "abc7262bb8d27f3f70ce182173531d47d8cabed0",
    "file": "MCP.md",
    "title": "MCP — saytni o'z AI ingizga ulash"
   },
   "multi-currency": {
-   "chars": 27053,
-   "digest": "48d4d3ac6ff62e71ca8af550ca4051038fa48027",
+   "chars": 27055,
+   "digest": "8ad2d133ca569bbc6c58394cf4e13b397e4ba8c4",
    "file": "MULTI_CURRENCY.md",
    "title": "Valyutada savdo (so'mdan tashqari dollar, yevro …)"
   },
@@ -671,22 +671,22 @@
    "title": "Tasnif (MXIK/IKPU) ma'lumotnomasi — mxik_codes"
   },
   "mxmanager": {
-   "chars": 61069,
-   "digest": "f16c2f8abd548b41c1e25874026968c5c0b64c5f",
+   "chars": 61073,
+   "digest": "f83a3cf2571552e5fb3ba50c2df20d383e1717ea",
    "file": "MXMANAGER.md",
    "title": "MXManager — etiketka, narx yorlig'i va tarozi dasturi"
   },
   "quickstart": {
-   "chars": 11743,
-   "digest": "dd53ab3307b753dce195da207055a40a7a1052e4",
+   "chars": 11755,
+   "digest": "c56a4b5c778cc0409430d9407c87de33b95256e3",
    "file": "1C_QUICKSTART.md",
    "title": "1C dasturchisi uchun tezkor boshlash"
   },
   "read": {
-   "chars": 53029,
-   "digest": "a791064f8f79685b6f3b155a69712e44aea15c8a",
+   "chars": 53057,
+   "digest": "b5fd91cbcba9642adf1f0cbe2cec7baf8c64526c",
    "file": "DATA_READ_API.md",
-   "title": "MXSell'dan ma'lumot olish — sodda qo'llanma"
+   "title": "TezSavdo'dan ma'lumot olish — sodda qo'llanma"
   },
   "realtime": {
    "chars": 12332,
@@ -707,8 +707,8 @@
    "title": "SMS shlyuzi (Xabarchi)"
   },
   "stations": {
-   "chars": 5423,
-   "digest": "7783be0b8df5b68f4545e790572ade92c1f9cff9",
+   "chars": 5425,
+   "digest": "20f4edfe1718a9b30f3a30d127a79f84de770dd8",
    "file": "STATIONS.md",
    "title": "Sotuv nuqtalari (kassa stansiyalari)"
   },
@@ -725,8 +725,8 @@
    "title": "Telegram kuryer boti — 2026-10-29"
   },
   "telegram-shop": {
-   "chars": 19966,
-   "digest": "039eca49aba2bf863dda8bef838824226b8e4ce1",
+   "chars": 19968,
+   "digest": "b1017af2412dba27eba0a3850ac75cb62d4e9021",
    "file": "TELEGRAM_SHOP.md",
    "title": "Telegram mijoz boti (do'kon boti)"
   },
@@ -841,7 +841,7 @@
   "rules": [
    "Bitta so'rovda tavsiya ≤ 1000 element; PRODUCT/PRICE/STOCK/CUSTOMER bulk rejimda yoziladi.",
    "SALE importida `apply_stock` so'rov darajasida: false (standart) — qoldiqqa ta'sir yo'q, true — qoldiq shu sotuvlar bilan kamayadi (`warehouse_external_id` majburiy).",
-   "MXSell da o'chirilgan yozuv 1C dan qayta kelsa avtomatik tiklanadi — 1C katalogning yagona manbai.",
+   "TezSavdo da o'chirilgan yozuv 1C dan qayta kelsa avtomatik tiklanadi — 1C katalogning yagona manbai.",
    "Kodlar (`external_id`, shtrix-kod) normalizatsiya qilinadi: «1 732» → «1732».",
    "Narx/tovar yangilanganda kassa keshlari tozalanadi; kassalar yangilanishni `GET /api/v1/sync/catalog` (delta) orqali o'zi oladi.",
    "Huquq: ADMIN, SUPERADMIN tokeni (SUPERADMIN kompaniyani `X-Tenant-Id` yoki `company_id` bilan tanlaydi)."
@@ -1300,7 +1300,7 @@
   },
   "GET /api/v1/cart-removals/": {
    "category": "cart-removals",
-   "digest": "3fe31abaa36ab45fe87cf83f42d73aa70ad09262",
+   "digest": "24ee141c6621f9c94177c541dd27fd178b723a57",
    "hidden": false,
    "purpose": "Savatdan sotilmasdan chiqib ketgan tovarlar (yangi → eski): aynan qaysi tovar, qancha, qancha pulga, kim, qaysi sotuv nuqtasida, qachon va (savat sotilgan bo'lsa) qaysi chekdan. Ra"
   },
@@ -2224,9 +2224,9 @@
   },
   "GET /api/v1/products/lookup/{code}": {
    "category": "products",
-   "digest": "3692094ea0312310edbaebef56227dcf103bccae",
+   "digest": "7e26031918eeb6406a0ad0c38e043d0d43c19cbb",
    "hidden": false,
-   "purpose": "Tovarni kod bo'yicha topish — shtrix-kod (asosiy yoki qo'shimcha), 1C kodi (external_id) yoki MXSell id. Narxi kiritilmagan tovar ham topiladi (omborchi kirimi shunga muhtoj); faqa"
+   "purpose": "Tovarni kod bo'yicha topish — shtrix-kod (asosiy yoki qo'shimcha), 1C kodi (external_id) yoki TezSavdo id. Narxi kiritilmagan tovar ham topiladi (omborchi kirimi shunga muhtoj); fa"
   },
   "GET /api/v1/products/prices": {
    "category": "products",
@@ -2302,9 +2302,9 @@
   },
   "GET /api/v1/sales/lookup/{number}": {
    "category": "sales",
-   "digest": "c1f9e4bb393199ed06c761ee579c6dc03ed696aa",
+   "digest": "a9ce7fc825775ceaf16c50d9a4943e6ff0599b1b",
    "hidden": false,
-   "purpose": "Chekni raqami bo'yicha topish (kassadagi «chek raqami bilan qaytarish»): MXSell id, POS bergan external_id yoki 1C hujjat raqami — qaysi biri mos kelsa. Har qatorda `returned_quant"
+   "purpose": "Chekni raqami bo'yicha topish (kassadagi «chek raqami bilan qaytarish»): TezSavdo id, POS bergan external_id yoki 1C hujjat raqami — qaysi biri mos kelsa. Har qatorda `returned_qua"
   },
   "GET /api/v1/sales/page": {
    "category": "sales",
@@ -2422,9 +2422,9 @@
   },
   "GET /api/v1/sync/queue": {
    "category": "sync",
-   "digest": "04e1f1a0fa1cdcaf96e0762fb083e3b0d30f1040",
+   "digest": "58296dc6e45f750246969e1519b4ca03fa3eb9a2",
    "hidden": false,
-   "purpose": "MXSell → 1C navbati (SALE/RETURN/PAYMENT yozuvlari; holati PENDING/DONE/FAILED)."
+   "purpose": "TezSavdo → 1C navbati (SALE/RETURN/PAYMENT yozuvlari; holati PENDING/DONE/FAILED)."
   },
   "GET /api/v1/system-monitor/": {
    "category": "system-monitor",
@@ -3622,9 +3622,9 @@
   },
   "POST /api/v1/customers/via-1c": {
    "category": "customers",
-   "digest": "cbdafd7cb3fd9d2f5b9e34281e2b3d65071a7ccb",
+   "digest": "994d48eb5c4e13614e9be59e2f1cada35641ff65",
    "hidden": false,
-   "purpose": "Mijozni avval 1C da ochadi, so'ng MXSell ga o'sha kod bilan yozadi."
+   "purpose": "Mijozni avval 1C da ochadi, so'ng TezSavdo ga o'sha kod bilan yozadi."
   },
   "POST /api/v1/database/import": {
    "category": "database-backup",
@@ -4444,9 +4444,9 @@
   },
   "POST /api/v1/sync/from-1c": {
    "category": "sync",
-   "digest": "dcbae74a3e513bf21b0860d930920dcbd3703550",
+   "digest": "ba6104e9a5934b3bd790ef3b1e922ad78898a684",
    "hidden": false,
-   "purpose": "1C → MXSell: tovar, narx, qoldiq, ombor, kassa, filial, mijoz, aksiya va hujjatlar (kirim/chiqim, ko'chirish, hisobdan chiqarish, reviziya, sotuv/qaytarishni bekor qilish, sotuvni "
+   "purpose": "1C → TezSavdo: tovar, narx, qoldiq, ombor, kassa, filial, mijoz, aksiya va hujjatlar (kirim/chiqim, ko'chirish, hisobdan chiqarish, reviziya, sotuv/qaytarishni bekor qilish, sotuvn"
   },
   "POST /api/v1/sync/no-barcode/ack": {
    "category": "sync",

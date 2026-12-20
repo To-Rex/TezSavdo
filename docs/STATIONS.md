@@ -1,7 +1,7 @@
 # Sotuv nuqtalari (kassa stansiyalari)
 
 **Nima:** «Kassa 1, Kassa 2 …» — kassa dasturi ishlayotgan joy. Kassalar (`cashboxes`: Naqd, Karta …)
-1C'ga to'lov turi sifatida ketadi; sotuv nuqtasi (`pos_stations`) esa faqat MXSell ichida — hisobot uchun,
+1C'ga to'lov turi sifatida ketadi; sotuv nuqtasi (`pos_stations`) esa faqat TezSavdo ichida — hisobot uchun,
 **1C'ga chiqmaydi** (navbat payload'ida ham, `branch-data` sotuvlarida ham yo'q).
 
 **Jadval:** `pos_stations(id, name, branch_id, is_active, sort_order, …)`; `sales.station_id` (nullable).

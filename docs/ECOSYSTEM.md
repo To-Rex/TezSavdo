@@ -1,6 +1,6 @@
-# MXSell ekotizimi — dasturlar, ular nima qiladi va qanday bog'lanadi
+# TezSavdo ekotizimi — dasturlar, ular nima qiladi va qanday bog'lanadi
 
-MXSell — oziq-ovqat do'konlari (va restoranlar) uchun ko'p kompaniyali tizim. Markazda **backend** (server: API, admin
+TezSavdo — oziq-ovqat do'konlari (va restoranlar) uchun ko'p kompaniyali tizim. Markazda **backend** (server: API, admin
 panel, ma'lumotlar bazasi) turadi; qolgan hamma dastur faqat u bilan gaplashadi. Bu qo'llanma — umumiy xarita: qaysi dastur
 nima qiladi, kim kim bilan qanday bog'langan, qaysi savolga qaysi qo'llanmada batafsil javob bor.
 

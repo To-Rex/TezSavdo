@@ -1,6 +1,6 @@
 # MXBridge
 
-Zaldagi yuz terminali (Hikvision) bilan MXSell backend orasidagi ko'prik.
+Zaldagi yuz terminali (Hikvision) bilan TezSavdo backend orasidagi ko'prik.
 Fonda Windows xizmati bo'lib ishlaydi; boshqaruv oynasi xizmatga ulanadi.
 
 ## Bitta nusxa — asosiy qoida
