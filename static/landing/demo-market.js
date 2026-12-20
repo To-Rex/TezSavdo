@@ -1,5 +1,5 @@
 /* TezSavdo 3D Virtual Demo Market — First-Person Walkthrough, Carried 3D Basket,
- * 3D Product Hand-Inspection, Fullscreen Arena & Live POS / E-POS / 1C Flow (120+ FPS).
+ * 3D Product Hand-Inspection, Fullscreen Arena & Live POS / E-POS / Sync Flow (120+ FPS).
  * Self-hosted Three.js (/static/vendor/three.module.min.js), zero external requests, zero DB load.
  */
 (function () {
@@ -240,7 +240,7 @@
 
   // ---------------------------------------------------------------------------
   // Katta savdo zali: 3 qator island + ikki devor sovutgichi uchun qo'shimcha tovarlar
-  // (demo ma'lumotlari — 1C/backendga yozilmaydi)
+  // (demo ma'lumotlari — backendga yozilmaydi)
   // ---------------------------------------------------------------------------
   var AISLE_ROWS = [
     { z: 6,  rotY: 0 },
@@ -433,7 +433,7 @@
       receiptTitle: "FISKAL CHEK · E-POS",
       receiptStore: "TezSavdo Demo Supermarket · Kassa #01",
       receiptPaid: "To'lov usuli",
-      receiptSync: "1C SINXRON: OK",
+      receiptSync: "SINXRON: OK",
       receiptFiscal: "E-POS: IMZOLANDI",
       pay_cash: "Naqd pul",
       pay_card: "Plastik karta",
@@ -466,7 +466,7 @@
       receiptTitle: "ФИСКАЛЬНЫЙ ЧЕК · E-POS",
       receiptStore: "TezSavdo Demo Супермаркет · Касса #01",
       receiptPaid: "Способ оплаты",
-      receiptSync: "1С СИНХР.: OK",
+      receiptSync: "СИНХР.: OK",
       receiptFiscal: "E-POS: ПОДПИСАН",
       pay_cash: "Наличные",
       pay_card: "Банковская карта",
@@ -499,7 +499,7 @@
       receiptTitle: "FISCAL RECEIPT · E-POS",
       receiptStore: "TezSavdo Demo Supermarket · Till #01",
       receiptPaid: "Payment method",
-      receiptSync: "1C SYNC: OK",
+      receiptSync: "SYNC: OK",
       receiptFiscal: "E-POS: SIGNED",
       pay_cash: "Cash",
       pay_card: "Bank card",
@@ -1989,7 +1989,7 @@
       c.fillText("Savdo Market", 118 + tezW, 74, 380 - tezW);
       c.font = "600 16px monospace";
       c.fillStyle = "#94a3b8";
-      c.fillText("POS · 1C SYNC · E-POS · MXMANAGER", 120, 102);
+      c.fillText("POS · SYNC · E-POS · MXMANAGER", 120, 102);
     })();
     var brandTex = new THREE.CanvasTexture(brandSignCanvas);
     brandTex.colorSpace = THREE.SRGBColorSpace;
@@ -2330,7 +2330,7 @@
       c.fillText(txt.posScreenTitle + " · #01", 20, 35);
       c.fillStyle = "#4ade80";
       c.font = "700 16px monospace";
-      c.fillText("1C · E-POS", 390, 34);
+      c.fillText("SYNC · E-POS", 390, 34, 112);
 
       c.fillStyle = "#94a3b8";
       c.font = "600 20px system-ui, sans-serif";

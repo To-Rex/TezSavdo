@@ -37,7 +37,7 @@ SITES = ((landing.SELL, "https://tezsavdo.uz", "TezSavdo"),
          (landing.FOOD, "https://mxfood.uz", "MX Food"),
          (landing.FIT, "https://fit.mxsoft.uz", "MX Fit"))
 
-SELL_TITLE = "<title>TezSavdo — do'kon uchun kassa, ombor va 1C dasturi</title>"
+SELL_TITLE = "<title>TezSavdo — do'kon uchun kassa, ombor va hisobot dasturi</title>"
 FOOD_TITLE = "<title>MX Food — restoran, kafe va choyxona uchun dastur</title>"
 FIT_TITLE = "<title>MX Fit — fitnes zal uchun dastur</title>"
 VERIFY_TAG = r'<meta name="(?:google-site-verification|yandex-verification|msvalidate\.01)"'
