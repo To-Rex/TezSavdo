@@ -22,7 +22,7 @@
       capColor: "#0284c7",
       brand: "MUSAFFO",
       badge: "1.0 L",
-      pos: [-4.52, 1.96, -1.75],
+      pos: [-4.52, 1.82, -1.75],
       names: { uz: "Tabiiy sut 3.2% 1L", ru: "Молоко натуральное 3.2% 1л", en: "Natural Milk 3.2% 1L" }
     },
     {
@@ -41,7 +41,7 @@
       capColor: "#047857",
       brand: "BIO KEFIR",
       badge: "900 ml",
-      pos: [-4.52, 1.96, -0.35],
+      pos: [-4.52, 1.82, -0.35],
       names: { uz: "Bio-kefir 2.5% 900ml", ru: "Био-кефир 2.5% 900мл", en: "Bio Kefir 2.5% 900ml" }
     },
     {
@@ -60,7 +60,7 @@
       capColor: "#d97706",
       brand: "ANOR PREMIUM",
       badge: "-15%",
-      pos: [-4.52, 1.26, -1.75],
+      pos: [-4.52, 1.42, -1.75],
       names: { uz: "Anor sharbati 1L", ru: "Гранатовый сок 1л", en: "Pomegranate Juice 1L" }
     },
     {
@@ -79,7 +79,7 @@
       capColor: "#0369a1",
       brand: "TOG' SUVI",
       badge: "1.5 L",
-      pos: [-4.52, 1.26, -0.35],
+      pos: [-4.52, 1.42, -0.35],
       names: { uz: "Tog' mineral suvi 1.5L", ru: "Горная вода 1.5л", en: "Mountain Water 1.5L" }
     },
     {
@@ -98,7 +98,7 @@
       capColor: "#ca8a04",
       brand: "KO'K CHOY 95",
       badge: "250 g",
-      pos: [-1.15, 1.72, -1.75],
+      pos: [-1.15, 1.54, -1.75],
       names: { uz: "Ko'k choy №95 oliy nav", ru: "Зелёный чай №95 высший сорт", en: "Green Tea No.95 Reserve" }
     },
     {
@@ -117,7 +117,7 @@
       capColor: "#d97706",
       brand: "ARABICA GOLD",
       badge: "-10%",
-      pos: [0.05, 1.72, -1.75],
+      pos: [0.05, 1.54, -1.75],
       names: { uz: "Arabica donachali qahva", ru: "Кофе Арабика в зёрнах", en: "Arabica Roast Coffee" }
     },
     {
@@ -136,7 +136,7 @@
       capColor: "#b45309",
       brand: "EXTRA VIRGIN",
       badge: "500 ml",
-      pos: [-1.15, 1.12, -1.75],
+      pos: [-1.15, 1.14, -1.75],
       names: { uz: "Zaytun yog'i Extra Virgin", ru: "Оливковое масло Extra Virgin", en: "Extra Virgin Olive Oil" }
     },
     {
@@ -155,7 +155,7 @@
       capColor: "#92400e",
       brand: "TOG' ASALI",
       badge: "450 g",
-      pos: [0.05, 1.12, -1.75],
+      pos: [0.05, 1.14, -1.75],
       names: { uz: "Tabiiy tog' asali 450g", ru: "Натуральный горный мёд 450г", en: "Pure Mountain Honey 450g" }
     },
     {
@@ -174,7 +174,7 @@
       capColor: "#eab308",
       brand: "CACAO 85%",
       badge: "-14%",
-      pos: [-0.55, 0.56, -1.75],
+      pos: [-0.55, 0.74, -1.75],
       names: { uz: "Qora shokolad 85% Kakao", ru: "Тёмный шоколад 85% Какао", en: "Dark Chocolate 85% Cacao" }
     },
     {
@@ -251,6 +251,10 @@
   // (x=0 — kirishdan to'g'ri o'tadigan yo'lak; +-8.9 — yon kesishmalar)
   var AISLE_UNITS = [-15.93, -13.36, -10.79, -7.02, -4.45, -1.88, 1.88, 4.45, 7.02, 10.79, 13.36, 15.93];
   var WALL_CHILLER_Z = [1, 4.3, 7.6, 10.9];
+  // Polka ustki sirtlari (m). Gondolada besh qavat; interaktiv tovarlar qo'l yetadigan o'rtadagi uchtasida.
+  // Tovar `pos[1]` = polka sirti + 0.18 (slot = pos.y - 0.18 — eski kelishuv).
+  var SHELF_TOPS = [0.16, 0.56, 0.96, 1.36, 1.76];
+  var CHILLER_TOPS = [0.44, 0.84, 1.24, 1.64, 2.04];
 
   function demoProduct(id, shape, brand, price, color, accent, capColor, unit, step, stock, uz, ru, en, code) {
     return {
@@ -381,7 +385,7 @@
   // Har bir shelving qatorida shaxmat tartibida bir tekis joylashtirish (bo'sh ustunlarsiz, ustma-ust chiqmasdan).
   var CENTRAL_BAYS = [];
   [AISLE_ROWS[2], AISLE_ROWS[1], AISLE_ROWS[0]].forEach(function (row) {
-    [1.12, 1.72, 0.56].forEach(function (y) {
+    [SHELF_TOPS[2] + 0.18, SHELF_TOPS[3] + 0.18, SHELF_TOPS[1] + 0.18].forEach(function (y) {
       AISLE_UNITS.forEach(function (ux) {
         CENTRAL_BAYS.push({ x: ux, y: y, z: row.z, rotY: row.rotY });
       });
@@ -398,7 +402,7 @@
   });
   var WALL_SLOTS = [];
   WALL_CHILLER_Z.forEach(function (z) {
-    [1.26, 1.96].forEach(function (y) {
+    [CHILLER_TOPS[2] + 0.18, CHILLER_TOPS[3] + 0.18].forEach(function (y) {
       [-0.6, 0.6].forEach(function (dz) {
         WALL_SLOTS.push({ x: -20.8, z: z + dz, y: y, rotY: Math.PI / 2 });
         WALL_SLOTS.push({ x: 20.8, z: z + dz, y: y, rotY: -Math.PI / 2 });
@@ -1600,12 +1604,16 @@
       alpha: false,
       stencil: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Kuchsiz qurilma (telefon / tor oyna): soya xaritasi kichik, pol aksi va yakuniy ishlov o'chiq
+    var liteGpu = !!(window.innerWidth && window.innerWidth < 768);
+    try { liteGpu = liteGpu || window.matchMedia("(pointer: coarse)").matches; } catch (e) {}
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, liteGpu ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // `shadow.radius` shu turda ishlaydi — yumshoq soya
+    renderer.shadowMap.autoUpdate = false; // kadrga bir marta — `tick` o'zi so'raydi
     wrap.replaceChildren(renderer.domElement);
 
     var maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
@@ -1651,175 +1659,277 @@
       reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     } catch (e) {}
 
-    // Studio PBR Environment (0 KB HDR download)
+    // Shipdagi LED chiziqlar: yo'laklar ustidan zal bo'ylab (x o'qi) o'tadi
+    var LIGHT_ROWS = [-7.0, -3.4, 0.9, 3.9, 7.2, 10.2, 13.2, 16.5];
+
+    // Muhit xaritasi (0 KB HDR): zalning o'zi — oq ship, LED chiziqlar, devorlar, pol.
+    // Ko'z balandligidan olinadi, shuning uchun yaltiroq sirtlarda haqiqiy chiroqlar aks etadi.
     (function buildEnvironment() {
       var envScene = new THREE.Scene();
       var boxGeo = new THREE.BoxGeometry(1, 1, 1);
-      var roomMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, roughness: 0.85, side: THREE.BackSide });
-      var room = new THREE.Mesh(boxGeo, roomMat);
-      room.scale.set(44, 16, 28);
-      room.position.set(0, 6, 4);
-      envScene.add(room);
-
-      function addLightPanel(x, y, z, sx, sy, sz, hex, intensity) {
-        var m = new THREE.MeshBasicMaterial({ color: hex });
-        m.color.multiplyScalar(intensity);
+      var mats = [];
+      function slab(x, y, z, sx, sy, sz, hex, k) {
+        var m = new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide });
+        m.color.multiplyScalar(k);
+        mats.push(m);
         var mesh = new THREE.Mesh(boxGeo, m);
         mesh.position.set(x, y, z);
         mesh.scale.set(sx, sy, sz);
         envScene.add(mesh);
       }
-
-      for (var lpx = -18; lpx <= 18; lpx += 6) {
-        addLightPanel(lpx, 11.5, 4, 1.6, 0.12, 24, lpx % 12 === 0 ? 0xffffff : 0xfff7ed, lpx % 12 === 0 ? 26 : 21);
-      }
-      addLightPanel(-21, 5.0, -2, 0.2, 4.5, 8, 0xbae6fd, 14);
-      addLightPanel(21, 5.0, 2, 0.2, 4.5, 8, 0xfef3c7, 13);
-      addLightPanel(0, 6.0, 17.5, 18, 4.5, 0.2, 0xe0f2fe, 12);
+      slab(0, 2.56, 4, 44, 0.1, 28, 0xf4f1ea, 1.0);     // ship
+      slab(0, -1.66, 4, 44, 0.1, 28, 0xcbc4b6, 0.62);   // pol
+      slab(0, 0.45, -9.7, 44, 4.3, 0.1, 0xefece4, 0.82);
+      slab(0, 0.45, 18.1, 44, 4.3, 0.1, 0xdde8f2, 0.95); // old devor: vitrina, kun yorug'i
+      slab(-21.7, 0.45, 4, 0.1, 4.3, 28, 0xe8f0f4, 0.86);
+      slab(21.7, 0.45, 4, 0.1, 4.3, 28, 0xf1ece2, 0.86);
+      LIGHT_ROWS.forEach(function (lz) { slab(0, 2.5, lz, 39, 0.02, 0.3, 0xfffaf0, 16); });
+      [6, 9, 12].forEach(function (rz) { slab(0, -0.6, rz - 0.32, 37, 2.1, 0.9, 0xb9b4a8, 0.5); }); // gondola qatorlari
 
       var pmrem = new THREE.PMREMGenerator(renderer);
-      var envRT = pmrem.fromScene(envScene, 0.035);
-      scene.environment = envRT.texture;
+      scene.environment = pmrem.fromScene(envScene, 0.03).texture;
       boxGeo.dispose();
-      roomMat.dispose();
+      mats.forEach(function (m) { m.dispose(); });
       pmrem.dispose();
     })();
 
-    var hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xcbd5e1, 0.92);
+    var hemiLight = new THREE.HemisphereLight(0xffffff, 0xd6cebf, 0.4);
     scene.add(hemiLight);
 
-    var keyLight = new THREE.DirectionalLight(0xfffcf5, 1.42);
-    keyLight.position.set(5.5, 11.5, 10.5);
-    keyLight.target.position.set(0, 0, 5.5);
-    keyLight.castShadow = true;
-    var shadowRes = (window.innerWidth && window.innerWidth < 768) ? 1024 : 2048;
-    keyLight.shadow.mapSize.set(shadowRes, shadowRes);
-    keyLight.shadow.camera.left = -24;
-    keyLight.shadow.camera.right = 24;
-    keyLight.shadow.camera.top = 20;
-    keyLight.shadow.camera.bottom = -18;
-    keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 36;
-    keyLight.shadow.bias = -0.00045;
-    keyLight.shadow.normalBias = 0.025;
-    scene.add(keyLight);
-    scene.add(keyLight.target);
+    // Ikki yo'nalishli asosiy yorug'lik: biri old-o'ngdan, biri orqa-chapdan — gondolaning ikkala
+    // yuzi ham yoritiladi, polka ostida va pol ustida yumshoq soya tushadi.
+    var STORE_BOX = new THREE.Box3(new THREE.Vector3(-22, 0, -10), new THREE.Vector3(22, 4.2, 18));
+    var shadowRes = liteGpu ? 1024 : 2048;
+    function makeKeyLight(hex, intensity, px, py, pz) {
+      var light = new THREE.DirectionalLight(hex, intensity);
+      light.position.set(px, py, pz);
+      light.target.position.set(0, 0, 4);
+      light.castShadow = true;
+      light.shadow.mapSize.set(shadowRes, shadowRes);
+      light.shadow.bias = -0.0005;
+      light.shadow.normalBias = 0.03;
+      light.shadow.radius = 2.4;
+      // Soya kamerasi zal qutisiga aniq moslanadi (ortiqcha joyga piksel ketmaydi)
+      var probe = new THREE.OrthographicCamera();
+      probe.position.copy(light.position);
+      probe.lookAt(light.target.position);
+      probe.updateMatrixWorld();
+      var inv = probe.matrixWorld.clone().invert();
+      var lo = new THREE.Vector3(Infinity, Infinity, Infinity);
+      var hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+      var corner = new THREE.Vector3();
+      for (var ci = 0; ci < 8; ci++) {
+        corner.set(ci & 1 ? STORE_BOX.max.x : STORE_BOX.min.x, ci & 2 ? STORE_BOX.max.y : STORE_BOX.min.y,
+                   ci & 4 ? STORE_BOX.max.z : STORE_BOX.min.z).applyMatrix4(inv);
+        lo.min(corner);
+        hi.max(corner);
+      }
+      var sc = light.shadow.camera;
+      sc.left = lo.x - 0.5; sc.right = hi.x + 0.5;
+      sc.bottom = lo.y - 0.5; sc.top = hi.y + 0.5;
+      sc.near = Math.max(0.5, -hi.z - 1); sc.far = -lo.z + 1;
+      sc.updateProjectionMatrix();
+      scene.add(light);
+      scene.add(light.target);
+      return light;
+    }
+    var keyLight = makeKeyLight(0xfff4e4, 1.25, 7, 17, 17);
+    var entranceFillLight = makeKeyLight(0xf1f6ff, 1.05, -7, 17, -9);
 
-    // Subtle cool daylight fill streaming from the panoramic entrance glass
-    var entranceFillLight = new THREE.DirectionalLight(0xdbeafe, 0.42);
-    entranceFillLight.position.set(-2.5, 4.8, 19.5);
-    scene.add(entranceFillLight);
-
-    var chillerLight = new THREE.PointLight(0x7dd3fc, 2.2, 7.5, 1.8);
+    var chillerLight = new THREE.PointLight(0xcfeeff, 1.6, 6.5, 1.8);
     chillerLight.position.set(-3.8, 2.3, -1.0);
     scene.add(chillerLight);
 
-    var bakeryLight = new THREE.PointLight(0xfdba74, 2.1, 7.0, 1.8);
-    bakeryLight.position.set(2.85, 2.5, -0.6);
+    var bakeryLight = new THREE.PointLight(0xffc98a, 2.4, 7.0, 1.8);
+    bakeryLight.position.set(2.85, 2.6, -0.6);
     scene.add(bakeryLight);
 
     // -------------------------------------------------------------------------
     // Floor + Walls + Storefront Entrance Glass Doors + Ceiling
     // -------------------------------------------------------------------------
+    function seeded(seed) { // takrorlanuvchi tasodif — do'kon har yuklashda bir xil
+      var st = seed >>> 0;
+      return function () { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+    }
+
+    // Pol: 60x60 sm sayqallangan keramogranit. Bitta tekstura = 4x4 plitka (2,4 m), takrorlanadi.
+    var TILE_REPEAT_X = 44 / 2.4;
+    var TILE_REPEAT_Z = 28 / 2.4;
     var floorCanvas = document.createElement("canvas");
     floorCanvas.width = 1024;
     floorCanvas.height = 1024;
     var floorTexture = new THREE.CanvasTexture(floorCanvas);
     floorTexture.colorSpace = THREE.SRGBColorSpace;
+    floorTexture.wrapS = THREE.RepeatWrapping;
+    floorTexture.wrapT = THREE.RepeatWrapping;
+    floorTexture.repeat.set(TILE_REPEAT_X, TILE_REPEAT_Z);
     floorTexture.anisotropy = maxAniso;
 
     function paintFloor(isDark) {
       var ctx = floorCanvas.getContext("2d");
-      var w = 1024, h = 1024;
-      ctx.fillStyle = isDark ? "#232d35" : "#dedad0";
-      ctx.fillRect(0, 0, w, h);
-
-      var step = 32;
-      for (var gy = 0; gy < 32; gy++) {
-        for (var gx = 0; gx < 32; gx++) {
-          var tone = ((gx * 7 + gy * 13) % 5) - 2;
-          if (isDark) {
-            var baseD = 30 + tone;
-            ctx.fillStyle = "rgb(" + baseD + "," + (baseD + 7) + "," + (baseD + 12) + ")";
-          } else {
-            var baseL = 238 + tone * 2;
-            ctx.fillStyle = "rgb(" + baseL + "," + (baseL - 2) + "," + (baseL - 7) + ")";
+      var rnd = seeded(77);
+      var T = 256;
+      ctx.fillStyle = isDark ? "#1b1e21" : "#8f897e"; // chok
+      ctx.fillRect(0, 0, 1024, 1024);
+      for (var ty = 0; ty < 4; ty++) {
+        for (var tx = 0; tx < 4; tx++) {
+          var x0 = tx * T + 1.5, y0 = ty * T + 1.5, sz = T - 3;
+          var tone = Math.round((rnd() - 0.5) * 9);
+          var base = (isDark ? 60 : 182) + tone;
+          ctx.fillStyle = isDark
+            ? "rgb(" + base + "," + (base + 3) + "," + (base + 7) + ")"
+            : "rgb(" + (base + 3) + "," + base + "," + (base - 9) + ")";
+          ctx.fillRect(x0, y0, sz, sz);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0, y0, sz, sz);
+          ctx.clip();
+          for (var bl = 0; bl < 9; bl++) { // tosh ichidagi bulutsimon dog'lar
+            var bx = x0 + rnd() * sz, by = y0 + rnd() * sz, br = 30 + rnd() * 95;
+            var grad = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+            grad.addColorStop(0, rnd() > 0.5 ? "rgba(255,255,255," + (isDark ? 0.05 : 0.11) + ")"
+                                             : "rgba(40,32,24," + (isDark ? 0.16 : 0.07) + ")");
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(x0, y0, sz, sz);
           }
-          ctx.fillRect(gx * step + 0.75, gy * step + 0.75, step - 1.5, step - 1.5);
+          ctx.strokeStyle = isDark ? "rgba(170,180,190,0.09)" : "rgba(120,106,88,0.13)"; // nozik tomirlar
+          ctx.lineWidth = 0.8;
+          for (var vn = 0; vn < 3; vn++) {
+            var vx = x0 + rnd() * sz, vy = y0 + rnd() * sz;
+            ctx.beginPath();
+            ctx.moveTo(vx, vy);
+            for (var vk = 0; vk < 4; vk++) {
+              vx += (rnd() - 0.5) * 120;
+              vy += (rnd() - 0.5) * 120;
+              ctx.lineTo(vx, vy);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
         }
       }
-
-      // Subtle walkway guide lanes aligned with the 44x28m supermarket hall
-      ctx.strokeStyle = isDark ? "rgba(63,192,212,0.14)" : "rgba(13,116,144,0.12)";
-      ctx.lineWidth = 4;
-      ctx.setLineDash([18, 14]);
-      ctx.strokeRect(86, 148, 852, 740);
-      ctx.setLineDash([]);
-
-      // Baked Soft Ambient Occlusion shadows under all fixtures
-      function aoRect(worldX, worldZ, widthM, depthM, alpha) {
-        var cx = ((worldX + 22) / 44) * w;
-        var cy = ((worldZ + 10) / 28) * h;
-        var rw = (widthM / 44) * w;
-        var rh = (depthM / 28) * h;
-        ctx.save();
-        ctx.filter = "blur(18px)";
-        ctx.fillStyle = "rgba(5, 10, 14, " + alpha + ")";
-        ctx.fillRect(cx - rw / 2, cy - rh / 2, rw, rh);
-        ctx.restore();
-      }
-
-      aoRect(-4.65, -1.05, 1.35, 3.6, isDark ? 0.68 : 0.34);
-      aoRect(-0.55, -1.75, 2.75, 1.05, isDark ? 0.65 : 0.32);
-      aoRect(2.85, -0.65, 2.05, 2.15, isDark ? 0.62 : 0.29);
-      // Yangi savdo zali: 3 qator gondola, devor sovutgichlari va kassa liniyasi
-      [6, 9, 12].forEach(function (rowZ) {
-        aoRect(0, rowZ - 0.32, 37, 1.5, isDark ? 0.55 : 0.26);
-      });
-      aoRect(-21.0, 5.0, 1.5, 19.0, isDark ? 0.55 : 0.28);
-      aoRect(21.0, 5.0, 1.5, 19.0, isDark ? 0.55 : 0.28);
-      aoRect(0, 15.1, 26, 2.2, isDark ? 0.6 : 0.3);
-
       floorTexture.needsUpdate = true;
     }
 
-    // Porcelain tile roughness + micro-grout bump map for photorealistic ceiling LED reflections
+    // Yaltiroqlik xaritasi: plitka sayqallangan, chok xira (yashil kanal = g'adir-budurlik)
     var floorRoughCanvas = document.createElement("canvas");
     floorRoughCanvas.width = 256;
     floorRoughCanvas.height = 256;
     (function drawFloorRough() {
       var rc = floorRoughCanvas.getContext("2d");
-      rc.fillStyle = "#d8d8d8"; // matte grout lines
+      var rnd = seeded(19);
+      rc.fillStyle = "rgb(225,225,225)";
       rc.fillRect(0, 0, 256, 256);
-      var st = 64;
       for (var ry = 0; ry < 4; ry++) {
         for (var rx = 0; rx < 4; rx++) {
-          var v = 42 + ((rx * 13 + ry * 7) % 14); // glossy polished porcelain tiles
+          var v = 26 + Math.round(rnd() * 12);
           rc.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
-          rc.fillRect(rx * st + 2, ry * st + 2, st - 4, st - 4);
+          rc.fillRect(rx * 64 + 0.6, ry * 64 + 0.6, 62.8, 62.8);
         }
       }
     })();
     var floorRoughTex = new THREE.CanvasTexture(floorRoughCanvas);
     floorRoughTex.wrapS = THREE.RepeatWrapping;
     floorRoughTex.wrapT = THREE.RepeatWrapping;
-    floorRoughTex.repeat.set(8, 8);
+    floorRoughTex.repeat.set(TILE_REPEAT_X, TILE_REPEAT_Z);
     floorRoughTex.anisotropy = maxAniso;
 
-    var floorMat = new THREE.MeshStandardMaterial({
+    // Pol aksi (planar reflection): sahna har kadrda poldan "ko'zgu" kamerasi bilan yarim o'lchamda
+    // chiziladi va plitka yaltirog'iga Frenel bo'yicha qo'shiladi. Kuchsiz GPU'da o'chiq.
+    var reflectOn = !liteGpu;
+    var reflTarget = null;
+    var reflCamera = new THREE.PerspectiveCamera();
+    var reflUniforms = { tRefl: { value: null }, uReflMatrix: { value: new THREE.Matrix4() }, uReflGain: { value: 0 } };
+    if (reflectOn) {
+      // Chiroqlarning yorqinligi (1 dan katta) yo'qolmasligi uchun yarim-float; qo'llanmasa oddiy 8 bit
+      var reflFloat = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
+      reflTarget = new THREE.WebGLRenderTarget(256, 256, {
+        type: reflFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+        generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter
+      });
+      reflUniforms.tRefl.value = reflTarget.texture;
+      reflUniforms.uReflGain.value = 2.0; // sayqallangan, mumlangan pol
+    }
+    var floorMat = new THREE.MeshPhysicalMaterial({
       map: floorTexture,
       roughnessMap: floorRoughTex,
-      bumpMap: floorRoughTex,
-      bumpScale: 0.005,
-      roughness: 0.88,
-      metalness: 0.06,
-      envMapIntensity: 1.12
+      roughness: 1.0,
+      metalness: 0.0,
+      envMapIntensity: 0.85,
+      specularIntensity: reflectOn ? 0 : 1 // aks yoqilgan bo'lsa yaltiroqni faqat haqiqiy aks beradi
     });
+    if (reflectOn) {
+      floorMat.onBeforeCompile = function (shader) {
+        shader.uniforms.tRefl = reflUniforms.tRefl;
+        shader.uniforms.uReflMatrix = reflUniforms.uReflMatrix;
+        shader.uniforms.uReflGain = reflUniforms.uReflGain;
+        shader.vertexShader = "uniform mat4 uReflMatrix;\nvarying vec4 vReflUv;\n" + shader.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n  vReflUv = uReflMatrix * modelMatrix * vec4(transformed, 1.0);"
+        );
+        shader.fragmentShader = "uniform sampler2D tRefl;\nuniform float uReflGain;\nvarying vec4 vReflUv;\n" + shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          [
+            "{",
+            "  float reflNdv = saturate(dot(normal, normalize(vViewPosition)));",
+            "  float reflFres = 0.06 + 0.94 * pow(1.0 - reflNdv, 5.0);",
+            "  float reflGloss = 1.0 - roughnessFactor;",
+            "  vec3 reflCol = textureLod(tRefl, vReflUv.xy / vReflUv.w, 0.6 + roughnessFactor * 9.0).rgb;",
+            "  outgoingLight += reflCol * (reflFres * reflGloss * reflGloss * uReflGain);",
+            "}",
+            "#include <opaque_fragment>"
+          ].join("\n")
+        );
+      };
+    }
     var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 28), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.set(0, 0, 4);
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
+
+    // Jihozlar ostidagi yumshoq tutash soya — alohida shaffof qatlam (plitka teksturasi takrorlanadi,
+    // soya esa butun zalga bitta). `shadowBlur` ishlatiladi: Safari canvas `filter` ni bilmaydi.
+    var floorAoCanvas = document.createElement("canvas");
+    floorAoCanvas.width = 1024;
+    floorAoCanvas.height = 640;
+    (function paintFloorAo() {
+      var ctx = floorAoCanvas.getContext("2d");
+      var W = 1024, H = 640;
+      function ao(worldX, worldZ, widthM, depthM, alpha) {
+        var rw = widthM / 44 * W, rh = depthM / 28 * H;
+        var cx = (worldX + 22) / 44 * W, cy = (worldZ + 10) / 28 * H;
+        ctx.save();
+        ctx.shadowColor = "rgba(6,8,10," + alpha + ")";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetX = 3000;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(cx - rw / 2 - 3000, cy - rh / 2, rw, rh);
+        ctx.restore();
+      }
+      ao(-4.65, -1.05, 1.1, 3.4, 0.5);
+      ao(-0.55, -1.87, 2.6, 0.75, 0.5);
+      ao(2.85, -0.65, 1.9, 2.0, 0.45);
+      AISLE_ROWS.forEach(function (row) {
+        [[-13.36, 7.9], [-4.45, 7.9], [4.45, 7.9], [13.36, 7.9]].forEach(function (blk) {
+          ao(blk[0], row.z - 0.32, blk[1], 1.15, 0.55);
+        });
+      });
+      ao(-21.2, 5.3, 1.0, 18.6, 0.5);
+      ao(21.2, 5.3, 1.0, 18.6, 0.5);
+      [4, 10, 16].forEach(function (lx) { ao(lx, 15.05, 3.5, 1.3, 0.5); });
+    })();
+    var floorAoTex = new THREE.CanvasTexture(floorAoCanvas);
+    var floorAoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(44, 28),
+      new THREE.MeshBasicMaterial({ map: floorAoTex, transparent: true, depthWrite: false, toneMapped: false })
+    );
+    floorAoMesh.rotation.x = -Math.PI / 2;
+    floorAoMesh.position.set(0, 0.004, 4);
+    floorAoMesh.renderOrder = 1;
+    scene.add(floorAoMesh);
 
     // Procedural warm oak wood grain texture for bakery island & architectural wall slats
     var oakCanvas = document.createElement("canvas");
@@ -1846,11 +1956,11 @@
     oakTex.repeat.set(2, 2);
 
     var wallMat = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.82, metalness: 0.02 });
-    var ceilingMat = new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.9 });
+    // Ship pastga qaraydi — unga faqat poldan qaytgan nur tushadi; `emissive` shu qaytgan nurni beradi
+    var ceilingMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, emissive: 0xffffff, emissiveIntensity: 0.34 });
     var darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e262c, roughness: 0.30, metalness: 0.74 });
     var steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.20, metalness: 0.90 });
     var oakMat = new THREE.MeshStandardMaterial({ map: oakTex, bumpMap: oakTex, bumpScale: 0.01, color: 0xd4a472, roughness: 0.52, metalness: 0.04 });
-    var brassMat = new THREE.MeshStandardMaterial({ color: 0xc98b2e, roughness: 0.24, metalness: 0.86 });
     var glassMat = new THREE.MeshPhysicalMaterial({
       color: 0xdbeafe,
       transparent: true,
@@ -1862,7 +1972,35 @@
       envMapIntensity: 1.7
     });
 
-    // Ceiling & all 4 perimeter walls (real enclosed supermarket hall when looking 360°!)
+    // Osma ship: 60x60 sm mineral plitalar, T-profil to'ri
+    var ceilCanvas = document.createElement("canvas");
+    ceilCanvas.width = 256;
+    ceilCanvas.height = 256;
+    (function drawCeiling() {
+      var cc = ceilCanvas.getContext("2d");
+      var rnd = seeded(5);
+      cc.fillStyle = "#efede7";
+      cc.fillRect(0, 0, 256, 256);
+      cc.fillStyle = "rgba(110,106,98,0.26)";
+      for (var di = 0; di < 1100; di++) cc.fillRect(rnd() * 256, rnd() * 256, 1, 1);
+      for (var gl2 = 0; gl2 <= 256; gl2 += 128) {
+        cc.fillStyle = "#fbfaf7";
+        cc.fillRect(gl2 - 2, 0, 4, 256);
+        cc.fillRect(0, gl2 - 2, 256, 4);
+        cc.fillStyle = "rgba(50,48,44,0.3)";
+        cc.fillRect(gl2 + 2, 0, 1, 256);
+        cc.fillRect(0, gl2 + 2, 256, 1);
+      }
+    })();
+    var ceilTex = new THREE.CanvasTexture(ceilCanvas);
+    ceilTex.colorSpace = THREE.SRGBColorSpace;
+    ceilTex.wrapS = THREE.RepeatWrapping;
+    ceilTex.wrapT = THREE.RepeatWrapping;
+    ceilTex.repeat.set(44 / 1.2, 28 / 1.2);
+    ceilTex.anisotropy = maxAniso;
+    ceilingMat.map = ceilTex;
+    ceilingMat.emissiveMap = ceilTex;
+
     var ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 28), ceilingMat);
     ceilingMesh.rotation.x = Math.PI / 2;
     ceilingMesh.position.set(0, 4.12, 4);
@@ -2001,18 +2139,25 @@
     brandBoard.position.set(0, 3.22, -9.40);
     scene.add(brandBoard);
 
-    // Ceiling Linear LED Fixtures
-    var ledMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    for (var lx = -18; lx <= 18; lx += 6) {
-      for (var lz = 0; lz <= 16; lz += 5.4) {
-        var ledHousing = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 4.1), darkMetalMat);
-        ledHousing.position.set(lx, 4.02, lz);
-        scene.add(ledHousing);
-        var ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 3.9), ledMat);
-        ledStrip.position.set(lx, 3.98, lz);
-        scene.add(ledStrip);
+    // Shipga o'rnatilgan uzluksiz LED chiziqlar (yo'laklar ustida) — ikkita chizish chaqirig'i
+    var ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfffaf0).multiplyScalar(2.6) });
+    var ledFrameMat = new THREE.MeshStandardMaterial({ color: 0xd9dcde, roughness: 0.4, metalness: 0.6 });
+    var LED_SEGMENTS = 14;
+    var ledStrips = new THREE.InstancedMesh(new THREE.BoxGeometry(2.8, 0.012, 0.2), ledMat, LIGHT_ROWS.length * LED_SEGMENTS);
+    var ledFrames = new THREE.InstancedMesh(new THREE.BoxGeometry(2.88, 0.02, 0.28), ledFrameMat, LIGHT_ROWS.length * LED_SEGMENTS);
+    var ledDummy = new THREE.Object3D();
+    LIGHT_ROWS.forEach(function (lz, ri) {
+      for (var ls = 0; ls < LED_SEGMENTS; ls++) {
+        ledDummy.position.set(-19.5 + ls * 3.0, 4.106, lz);
+        ledDummy.updateMatrix();
+        ledStrips.setMatrixAt(ri * LED_SEGMENTS + ls, ledDummy.matrix);
+        ledDummy.position.y = 4.114;
+        ledDummy.updateMatrix();
+        ledFrames.setMatrixAt(ri * LED_SEGMENTS + ls, ledDummy.matrix);
       }
-    }
+    });
+    scene.add(ledStrips);
+    scene.add(ledFrames);
 
     // Hanging Department Signboards
     var signEntries = [];
@@ -2072,109 +2217,168 @@
     paintSigns();
 
     // -------------------------------------------------------------------------
-    // ZONE 1: Left Wall Refrigerated Chiller
+    // Savdo jihozlari: gondolalar va sovutgich vitrinalar.
+    // Hamma qism bir necha InstancedMesh ga yig'iladi — yuzlab polka sanoqli chizish chaqirig'i.
     // -------------------------------------------------------------------------
-    var chillerGroup = new THREE.Group();
-    chillerGroup.position.set(-4.65, 0, -1.05);
-    scene.add(chillerGroup);
+    var unitBox = new THREE.BoxGeometry(1, 1, 1);
+    function Batch(geo, mat, cast, receive) {
+      this.geo = geo;
+      this.mat = mat;
+      this.cast = cast !== false;
+      this.receive = receive !== false;
+      this.items = [];
+    }
+    Batch.prototype.add = function (x, y, z, rotY, sx, sy, sz) {
+      this.items.push(x, y, z, rotY || 0, sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+    };
+    Batch.prototype.build = function () {
+      var n = this.items.length / 7;
+      if (!n) return null;
+      var mesh = new THREE.InstancedMesh(this.geo, this.mat, n);
+      var d = new THREE.Object3D();
+      for (var i = 0; i < n; i++) {
+        var o = i * 7;
+        d.position.set(this.items[o], this.items[o + 1], this.items[o + 2]);
+        d.rotation.set(0, this.items[o + 3], 0);
+        d.scale.set(this.items[o + 4], this.items[o + 5], this.items[o + 6]);
+        d.updateMatrix();
+        mesh.setMatrixAt(i, d.matrix);
+      }
+      mesh.castShadow = this.cast;
+      mesh.receiveShadow = this.receive;
+      scene.add(mesh);
+      return mesh;
+    };
+    // Jihozning mahalliy o'qlari: x — polka bo'ylab, +z — xaridor tomonga
+    function placer(gx, gz, rot) {
+      var c = Math.cos(rot), s = Math.sin(rot);
+      return function (batch, lx, ly, lz, sx, sy, sz) {
+        batch.add(gx + lx * c + lz * s, ly, gz - lx * s + lz * c, rot, sx, sy, sz);
+      };
+    }
 
-    var chillerBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.55, 3.3), darkMetalMat);
-    chillerBack.position.set(-0.36, 1.275, 0);
-    chillerGroup.add(chillerBack);
-    var chillerInner = new THREE.Mesh(
-      new THREE.BoxGeometry(0.02, 2.2, 3.2),
-      new THREE.MeshStandardMaterial({ color: 0xf4fbff, emissive: 0xdfefff, emissiveIntensity: 0.32, roughness: 0.75 })
-    );
-    chillerInner.position.set(-0.25, 1.3, 0);
-    chillerGroup.add(chillerInner);
-
-    var chillerBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 3.34), darkMetalMat);
-    chillerBase.position.set(0, 0.21, 0);
-    chillerGroup.add(chillerBase);
-
-    var chillerCanopy = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 3.34), darkMetalMat);
-    chillerCanopy.position.set(0, 2.56, 0);
-    chillerGroup.add(chillerCanopy);
-
-    var chillerLed = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 3.12), new THREE.MeshBasicMaterial({ color: 0xdff6ff }));
-    chillerLed.position.set(0.34, 2.44, 0);
-    chillerGroup.add(chillerLed);
-
-    [-1.63, 1.63].forEach(function (gz) {
-      var cheek = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.02, 0.04), glassMat);
-      cheek.position.set(0.02, 1.43, gz);
-      chillerGroup.add(cheek);
-    });
-
-    [1.02, 1.72].forEach(function (sy) {
-      var shelf = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.04, 3.22), steelMat);
-      shelf.position.set(-0.02, sy, 0);
-      chillerGroup.add(shelf);
-      var rail = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.055, 3.22), darkMetalMat);
-      rail.position.set(0.35, sy + 0.01, 0);
-      chillerGroup.add(rail);
-    });
-
-    // -------------------------------------------------------------------------
-    // ZONE 2: Center Retail Gondola
-    // -------------------------------------------------------------------------
-    var gondolaGroup = new THREE.Group();
-    gondolaGroup.position.set(-0.55, 0, -1.75);
-    scene.add(gondolaGroup);
-
-    // Gondola orqa paneli: ochiq kulrang, nozik gorizontal chiziqlar va brend tasma
+    // Gondola orqa paneli — teshikli metall list
     var panelCanvas = document.createElement("canvas");
-    panelCanvas.width = 256;
-    panelCanvas.height = 192;
+    panelCanvas.width = 128;
+    panelCanvas.height = 128;
     (function drawPanel() {
       var pc = panelCanvas.getContext("2d");
-      pc.fillStyle = "#ded8ca";
-      pc.fillRect(0, 0, 256, 192);
-      pc.strokeStyle = "rgba(150,140,120,0.22)";
-      pc.lineWidth = 1;
-      for (var py = 10; py < 192; py += 9) {
-        pc.beginPath(); pc.moveTo(0, py); pc.lineTo(256, py); pc.stroke();
+      pc.fillStyle = "#dedcd5";
+      pc.fillRect(0, 0, 128, 128);
+      pc.fillStyle = "rgba(70,68,62,0.42)";
+      for (var py = 8; py < 128; py += 16) {
+        for (var px = 8; px < 128; px += 16) {
+          pc.beginPath();
+          pc.arc(px, py, 1.7, 0, Math.PI * 2);
+          pc.fill();
+        }
       }
-      for (var px = 12; px < 256; px += 28) {
-        pc.strokeStyle = "rgba(150,140,120,0.16)";
-        pc.beginPath(); pc.moveTo(px, 0); pc.lineTo(px, 192); pc.stroke();
-      }
-      pc.fillStyle = "#0d7490";
-      pc.fillRect(0, 12, 256, 7);
-      pc.fillStyle = "#3fc0d4";
-      pc.fillRect(0, 19, 256, 2);
-      pc.fillStyle = "rgba(13,116,144,0.42)";
-      pc.font = "700 13px system-ui, sans-serif";
-      pc.fillText("TS", 12, 44);
-      pc.font = "600 8px monospace";
-      pc.fillStyle = "rgba(80,70,55,0.5)";
-      pc.fillText("SHELF  ·  02", 40, 43);
     })();
     var panelTex = new THREE.CanvasTexture(panelCanvas);
     panelTex.colorSpace = THREE.SRGBColorSpace;
-    var panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.82, metalness: 0.02 });
-    var gonBack = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.9, 0.1), panelMat);
-    gonBack.position.set(0, 0.97, -0.32);
-    gonBack.name = "gon-back";
-    gondolaGroup.add(gonBack);
-    var gonCap = new THREE.Mesh(new THREE.BoxGeometry(2.57, 0.055, 0.13), darkMetalMat);
-    gonCap.position.set(0, 1.945, -0.32);
-    gonCap.name = "gon-cap";
-    gondolaGroup.add(gonCap);
+    panelTex.wrapS = THREE.RepeatWrapping;
+    panelTex.wrapT = THREE.RepeatWrapping;
+    panelTex.repeat.set(10, 8);
+    panelTex.anisotropy = maxAniso;
+    var panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.7, metalness: 0.1 });
+    var shelfMetalMat = new THREE.MeshStandardMaterial({ color: 0xe1e2de, roughness: 0.46, metalness: 0.2 });
+    var railMat = new THREE.MeshStandardMaterial({ color: 0xf7f6f2, roughness: 0.5 });
+    var kickMat = new THREE.MeshStandardMaterial({ color: 0x2a2e32, roughness: 0.6, metalness: 0.25 });
+    var chillerWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf2f3f1, roughness: 0.32, metalness: 0.06 });
+    var chillerInnerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xeaf6ff, emissiveIntensity: 0.6 });
+    var chillerLedMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xeef8ff).multiplyScalar(2.2) });
+    var chillerBrandMat = new THREE.MeshStandardMaterial({ color: 0x0d7490, roughness: 0.4, metalness: 0.15 });
 
-    [-1.24, 1.24].forEach(function (ux) {
-      var post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.3, 0.72), darkMetalMat);
-      post.position.set(ux, 1.15, -0.02);
-      gondolaGroup.add(post);
+    var metalB = new Batch(unitBox, shelfMetalMat);
+    var panelB = new Batch(unitBox, panelMat);
+    var railB = new Batch(unitBox, railMat, false);
+    var kickB = new Batch(unitBox, kickMat, false);
+    var chWhiteB = new Batch(unitBox, chillerWhiteMat);
+    var chBrandB = new Batch(unitBox, chillerBrandMat, false);
+    // Vitrina ichi o'z chirog'i bilan yoritiladi — soyabon soyasi tushmasin
+    var chInnerB = new Batch(unitBox, chillerInnerMat, false, false);
+    var chShelfB = new Batch(unitBox, shelfMetalMat, false, false);
+    var chRailB = new Batch(unitBox, railMat, false, false);
+    var chLedB = new Batch(unitBox, chillerLedMat, false, false);
+    var chGlassB = new Batch(unitBox, glassMat, false, false);
+
+    // Polka yuzlari ro'yxati — keyin shu bo'yicha tovar teriladi
+    var shelfFaces = [];
+    var GONDOLA_FRONT = [0.2, 0.13, 0.13, 0.13, 0.13];
+    var CHILLER_FRONT = [0.25, 0.15, 0.15, 0.15, 0.15];
+
+    function addGondolaFace(gx, gz, rot, withPanel, cat, chunk) {
+      var put = placer(gx, gz, rot);
+      put(kickB, 0, 0.025, -0.06, 2.5, 0.05, 0.46);
+      put(metalB, 0, 0.105, -0.05, 2.54, 0.11, 0.5);
+      for (var li = 1; li < SHELF_TOPS.length; li++) {
+        put(metalB, 0, SHELF_TOPS[li] - 0.014, -0.085, 2.5, 0.028, 0.43);
+      }
+      SHELF_TOPS.forEach(function (top, ri) {
+        put(railB, 0, top - 0.021, GONDOLA_FRONT[ri] + 0.006, 2.5, 0.042, 0.012);
+      });
+      if (withPanel) {
+        put(panelB, 0, 1.14, -0.32, 2.54, 1.98, 0.03);
+        put(metalB, 0, 2.145, -0.32, 2.6, 0.03, 0.08);
+        put(metalB, -1.285, 1.08, -0.32, 0.05, 2.16, 0.09);
+        put(metalB, 1.285, 1.08, -0.32, 0.05, 2.16, 0.09);
+      }
+      shelfFaces.push({ x: gx, z: gz, rot: rot, len: 2.46, tops: SHELF_TOPS, front: GONDOLA_FRONT, cat: cat, chunk: chunk, cold: false });
+    }
+
+    function addChiller(gx, gz, rot, len, cat, chunk) {
+      var put = placer(gx, gz, rot);
+      put(kickB, 0, 0.04, -0.14, len - 0.04, 0.08, 1.02);                 // taglik
+      put(chWhiteB, 0, 0.245, -0.145, len, 0.33, 1.09);                   // pastki korpus
+      put(kickB, 0, 0.425, 0.335, len - 0.06, 0.03, 0.1);                 // sovuq havo panjarasi
+      put(metalB, 0, 0.3, 0.405, len, 0.05, 0.025);                       // bamper
+      put(chWhiteB, 0, 1.51, -0.52, len, 2.2, 0.34);                      // orqa devor (izolyatsiya)
+      put(chInnerB, 0, 1.43, -0.345, len - 0.06, 1.98, 0.012);            // yoritilgan ichki devor
+      put(chWhiteB, 0, 2.52, -0.18, len, 0.2, 1.02);                      // soyabon
+      put(chBrandB, 0, 2.52, 0.336, len, 0.2, 0.012);                     // soyabon old tasmasi
+      put(chLedB, 0, 2.412, 0.24, len - 0.1, 0.014, 0.05);                // soyabon LED
+      put(chShelfB, 0, 0.43, -0.04, len - 0.08, 0.02, 0.6);               // pastki tovoq
+      put(chRailB, 0, 0.42, CHILLER_FRONT[0] + 0.006, len - 0.08, 0.04, 0.012);
+      for (var li = 1; li < CHILLER_TOPS.length; li++) {
+        var top = CHILLER_TOPS[li];
+        put(chShelfB, 0, top - 0.01, -0.09, len - 0.08, 0.02, 0.48);
+        put(chRailB, 0, top - 0.02, CHILLER_FRONT[li] + 0.006, len - 0.08, 0.04, 0.012);
+        put(chLedB, 0, top - 0.026, 0.11, len - 0.14, 0.008, 0.016);      // polka ostidagi LED
+      }
+      [-1, 1].forEach(function (sd) {
+        put(chGlassB, sd * (len / 2 - 0.012), 1.42, 0.0, 0.024, 2.0, 0.7);
+      });
+      shelfFaces.push({ x: gx, z: gz, rot: rot, len: len - 0.14, tops: CHILLER_TOPS, front: CHILLER_FRONT, cat: cat, chunk: chunk, cold: true });
+    }
+
+    // Eski zonalar (tez tanlov tovarlari shu yerda): sovutgich va bir tomonlama gondola
+    addChiller(-4.55, -1.05, Math.PI / 2, 3.3, "dairy", "c-old");
+    addGondolaFace(-0.55, -1.75, 0, true, "grocery", "g-old");
+
+    // Uch uzun qator: har birida 4 blok x 3 seksiya, ikki tomonlama (orqa panel umumiy)
+    var AISLE_CATS = [
+      [["grocery", "cans", "cans", "drinks"], ["grocery", "grocery", "cans", "drinks"]],
+      [["snacks", "grocery", "cans", "drinks"], ["snacks", "snacks", "grocery", "drinks"]],
+      [["snacks", "home", "home", "drinks"], ["grocery", "home", "home", "snacks"]]
+    ];
+    AISLE_ROWS.forEach(function (row, ri) {
+      AISLE_UNITS.forEach(function (ux, ui) {
+        var blk = Math.floor(ui / 3);
+        addGondolaFace(ux, row.z, 0, true, AISLE_CATS[ri][0][blk], "r" + ri + "b" + blk + "f");
+        addGondolaFace(ux, row.z - 0.64, Math.PI, false, AISLE_CATS[ri][1][blk], "r" + ri + "b" + blk + "k");
+        if (ui % 3 === 0) metalB.add(ux - 1.32, 1.07, row.z - 0.32, 0, 0.03, 2.14, 0.94); // blok chetidagi yon panel
+        if (ui % 3 === 2) metalB.add(ux + 1.32, 1.07, row.z - 0.32, 0, 0.03, 2.14, 0.94);
+      });
     });
 
-    [0.34, 0.94, 1.54].forEach(function (gy) {
-      var board = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.045, 0.66), darkMetalMat);
-      board.position.set(0, gy, 0);
-      gondolaGroup.add(board);
-      var lip = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.055, 0.02), brassMat);
-      lip.position.set(0, gy + 0.005, 0.33);
-      gondolaGroup.add(lip);
+    // Devor bo'ylab sovutgich vitrinalar (ikki tomonda)
+    var WALL_CHILLERS = [
+      [-2.3, 3.3, "dairy", "drinks"], [1, 3.3, "dairy", "dairy"], [4.3, 3.3, "dairy", "dairy"],
+      [7.6, 3.3, "dairy", "drinks"], [10.9, 3.3, "drinks", "dairy"], [13.57, 2.0, "drinks", "drinks"]
+    ];
+    WALL_CHILLERS.forEach(function (wc, wi) {
+      addChiller(-20.83, wc[0], Math.PI / 2, wc[1], wc[2], "cl" + wi);
+      addChiller(20.83, wc[0], -Math.PI / 2, wc[1], wc[3], "cr" + wi);
     });
 
     // -------------------------------------------------------------------------
@@ -2496,36 +2700,6 @@
     checkoutHitBox.userData.laneNum = 2;
     posGroup.add(checkoutHitBox);
 
-    // -------------------------------------------------------------------------
-    // Katta zal: uch uzun gondola qatori, ikki devor sovutgichi va kassa liniyasi
-    // -------------------------------------------------------------------------
-    AISLE_ROWS.forEach(function (row) {
-      AISLE_UNITS.forEach(function (ux) {
-        var aisle = gondolaGroup.clone(true);
-        aisle.position.set(ux, 0, row.z);
-        aisle.rotation.y = row.rotY;
-        scene.add(aisle);
-        // Ikkinchi tomon: orqasi bilan qo'shni yo'lakka qaraydigan polka.
-        // Ikki nusxa BITTA markaziy panelni bo'lishadi — shuning uchun 0.64 m suriladi.
-        var back = gondolaGroup.clone(true);
-        var backPanel = back.getObjectByName("gon-back");
-        if (backPanel) backPanel.visible = false;
-        var backCap = back.getObjectByName("gon-cap");
-        if (backCap) backCap.visible = false;
-        back.position.set(ux, 0, row.z + (row.rotY === 0 ? -0.64 : 0.64));
-        back.rotation.y = row.rotY + Math.PI;
-        scene.add(back);
-      });
-    });
-    WALL_CHILLER_Z.forEach(function (z) {
-      var left = chillerGroup.clone(true);
-      left.position.set(-21.3, 0, z);
-      scene.add(left);
-      var right = chillerGroup.clone(true);
-      right.position.set(21.3, 0, z);
-      right.rotation.y = Math.PI;
-      scene.add(right);
-    });
     var laneGroups = [];
     var checkoutHitBoxes = [];
     var paperReceipts = [];
@@ -2593,65 +2767,347 @@
     // -------------------------------------------------------------------------
     // Product Meshes & Shelf Displays
     // -------------------------------------------------------------------------
-    function makePackagingTexture(p) {
-      var cv = document.createElement("canvas");
-      cv.width = 256;
-      cv.height = 256;
-      var c = cv.getContext("2d");
-
-      c.fillStyle = p.accent;
-      c.fillRect(0, 0, 256, 256);
-
-      c.fillStyle = p.color;
-      c.fillRect(0, 26, 256, 118);
-
-      c.fillStyle = "rgba(255,255,255,0.22)";
-      c.fillRect(0, 26, 256, 12);
-
-      c.fillStyle = "#ffffff";
-      c.font = "800 25px system-ui, sans-serif";
-      c.textAlign = "center";
-      c.fillText(p.brand, 128, 86);
-
-      c.fillStyle = p.oldPrice > p.price ? "#dc2626" : "#111827";
-      c.fillRect(72, 102, 112, 30);
-      c.fillStyle = "#ffffff";
-      c.font = "700 18px monospace";
-      c.fillText(p.badge, 128, 123);
-
-      c.fillStyle = "#111827";
-      for (var bi = 0; bi < 28; bi++) {
-        var bw = ((p.code.charCodeAt(bi % p.code.length) + bi) % 3) + 1.5;
-        c.fillRect(46 + bi * 5.8, 172, bw, 44);
+    // -------------------------------------------------------------------------
+    // Qadoq dizayni: bitta chizuvchi — interaktiv tovarlar ham, polkani to'ldiruvchi tovarlar ham
+    // shundan chiqadi (256 birlikli maydon; `PACK_PX` — haqiqiy piksel o'lchami).
+    // Turlar: box (old yuz + yon panel), pouch (paket), can / jar (aylana yorliq), bottle (butilka).
+    // -------------------------------------------------------------------------
+    var PACK_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    function luma(hex) {
+      var n = parseInt(hex.slice(1), 16);
+      return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    }
+    function inkFor(hex) { return luma(hex) > 0.6 ? "#1c222a" : "#ffffff"; }
+    function fitText(c, text, maxW, px, weight) {
+      do {
+        c.font = weight + " " + px + "px " + PACK_FONT;
+        px -= 1;
+      } while (px > 7 && c.measureText(text).width > maxW);
+    }
+    function drawArt(c, kind, cx, cy, r) {
+      var i;
+      c.save();
+      c.translate(cx, cy);
+      if (kind === "grain") {
+        c.fillStyle = "#d39a2c";
+        for (i = -1; i <= 1; i++) {
+          for (var j = 0; j < 4; j++) {
+            c.beginPath();
+            c.ellipse(i * r * 0.42 + (j % 2 ? 0.1 : -0.1) * r, r * 0.52 - j * r * 0.3, r * 0.1, r * 0.2, (j % 2 ? 0.5 : -0.5), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      } else if (kind === "leaf") {
+        c.fillStyle = "#3d9a48";
+        [-0.6, 0.6].forEach(function (a) {
+          c.beginPath();
+          c.ellipse(Math.sin(a) * r * 0.3, 0, r * 0.26, r * 0.62, a, 0, Math.PI * 2);
+          c.fill();
+        });
+      } else if (kind === "fruit") {
+        c.fillStyle = "#f0861a";
+        c.beginPath(); c.arc(0, r * 0.1, r * 0.56, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#3d9a48";
+        c.beginPath(); c.ellipse(r * 0.2, -r * 0.52, r * 0.12, r * 0.28, 0.9, 0, Math.PI * 2); c.fill();
+      } else if (kind === "berry") {
+        c.fillStyle = "#b3123f";
+        [[-0.3, 0.1], [0.3, 0.05], [0, -0.28], [0.02, 0.38]].forEach(function (q) {
+          c.beginPath(); c.arc(q[0] * r, q[1] * r, r * 0.27, 0, Math.PI * 2); c.fill();
+        });
+      } else if (kind === "drop") {
+        c.fillStyle = "#3a9fe4";
+        c.beginPath();
+        c.moveTo(0, -r * 0.7);
+        c.bezierCurveTo(r * 0.75, r * 0.1, r * 0.5, r * 0.72, 0, r * 0.72);
+        c.bezierCurveTo(-r * 0.5, r * 0.72, -r * 0.75, r * 0.1, 0, -r * 0.7);
+        c.fill();
+      } else if (kind === "bean") {
+        c.fillStyle = "#5b3421";
+        [[-0.3, -0.12, 0.5], [0.3, 0.02, -0.4], [-0.02, 0.42, 1.2]].forEach(function (q) {
+          c.beginPath(); c.ellipse(q[0] * r, q[1] * r, r * 0.2, r * 0.32, q[2], 0, Math.PI * 2); c.fill();
+        });
+      } else if (kind === "chip") {
+        [["#e9b13a", -0.2, 0.15, 0.3], ["#f3c95a", 0.2, -0.05, -0.4], ["#f7d87a", -0.02, -0.3, 0.1]].forEach(function (q) {
+          c.fillStyle = q[0];
+          c.beginPath(); c.ellipse(q[1] * r, q[2] * r, r * 0.52, r * 0.3, q[3], 0, Math.PI * 2); c.fill();
+        });
+      } else if (kind === "bubble") {
+        c.fillStyle = "#6fbdf0";
+        [[-0.28, 0.2, 0.34], [0.3, -0.05, 0.26], [-0.05, -0.38, 0.2], [0.22, 0.45, 0.15]].forEach(function (q) {
+          c.beginPath(); c.arc(q[0] * r, q[1] * r, q[2] * r, 0, Math.PI * 2); c.fill();
+        });
+      } else {
+        c.fillStyle = "#efb02e";
+        c.beginPath();
+        for (i = 0; i < 10; i++) {
+          var rr = i % 2 ? r * 0.3 : r * 0.68, an = -Math.PI / 2 + i * Math.PI / 5;
+          c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr);
+        }
+        c.fill();
       }
-      c.font = "600 14px monospace";
-      c.fillText(p.plu || p.code, 128, 234);
-
+      c.restore();
+    }
+    // Yorliq: rangli maydon, pastida to'lqinli tasma, o'rtada rasm, tepada so'z, pastda og'irlik
+    function drawLabel(c, x, y, w, h, base, accent, word, sub, art) {
+      var ink = inkFor(base);
+      c.save();
+      c.beginPath();
+      c.rect(x, y, w, h);
+      c.clip();
+      c.fillStyle = base;
+      c.fillRect(x, y, w, h);
+      var sheen = c.createLinearGradient(x, y, x, y + h);
+      sheen.addColorStop(0, "rgba(255,255,255,0.16)");
+      sheen.addColorStop(0.5, "rgba(255,255,255,0)");
+      sheen.addColorStop(1, "rgba(0,0,0,0.1)");
+      c.fillStyle = sheen;
+      c.fillRect(x, y, w, h);
+      var tall = h > w * 0.72;
+      c.fillStyle = accent;
+      c.beginPath();
+      c.moveTo(x, y + h * (tall ? 0.7 : 0.74));
+      c.quadraticCurveTo(x + w * 0.5, y + h * (tall ? 0.5 : 0.56), x + w, y + h * (tall ? 0.66 : 0.7));
+      c.lineTo(x + w, y + h);
+      c.lineTo(x, y + h);
+      c.fill();
+      if (tall && art) {
+        var r = Math.min(w, h) * 0.2;
+        c.fillStyle = "rgba(255,255,255,0.94)";
+        c.beginPath(); c.arc(x + w * 0.5, y + h * 0.58, r * 1.12, 0, Math.PI * 2); c.fill();
+        drawArt(c, art, x + w * 0.5, y + h * 0.58, r);
+      }
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillStyle = ink;
+      fitText(c, word, w * 0.86, Math.round(Math.min(h * (tall ? 0.15 : 0.34), w * 0.3)), 800);
+      c.fillText(word, x + w * 0.5, y + h * (tall ? 0.2 : 0.3));
+      if (tall) {
+        c.fillStyle = ink === "#ffffff" ? "rgba(255,255,255,0.75)" : "rgba(28,34,42,0.6)";
+        c.fillRect(x + w * 0.36, y + h * 0.3, w * 0.28, Math.max(1, h * 0.008));
+      }
+      if (sub) {
+        c.fillStyle = inkFor(accent);
+        fitText(c, sub, w * 0.7, Math.round(Math.min(h * 0.09, w * 0.16) + 4), 700);
+        c.fillText(sub, x + w * 0.5, y + h * (tall ? 0.9 : 0.86));
+      }
+      c.restore();
+    }
+    function paintPack(c, o) {
+      var k, cap = o.cap || "#c9cdd2";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      if (o.type === "pouch") {
+        drawLabel(c, 0, 0, 256, 256, o.base, o.accent, o.word, o.sub, o.art);
+        c.fillStyle = "rgba(0,0,0,0.14)";
+        c.fillRect(0, 0, 256, 13);
+        c.fillRect(0, 243, 256, 13);
+        c.fillStyle = "rgba(255,255,255,0.28)";
+        for (k = 2; k < 256; k += 6) { c.fillRect(k, 0, 1.4, 13); c.fillRect(k, 243, 1.4, 13); }
+      } else if (o.type === "can") {
+        for (k = 0; k < 256; k += 128) drawLabel(c, k, 0, 128, 256, o.base, o.accent, o.word, o.sub, o.art);
+        c.fillStyle = cap;
+        c.fillRect(0, 0, 256, 16);
+        c.fillStyle = "#b4b9bf";
+        c.fillRect(0, 244, 256, 12);
+      } else if (o.type === "jar" || o.type === "bottle") {
+        // Shisha / plastik idish: ichidagi mahsulot rangi, ustida yorliq, tepada qopqoq
+        c.fillStyle = o.base;
+        c.fillRect(0, 0, 256, 256);
+        var glass = c.createLinearGradient(0, 0, 128, 0);
+        glass.addColorStop(0, "rgba(255,255,255,0)");
+        glass.addColorStop(0.3, "rgba(255,255,255,0.3)");
+        glass.addColorStop(0.42, "rgba(255,255,255,0)");
+        glass.addColorStop(1, "rgba(0,0,0,0.12)");
+        for (k = 0; k < 256; k += 128) {
+          c.save(); c.translate(k, 0); c.fillStyle = glass; c.fillRect(0, 0, 128, 256); c.restore();
+        }
+        var ly = o.type === "jar" ? 72 : 96, lh = o.type === "jar" ? 130 : 72;
+        for (k = 0; k < 256; k += 128) drawLabel(c, k + 4, ly, 120, lh, o.label || "#ffffff", o.accent, o.word, o.sub, o.type === "jar" ? o.art : null);
+        c.fillStyle = cap;
+        c.fillRect(0, 0, 256, o.type === "jar" ? 22 : 21);
+      } else {
+        drawLabel(c, 0, 0, 160, 256, o.base, o.accent, o.word, o.sub, o.art);
+        // Yon panel: tarkib jadvali va shtrix-kod (old yuzda emas — haqiqiy qadoqdagidek)
+        var ink = inkFor(o.base);
+        c.fillStyle = o.base;
+        c.fillRect(160, 0, 96, 256);
+        c.fillStyle = "rgba(0,0,0,0.1)";
+        c.fillRect(160, 0, 96, 256);
+        c.fillStyle = ink === "#ffffff" ? "rgba(255,255,255,0.7)" : "rgba(28,34,42,0.55)";
+        for (k = 0; k < 9; k++) c.fillRect(172, 26 + k * 13, k % 3 === 2 ? 44 : 70, 3);
+        c.fillStyle = "#ffffff";
+        c.fillRect(172, 160, 72, 50);
+        c.fillStyle = "#14181d";
+        for (k = 0; k < 22; k++) c.fillRect(176 + k * 3, 165, (k * 7 + o.word.length) % 3 ? 1.2 : 2.2, 34);
+        c.fillRect(176, 202, 64, 3);
+      }
+    }
+    var PACK_PX = liteGpu ? 256 : 512;
+    function packTexture(o, px) {
+      var cv = document.createElement("canvas");
+      cv.width = px;
+      cv.height = px;
+      var c = cv.getContext("2d");
+      c.scale(px / 256, px / 256);
+      paintPack(c, o);
       var tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = maxAniso;
+      tex.anisotropy = Math.min(4, maxAniso);
       return tex;
+    }
+
+    // Quti UV: old / orqa yuz — teksturaning chap 62 %, yon yuzlar — o'ng tomondagi panel,
+    // tepa / past — panelning bo'sh rangli burchagi.
+    function remapBoxUV(geo, pouch) {
+      var uv = geo.attributes.uv, idx = geo.index, seen = {};
+      geo.groups.forEach(function (grp) {
+        var r = grp.materialIndex >= 4 ? [0, 0.622, 0, 1] : (grp.materialIndex >= 2 ? [0.7, 0.74, 0.03, 0.07] : [0.64, 0.99, 0, 1]);
+        if (pouch) r = grp.materialIndex >= 4 ? [0, 1, 0, 1] : [0.01, 0.03, 0.02, 0.04];
+        for (var i = grp.start; i < grp.start + grp.count; i++) {
+          var vi = idx.getX(i);
+          if (seen[vi]) continue;
+          seen[vi] = 1;
+          uv.setXY(vi, r[0] + uv.getX(vi) * (r[1] - r[0]), r[2] + uv.getY(vi) * (r[3] - r[2]));
+        }
+      });
+      geo.clearGroups();
+      return geo;
+    }
+    function packBoxGeo(w, h, d) {
+      var key = "pb:" + w + ":" + h + ":" + d;
+      if (!geoCache[key]) geoCache[key] = remapBoxUV(new THREE.BoxGeometry(w, h, d), false);
+      return geoCache[key];
+    }
+    // Aylana idishlar: balandligi 1, diametri 1, tagi y = 0; tekstura balandlik bo'yicha yotadi
+    function latheUnit(profile, segs) {
+      var geo = new THREE.LatheGeometry(profile.map(function (q) { return new THREE.Vector2(q[0], q[1]); }), segs);
+      var pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (var i = 0; i < pos.count; i++) uv.setY(i, pos.getY(i));
+      return geo;
+    }
+    var roundSegs = liteGpu ? 8 : 10;
+    var canUnitGeo = latheUnit([[0, 0], [0.47, 0], [0.5, 0.03], [0.5, 0.93], [0.47, 0.965], [0.47, 1], [0, 1]], roundSegs);
+    var jarUnitGeo = latheUnit([[0, 0], [0.46, 0], [0.5, 0.05], [0.5, 0.74], [0.41, 0.86], [0.41, 0.9], [0.44, 0.905], [0.44, 1], [0, 1]], roundSegs);
+    var bottleUnitGeo = latheUnit([[0, 0], [0.44, 0], [0.5, 0.04], [0.5, 0.3], [0.47, 0.335], [0.5, 0.37], [0.5, 0.63],
+      [0.42, 0.73], [0.2, 0.85], [0.15, 0.885], [0.15, 0.92], [0.185, 0.925], [0.185, 1], [0, 1]], roundSegs);
+    var boxUnitGeo = remapBoxUV(new THREE.BoxGeometry(1, 1, 1), false).translate(0, 0.5, 0);
+    var pouchUnitGeo;
+    var PACK_GEO = { box: boxUnitGeo, pouch: pouchUnitGeo, can: canUnitGeo, jar: jarUnitGeo, bottle: bottleUnitGeo };
+    // Javondagi minglab nusxa uchun yengil shakllar: tagi yo'q (polkada ko'rinmaydi), qirralar keskin.
+    // Bo'lak — [r, y] nuqtalar zanjiri; bo'laklar orasida normal uzilgan (qopqoq cheti silliqlanmaydi).
+    function revolveLite(sections, segs) {
+      var pos = [], nor = [], uv = [], idx = [];
+      sections.forEach(function (sec) {
+        var base = pos.length / 3, n = sec.length;
+        var segN = [];
+        for (var j = 0; j < n - 1; j++) {
+          var dr = sec[j + 1][0] - sec[j][0], dy = sec[j + 1][1] - sec[j][1];
+          var l = Math.hypot(dr, dy) || 1;
+          segN.push([dy / l, -dr / l]);
+        }
+        for (var i = 0; i <= segs; i++) {
+          var phi = (i / segs) * Math.PI * 2, sn = Math.sin(phi), cs = Math.cos(phi);
+          for (var k = 0; k < n; k++) {
+            var a = segN[Math.max(0, k - 1)], b = segN[Math.min(n - 2, k)];
+            var nr = a[0] + b[0], ny = a[1] + b[1], nl = Math.hypot(nr, ny) || 1;
+            pos.push(sec[k][0] * sn, sec[k][1], sec[k][0] * cs);
+            nor.push((nr / nl) * sn, ny / nl, (nr / nl) * cs);
+            uv.push(i / segs, sec[k][1]);
+          }
+        }
+        for (var i2 = 0; i2 < segs; i2++) {
+          for (var k2 = 0; k2 < n - 1; k2++) {
+            var va = base + i2 * n + k2, vb = va + n, vc = vb + 1, vd = va + 1;
+            idx.push(va, vb, vd);
+            if (sec[k2 + 1][0] > 0) idx.push(vc, vd, vb); // o'qdagi nuqtada to'rtburchak uchburchakka aylanadi
+          }
+        }
+      });
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      return geo;
+    }
+    function pouchGeo(sx, sy) {
+      var geo = remapBoxUV(new THREE.BoxGeometry(1, 1, 1, sx, sy, 1), true);
+      var pos = geo.attributes.position;
+      for (var i = 0; i < pos.count; i++) {
+        var t = pos.getY(i) + 0.5;
+        var puff = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.55);
+        pos.setZ(i, pos.getZ(i) * (0.12 + 0.88 * puff));
+        pos.setX(i, pos.getX(i) * (0.95 + 0.05 * puff));
+      }
+      geo.translate(0, 0.5, 0);
+      geo.computeVertexNormals();
+      return geo;
+    }
+    pouchUnitGeo = pouchGeo(2, 6);
+    PACK_GEO.pouch = pouchUnitGeo;
+    var STOCK_GEO = {
+      box: boxUnitGeo,
+      pouch: pouchGeo(1, 4),
+      can: revolveLite([[[0.5, 0], [0.5, 1]], [[0.5, 1], [0, 1]]], roundSegs),
+      jar: revolveLite([[[0.5, 0], [0.5, 0.74], [0.41, 0.87]], [[0.44, 0.87], [0.44, 1]], [[0.44, 1], [0, 1]]], roundSegs),
+      bottle: revolveLite([[[0.5, 0], [0.5, 0.63], [0.42, 0.73], [0.2, 0.85], [0.15, 0.9]],
+        [[0.185, 0.9], [0.185, 1]], [[0.185, 1], [0, 1]]], roundSegs)
+    };
+    var PACK_FINISH = { // [g'adir-budurlik, metall]
+      box: [0.56, 0], pouch: [0.3, 0.08], can: [0.32, 0.22], jar: [0.12, 0], bottle: [0.16, 0]
+    };
+
+    // Interaktiv tovar: shakli → qadoq turi, nomidan og'irlik, id dan rasm
+    var SHAPE_PACK = { carton: "box", box: "box", chocoBox: "box", tin: "can", jar: "jar",
+      bottle: "bottle", glassBottle: "bottle", waterBottle: "bottle", bread: "box", apples: "box", lemons: "box" };
+    var ART_HINTS = [
+      [/tea|choy/, "leaf"], [/coffee|cocoa|choco|nougat|halva/, "bean"], [/water|milk|kefir|ayran|cream|yogurt|smetana|cottage|tvorog/, "drop"],
+      [/juice|lemon|apple|jam|apricot|marmalade|jelly|ketchup|sauce|corn|peas/, "fruit"], [/raisin|candy|zefir/, "berry"],
+      [/chips|popcorn|cracker|waffle|biscuit/, "chip"], [/soda|salt|sugar|starch|citric|vanilla/, "star"]
+    ];
+    function packSpecFor(p) {
+      var weight = /(\d[\d.,]*\s?(?:kg|g|ml|l))\b/i.exec(p.names.uz);
+      var art = "grain";
+      for (var i = 0; i < ART_HINTS.length; i++) {
+        if (ART_HINTS[i][0].test(p.id)) { art = ART_HINTS[i][1]; break; }
+      }
+      var type = SHAPE_PACK[p.shape] || "box";
+      var round = type === "jar" || type === "bottle";
+      return {
+        type: type, word: p.brand, sub: weight ? weight[1] : "", art: art, cap: p.capColor,
+        base: round ? p.color : (type === "can" ? p.color : p.accent),
+        label: round ? p.accent : null,
+        accent: round || type === "can" ? p.capColor : p.color
+      };
+    }
+    function makePackagingTexture(p) {
+      return packTexture(packSpecFor(p), PACK_PX);
     }
 
     function makePriceTagMesh(p) {
       var cv = document.createElement("canvas");
-      cv.width = 192;
-      cv.height = 72;
+      cv.width = 256;
+      cv.height = 96;
       var c = cv.getContext("2d");
-      c.fillStyle = p.oldPrice > p.price ? "#fef08a" : "#ffffff";
-      c.fillRect(0, 0, 192, 72);
-      c.fillStyle = "#0d7490";
-      c.fillRect(0, 0, 192, 16);
-      c.fillStyle = "#111827";
-      c.font = "800 26px monospace";
-      c.fillText(fmtMoney(p.price), 12, 46);
-      c.font = "600 13px monospace";
-      c.fillStyle = "#475569";
-      c.fillText(p.plu || p.code.slice(-6), 12, 65);
+      var promo = p.oldPrice > p.price;
+      c.fillStyle = promo ? "#ffe34d" : "#ffffff";
+      c.fillRect(0, 0, 256, 96);
+      c.fillStyle = promo ? "#d7261e" : "#0d7490";
+      c.fillRect(0, 0, 256, 12);
+      c.fillStyle = "#14181d";
+      c.textBaseline = "alphabetic";
+      c.font = "800 44px " + PACK_FONT;
+      c.fillText(fmtMoney(p.price), 12, 62);
+      c.font = "600 15px " + PACK_FONT;
+      c.fillStyle = "#56606b";
+      c.fillText(p.plu ? "PLU " + p.plu : p.code.slice(-8), 13, 84);
+      c.textAlign = "right";
+      c.fillText("so'm", 244, 84);
       var tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, maxAniso);
       return new THREE.Mesh(
-        new THREE.PlaneGeometry(0.22, 0.08),
+        new THREE.PlaneGeometry(0.2, 0.075),
         new THREE.MeshBasicMaterial({ map: tex })
       );
     }
@@ -2698,22 +3154,16 @@
 
     function getProductMats(p, pkgTex) {
       if (!productMatCache[p.id]) {
+        var finish = PACK_FINISH[SHAPE_PACK[p.shape] || "box"];
         productMatCache[p.id] = {
           body: new THREE.MeshStandardMaterial({
             map: pkgTex,
-            roughness: p.shape.indexOf("Bottle") >= 0 || p.shape === "jar" ? 0.14 : 0.38,
-            metalness: p.shape === "tin" ? 0.45 : 0.06,
-            envMapIntensity: 1.28
+            roughness: p.shape === "chocoBox" ? 0.3 : finish[0],
+            metalness: finish[1],
+            envMapIntensity: 1.0
           }),
-          cap: new THREE.MeshStandardMaterial({ color: p.capColor, roughness: 0.25, metalness: 0.35 }),
-          roof: new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.35 }),
-          neck: new THREE.MeshStandardMaterial({
-            color: p.color,
-            roughness: 0.12,
-            metalness: 0.1,
-            transparent: p.shape === "waterBottle",
-            opacity: p.shape === "waterBottle" ? 0.82 : 1.0
-          })
+          cap: new THREE.MeshStandardMaterial({ color: p.capColor, roughness: 0.3, metalness: 0.2 }),
+          roof: new THREE.MeshStandardMaterial({ color: p.accent, roughness: 0.5 })
         };
       }
       return productMatCache[p.id];
@@ -2726,7 +3176,7 @@
       var capMat = mats.cap;
 
       if (p.shape === "carton") {
-        var box = new THREE.Mesh(getBoxGeo(0.15, 0.27, 0.15), bodyMat);
+        var box = new THREE.Mesh(packBoxGeo(0.15, 0.27, 0.15), bodyMat);
         box.position.y = 0.135;
         g.add(box);
         var roof = new THREE.Mesh(getConeGeo(0.11, 0.08, 4), mats.roof);
@@ -2737,30 +3187,21 @@
         cap.position.set(0.03, 0.32, 0.03);
         g.add(cap);
       } else if (p.shape === "bottle" || p.shape === "glassBottle" || p.shape === "waterBottle") {
-        var radius = p.shape === "waterBottle" ? 0.075 : 0.068;
-        var cyl = new THREE.Mesh(getCylGeo(radius * 0.92, radius, 0.24, 14), bodyMat);
-        cyl.position.y = 0.12;
-        g.add(cyl);
-        var neck = new THREE.Mesh(getCylGeo(0.026, radius * 0.82, 0.08, 12), mats.neck);
-        neck.position.y = 0.28;
-        g.add(neck);
-        var bCap = new THREE.Mesh(getCylGeo(0.03, 0.03, 0.03, 10), capMat);
-        bCap.position.y = 0.33;
-        g.add(bCap);
+        // Bitta aylanma jism: tana, yelka, bo'g'iz va qopqoq — yorliq teksturaning o'zida
+        var dia = p.shape === "waterBottle" ? 0.15 : 0.136;
+        var bottle = new THREE.Mesh(bottleUnitGeo, bodyMat);
+        bottle.scale.set(dia, 0.345, dia);
+        g.add(bottle);
       } else if (p.shape === "tin" || p.shape === "jar") {
-        var r = p.shape === "jar" ? 0.082 : 0.078;
-        var h = p.shape === "jar" ? 0.20 : 0.24;
-        var jarBody = new THREE.Mesh(getCylGeo(r, r, h, 14), bodyMat);
-        jarBody.position.y = h / 2;
-        g.add(jarBody);
-        var lid = new THREE.Mesh(getCylGeo(r * 1.03, r * 1.03, 0.032, 14), capMat);
-        lid.position.y = h + 0.016;
-        g.add(lid);
+        var jar = new THREE.Mesh(p.shape === "jar" ? jarUnitGeo : canUnitGeo, bodyMat);
+        if (p.shape === "jar") jar.scale.set(0.164, 0.232, 0.164);
+        else jar.scale.set(0.156, 0.27, 0.156);
+        g.add(jar);
       } else if (p.shape === "box" || p.shape === "chocoBox") {
         var w = p.shape === "chocoBox" ? 0.20 : 0.19;
         var bh = p.shape === "chocoBox" ? 0.23 : 0.24;
         var bd = p.shape === "chocoBox" ? 0.06 : 0.11;
-        var teaBox = new THREE.Mesh(getBoxGeo(w, bh, bd), bodyMat);
+        var teaBox = new THREE.Mesh(packBoxGeo(w, bh, bd), bodyMat);
         teaBox.position.y = bh / 2;
         g.add(teaBox);
       } else if (p.shape === "bread") {
@@ -2836,10 +3277,11 @@
         slotGroup.add(crateMesh);
         unitMeshes.push(crateMesh);
       } else {
+        // Oldingi qator polka chetiga taqab qo'yiladi (do'kondagi "feysing")
         for (var row = 0; row < 2; row++) {
           for (var col = -1; col <= 1; col++) {
             var unit = buildSingleProductMesh(p, pkgTex, false);
-            unit.position.set(col * 0.21, 0, -row * 0.18);
+            unit.position.set(col * 0.21, 0, 0.05 - row * 0.18);
             unit.userData.pRow = row;
             slotGroup.add(unit);
             unitMeshes.push(unit);
@@ -2852,10 +3294,13 @@
         tag.position.set(0, 0.06, 0.25);
         tag.rotation.x = -0.35;
       } else {
-        tag.position.set(0, -0.045, 0.17);
+        tag.position.set(0, -0.03, 0.15); // polka chetidagi narx reykasida
       }
       tag.userData.pTag = true;
       slotGroup.add(tag);
+      if (p.zone === "gondola") {
+        slotGroup.traverse(function (o) { if (o.isMesh) o.receiveShadow = true; });
+      }
 
       var hitBox = new THREE.Mesh(hitBoxGeo, hiddenHitMat);
       hitBox.name = "prod-hitbox";
@@ -2876,64 +3321,6 @@
       };
     });
 
-    // -------------------------------------------------------------------------
-    // Shelvingni "to'la do'kon" ko'rinishiga keltiruvchi dekorativ qadoqlar.
-    // Ular katalog/POS ga kirmaydi (faqat vizual to'ldirish), real tovarlar esa
-    // o'z joyida bosiladi va savatga tushadi.
-    // -------------------------------------------------------------------------
-    var fillerColors = [0xef4444, 0x22c55e, 0xf59e0b, 0x3b82f6, 0xf8fafc, 0xa855f7, 0x14b8a6];
-    var fillerLists = fillerColors.map(function () { return []; });
-    var fillerNo = 0;
-    var fillerCanvas = document.createElement("canvas");
-    fillerCanvas.width = 128;
-    fillerCanvas.height = 128;
-    (function drawFiller() {
-      var fc = fillerCanvas.getContext("2d");
-      fc.fillStyle = "#f8f5ee";
-      fc.fillRect(0, 0, 128, 128);
-      fc.fillStyle = "#e2ddd2";
-      fc.fillRect(0, 0, 128, 16);
-      fc.fillStyle = "#1f2937";
-      fc.font = "700 15px system-ui, sans-serif";
-      fc.fillText("TEZ", 10, 48);
-      fc.fillStyle = "#64748b";
-      fc.font = "600 8px monospace";
-      fc.fillText("PREMIUM", 10, 64);
-      fc.fillStyle = "#111827";
-      for (var b = 0; b < 20; b++) fc.fillRect(10 + b * 5, 82, b % 3 ? 2 : 4, 28);
-      fc.fillStyle = "#94a3b8";
-      fc.font = "600 7px monospace";
-      fc.fillText("4 780003 000000", 12, 121);
-    })();
-    var fillerTexture = new THREE.CanvasTexture(fillerCanvas);
-    fillerTexture.colorSpace = THREE.SRGBColorSpace;
-    function addFiller(x, y, z, rot) {
-      fillerLists[fillerNo % fillerLists.length].push({ x: x, y: y, z: z, rot: rot });
-      fillerNo++;
-    }
-    AISLE_ROWS.forEach(function (row) {
-      AISLE_UNITS.forEach(function (ux) {
-        [0.34, 0.94, 1.54].forEach(function (shelfY) {
-          [-1.22, -0.76, -0.5, 0.5, 0.76, 1.22].forEach(function (dx) {
-            // Old tomon (row.z atrofida) va ORQA tomon (markaziy paneldan narigi) —
-            // ikki tomonlama gondolada ikkala yuz ham to'la ko'rinadi.
-            [0.16, -0.16, -0.48, -0.8].forEach(function (dz) {
-              addFiller(ux + dx, shelfY + 0.115, row.z + dz, row.rotY + (dz < -0.3 ? Math.PI : 0));
-            });
-          });
-        });
-      });
-    });
-    WALL_CHILLER_Z.forEach(function (z) {
-      [1.02, 1.72].forEach(function (shelfY) {
-        for (var wz = -1.48; wz <= 1.49; wz += 0.215) {
-          addFiller(-20.8, shelfY + 0.115, z + wz, Math.PI / 2);
-          addFiller(-21.08, shelfY + 0.115, z + wz, Math.PI / 2);
-          addFiller(21.08, shelfY + 0.115, z + wz, -Math.PI / 2);
-          addFiller(20.8, shelfY + 0.115, z + wz, -Math.PI / 2);
-        }
-      });
-    });
     // Faqat ikki tomonlama yo'lak gondolalarida (z > 2) orqa tomonga ham interaktiv tovar klonlanadi.
     PRODUCTS.forEach(function (p) {
       if (p.zone !== "gondola" || p.pos[2] <= 2) return;
@@ -2959,25 +3346,214 @@
       scene.add(back);
     });
 
-    fillerLists.forEach(function (list, ci) {
-      if (!list.length) return;
-      var inst = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.145, 0.19, 0.12),
-        new THREE.MeshStandardMaterial({ map: fillerTexture, color: fillerColors[ci], roughness: 0.52, metalness: 0.04 }),
-        list.length
-      );
-      var fd = new THREE.Object3D();
-      list.forEach(function (pos, i) {
-        fd.position.set(pos.x, pos.y, pos.z);
-        fd.rotation.set(0, pos.rot + ((i * 37) % 7 - 3) * 0.02, 0);
-        var sv = 0.88 + ((i * 53) % 11) * 0.022;
-        fd.scale.set(sv, 0.9 + ((i * 29) % 9) * 0.02, sv);
-        fd.updateMatrix();
-        inst.setMatrixAt(i, fd.matrix);
+    // -------------------------------------------------------------------------
+    // Polkalarni to'ldiruvchi tovarlar ("to'la do'kon" ko'rinishi). Katalog / POS ga kirmaydi —
+    // faqat ko'rinish; interaktiv tovarlar joyi band qilinadi va ular bosiladi.
+    // Qator: [eni, tur, bo'yi, chuqurligi, ustma-ust, asos, urg'u, so'z, og'irlik, rasm, yorliq, qopqoq]
+    // (eni birinchi: `["so'z",` bilan boshlangan qatorni test mahsulot ID si deb sanaydi)
+    // -------------------------------------------------------------------------
+    var SKU_TABLE = {
+      grocery: [
+        [0.16, "box", 0.25, 0.07, 1, "#f4c531", "#8a4513", "MAKARON", "450 g", "grain"],
+        [0.13, "box", 0.2, 0.08, 1, "#1f6f43", "#e9dcb4", "KO'K CHOY", "100 g", "leaf"],
+        [0.15, "pouch", 0.23, 0.075, 1, "#f6f1e6", "#b5121b", "GURUCH", "900 g", "grain"],
+        [0.19, "box", 0.27, 0.07, 1, "#e8552d", "#ffe0a8", "SULI", "500 g", "grain"],
+        [0.14, "pouch", 0.21, 0.085, 1, "#f3efe6", "#2f5fa8", "UN", "2 kg", "grain"],
+        [0.11, "box", 0.16, 0.07, 2, "#3a2418", "#d9a441", "KOFE", "100 g", "bean"],
+        [0.085, "jar", 0.15, 0.085, 2, "#8a1c1c", "#b5121b", "MURABBO", "400 g", "berry", "#fff8e7", "#c9a227"],
+        [0.14, "box", 0.1, 0.09, 3, "#111c3a", "#e0b23c", "QORA CHOY", "25 x", "leaf"],
+        [0.13, "pouch", 0.19, 0.06, 1, "#e9e2cf", "#3d7a2a", "MOSH", "500 g", "grain"]
+      ],
+      cans: [
+        [0.076, "can", 0.11, 0.076, 3, "#1f8a4c", "#fff3c4", "NO'XAT", "400 g", "fruit"],
+        [0.076, "can", 0.11, 0.076, 3, "#f2b90f", "#2f6b2f", "MAKKA", "340 g", "fruit"],
+        [0.086, "can", 0.115, 0.086, 3, "#c62828", "#ffe9c9", "TOMAT", "380 g", "fruit"],
+        [0.095, "jar", 0.165, 0.095, 2, "#5d7f2c", "#2e5a1c", "BODRING", "680 g", "leaf", "#fff8e7", "#2f3338"],
+        [0.1, "can", 0.045, 0.1, 5, "#0f4c81", "#e8eef5", "BALIQ", "240 g", "star"],
+        [0.07, "bottle", 0.23, 0.07, 1, "#a31515", "#7a0c0c", "KETCHUP", "350 g", null, "#ffffff", "#a31515"],
+        [0.08, "jar", 0.12, 0.08, 2, "#e0a82e", "#b5731a", "ASAL", "250 g", "star", "#fffdf5", "#b5731a"],
+        [0.076, "can", 0.11, 0.076, 3, "#6a1b9a", "#f3e5f5", "LOVIYA", "400 g", "fruit"],
+        [0.09, "jar", 0.14, 0.09, 2, "#b3261e", "#7a140f", "ADJIKA", "300 g", "fruit", "#fff8e7", "#1f8a4c"]
+      ],
+      drinks: [
+        [0.09, "bottle", 0.32, 0.09, 1, "#cfeaf7", "#084a85", "SUV", "1.5 L", null, "#0b63b0", "#0b63b0"],
+        [0.085, "bottle", 0.3, 0.085, 1, "#2a1208", "#8f0b20", "KOLA", "1 L", null, "#c8102e", "#c8102e"],
+        [0.085, "bottle", 0.3, 0.085, 1, "#f28c1a", "#136b33", "APELSIN", "1 L", null, "#1c8a43", "#f28c1a"],
+        [0.075, "box", 0.22, 0.075, 1, "#f7f3ea", "#e2571c", "SHARBAT", "1 L", "fruit"],
+        [0.058, "can", 0.145, 0.058, 2, "#15181f", "#9be22d", "ENERGY", "250 ml", "star", null, "#bfc4ca"],
+        [0.07, "bottle", 0.24, 0.07, 1, "#c9a13b", "#2f6b2f", "ICE TEA", "0.5 L", null, "#f6f1df", "#2f6b2f"],
+        [0.1, "bottle", 0.34, 0.1, 1, "#d6eef9", "#11795a", "TOG' SUVI", "2 L", null, "#1a9c74", "#1a9c74"],
+        [0.075, "box", 0.22, 0.075, 1, "#f7f3ea", "#b3123f", "ANOR", "1 L", "berry"],
+        [0.085, "bottle", 0.3, 0.085, 1, "#eef3d6", "#0d7a3e", "LIMON", "1 L", null, "#f2d21b", "#0d7a3e"],
+        [0.066, "can", 0.122, 0.066, 2, "#c8102e", "#ffffff", "KOLA", "330 ml", "star", null, "#bfc4ca"]
+      ],
+      snacks: [
+        [0.17, "pouch", 0.25, 0.07, 1, "#ffd21f", "#d81e1e", "CHIPS", "150 g", "chip"],
+        [0.17, "pouch", 0.25, 0.07, 1, "#2a9d4b", "#f4f7e8", "CHIPS", "piyoz", "chip"],
+        [0.2, "box", 0.065, 0.12, 4, "#6b3a1f", "#f6d38b", "PECHENYE", "300 g", "chip"],
+        [0.12, "box", 0.2, 0.045, 1, "#4a1f6b", "#e7c35a", "SHOKOLAD", "100 g", "bean"],
+        [0.13, "pouch", 0.19, 0.05, 1, "#e83e8c", "#fff0f6", "KONFET", "200 g", "berry"],
+        [0.12, "box", 0.2, 0.05, 1, "#0e5aa7", "#ffe08a", "KRAKER", "180 g", "chip"],
+        [0.12, "pouch", 0.17, 0.05, 1, "#6a4a2a", "#f1e3c6", "YONG'OQ", "150 g", "bean"],
+        [0.15, "box", 0.22, 0.06, 1, "#c8102e", "#ffe9a8", "VAFLI", "200 g", "chip"],
+        [0.15, "pouch", 0.22, 0.06, 1, "#1e88e5", "#fff3c4", "POPKORN", "90 g", "chip"],
+        [0.18, "box", 0.05, 0.09, 5, "#2b2b2b", "#d4af37", "XOLVA", "250 g", "star"]
+      ],
+      home: [
+        [0.11, "bottle", 0.27, 0.075, 1, "#1e66c7", "#f03a2e", "GEL", "1 L", null, "#ffffff", "#f03a2e"],
+        [0.21, "box", 0.27, 0.08, 1, "#0d47a1", "#ffeb3b", "KIR KUKUNI", "1.5 kg", "bubble"],
+        [0.07, "bottle", 0.23, 0.07, 1, "#37b34a", "#1b7a2b", "IDISH", "500 ml", null, "#ffffff", "#ffffff"],
+        [0.22, "box", 0.11, 0.11, 3, "#f3f6fb", "#7fb2e5", "SALFETKA", "100 x", "bubble"],
+        [0.065, "bottle", 0.2, 0.045, 1, "#f2e8d8", "#5e3d1c", "SHAMPUN", "400 ml", null, "#8a5a2b", "#8a5a2b"],
+        [0.22, "pouch", 0.2, 0.11, 1, "#ffffff", "#f29bbd", "QOG'OZ", "8 x", "bubble"],
+        [0.085, "bottle", 0.26, 0.085, 1, "#fafafa", "#8f1414", "OQARTGICH", "1 L", null, "#d32f2f", "#1565c0"],
+        [0.09, "box", 0.14, 0.035, 2, "#00897b", "#e0f2f1", "SOVUN", "90 g", "bubble"],
+        [0.09, "bottle", 0.25, 0.06, 1, "#7b1fa2", "#4a148c", "YUMSHATGICH", "1 L", null, "#f3e5f5", "#4a148c"]
+      ],
+      dairy: [
+        [0.07, "box", 0.2, 0.07, 1, "#fdfdfb", "#1273c4", "SUT", "3.2%", "drop"],
+        [0.07, "box", 0.2, 0.07, 1, "#fdfdfb", "#2e9e4f", "KEFIR", "2.5%", "drop"],
+        [0.07, "can", 0.078, 0.07, 3, "#ffffff", "#e0457b", "YOGURT", "125 g", "berry", null, "#dfe3e8"],
+        [0.075, "bottle", 0.24, 0.075, 1, "#fbfbf7", "#0d5fa8", "AYRON", "1 L", null, "#1273c4", "#1273c4"],
+        [0.11, "box", 0.055, 0.07, 4, "#f6d24a", "#1d4f9c", "SARIYOG'", "200 g", "star"],
+        [0.13, "box", 0.09, 0.045, 3, "#f2b632", "#7a1010", "PISHLOQ", "200 g", "star"],
+        [0.095, "can", 0.07, 0.095, 3, "#ffffff", "#2e9e4f", "QAYMOQ", "20%", "drop", null, "#dfe3e8"],
+        [0.08, "bottle", 0.26, 0.08, 1, "#f7f4ea", "#c2185b", "YOGURT", "ichimlik", null, "#f8bbd0", "#c2185b"],
+        [0.09, "box", 0.17, 0.09, 2, "#fdfdfb", "#e0457b", "TVOROG", "9%", "drop"]
+      ]
+    };
+    var SKUS = {};
+    Object.keys(SKU_TABLE).forEach(function (cat) {
+      SKUS[cat] = SKU_TABLE[cat].map(function (v, i) {
+        return {
+          id: cat + i, type: v[1], w: v[0], h: v[2], d: v[3], stack: v[4], mat: null,
+          spec: { type: v[1], base: v[5], accent: v[6], word: v[7], sub: v[8], art: v[9], label: v[10], cap: v[11] }
+        };
       });
-      inst.instanceMatrix.needsUpdate = true;
-      scene.add(inst);
     });
+
+    // Interaktiv tovar turgan joy — to'ldiruvchi ustiga chiqmasin
+    var reserved = shelfFaces.map(function () { return {}; });
+    function reserveSlot(px, py, pz) {
+      for (var fi = 0; fi < shelfFaces.length; fi++) {
+        var f = shelfFaces[fi];
+        var c = Math.cos(f.rot), s = Math.sin(f.rot);
+        var dx = px - f.x, dz = pz - f.z;
+        var lx = dx * c - dz * s, lz = dx * s + dz * c;
+        if (Math.abs(lz) > 0.12 || Math.abs(lx) > f.len / 2 + 0.2) continue;
+        for (var li = 0; li < f.tops.length; li++) {
+          if (Math.abs(f.tops[li] - (py - 0.18)) < 0.04) {
+            (reserved[fi][li] = reserved[fi][li] || []).push([lx - 0.34, lx + 0.34]);
+            return;
+          }
+        }
+      }
+    }
+    PRODUCTS.forEach(function (p) {
+      if (p.zone === "bakery") return;
+      reserveSlot(p.pos[0], p.pos[1], p.pos[2]);
+      if (p.zone === "gondola" && p.pos[2] > 2) reserveSlot(p.pos[0], p.pos[1], p.pos[2] - 0.64);
+    });
+
+    // Narx yorliqlari (reykada): to'rt xil — bittasi sariq aksiya yorlig'i
+    var shelfLabelGeo = new THREE.PlaneGeometry(0.066, 0.035);
+    var labelBatches = ["12 900", "8 500", "24 000", "17 990"].map(function (price, li) {
+      var cv = document.createElement("canvas");
+      cv.width = 128;
+      cv.height = 64;
+      var c = cv.getContext("2d");
+      c.fillStyle = li === 3 ? "#ffe34d" : "#ffffff";
+      c.fillRect(0, 0, 128, 64);
+      c.fillStyle = li === 3 ? "#d7261e" : "#0d7490";
+      c.fillRect(0, 0, 128, 7);
+      c.fillStyle = "#14181d";
+      c.font = "800 32px " + PACK_FONT;
+      c.textBaseline = "alphabetic";
+      c.fillText(price, 7, 44);
+      c.fillStyle = "#6b737d";
+      c.fillRect(8, 52, 62, 3);
+      var tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new Batch(shelfLabelGeo, new THREE.MeshBasicMaterial({ map: tex }), false, false);
+    });
+
+    var STOCK_ROWS = liteGpu ? 1 : 2; // chuqurlikdagi qatorlar soni
+    var stockLists = {};
+    function stockFace(face, fi) {
+      var rnd = seeded(1000 + fi * 7919);
+      var c = Math.cos(face.rot), s = Math.sin(face.rot);
+      var cat = SKUS[face.cat];
+      var cursor = Math.floor(rnd() * cat.length);
+      face.tops.forEach(function (top, li) {
+        var room = (li + 1 < face.tops.length ? face.tops[li + 1] - top : 0.42) - 0.05;
+        var fit = cat.filter(function (k) { return k.h * k.stack <= room; });
+        if (!fit.length) return;
+        var spans = reserved[fi][li] || [];
+        var front = face.front[li];
+        var end = face.len / 2 - 0.015;
+        var x = -end;
+        var guard = 0;
+        while (x < end - 0.05 && guard++ < 300) {
+          var sku = fit[cursor++ % fit.length];
+          var facings = 2 + Math.floor(rnd() * 4);
+          for (var fc = 0; fc < facings; fc++) {
+            var x1 = x + sku.w;
+            if (x1 > end) { x = end; break; }
+            var block = null;
+            for (var si = 0; si < spans.length; si++) {
+              if (x < spans[si][1] && x1 > spans[si][0]) { block = spans[si]; break; }
+            }
+            if (block) { x = block[1] + 0.004; break; }
+            var lx = x + sku.w / 2;
+            if (fc === 0) {
+              var lzL = front + 0.0135;
+              labelBatches[Math.floor(rnd() * 4.6) % 4].add(
+                face.x + (lx + 0.01) * c + lzL * s, top - 0.021, face.z - (lx + 0.01) * s + lzL * c, face.rot);
+            }
+            var key = face.chunk + "|" + sku.id;
+            var list = stockLists[key] || (stockLists[key] = { sku: sku, cold: face.cold, items: [] });
+            var gone = rnd() < 0.03; // sotib olingan joy — orqadagi tovar to'liq ko'rinadi
+            for (var row = 0; row < STOCK_ROWS; row++) {
+              if (row === 0 && gone) continue;
+              var lz = front - 0.012 - sku.d / 2 - row * (sku.d + 0.008);
+              var wx = face.x + lx * c + lz * s, wz = face.z - lx * s + lz * c;
+              var turn = face.rot + (rnd() - 0.5) * 0.06;
+              // Orqa qatorning pastki donalari oldingi tovar ortida — chizilmaydi
+              for (var stk = row && !gone ? sku.stack - 1 : 0; stk < sku.stack; stk++) {
+                list.items.push(wx, top + stk * (sku.h + 0.001), wz, turn);
+              }
+            }
+            x = x1 + 0.006;
+          }
+          x += 0.012;
+        }
+      });
+    }
+    shelfFaces.forEach(stockFace);
+
+    // Har (bo'lim × tovar) — bitta InstancedMesh: ko'rinmaydigan bo'limlar kesib tashlanadi
+    var stockDummy = new THREE.Object3D();
+    Object.keys(stockLists).forEach(function (key) {
+      var entry = stockLists[key], sku = entry.sku, n = entry.items.length / 4;
+      if (!n) return;
+      if (!sku.mat) {
+        var finish = PACK_FINISH[sku.type];
+        sku.mat = new THREE.MeshStandardMaterial({ map: packTexture(sku.spec, 256), roughness: finish[0], metalness: finish[1] });
+      }
+      var mesh = new THREE.InstancedMesh(STOCK_GEO[sku.type], sku.mat, n);
+      for (var i = 0; i < n; i++) {
+        var o = i * 4;
+        stockDummy.position.set(entry.items[o], entry.items[o + 1], entry.items[o + 2]);
+        stockDummy.rotation.set(0, entry.items[o + 3], 0);
+        stockDummy.scale.set(sku.w, sku.h, sku.d);
+        stockDummy.updateMatrix();
+        mesh.setMatrixAt(i, stockDummy.matrix);
+      }
+      mesh.receiveShadow = !entry.cold;
+      scene.add(mesh);
+    });
+    [metalB, panelB, railB, kickB, chWhiteB, chBrandB, chInnerB, chShelfB, chRailB, chLedB, chGlassB]
+      .concat(labelBatches).forEach(function (batch) { batch.build(); });
 
 
     // -------------------------------------------------------------------------
@@ -4730,65 +5306,73 @@
     // (Attached to `camera` so you physically carry the basket everywhere!)
     // -------------------------------------------------------------------------
     var carriedRig = new THREE.Group();
-    var basketRestPos = new THREE.Vector3(-0.27, -0.33, -0.64);
+    var basketRestPos = new THREE.Vector3(-0.32, -0.5, -0.7);
     carriedRig.position.copy(basketRestPos);
-    carriedRig.rotation.set(0.22, 0.26, -0.04);
+    carriedRig.rotation.set(0.3, 0.26, -0.04);
     camera.add(carriedRig);
 
     var basketShell = new THREE.Group();
     carriedRig.add(basketShell);
 
-    var basketPlasticMat = new THREE.MeshStandardMaterial({
-      color: 0x0d7490,
-      roughness: 0.34,
-      metalness: 0.12,
-      envMapIntensity: 1.15
-    });
-    var basketRimMat = new THREE.MeshStandardMaterial({
-      color: 0x3fc0d4,
-      roughness: 0.28,
-      metalness: 0.22
-    });
+    var basketPlasticMat = new THREE.MeshStandardMaterial({ color: 0x0d7490, roughness: 0.42, metalness: 0.05 });
+    var basketRimMat = new THREE.MeshStandardMaterial({ color: 0x0a5f77, roughness: 0.36, metalness: 0.08 });
+    // Devorlari teshik-teshik plastik: shaffoflik xaritasi (oq — plastik, qora — tirqish)
+    var slotCanvas = document.createElement("canvas");
+    slotCanvas.width = 32;
+    slotCanvas.height = 64;
+    (function drawSlots() {
+      var sc2 = slotCanvas.getContext("2d");
+      sc2.fillStyle = "#ffffff";
+      sc2.fillRect(0, 0, 32, 64);
+      sc2.fillStyle = "#000000";
+      [[9, 26], [35, 20]].forEach(function (seg) {
+        sc2.beginPath();
+        sc2.roundRect(10, seg[0], 12, seg[1], 5);
+        sc2.fill();
+      });
+    })();
+    var slotTex = new THREE.CanvasTexture(slotCanvas);
+    slotTex.wrapS = THREE.RepeatWrapping;
+    slotTex.repeat.set(40, 1);
+    slotTex.anisotropy = maxAniso;
     var basketWallMat = new THREE.MeshStandardMaterial({
-      color: 0x0e7490,
-      roughness: 0.36,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.88
+      color: 0x0d7490, roughness: 0.42, metalness: 0.05,
+      alphaMap: slotTex, alphaTest: 0.5, side: THREE.DoubleSide
     });
 
-    // Basket floor + 4 tapered walls + top rim + dual handles
-    var cbFloor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.018, 0.26), basketPlasticMat);
+    // Haqiqiy do'kon savati: pastga torayadigan to'r devor, yaxlit tag, gardish va ikki sim tutqich
+    var BASKET_H = 0.17;
+    var basketWalls = new THREE.Mesh(
+      new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.85, BASKET_H, 4, 1, true).rotateY(Math.PI / 4),
+      basketWallMat
+    );
+    basketWalls.scale.set(0.4, 1, 0.29);
+    basketWalls.position.y = BASKET_H / 2;
+    basketShell.add(basketWalls);
+    var cbFloor = new THREE.Mesh(new THREE.BoxGeometry(0.338, 0.008, 0.245), basketPlasticMat);
+    cbFloor.position.y = 0.004;
     basketShell.add(cbFloor);
-
     [
-      [0, 0.075, -0.125, 0.36, 0.14, 0.016],
-      [0, 0.075,  0.125, 0.36, 0.14, 0.016],
-      [-0.175, 0.075, 0, 0.016, 0.14, 0.25],
-      [ 0.175, 0.075, 0, 0.016, 0.14, 0.25]
-    ].forEach(function (d) {
-      var wMesh = new THREE.Mesh(new THREE.BoxGeometry(d[3], d[4], d[5]), basketWallMat);
-      wMesh.position.set(d[0], d[1], d[2]);
-      basketShell.add(wMesh);
-    });
-
-    [
-      [0, 0.148, -0.128, 0.38, 0.022, 0.024],
-      [0, 0.148,  0.128, 0.38, 0.022, 0.024],
-      [-0.18, 0.148, 0, 0.024, 0.022, 0.27],
-      [ 0.18, 0.148, 0, 0.024, 0.022, 0.27]
+      [0, -0.146, 0.424, 0.018], [0, 0.146, 0.424, 0.018],
+      [-0.203, 0, 0.018, 0.31], [0.203, 0, 0.018, 0.31]
     ].forEach(function (r) {
-      var rMesh = new THREE.Mesh(new THREE.BoxGeometry(r[3], r[4], r[5]), basketRimMat);
-      rMesh.position.set(r[0], r[1], r[2]);
-      basketShell.add(rMesh);
+      var rim = new THREE.Mesh(new THREE.BoxGeometry(r[2], 0.022, r[3]), basketRimMat);
+      rim.position.set(r[0], BASKET_H, r[1]);
+      basketShell.add(rim);
     });
-
-    // Ergonomic folded dark handles
-    [-0.04, 0.04].forEach(function (hx) {
-      var hBar = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.26), darkMetalMat);
-      hBar.position.set(hx, 0.19, 0);
-      basketShell.add(hBar);
+    var BASKET_GRIP_Y = BASKET_H + 0.14;
+    var handleGeo = new THREE.TorusGeometry(0.2, 0.0062, 6, 22, Math.PI);
+    [-1, 1].forEach(function (hs) {
+      var handle = new THREE.Mesh(handleGeo, darkMetalMat);
+      handle.scale.y = 0.7;
+      handle.position.set(0, BASKET_H, hs * 0.012);
+      handle.rotation.x = hs * 0.07;
+      basketShell.add(handle);
     });
+    var basketGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.0125, 0.0125, 0.11, 10), rubberMat);
+    basketGrip.rotation.z = Math.PI / 2;
+    basketGrip.position.set(0, BASKET_GRIP_Y, 0);
+    basketShell.add(basketGrip);
 
     // Container for actual 3D products sitting inside your carried basket!
     var carriedItemsGroup = new THREE.Group();
@@ -4839,100 +5423,75 @@
     // -------------------------------------------------------------------------
     // Hands: basket handle, trolley handlebar grip, and right-hand inspection
     // -------------------------------------------------------------------------
-    var skinMat = new THREE.MeshStandardMaterial({ color: 0xc98d63, roughness: 0.56, metalness: 0.02, emissive: 0x26150d, emissiveIntensity: 0.12 });
-    var sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.84, bumpMap: fabricBumpTex, bumpScale: 0.004 });
+    var skinMat = new THREE.MeshStandardMaterial({ color: 0xbd8763, roughness: 0.68, metalness: 0 });
+    var sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88, bumpMap: fabricBumpTex, bumpScale: 0.004 });
 
-    function makeHandModel(scale) {
+    var limbUp = new THREE.Vector3(0, 1, 0);
+    var limbAxisZ = new THREE.Vector3(0, 0, 1);
+    function limb(parent, mat, ax, ay, az, bx, by, bz, r) {
+      var a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+      var mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, a.distanceTo(b), 3, 8), mat);
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(limbUp, b.sub(a).normalize());
+      parent.add(mesh);
+      return mesh;
+    }
+    // Qo'l: mahalliy +z — tirsak tomon. "grip" — barmoqlar x bo'ylab yotgan tutqichni o'raydi
+    // (savat, aravacha); "palm" — ochiq kaft, ustida tovar turadi. thumbSide: bosh barmoq qaysi tomonda.
+    function makeHand(pose, thumbSide, elbowDir) {
       var g = new THREE.Group();
-      var palm = new THREE.Mesh(getSphGeo(0.061, 14, 10), skinMat);
-      palm.scale.set(0.84, 0.52, 1.02);
-      palm.position.set(0, 0.012, -0.012);
-      g.add(palm);
-      for (var fi = 0; fi < 4; fi++) {
-        var fx = -0.034 + fi * 0.0226;
-        var prox = new THREE.Mesh(getCylGeo(0.0092, 0.0104, 0.05, 8), skinMat);
-        prox.position.set(fx, 0.002, -0.062);
-        prox.rotation.x = 1.16;
-        g.add(prox);
-        var dist = new THREE.Mesh(getCylGeo(0.0082, 0.0092, 0.038, 8), skinMat);
-        dist.position.set(fx, -0.017, -0.075);
-        dist.rotation.x = 2.15;
-        g.add(dist);
-        var tip = new THREE.Mesh(getSphGeo(0.009, 8, 6), skinMat);
-        tip.position.set(fx, -0.033, -0.068);
-        g.add(tip);
+      var tx = thumbSide * 0.05;
+      for (var i = 0; i < 4; i++) {
+        var fx = -0.036 + i * 0.024;
+        var r = (thumbSide > 0 ? i === 0 : i === 3) ? 0.0082 : 0.0093; // jimjiloq ingichkaroq; oralari ochiq
+        if (pose === "grip") {
+          limb(g, skinMat, fx, 0.026, 0.014, fx, 0.014, -0.028, r);
+          limb(g, skinMat, fx, 0.014, -0.028, fx, -0.02, -0.024, r * 0.95);
+          limb(g, skinMat, fx, -0.02, -0.024, fx, -0.026, 0.004, r * 0.9);
+        } else {
+          limb(g, skinMat, fx, 0.002, -0.046, fx * 1.1, 0.006, -0.098, r);
+          limb(g, skinMat, fx * 1.1, 0.006, -0.098, fx * 1.14, 0.022, -0.128, r * 0.92);
+        }
       }
-      var thumb = new THREE.Mesh(getCylGeo(0.0124, 0.014, 0.05, 8), skinMat);
-      thumb.position.set(-0.054, 0.002, -0.026);
-      thumb.rotation.z = 1.02;
-      thumb.rotation.x = 0.66;
-      g.add(thumb);
-      var wrist = new THREE.Mesh(getCylGeo(0.029, 0.035, 0.14, 12), skinMat);
-      wrist.position.set(0, -0.072, 0.01);
-      wrist.rotation.x = 0.12;
-      g.add(wrist);
-      var cuff = new THREE.Mesh(getCylGeo(0.041, 0.045, 0.032, 12), sleeveMat);
-      cuff.position.set(0, -0.146, 0.018);
-      cuff.rotation.x = 0.12;
+      var palm = new THREE.Mesh(getSphGeo(0.052, 14, 10), skinMat);
+      if (pose === "grip") {
+        palm.scale.set(0.9, 0.4, 0.98);
+        palm.position.set(0, 0.03, 0.042);
+        limb(g, skinMat, tx, 0.02, 0.04, tx * 0.92, -0.012, 0.004, 0.0125);
+        limb(g, skinMat, tx * 0.92, -0.012, 0.004, tx * 0.5, -0.026, -0.012, 0.0115);
+        limb(g, skinMat, 0, 0.032, 0.078, 0, 0.034, 0.1, 0.029);
+      } else {
+        palm.scale.set(0.95, 0.3, 1.05);
+        limb(g, skinMat, tx, 0.0, 0.004, tx * 1.75, 0.012, -0.044, 0.0125);
+        limb(g, skinMat, 0, -0.004, 0.05, 0, -0.008, 0.1, 0.029);
+      }
+      g.add(palm);
+      var wristY = pose === "grip" ? 0.034 : -0.008;
+      var cuff = new THREE.Mesh(getCylGeo(0.05, 0.05, 0.03, 12), sleeveMat);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(0, wristY, 0.118); // yeng bilakkacha — yalang'och teri kam ko'rinadi
       g.add(cuff);
-      var sleeve = new THREE.Mesh(getCylGeo(0.044, 0.052, 0.22, 12), sleeveMat);
-      sleeve.position.set(0, -0.268, 0.03);
-      sleeve.rotation.x = 0.12;
-      g.add(sleeve);
-      g.scale.setScalar(scale);
+      limb(g, sleeveMat, 0, wristY, 0.135, 0, wristY, 0.66, 0.047);
+      g.quaternion.setFromUnitVectors(limbAxisZ, elbowDir.normalize());
       return g;
     }
 
-    // Compact horizontal pushing hand resting cleanly ON TOP of the trolley handlebar (no floating vertical rods)
-    function makeGripHand(side) {
-      var g = new THREE.Group();
-      var palm = new THREE.Mesh(getSphGeo(0.046, 12, 10), skinMat);
-      palm.scale.set(0.92, 0.48, 1.08);
-      palm.position.set(0, 0.022, 0.012);
-      g.add(palm);
-      for (var fi = 0; fi < 4; fi++) {
-        var fx = -0.026 + fi * 0.0175;
-        var f1 = new THREE.Mesh(getCylGeo(0.0075, 0.0085, 0.036, 8), skinMat);
-        f1.position.set(fx, 0.012, -0.024);
-        f1.rotation.x = 1.35;
-        g.add(f1);
-        var f2 = new THREE.Mesh(getCylGeo(0.0068, 0.0075, 0.028, 8), skinMat);
-        f2.position.set(fx, -0.006, -0.032);
-        f2.rotation.x = 2.55;
-        g.add(f2);
-      }
-      var th = new THREE.Mesh(getCylGeo(0.009, 0.010, 0.038, 8), skinMat);
-      th.position.set(-side * 0.038, 0.008, 0.0);
-      th.rotation.z = side * 0.95;
-      th.rotation.x = 0.7;
-      g.add(th);
-      var wrist = new THREE.Mesh(getCylGeo(0.026, 0.031, 0.11, 10), skinMat);
-      wrist.position.set(side * 0.012, 0.018, 0.088);
-      wrist.rotation.x = Math.PI / 2 - 0.12;
-      g.add(wrist);
-      var cuff = new THREE.Mesh(getCylGeo(0.036, 0.044, 0.24, 12), sleeveMat);
-      cuff.position.set(side * 0.032, 0.002, 0.245);
-      cuff.rotation.x = Math.PI / 2 - 0.14;
-      cuff.rotation.z = -side * 0.10;
-      g.add(cuff);
-      return g;
-    }
-
-    var basketHand = makeHandModel(1.0);
-    basketHand.position.set(0.01, 0.235, 0.0);
-    basketHand.rotation.x = -0.2;
+    // Savatni chap qo'l ko'taradi: bilak ko'z ostidan (chap yelkadan) keladi
+    var basketHand = makeHand("grip", 1,
+      new THREE.Vector3(-0.2, -0.6, 0.62).applyQuaternion(carriedRig.quaternion.clone().invert()));
+    basketHand.position.set(0, BASKET_GRIP_Y, 0);
+    basketHand.scale.setScalar(0.84);
     basketHand.visible = false;
     carriedRig.add(basketHand);
 
-    var trolleyHandL = makeGripHand(-1);
-    trolleyHandL.position.set(-0.165, 0.942, 0.45);
+    var trolleyHandL = makeHand("grip", 1, new THREE.Vector3(-0.03, 0.42, 0.9));
+    trolleyHandL.position.set(-0.165, 0.944, 0.45);
     trolleyHandL.visible = false;
     trolleyRig.add(trolleyHandL);
-    var trolleyHandR = makeGripHand(1);
-    trolleyHandR.position.set(0.165, 0.942, 0.45);
+    var trolleyHandR = makeHand("grip", -1, new THREE.Vector3(0.03, 0.42, 0.9));
+    trolleyHandR.position.set(0.165, 0.944, 0.45);
     trolleyHandR.visible = false;
     trolleyRig.add(trolleyHandR);
-    var trolleySleeves = [];
 
     function syncCarriedBasket(productList) {
       lastBasketUnits = productList.slice();
@@ -4966,9 +5525,6 @@
       basketHand.visible = walking && carryMode === "basket";
       trolleyHandL.visible = walking && carryMode === "trolley";
       trolleyHandR.visible = walking && carryMode === "trolley";
-      for (var tsi = 0; tsi < trolleySleeves.length; tsi++) {
-        trolleySleeves[tsi].visible = walking && carryMode === "trolley";
-      }
       if (typeof inspectHand !== "undefined") inspectHand.visible = heldState ? heldState.active : false;
     }
 
@@ -5006,9 +5562,9 @@
     inspectRig.position.copy(inspectRestPos);
     camera.add(inspectRig);
 
-    var inspectHand = makeHandModel(0.92);
-    inspectHand.position.set(0.12, -0.03, 0.04);
-    inspectHand.rotation.set(-0.22, 0.28, -0.18);
+    // Tovar ochiq o'ng kaft ustida turadi (aylanayotgan tovarni "ushlab" bo'lmaydi — kaft ostida)
+    var inspectHand = makeHand("palm", 1, new THREE.Vector3(0.05, -0.06, 0.56));
+    inspectHand.position.set(0.0, -0.135, 0.012);
     inspectHand.visible = false;
     inspectRig.add(inspectHand);
 
@@ -5517,6 +6073,10 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      if (reflTarget) {
+        var buf = renderer.getDrawingBufferSize(new THREE.Vector2());
+        reflTarget.setSize(Math.max(64, Math.round(buf.x / 2)), Math.max(64, Math.round(buf.y / 2)));
+      }
     }
     resize();
     if ("ResizeObserver" in window) {
@@ -5527,13 +6087,19 @@
 
     function refreshTheme() {
       var dark = getTheme() === "dark";
-      scene.background = new THREE.Color(dark ? 0x0b1116 : 0xe9e6de);
-      scene.fog = new THREE.Fog(dark ? 0x0b1116 : 0xe9e6de, 24, 52);
-      wallMat.color.setHex(dark ? 0x161f26 : 0xf4f2ec);
-      ceilingMat.color.setHex(dark ? 0x0e1419 : 0x1e262d);
-      hemiLight.intensity = dark ? 0.72 : 0.94;
-      keyLight.intensity = dark ? 1.18 : 1.42;
-      entranceFillLight.intensity = dark ? 0.24 : 0.44;
+      var bg = dark ? 0x0d1114 : 0xe6e2d9;
+      scene.background = new THREE.Color(bg);
+      scene.fog = new THREE.Fog(bg, 36, 90);
+      // Tungi mavzu: grafit pol va ship, chiroqlar pastroq — o'sha do'kon, kechki kayfiyat
+      wallMat.color.setHex(dark ? 0x30353a : 0xf1eee7);
+      ceilingMat.color.setHex(dark ? 0x24282c : 0xffffff);
+      ceilingMat.emissiveIntensity = dark ? 0.05 : 0.34;
+      // Atrof yorug'i past, yo'nalgan chiroqlar kuchli — polka ostida va polda haqiqiy soya ko'rinadi
+      scene.environmentIntensity = dark ? 0.24 : 0.42;
+      hemiLight.intensity = dark ? 0.07 : 0.14;
+      keyLight.intensity = dark ? 0.95 : 1.5;
+      entranceFillLight.intensity = dark ? 0.75 : 1.2;
+      renderer.toneMappingExposure = dark ? 1.02 : 1.12;
       paintFloor(dark);
       paintOutdoorSky(dark);
     }
@@ -5609,6 +6175,47 @@
     var centerNDC = new THREE.Vector2(0, 0);
     var tmpHaloPos = new THREE.Vector3();
 
+    var reflRot = new THREE.Matrix4();
+    var reflEye = new THREE.Vector3();
+    var reflLook = new THREE.Vector3();
+    function renderReflection() {
+      camera.updateMatrixWorld();
+      reflEye.setFromMatrixPosition(camera.matrixWorld);
+      if (reflEye.y < 0.05) return;
+      reflRot.extractRotation(camera.matrixWorld);
+      reflLook.set(0, 0, -1).applyMatrix4(reflRot).add(reflEye);
+      // Kamera pol tekisligiga (y = 0) nisbatan ko'zgulanadi
+      reflCamera.position.set(reflEye.x, -reflEye.y, reflEye.z);
+      reflCamera.up.set(0, 1, 0).applyMatrix4(reflRot);
+      reflCamera.up.y = -reflCamera.up.y;
+      reflCamera.lookAt(reflLook.x, -reflLook.y, reflLook.z);
+      reflCamera.updateMatrixWorld();
+      reflCamera.projectionMatrix.copy(camera.projectionMatrix);
+      reflCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+      reflUniforms.uReflMatrix.value
+        .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+        .multiply(reflCamera.projectionMatrix)
+        .multiply(reflCamera.matrixWorldInverse);
+      floorMesh.visible = false;
+      floorAoMesh.visible = false;
+      renderer.setRenderTarget(reflTarget);
+      renderer.render(scene, reflCamera);
+      renderer.setRenderTarget(null);
+      floorMesh.visible = true;
+      floorAoMesh.visible = true;
+    }
+    // Aks sahnani ikki marta chizadi: qurilma ulgurmasa o'zi o'chadi (qayta yoqilmaydi)
+    var reflSlow = 0;
+    function reflectionGovernor(fps) {
+      if (!reflectOn) return;
+      reflSlow = fps < 45 ? reflSlow + 1 : 0;
+      if (reflSlow < 4) return;
+      reflectOn = false;
+      reflUniforms.uReflGain.value = 0;
+      floorMat.specularIntensity = 1;
+      reflTarget.dispose();
+    }
+
     function tick(now) {
       if (!running) {
         rafId = 0;
@@ -5628,6 +6235,7 @@
       if (fpsAccum >= 0.45) {
         var fps = Math.round(fpsFrames / fpsAccum);
         if (fpsBadge) fpsBadge.textContent = fps + " FPS · 3D PBR";
+        reflectionGovernor(fps);
         fpsFrames = 0;
         fpsAccum = 0;
       }
@@ -5878,6 +6486,8 @@
       }
 
       updateStorePeople(dt);
+      renderer.shadowMap.needsUpdate = true; // soya xaritasi kadrga bir marta (aks o'tishida qayta chizilmaydi)
+      if (reflectOn) renderReflection();
       renderer.render(scene, camera);
     }
 
