@@ -443,7 +443,7 @@
       pay_card: "Plastik karta",
       pay_bonus: "Keshbek bonus (-5%)",
       signs: ["01 · SUT VA ICHIMLIK", "02 · CHOY VA BAKALEYA", "03 · NON VA TAROZI PLU", "04 · TEZSAVDO KASSA",
-              "05 · OZIQ-OVQAT", "06 · KONSERVA", "07 · ICHIMLIKLAR", "08 · UY BUYUMLARI"],
+              "05 · OZIQ-OVQAT", "06 · KONSERVA", "07 · ICHIMLIKLAR", "08 · UY BUYUMLARI", "CHIQISH"],
       entrance: "XUSH KELIBSIZ · TEZSAVDO SUPERMARKET",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "Korzinkada",
@@ -476,7 +476,7 @@
       pay_card: "Банковская карта",
       pay_bonus: "Кешбэк бонус (-5%)",
       signs: ["01 · МОЛОКО И НАПИТКИ", "02 · ЧАЙ И БАКАЛЕЯ", "03 · ПЕКАРНЯ И ВЕСЫ PLU", "04 · КАССА TEZSAVDO",
-              "05 · ПРОДУКТЫ", "06 · КОНСЕРВЫ", "07 · НАПИТКИ", "08 · ХОЗТОВАРЫ"],
+              "05 · ПРОДУКТЫ", "06 · КОНСЕРВЫ", "07 · НАПИТКИ", "08 · ХОЗТОВАРЫ", "ВЫХОД"],
       entrance: "ДОБРО ПОЖАЛОВАТЬ · TEZSAVDO СУПЕРМАРКЕТ",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "В корзине",
@@ -509,7 +509,7 @@
       pay_card: "Bank card",
       pay_bonus: "Cashback bonus (-5%)",
       signs: ["01 · DAIRY & DRINKS", "02 · TEA & GROCERY", "03 · BAKERY & SCALE PLU", "04 · TEZSAVDO POS",
-              "05 · GROCERY", "06 · CANNED GOODS", "07 · DRINKS", "08 · HOUSEHOLD"],
+              "05 · GROCERY", "06 · CANNED GOODS", "07 · DRINKS", "08 · HOUSEHOLD", "EXIT"],
       entrance: "WELCOME · TEZSAVDO SUPERMARKET",
       posScreenTitle: "NAQDSAVDO POS",
       posItems: "In basket",
@@ -519,16 +519,24 @@
     }
   };
 
+  // Zal chegarasi z bo'ylab: orqa devor BACK_Z, old (eshikli) devor FRONT_Z. Old devor kassa yo'laklari
+  // oxiridan ~3,4 m narida — to'lovdan keyin xaridor keng yo'lak bo'ylab to'g'ri eshikka chiqadi
+  // (avval devor yo'lak oxiriga taqalgan edi). Pol plitkasi 2,4 m da takrorlanadi — uzunlik shunga karrali o'zgarsin.
+  var BACK_Z = -10;
+  var FRONT_Z = 20.4;
+  var ROOM_LEN = FRONT_Z - BACK_Z;
+  var ROOM_MID = (FRONT_Z + BACK_Z) / 2;
+
   // First-person human walk waypoints (eye height y = 1.64m) + panoramic overview
   var WALK_WAYPOINTS = {
-    walk:     { x: 0, z: 16.2, yaw: 0.0, pitch: -0.05 },       // kirish eshigi oldida, zalga qarab
+    walk:     { x: 0, z: FRONT_Z - 1.8, yaw: 0.0, pitch: -0.05 }, // kirish eshigi oldida, zalga qarab
     chiller:  { x: -17.8, z: 8.2, yaw: 1.56, pitch: -0.04 },  // chap devor sovutgichi
     gondola:  { x: -3.4, z: 7.68, yaw: -1.08, pitch: -0.06 },  // yo'lak bo'ylab polkalar
     bakery:   { x: 2.85, z: 1.35,  yaw: 0.02, pitch: -0.22 },  // non va meva oroli
-    checkout: { x: 4.4, z: 17.55, yaw: -1.05, pitch: -0.1 }   // kassa yo'laklari (chiqish tomondan, navbat bilan)
+    checkout: { x: 3.0, z: FRONT_Z - 1.1, yaw: -1.02, pitch: -0.1 } // kassa yo'laklari — chiqish yo'lagidan
   };
 
-  var OVERVIEW_CAM = { pos: [0, 2.85, 17.15], target: [0, 1.15, 0] };
+  var OVERVIEW_CAM = { pos: [0, 2.85, FRONT_Z - 0.85], target: [0, 1.15, 0] };
 
   // Kassa yo'laklari: uzun o'qi z bo'ylab (xaridor do'kondan chiqishga qarab o'tadi), kassir +x tomonda
   var LANE_XS = [6.7, 10, 13.3];
@@ -557,7 +565,7 @@
     });
   });
 
-  var ROOM_BOUNDS = { minX: -21.2, maxX: 21.2, minZ: -9.2, maxZ: 17.7 };
+  var ROOM_BOUNDS = { minX: -21.2, maxX: 21.2, minZ: -9.2, maxZ: FRONT_Z - 0.3 };
 
   function getLang() {
     var l = (document.documentElement.getAttribute("lang") || "uz").toLowerCase();
@@ -1667,7 +1675,7 @@
     } catch (e) {}
 
     // Shipdagi LED chiziqlar: yo'laklar ustidan zal bo'ylab (x o'qi) o'tadi
-    var LIGHT_ROWS = [-7.0, -3.4, 0.9, 3.9, 7.2, 10.2, 13.2, 16.5];
+    var LIGHT_ROWS = [-7.0, -3.4, 0.9, 3.9, 7.2, 10.2, 13.2, 16.5, 19.1];
 
     // Muhit xaritasi (0 KB HDR): zalning o'zi — oq ship, LED chiziqlar, devorlar, pol.
     // Ko'z balandligidan olinadi, shuning uchun yaltiroq sirtlarda haqiqiy chiroqlar aks etadi.
@@ -1684,12 +1692,12 @@
         mesh.scale.set(sx, sy, sz);
         envScene.add(mesh);
       }
-      slab(0, 2.56, 4, 44, 0.1, 28, 0xf4f1ea, 1.0);     // ship
-      slab(0, -1.66, 4, 44, 0.1, 28, 0xcbc4b6, 0.62);   // pol
+      slab(0, 2.56, ROOM_MID, 44, 0.1, ROOM_LEN, 0xf4f1ea, 1.0);     // ship
+      slab(0, -1.66, ROOM_MID, 44, 0.1, ROOM_LEN, 0xcbc4b6, 0.62);   // pol
       slab(0, 0.45, -9.7, 44, 4.3, 0.1, 0xefece4, 0.82);
-      slab(0, 0.45, 18.1, 44, 4.3, 0.1, 0xdde8f2, 0.95); // old devor: vitrina, kun yorug'i
-      slab(-21.7, 0.45, 4, 0.1, 4.3, 28, 0xe8f0f4, 0.86);
-      slab(21.7, 0.45, 4, 0.1, 4.3, 28, 0xf1ece2, 0.86);
+      slab(0, 0.45, FRONT_Z + 0.1, 44, 4.3, 0.1, 0xdde8f2, 0.95); // old devor: vitrina, kun yorug'i
+      slab(-21.7, 0.45, ROOM_MID, 0.1, 4.3, ROOM_LEN, 0xe8f0f4, 0.86);
+      slab(21.7, 0.45, ROOM_MID, 0.1, 4.3, ROOM_LEN, 0xf1ece2, 0.86);
       LIGHT_ROWS.forEach(function (lz) { slab(0, 2.5, lz, 39, 0.02, 0.3, 0xfffaf0, 16); });
       [6, 9, 12].forEach(function (rz) { slab(0, -0.6, rz - 0.32, 37, 2.1, 0.9, 0xb9b4a8, 0.5); }); // gondola qatorlari
 
@@ -1705,7 +1713,7 @@
 
     // Ikki yo'nalishli asosiy yorug'lik: biri old-o'ngdan, biri orqa-chapdan — gondolaning ikkala
     // yuzi ham yoritiladi, polka ostida va pol ustida yumshoq soya tushadi.
-    var STORE_BOX = new THREE.Box3(new THREE.Vector3(-22, 0, -10), new THREE.Vector3(22, 4.2, 18));
+    var STORE_BOX = new THREE.Box3(new THREE.Vector3(-22, 0, BACK_Z), new THREE.Vector3(22, 4.2, FRONT_Z));
     var shadowRes = liteGpu ? 1024 : 2048;
     function makeKeyLight(hex, intensity, px, py, pz) {
       var light = new THREE.DirectionalLight(hex, intensity);
@@ -1761,7 +1769,7 @@
 
     // Pol: 60x60 sm sayqallangan keramogranit. Bitta tekstura = 4x4 plitka (2,4 m), takrorlanadi.
     var TILE_REPEAT_X = 44 / 2.4;
-    var TILE_REPEAT_Z = 28 / 2.4;
+    var TILE_REPEAT_Z = ROOM_LEN / 2.4;
     var floorCanvas = document.createElement("canvas");
     floorCanvas.width = 1024;
     floorCanvas.height = 1024;
@@ -1891,9 +1899,9 @@
         );
       };
     }
-    var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 28), floorMat);
+    var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, ROOM_LEN), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.set(0, 0, 4);
+    floorMesh.position.set(0, 0, ROOM_MID);
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
@@ -1906,8 +1914,8 @@
       var ctx = floorAoCanvas.getContext("2d");
       var W = 1024, H = 640;
       function ao(worldX, worldZ, widthM, depthM, alpha) {
-        var rw = widthM / 44 * W, rh = depthM / 28 * H;
-        var cx = (worldX + 22) / 44 * W, cy = (worldZ + 10) / 28 * H;
+        var rw = widthM / 44 * W, rh = depthM / ROOM_LEN * H;
+        var cx = (worldX + 22) / 44 * W, cy = (worldZ - BACK_Z) / ROOM_LEN * H;
         ctx.save();
         ctx.shadowColor = "rgba(6,8,10," + alpha + ")";
         ctx.shadowBlur = 16;
@@ -1930,11 +1938,11 @@
     })();
     var floorAoTex = new THREE.CanvasTexture(floorAoCanvas);
     var floorAoMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(44, 28),
+      new THREE.PlaneGeometry(44, ROOM_LEN),
       new THREE.MeshBasicMaterial({ map: floorAoTex, transparent: true, depthWrite: false, toneMapped: false })
     );
     floorAoMesh.rotation.x = -Math.PI / 2;
-    floorAoMesh.position.set(0, 0.004, 4);
+    floorAoMesh.position.set(0, 0.004, ROOM_MID);
     floorAoMesh.renderOrder = 1;
     scene.add(floorAoMesh);
 
@@ -2003,41 +2011,41 @@
     ceilTex.colorSpace = THREE.SRGBColorSpace;
     ceilTex.wrapS = THREE.RepeatWrapping;
     ceilTex.wrapT = THREE.RepeatWrapping;
-    ceilTex.repeat.set(44 / 1.2, 28 / 1.2);
+    ceilTex.repeat.set(44 / 1.2, ROOM_LEN / 1.2);
     ceilTex.anisotropy = maxAniso;
     ceilingMat.map = ceilTex;
     ceilingMat.emissiveMap = ceilTex;
 
-    var ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, 28), ceilingMat);
+    var ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(44, ROOM_LEN), ceilingMat);
     ceilingMesh.rotation.x = Math.PI / 2;
-    ceilingMesh.position.set(0, 4.12, 4);
+    ceilingMesh.position.set(0, 4.12, ROOM_MID);
     scene.add(ceilingMesh);
 
     var backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 4.2, 0.2), wallMat);
     backWall.position.set(0, 2.1, -9.6);
     scene.add(backWall);
 
-    var leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 28), wallMat);
-    leftWall.position.set(-21.6, 2.1, 4);
+    var leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, ROOM_LEN), wallMat);
+    leftWall.position.set(-21.6, 2.1, ROOM_MID);
     scene.add(leftWall);
 
-    var rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 28), wallMat);
-    rightWall.position.set(21.6, 2.1, 4);
+    var rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, ROOM_LEN), wallMat);
+    rightWall.position.set(21.6, 2.1, ROOM_MID);
     scene.add(rightWall);
 
-    // Front Storefront Entrance Wall + Panoramic Glass Doors (behind player at z = 18)
+    // Front Storefront Entrance Wall + Panoramic Glass Doors (behind player at z = FRONT_Z)
     var frontHeader = new THREE.Mesh(new THREE.BoxGeometry(43.0, 1.3, 0.22), darkMetalMat);
-    frontHeader.position.set(0, 3.55, 18.0);
+    frontHeader.position.set(0, 3.55, FRONT_Z);
     scene.add(frontHeader);
 
     [-12.5, 12.5].forEach(function (fx) {
       var sideWall = new THREE.Mesh(new THREE.BoxGeometry(19.0, 2.9, 0.2), wallMat);
-      sideWall.position.set(fx, 1.45, 18.0);
+      sideWall.position.set(fx, 1.45, FRONT_Z);
       scene.add(sideWall);
     });
 
     var entranceGlass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.85, 0.05), glassMat);
-    entranceGlass.position.set(0, 1.42, 18.0);
+    entranceGlass.position.set(0, 1.42, FRONT_Z);
     scene.add(entranceGlass);
 
     // Eshik oynasidan ko'rinadigan ko'cha: osmon, narigi betdagi binolar, daraxtlar, to'xtash joyi va
@@ -2149,12 +2157,12 @@
       new THREE.PlaneGeometry(7.2, 3.3),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.DoubleSide })
     );
-    outdoorBackdrop.position.set(0, 1.55, 18.65);
+    outdoorBackdrop.position.set(0, 1.55, FRONT_Z + 0.65);
     scene.add(outdoorBackdrop);
 
     [-2.6, 0, 2.6].forEach(function (fx) {
       var doorFrameMid = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.85, 0.09), darkMetalMat);
-      doorFrameMid.position.set(fx, 1.42, 18.0);
+      doorFrameMid.position.set(fx, 1.42, FRONT_Z);
       scene.add(doorFrameMid);
     });
 
@@ -2162,7 +2170,7 @@
       new THREE.BoxGeometry(5.2, 0.015, 1.8),
       new THREE.MeshStandardMaterial({ color: 0x0d7490, roughness: 0.88 })
     );
-    welcomeMat.position.set(0, 0.008, 17.05);
+    welcomeMat.position.set(0, 0.008, FRONT_Z - 0.95);
     scene.add(welcomeMat);
 
     // Warm architectural wood slats flush along the back wall (z = -9.46)
@@ -2251,7 +2259,8 @@
       [-12, 3.15, 5.55, 0],
       [0, 3.15, 5.55, 0],
       [12, 3.15, 5.55, 0],
-      [0, 3.15, 11.55, 0]
+      [0, 3.15, 11.55, 0],
+      [3.4, 3.05, FRONT_Z - 1.5, Math.PI / 2] // chiqish yo'lagi ustida, eshik yonida — kassadan kelayotganga qarab
     ];
     for (var sIdx = 0; sIdx < signCoords.length; sIdx++) {
       var sc = document.createElement("canvas");
@@ -4125,12 +4134,15 @@
       o.emissive = new THREE.Color(0x3a140b);
       o.emissiveIntensity = 0.1;
       var m = new THREE.MeshPhysicalMaterial(o);
-      // alfa — yakuniy ishlovga belgi: teriga burchak soyasi kuchsiz tushadi (yaqindan yuzda katak-katak dog' bo'lardi)
+      // alfa — yakuniy ishlovga belgi: teriga burchak soyasi kuchsiz tushadi (yaqindan yuzda katak-katak dog' bo'lardi).
+      // Yakuniy ishlov o'chiq bo'lsa (telefon) belgi 1 — aks holda alfa to'g'ridan-to'g'ri ekranga chiqib, teri oqarib ketadi.
       m.onBeforeCompile = function (sh) {
-        sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.a = 0.25;");
+        sh.uniforms.uSkinMark = skinMark;
+        sh.fragmentShader = "uniform float uSkinMark;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.a = uSkinMark;");
       };
       return m;
     }
+    var skinMark = { value: 1 };
     var npcSkins = {};
     function npcSkin(hex) {
       return npcSkins[hex] || (npcSkins[hex] = skinMaterial({ color: hex }));
@@ -5493,7 +5505,7 @@
       shirt: 0x8a6a3b, pants: 0x2b3440, skin: 0xc99872, hair: 0x171310, watch: true, basket: true });
 
     // Kirish eshigidagi qo'riqchi
-    addPerson({ x: -4.6, z: 16.85, rotY: Math.PI, shirt: 0x1e293b, pants: 0x0f172a,
+    addPerson({ x: -4.6, z: FRONT_Z - 1.15, rotY: Math.PI, shirt: 0x1e293b, pants: 0x0f172a,
       skin: 0xb87f58, hair: 0x171310, badge: true, longSleeves: true, watch: true, phase: 0.5 });
 
     // Kassa navbati: to'layotgan xaridor kassirga, kutayotganlar chiqishga qaragan
@@ -6448,6 +6460,7 @@
     var postOn = !liteGpu && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float"));
     var postTarget = null, aoTarget = null, aoMat = null, postMat = null, postQuad = null;
     var postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    skinMark.value = postOn ? 0.25 : 1;
     if (postOn) {
       // Zich (Retina) ekranda 1,5 baravardan ortiq piksel chizilmaydi: yakuniy ishlov har pikselga ishlaydi
       renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), 1.5));
@@ -6744,6 +6757,7 @@
         reflTarget.dispose();
       } else {
         postOn = false;
+        skinMark.value = 1;
         postTarget.dispose();
         aoTarget.dispose();
       }
