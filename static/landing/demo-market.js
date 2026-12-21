@@ -2044,9 +2044,25 @@
       scene.add(sideWall);
     });
 
-    var entranceGlass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.85, 0.05), glassMat);
-    entranceGlass.position.set(0, 1.42, FRONT_Z);
+    // Kirish: chap yarmi qo'zg'almas oyna, o'ng yarmi — ikki tabaqali suriladigan eshik
+    // (xaridor yaqinlashsa ochiladi — `updateSim`; telefonda yopiq turadi)
+    var entranceGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.85, 0.05), glassMat);
+    entranceGlass.position.set(-1.3, 1.42, FRONT_Z);
     scene.add(entranceGlass);
+    var doorOpen = 0;
+    var doorLeaves = [0.65, 1.95].map(function (lx, i) {
+      var leaf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.85, 0.04), glassMat);
+      leaf.position.set(lx, 1.42, FRONT_Z - 0.035);
+      var edge = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.85, 0.05), darkMetalMat);
+      edge.position.x = i ? -0.63 : 0.63;
+      leaf.add(edge);
+      scene.add(leaf);
+      return leaf;
+    });
+    var pavement = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.02, 0.72), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.95 }));
+    pavement.position.set(0, -0.004, FRONT_Z + 0.37);
+    pavement.receiveShadow = true;
+    scene.add(pavement);
 
     // Eshik oynasidan ko'rinadigan ko'cha: osmon, narigi betdagi binolar, daraxtlar, to'xtash joyi va
     // mashinalar. Ufq ko'z balandligida (1,6 m). Kunduzi tashqari ichkaridan ancha yorqin (`refreshTheme`).
@@ -2619,6 +2635,7 @@
     // «Keyingi xaridor» ajratgichi (uchburchak profil)
     var divider = laneBox(0.05, 0.05, 0.56, tealMat, -0.22, 0.934, 0);
     divider.rotation.z = Math.PI / 4;
+    divider.name = "lane-divider";
     // Skaner: stol oynasi + tik oyna (ikki tomonlama) + qizil lazer
     var scanGlassMat = new THREE.MeshStandardMaterial({ color: 0x0b1a1f, roughness: 0.12, metalness: 0.3, emissive: 0x0d3a44, emissiveIntensity: 0.28 });
     laneBox(0.36, 0.05, 0.4, counterTopMat, 0.34, 0.92, 0.02);
@@ -2701,6 +2718,7 @@
       cu.font = "600 12px monospace";
       cu.fillText(String(totals.units) + " " + txt.posItems.toLowerCase(), 12, 112);
       custTex.needsUpdate = true;
+      if (simOn) simLanes.forEach(drawLaneScreens);
     }
 
     // ---- Ikki ekranli POS terminal: bir ekran kassirga, ikkinchisi xaridorga qaragan ----
@@ -3722,6 +3740,7 @@
 
     // Kassadagi tovarlar: lentadagi xaridlar va lenta yonidagi mayda tovarlar — polkadagi o'sha qadoqlar
     // (har tovar × o'lcham — bitta InstancedMesh). Yo'lak -90° burilgan: dunyo x = kassa x - lz, z = LANE_Z + lx.
+    var beltStatic = [];
     (function laneGoods() {
       var lists = {};
       function put(sku, k, laneX, lx, y, lz, rot) {
@@ -3763,6 +3782,7 @@
           mesh.setMatrixAt(i, d.matrix);
         }
         mesh.castShadow = e.k === 1;
+        if (e.k === 1) beltStatic.push(mesh);
         mesh.receiveShadow = true;
         scene.add(mesh);
       });
@@ -4133,9 +4153,11 @@
       o.sheenRoughness = 0.5;
       o.emissive = new THREE.Color(0x3a140b);
       o.emissiveIntensity = 0.1;
-      var m = new THREE.MeshPhysicalMaterial(o);
-      // alfa — yakuniy ishlovga belgi: teriga burchak soyasi kuchsiz tushadi (yaqindan yuzda katak-katak dog' bo'lardi).
-      // Yakuniy ishlov o'chiq bo'lsa (telefon) belgi 1 — aks holda alfa to'g'ridan-to'g'ri ekranga chiqib, teri oqarib ketadi.
+      return markSkin(new THREE.MeshPhysicalMaterial(o));
+    }
+    // alfa — yakuniy ishlovga belgi: teriga burchak soyasi kuchsiz tushadi (yaqindan yuzda katak-katak dog' bo'lardi).
+    // Yakuniy ishlov o'chiq bo'lsa (telefon) belgi 1 — aks holda alfa to'g'ridan-to'g'ri ekranga chiqib, teri oqarib ketadi.
+    function markSkin(m) {
       m.onBeforeCompile = function (sh) {
         sh.uniforms.uSkinMark = skinMark;
         sh.fragmentShader = "uniform float uSkinMark;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n  gl_FragColor.a = uSkinMark;");
@@ -5452,6 +5474,7 @@
         blinkTimer: 1.8 + Math.random() * 3.8,
         blinkProg: 0,
         wheels: npcWheels,
+        shadow: shadow, basket: opt.basket ? basket : null, cartRig: opt.cart ? npcCart.rig : null, avatar: opt.av || null, av: null, legacyQueue: !!opt.queue, simPath: opt.simPath || null, simPos: opt.simPos || null,
         phase: opt.phase || Math.random() * 6.28, speed: opt.speed || 0.55,
         path: opt.path || null, idx: opt.idx || 1, moving: false, cashier: !!opt.cashier,
         holdsBasket: !!opt.basket, holdsCart: !!opt.cart, holdsPhone: !!opt.phone,
@@ -5469,64 +5492,982 @@
     }
 
     // Xaridorlar — yo'laklarda sekin yuradi, zamonaviy qatlamli kiyim/jaket/ro'mol/telefon/aravacha bilan
-    addPerson({ x: -14, z: 13.62, path: [[-14, 13.62], [14, 13.62]], speed: 0.52,
+    addPerson({ av: "m07", simPath: [[-14, 13.62], [-1.6, 13.62]], x: -14, z: 13.62, path: [[-14, 13.62], [14, 13.62]], speed: 0.52,
       shirt: 0x3b5b7a, pants: 0x232a33, skin: 0xc99872, hair: 0x171310, jacket: true, longSleeves: true, watch: true, basket: true });
-    addPerson({ x: 14, z: 10.42, path: [[14, 10.42], [-14, 10.42]], speed: 0.58,
+    addPerson({ av: "f09", simPath: [[-1.6, 10.42], [-14, 10.42]], x: 14, z: 10.42, path: [[14, 10.42], [-14, 10.42]], speed: 0.58,
       shirt: 0x7a2b2b, pants: 0x2b3440, skin: 0xd8ab86, hair: 0x2a1d14, female: true, bun: true, tunic: true, build: 0.94, bag: true, bagColor: 0x3b2a22, basket: true });
-    addPerson({ x: -14, z: 7.42, path: [[-14, 7.42], [14, 7.42]], speed: 0.48,
+    addPerson({ av: "m06", simPath: [[-14, 7.42], [-1.6, 7.42]], x: -14, z: 7.42, path: [[-14, 7.42], [14, 7.42]], speed: 0.48,
       shirt: 0x2f5d4a, pants: 0x232a33, skin: 0xb87f58, hair: 0x171310, jacket: true, longSleeves: true, beard: true, cart: true });
-    addPerson({ x: -17.55, z: 2.2, path: [[-17.55, 2.2], [-17.55, 12.2]], speed: 0.42,
+    addPerson({ av: "m14", x: -17.55, z: 2.2, path: [[-17.55, 2.2], [-17.55, 12.2]], speed: 0.42,
       shirt: 0xb07a3c, pants: 0x2b3440, skin: 0xd8ab86, hair: 0x3a2a1e, glasses: true, watch: true, basket: true });
-    addPerson({ x: 10, z: 3.62, path: [[10, 3.62], [-12, 3.62]], speed: 0.5,
+    addPerson({ av: "f07", x: 10, z: 3.62, path: [[10, 3.62], [-12, 3.62]], speed: 0.5,
       shirt: 0x4b3b6b, pants: 0x1f2a44, skin: 0xa96f4a, hair: 0x171310, female: true, jacket: true, longSleeves: true, build: 1.03, bag: true, bagColor: 0x5a2f38 });
-    addPerson({ x: 2.85, z: 4.35, path: [[2.85, 4.1], [2.85, 4.85]], speed: 0.3,
+    addPerson({ av: "f14", x: 2.85, z: 4.35, path: [[2.85, 4.1], [2.85, 4.85]], speed: 0.3,
       shirt: 0x284b63, pants: 0x3b3b3b, skin: 0xd8ab86, hair: 0x3a2a1e, female: true, tunic: true, build: 0.96, bag: true, bagColor: 0x2f3a2c, scale: 0.93, basket: true });
-    addPerson({ x: 8.6, z: 6.95, path: [[8.6, 6.95], [-8.6, 6.95]], speed: 0.4,
+    addPerson({ av: "m20", simPath: [[-1.6, 6.95], [-8.6, 6.95]], x: 8.6, z: 6.95, path: [[8.6, 6.95], [-8.6, 6.95]], speed: 0.4,
       shirt: 0x525a66, pants: 0x232a33, skin: 0xc99872, hair: 0x2a1d14, jacket: true, longSleeves: true, glasses: true, cart: true });
-    addPerson({ x: -11.4, z: 9.85, path: [[-11.4, 9.85], [11.4, 9.85]], speed: 0.36,
+    addPerson({ av: "f06", simPath: [[-11.4, 9.85], [-1.6, 9.85]], x: -11.4, z: 9.85, path: [[-11.4, 9.85], [11.4, 9.85]], speed: 0.36,
       shirt: 0x8a4b5c, pants: 0x2b3440, skin: 0xd8ab86, hair: 0x171310, female: true, tunic: true, longSleeves: true, hijab: true, hijabColor: 0x6b4a3a });
 
     // Polka oldida to'xtab tanlayotgan xaridorlar (savatcha / telefon / aravacha bilan)
-    addPerson({ x: -6.0, z: 13.1, rotY: Math.PI, shirt: 0x8a4b5c, pants: 0x2b3440,
+    addPerson({ av: "f01", x: -6.0, z: 13.1, rotY: Math.PI, shirt: 0x8a4b5c, pants: 0x2b3440,
       skin: 0xd8ab86, hair: 0x171310, female: true, tunic: true, longSleeves: true, hijab: true, hijabColor: 0x7a4a5c, basket: true, phone: true, phase: 1.2 });
-    addPerson({ x: 10.5, z: 13.15, rotY: Math.PI, shirt: 0x284b63, pants: 0x2b3440,
+    addPerson({ av: "m02", simPos: [-10.5, 13.15], x: 10.5, z: 13.15, rotY: Math.PI, shirt: 0x284b63, pants: 0x2b3440,
       skin: 0xc99872, hair: 0x171310, jacket: true, longSleeves: true, cart: true, phase: 2.4 });
-    addPerson({ x: 1.9, z: 10.55, rotY: Math.PI, shirt: 0x4a4f57, pants: 0x3b3b3b,
+    addPerson({ av: "m15", x: 1.9, z: 10.55, rotY: Math.PI, shirt: 0x4a4f57, pants: 0x3b3b3b,
       skin: 0xd8ab86, hair: 0x9aa0a3, glasses: true, receding: true, jacket: true, longSleeves: true, build: 1.12, basket: true, phase: 0.7 });
-    addPerson({ x: 2.7, z: 10.7, rotY: Math.PI, shirt: 0x7a3b5c, pants: 0x2b3440,
+    addPerson({ av: "f05", x: 2.7, z: 10.7, rotY: Math.PI, shirt: 0x7a3b5c, pants: 0x2b3440,
       skin: 0xd8ab86, hair: 0x2a1d14, female: true, phone: true, bag: true, phase: 3.1 });
-    addPerson({ x: -7.2, z: 13.45, rotY: Math.PI, shirt: 0xb07a3c, pants: 0x232a33,
+    addPerson({ av: "kid", x: -7.2, z: 13.45, rotY: Math.PI, shirt: 0xb07a3c, pants: 0x232a33,
       skin: 0xd8ab86, hair: 0x171310, scale: 0.58, child: true, phase: 1.9 });
-    addPerson({ x: -18.6, z: 6.45, rotY: -Math.PI / 2, shirt: 0x334155, pants: 0x1f2a44,
+    addPerson({ av: "m11", x: -18.6, z: 6.45, rotY: -Math.PI / 2, shirt: 0x334155, pants: 0x1f2a44,
       skin: 0xb87f58, hair: 0x2a1d14, beard: true, watch: true, basket: true, phase: 2.2 });
-    addPerson({ x: 18.7, z: 10.4, rotY: Math.PI / 2, shirt: 0x1f4e79, pants: 0x232a33,
+    addPerson({ av: "m08", x: 18.7, z: 10.4, rotY: Math.PI / 2, shirt: 0x1f4e79, pants: 0x232a33,
       skin: 0xa96f4a, hair: 0x171310, beard: true, phone: true, phase: 0.4 });
-    addPerson({ x: 17.55, z: 5.0, path: [[17.55, 5.0], [17.55, 13.0]], speed: 0.44,
+    addPerson({ av: "f15", x: 17.55, z: 5.0, path: [[17.55, 5.0], [17.55, 13.0]], speed: 0.44,
       shirt: 0x8a6a3b, pants: 0x2b3440, skin: 0xc99872, hair: 0x171310, watch: true, basket: true });
 
     // Kirish eshigidagi qo'riqchi
-    addPerson({ x: -4.6, z: FRONT_Z - 1.15, rotY: Math.PI, shirt: 0x1e293b, pants: 0x0f172a,
+    addPerson({ av: "sec", x: -4.6, z: FRONT_Z - 1.15, rotY: Math.PI, shirt: 0x1e293b, pants: 0x0f172a,
       skin: 0xb87f58, hair: 0x171310, badge: true, longSleeves: true, watch: true, phase: 0.5 });
 
     // Kassa navbati: to'layotgan xaridor kassirga, kutayotganlar chiqishga qaragan
-    addPerson({ x: LANE_XS[1] - 0.98, z: LANE_Z + 0.95, rotY: Math.PI / 2, shirt: 0x8a4b5c, pants: 0x2b3440,
+    addPerson({ queue: true, x: LANE_XS[1] - 0.98, z: LANE_Z + 0.95, rotY: Math.PI / 2, shirt: 0x8a4b5c, pants: 0x2b3440,
       skin: 0xd8ab86, hair: 0x2a1d14, female: true, tunic: true, bag: true, phase: 1.2 });
-    addPerson({ x: LANE_XS[1] - 1.3, z: LANE_Z - 0.25, rotY: 0.3, shirt: 0x374151, pants: 0x334155,
+    addPerson({ queue: true, x: LANE_XS[1] - 1.3, z: LANE_Z - 0.25, rotY: 0.3, shirt: 0x374151, pants: 0x334155,
       skin: 0xc99872, hair: 0x171310, beard: true, jacket: true, longSleeves: true, basket: true, phase: 2.5 });
-    addPerson({ x: LANE_XS[1] - 1.42, z: LANE_Z - 1.15, rotY: 0.05, shirt: 0x2f5d4a, pants: 0x3b3b3b,
+    addPerson({ queue: true, x: LANE_XS[1] - 1.42, z: LANE_Z - 1.15, rotY: 0.05, shirt: 0x2f5d4a, pants: 0x3b3b3b,
       skin: 0xd8ab86, hair: 0x171310, female: true, tunic: true, longSleeves: true, hijab: true, hijabColor: 0x5a6b4a, phone: true, phase: 4.1 });
-    addPerson({ x: LANE_XS[0] - 0.98, z: LANE_Z + 0.9, rotY: Math.PI / 2, shirt: 0x3b5b7a, pants: 0x232a33,
+    addPerson({ queue: true, x: LANE_XS[0] - 0.98, z: LANE_Z + 0.9, rotY: Math.PI / 2, shirt: 0x3b5b7a, pants: 0x232a33,
       skin: 0xc99872, hair: 0x171310, watch: true, phase: 3.4 });
-    addPerson({ x: LANE_XS[2] - 1.22, z: LANE_Z - 0.55, rotY: 1.1, shirt: 0x2f5d4a, pants: 0x2b3440,
+    addPerson({ queue: true, x: LANE_XS[2] - 1.22, z: LANE_Z - 0.55, rotY: 1.1, shirt: 0x2f5d4a, pants: 0x2b3440,
       skin: 0xd8ab86, hair: 0x2a1d14, female: true, bag: true, basket: true, phase: 0.9 });
 
     // Kassirlar — TezSavdo uniforma, beyjik; o'rindiqda, xaridor yo'lagiga qarab o'tiradi
-    addPerson({ x: LANE_XS[1] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
+    addPerson({ av: "c08", x: LANE_XS[1] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
       skin: 0xc99872, hair: 0x171310, badge: true, longSleeves: true, phase: 0.3 });
-    addPerson({ x: LANE_XS[0] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
+    addPerson({ av: "c15", x: LANE_XS[0] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
       skin: 0xd8ab86, hair: 0x2a1d14, female: true, bun: true, badge: true, longSleeves: true, phase: 1.6 });
-    addPerson({ x: LANE_XS[2] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
+    addPerson({ av: "c14", x: LANE_XS[2] + 0.93, z: LANE_Z + 0.45, rotY: -Math.PI / 2, cashier: true, shirt: 0x0d7490, pants: 0x1f2937,
       skin: 0xb87f58, hair: 0x171310, badge: true, glasses: true, beard: true, longSleeves: true, phase: 3.2 });
+
+    // -------------------------------------------------------------------------
+    // TAYYOR 3D ODAMLAR — foto-skan qilingan modellar (Microsoft Rocketbox, MIT litsenziyasi;
+    // fayllar static/landing/people/, manba va litsenziya o'sha yerdagi LICENSE.txt da).
+    // Skelet + harakat kliplari faqat `three` yadrosi bilan o'qiladi (alohida yuklagich yo'q).
+    // Protsedura odam zaxira bo'lib qoladi: telefonda (liteGpu) va fayllar yuklanguncha / yuklanmasa.
+    // -------------------------------------------------------------------------
+    var PEOPLE_URL = "/static/landing/people/";
+    var AVATAR_BASE = { c15: "f15", c08: "m08", c14: "m14" }; // kassir: o'sha model, ko'ylagi brend rangida
+    var SHOPPERS = ["m02", "m06", "m07", "m11", "m15", "m20", "f01", "f05", "f06", "f07", "f09", "f14"];
+    var baseCache = {};
+    var texCache = {};
+    var avatarData = {};
+    var animClips = null;
+    var Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+    // Fayl: [JSON uzunligi u32][JSON][ikkilik qism]; JSON.o[kalit] = [siljish, elementlar soni]
+    // Bitta fayl uzilib qolsa hamma odam protsedura bo'lib qolmasin — bir marta qayta uriniladi
+    function twice(load) { return load().catch(load); }
+    function readPack(url) {
+      return twice(function () {
+        return fetch(url).then(function (r) {
+          if (!r.ok) throw new Error(url + " " + r.status);
+          return r.arrayBuffer();
+        });
+      }).then(function (buf) {
+        var n = new DataView(buf).getUint32(0, true);
+        var meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+        meta.part = function (key, Type) {
+          var o = meta.o[key], start = 4 + n + o[0];
+          return new Type(buf.slice(start, start + o[1] * Type.BYTES_PER_ELEMENT));
+        };
+        return meta;
+      });
+    }
+
+    function avatarTex(file) {
+      return texCache[file] || (texCache[file] = twice(function () {
+        return new THREE.TextureLoader().loadAsync(PEOPLE_URL + file);
+      }).then(function (t) {
+        t.flipY = false;
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = maxAniso;
+        return t;
+      }));
+    }
+
+    function loadBase(base) {
+      return baseCache[base] || (baseCache[base] = readPack(PEOPLE_URL + base + ".bin").then(function (m) {
+        var geo = new THREE.BufferGeometry(), kinds = {};
+        geo.setAttribute("position", new THREE.BufferAttribute(m.part("pos", Float32Array), 3));
+        geo.setAttribute("normal", new THREE.BufferAttribute(m.part("nrm", Int8Array), 3, true));
+        geo.setAttribute("uv", new THREE.BufferAttribute(m.part("uv", Uint16Array), 2, true));
+        geo.setAttribute("skinIndex", new THREE.BufferAttribute(m.part("ji", Uint8Array), 4));
+        geo.setAttribute("skinWeight", new THREE.BufferAttribute(m.part("jw", Uint8Array), 4, true));
+        geo.setIndex(new THREE.BufferAttribute(m.part("idx", Uint16Array), 1));
+        m.groups.forEach(function (gr) { geo.addGroup(gr[0], gr[1], gr[2]); kinds[gr[2]] = true; });
+        return { meta: m, geo: geo, kinds: kinds };
+      }));
+    }
+
+    function loadAvatar(id) {
+      var base = AVATAR_BASE[id] || id;
+      return loadBase(base).then(function (b) {
+        // 0 — kiyim va qo'l, 1 — bosh, 2 — soch / qosh / kiprik kartalari (hamma modelda emas), 3 — qo'riqchi jihozlari
+        var files = [id + "_b.webp", base + "_h.webp", b.kinds[2] ? base + "_o.webp" : "", b.kinds[3] ? base + "_e.webp" : ""];
+        return Promise.all(files.map(function (f) { return f && avatarTex(f); })).then(function (tex) {
+          // Hammasi teri belgisi bilan: mayda burmalarda burchak soyasi yaqindan dog' bo'lib ko'rinadi
+          function part(i, rough, extra) {
+            var o = { map: tex[i], roughness: rough, metalness: 0 };
+            for (var k in extra || {}) o[k] = extra[k];
+            return markSkin(new THREE.MeshStandardMaterial(o));
+          }
+          var mats = [part(0, 0.8), part(1, 0.6)];
+          mats[2] = tex[2] ? part(2, 0.66, { alphaTest: 0.42, side: THREE.DoubleSide }) : mats[0];
+          if (tex[3]) mats[3] = part(3, 0.6);
+          avatarData[id] = { id: id, sex: base.charAt(0) === "f" ? "f" : "m", meta: b.meta, geo: b.geo, mats: mats, clips: {} };
+        });
+      });
+    }
+
+    function loadAnims() {
+      return readPack(PEOPLE_URL + "anims.bin").then(function (m) {
+        var out = {}, nb = m.bones.length;
+        Object.keys(m.clips).forEach(function (name) {
+          var c = m.clips[name], q = m.part(name + ".q", Int16Array), times = new Float32Array(c.n + 1), tracks = [];
+          for (var f = 0; f <= c.n; f++) times[f] = f / c.fps;
+          for (var b = 0; b < nb; b++) {
+            // oxirgi kalit = birinchi kadr: klip uzluksiz aylanadi
+            var vals = new Float32Array((c.n + 1) * 4), same = true;
+            for (var f2 = 0; f2 <= c.n; f2++) {
+              for (var k = 0; k < 4; k++) {
+                var v = q[((f2 % c.n) * nb + b) * 4 + k];
+                vals[f2 * 4 + k] = v / 32767;
+                if (v !== q[b * 4 + k]) same = false;
+              }
+            }
+            tracks.push(same
+              ? new THREE.QuaternionKeyframeTrack(m.bones[b] + ".quaternion", [0], [vals[0], vals[1], vals[2], vals[3]])
+              : new THREE.QuaternionKeyframeTrack(m.bones[b] + ".quaternion", times, vals));
+          }
+          out[name] = { tracks: tracks, times: times, pos: m.part(name + ".p", Float32Array), n: c.n, dur: c.n / c.fps, leg: c.leg, speed: c.speed };
+        });
+        animClips = out;
+      });
+    }
+
+    // Klip hamma modelga umumiy (suyak nomlari bir xil); faqat tos balandligi oyoq uzunligiga moslanadi
+    function clipFor(av, name) {
+      if (av.clips[name]) return av.clips[name];
+      var c = animClips[name], s = av.meta.leg / c.leg, pos = new Float32Array((c.n + 1) * 3);
+      for (var f = 0; f <= c.n; f++) for (var k = 0; k < 3; k++) pos[f * 3 + k] = c.pos[(f % c.n) * 3 + k] * s;
+      var clip = new THREE.AnimationClip(name, c.dur, c.tracks.concat([new THREE.VectorKeyframeTrack("Root.position", c.times, pos)]));
+      clip.userData = { speed: c.speed * s };
+      return (av.clips[name] = clip);
+    }
+
+    function buildRig(av) {
+      var m = av.meta, bones = [], byName = {}, i;
+      for (i = 0; i < m.bones.length; i++) {
+        var b = m.bones[i], bone = new THREE.Bone();
+        bone.name = b[0];
+        bone.position.set(b[2], b[3], b[4]);
+        bone.quaternion.set(b[5], b[6], b[7], b[8]);
+        bones.push(bone);
+        byName[b[0]] = bone;
+      }
+      var rig = new THREE.Group();
+      for (i = 0; i < m.bones.length; i++) (m.bones[i][1] < 0 ? rig : bones[m.bones[i][1]]).add(bones[i]);
+      rig.updateMatrixWorld(true); // tinch holat = bog'lash holati: teskari matritsalar shundan olinadi
+      var mesh = new THREE.SkinnedMesh(av.geo, av.mats);
+      mesh.castShadow = true;
+      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, m.top * 0.5, 0), m.top * 0.8);
+      rig.add(mesh);
+      mesh.bind(new THREE.Skeleton(bones.slice(0, m.nj)), new THREE.Matrix4());
+      // Mikser o'zgarmagan qiymatni qayta yozmaydi — qo'shimcha burilish (egilish, IK) har kadr shu nusxadan tiklanadi
+      var fix = ["Spine1", "Head", "L_UpperArm", "L_Forearm", "R_UpperArm", "R_Forearm"].map(function (n) {
+        return { bone: byName[n], q: new THREE.Quaternion(), on: false };
+      });
+      return { src: av, rig: rig, mesh: mesh, bones: byName, mixer: new THREE.AnimationMixer(rig), actions: {}, cur: null, curName: "", fix: fix };
+    }
+
+    function playClip(p, name, fade) {
+      var a = p.av, full = a.src.sex + "_" + name;
+      if (a.curName === full) return a.cur;
+      var act = a.actions[full] || (a.actions[full] = a.mixer.clipAction(clipFor(a.src, full)));
+      act.reset().play();
+      if (a.cur) a.cur.crossFadeTo(act, fade == null ? 0.4 : fade, false);
+      else act.time = (p.phase || 0) * 1.7 % act.getClip().duration; // bir xil klipdagi odamlar bir maromda qimirlamasin
+      a.cur = act;
+      a.curName = full;
+      return act;
+    }
+
+    function mkIk() { return { t: new THREE.Vector3(), loc: new THREE.Vector3(), w: 0, goal: 0, fresh: true }; }
+    function avatarState(p) {
+      p.ikL = mkIk();
+      p.ikR = mkIk();
+      p.lean = p.nod = p.leanCur = p.nodCur = 0;
+      p.pole = p.cashier ? [1, 0.1, -0.4] : [0.55, -1, -0.45];
+      return p;
+    }
+
+    // Protsedura odamni tayyor modelga almashtiradi (savat, aravacha va oyoq ostidagi soya qoladi)
+    function adoptAvatar(p, id) {
+      var keep = [p.shadow, p.basket, p.cartRig];
+      p.group.children.slice().forEach(function (c) { if (keep.indexOf(c) < 0) p.group.remove(c); });
+      p.group.scale.setScalar(1);
+      p.group.position.y = 0;
+      avatarState(p);
+      p.av = buildRig(avatarData[id]);
+      p.group.add(p.av.rig);
+      p.speed *= 1.55; // protsedura odam juda sekin yurardi — tayyor qadam klipi tabiiy tezlikda
+      if (p.cartRig) p.cartRig.position.z = 0.74;
+      if (p.holdsPhone) {
+        var phone = new THREE.Mesh(getBoxGeo(0.142, 0.008, 0.068), pmat(0x0b1220, 0.24));
+        var screen = new THREE.Mesh(new THREE.PlaneGeometry(0.128, 0.058), phoneScreenMat);
+        screen.rotation.x = -Math.PI / 2;
+        screen.position.y = 0.0046;
+        phone.add(screen);
+        phone.position.set(0.1, 0.035, 0);
+        p.av.bones.R_Hand.add(phone);
+      }
+    }
+
+    // ---- Qo'shimcha burilishlar: suyak dunyo fazosida buriladi ----
+    var GRIP = new THREE.Vector3(0.085, 0.04, 0); // kaft o'rtasi, bilak suyagi fazosida
+    var ikS = new THREE.Vector3(), ikE = new THREE.Vector3(), ikH = new THREE.Vector3(), ikT = new THREE.Vector3();
+    var ikD = new THREE.Vector3(), ikP = new THREE.Vector3(), ikV = new THREE.Vector3();
+    var ikQ = new THREE.Quaternion(), ikQp = new THREE.Quaternion(), ikQb = new THREE.Quaternion();
+
+    function turnBone(bone, qWorld) {
+      bone.parent.getWorldQuaternion(ikQp);
+      bone.getWorldQuaternion(ikQb);
+      bone.quaternion.copy(ikQp.invert().multiply(ikQb.premultiply(qWorld)));
+    }
+    // Odamning o'ng-chap o'qi atrofida: musbat — oldinga egiladi
+    function tilt(p, f, angle) {
+      f.q.copy(f.bone.quaternion);
+      f.on = true;
+      ikV.set(1, 0, 0).applyAxisAngle(Y_AXIS, p.group.rotation.y);
+      turnBone(f.bone, ikQ.setFromAxisAngle(ikV, angle));
+    }
+    // Ikki suyakli qo'l: yelka → tirsak → kaft; tirsak `p.pole` tomonga bukiladi. Kaft o'rtasi nishonga boradi.
+    function armIK(p, side, target, w) {
+      var a = p.av, fi = side === "L" ? 2 : 4, fu = a.fix[fi], ff = a.fix[fi + 1];
+      var up = fu.bone, fo = ff.bone, ha = a.bones[side + "_Hand"];
+      fu.q.copy(up.quaternion); fu.on = true;
+      ff.q.copy(fo.quaternion); ff.on = true;
+      up.updateWorldMatrix(true, true);
+      ikS.setFromMatrixPosition(up.matrixWorld);
+      ikE.setFromMatrixPosition(fo.matrixWorld);
+      ikH.copy(GRIP).applyMatrix4(ha.matrixWorld);
+      var la = ikS.distanceTo(ikE), lb = ikE.distanceTo(ikH);
+      ikD.subVectors(target, ikS);
+      var d = Math.max(Math.abs(la - lb) + 0.02, Math.min(ikD.length(), (la + lb) * 0.985));
+      ikD.normalize();
+      ikP.set((side === "L" ? 1 : -1) * p.pole[0], p.pole[1], p.pole[2]).applyAxisAngle(Y_AXIS, p.group.rotation.y);
+      ikP.addScaledVector(ikD, -ikP.dot(ikD)).normalize();
+      var x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
+      ikV.copy(ikS).addScaledVector(ikD, x).addScaledVector(ikP, h); // yangi tirsak
+      ikT.copy(ikS).addScaledVector(ikD, d);                          // qo'l yetadigan nuqta
+      turnBone(up, ikQ.setFromUnitVectors(ikE.sub(ikS).normalize(), ikP.copy(ikV).sub(ikS).normalize()));
+      up.updateWorldMatrix(false, true);
+      ikE.setFromMatrixPosition(fo.matrixWorld);
+      ikH.copy(GRIP).applyMatrix4(ha.matrixWorld);
+      turnBone(fo, ikQ.setFromUnitVectors(ikH.sub(ikE).normalize(), ikT.sub(ikE).normalize()));
+      if (w < 0.999) {
+        ikQ.copy(up.quaternion); up.quaternion.copy(fu.q).slerp(ikQ, w);
+        ikQ.copy(fo.quaternion); fo.quaternion.copy(ff.q).slerp(ikQ, w);
+      }
+      up.updateWorldMatrix(false, true);
+    }
+    // Nishon odamning o'z fazosida silliqlanadi: yurganda qo'l ortda qolmaydi, nishon almashsa sakramaydi
+    function solveArm(p, side, ik, k) {
+      ik.w += (ik.goal - ik.w) * k;
+      if (ik.w < 0.01) { ik.fresh = true; return; }
+      p.group.worldToLocal(ikT.copy(ik.t));
+      if (ik.fresh) ik.loc.copy(ikT); else ik.loc.lerp(ikT, Math.min(1, k * 1.5));
+      ik.fresh = false;
+      armIK(p, side, p.group.localToWorld(ik.t.copy(ik.loc)), ik.w);
+    }
+
+    function localPt(p, x, y, z, out) {
+      return out.set(x, y, z).applyAxisAngle(Y_AXIS, p.group.rotation.y).add(p.group.position);
+    }
+    function gripPt(p, side, out) {
+      return out.copy(GRIP).applyMatrix4(p.av.bones[side + "_Hand"].matrixWorld);
+    }
+    function reach(p, side, target) {
+      var ik = side === "L" ? p.ikL : p.ikR;
+      ik.t.copy(target);
+      ik.goal = 1;
+    }
+
+    var BASKET_SIDE = [0.36, 0.8, 0.06], BASKET_UP = [0.3, 1.2, 0.2];
+    var avTmp = new THREE.Vector3();
+    function updateAvatar(p, dt) {
+      var a = p.av, k = 1 - Math.exp(-10 * dt), i;
+      if (p.yawGoal != null) {
+        var dy = Math.atan2(Math.sin(p.yawGoal - p.group.rotation.y), Math.cos(p.yawGoal - p.group.rotation.y));
+        p.group.rotation.y += Math.max(-4.6 * dt, Math.min(4.6 * dt, dy));
+      }
+      var act = playClip(p, p.cashier ? "sit" : p.moving ? (p.speed >= 1.05 ? "walk" : "slow") : (p.idleClip || (p.holdsPhone ? "phone" : "idle")));
+      act.timeScale = p.moving ? Math.max(0.55, Math.min(1.5, p.speed / act.getClip().userData.speed)) : 1;
+      for (i = 0; i < a.fix.length; i++) if (a.fix[i].on) { a.fix[i].bone.quaternion.copy(a.fix[i].q); a.fix[i].on = false; }
+      a.mixer.update(dt);
+      p.group.updateWorldMatrix(true, false);
+
+      p.leanCur += (p.lean - p.leanCur) * k;
+      p.nodCur += (p.nod - p.nodCur) * k;
+      if (Math.abs(p.leanCur) > 0.004) tilt(p, a.fix[0], p.leanCur);
+      if (Math.abs(p.nodCur) > 0.004) tilt(p, a.fix[1], p.nodCur);
+
+      var basket = p.basket || p.agentBasket;
+      if (p.holdsCart) { // ikkala qo'l aravacha tutqichida
+        reach(p, "L", localPt(p, 0.17, 0.975, 0.29, avTmp));
+        reach(p, "R", localPt(p, -0.17, 0.975, 0.29, avTmp));
+      } else if (basket && basket.visible && p.carry !== false) { // savat chap qo'lda
+        var at = p.basketAt || BASKET_SIDE;
+        reach(p, "L", localPt(p, at[0], at[1], at[2], avTmp));
+      }
+      solveArm(p, "L", p.ikL, k);
+      solveArm(p, "R", p.ikR, k);
+      if (basket && basket.visible) { // savat tutqichi kaftda
+        a.bones.L_Hand.updateWorldMatrix(true, false);
+        p.group.worldToLocal(gripPt(p, "L", avTmp));
+        basket.position.set(avTmp.x, avTmp.y - 0.27, avTmp.z);
+        basket.rotation.set(0, 0, 0);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // JONLI KASSA SAVDOSI (faqat tayyor modellar bilan): xaridor kiradi → savat oladi → polkadan tanlaydi →
+    // navbat → tovarlarni lentaga qo'yadi → kassir skanerdan o'tkazib, to'shama tomonga surib yuboradi →
+    // xaridor paketga soladi, karta bilan to'laydi → paketni olib, savatni joyiga qaytaradi va eshikdan chiqadi.
+    // Hech narsa backendga yozilmaydi. Kassa o'lchamlari yo'lak koordinatasida: lx — lenta bo'ylab (chiqishga
+    // qarab), lz — xaridor tomonga. Qo'l yetadigan masofa ~0,62 m — nuqtalarni o'zgartirsang shuni tekshir.
+    // -------------------------------------------------------------------------
+    var agents = [];
+    var simLanes = [];
+    var simOn = false;
+    var simDt = 0.016;
+    var CUST_LZ = 0.86, PAY_LZ = 0.8, BELT_LX = -0.74, PAY_LX = 0.72, STOP_LX = -0.06, BAG_LX = 0.6, BAG_LZ = 0.36;
+    var DOOR_OUT = FRONT_Z + 0.36;
+    var SHELF_SPOTS = [[4.4, 9.92], [6.3, 9.92], [10.6, 9.92], [12.9, 9.92], [3.3, 6.92], [5.5, 6.92], [7.2, 6.92], [11.4, 6.92]];
+    var MAT_SLOTS = [[0.74, 0.1], [0.86, 0.1], [0.98, 0.1], [0.8, -0.03], [0.92, -0.03], [1.04, -0.03]];
+    var BASKET_SLOTS = [[-0.04, -0.09, -0.1], [0.03, -0.09, 0.02], [-0.03, -0.09, 0.11], [0.045, -0.09, -0.07], [0, -0.02, 0.05]];
+    var tA = new THREE.Vector3(), tB = new THREE.Vector3();
+
+    function lanePt(L, lx, y, lz, out) { return out.set(L.x - lz, y, LANE_Z + lx); }
+    function smooth(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+    function bump(t) { return t <= 0 || t >= 1 ? 0 : Math.sin(Math.PI * t); }
+    function saleItem(sku) {
+      var m = new THREE.Mesh(STOCK_GEO[sku.type], skuMat(sku));
+      m.scale.set(sku.w, sku.h, sku.d);
+      m.castShadow = true;
+      return m;
+    }
+    function skuPrice(sku) { // narx tovar nomidan — har safar bir xil
+      var h = 7;
+      for (var i = 0; i < sku.id.length; i++) h = (h * 31 + sku.id.charCodeAt(i)) % 997;
+      return 6000 + (h % 38) * 1000;
+    }
+
+    // Paket: oq, brend tasmali, ikki tutqichli
+    var bagMat = new THREE.MeshStandardMaterial({ color: 0xf3f2ee, roughness: 0.5 });
+    var bagBodyGeo = new THREE.BoxGeometry(0.24, 0.25, 0.12);
+    bagBodyGeo.translate(0, 0.125, 0);
+    var bagLoopGeo = new THREE.TorusGeometry(0.05, 0.006, 6, 12, Math.PI);
+    function makeBag() {
+      var g = new THREE.Group();
+      var body = new THREE.Mesh(bagBodyGeo, bagMat);
+      body.castShadow = true;
+      g.add(body);
+      var stripe = new THREE.Mesh(getBoxGeo(0.244, 0.05, 0.124), tealMat);
+      stripe.position.y = 0.13;
+      g.add(stripe);
+      [-0.03, 0.03].forEach(function (z) {
+        var loop = new THREE.Mesh(bagLoopGeo, bagMat);
+        loop.position.set(0, 0.25, z);
+        g.add(loop);
+      });
+      g.visible = false;
+      scene.add(g);
+      return g;
+    }
+    function makeAgentBasket() {
+      var b = new THREE.Group();
+      var shell = new THREE.Mesh(npcBasketGeo, npcBasketMat);
+      shell.castShadow = true;
+      b.add(shell);
+      var bottom = new THREE.Mesh(getBoxGeo(0.2, 0.008, 0.29), npcBasketMat);
+      bottom.position.y = -0.096;
+      b.add(bottom);
+      [-0.011, 0.011].forEach(function (hx) {
+        var arc = new THREE.Mesh(npcHandleGeo, pmat(0x1f2937, 0.48));
+        arc.position.set(hx, 0.1, 0);
+        arc.rotation.y = Math.PI / 2;
+        b.add(arc);
+      });
+      b.visible = false;
+      return b;
+    }
+
+    function makeAgent(i) {
+      var g = new THREE.Group();
+      var shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.46), personShadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(0, 0.007, 0.02);
+      g.add(shadow);
+      var basket = makeAgentBasket();
+      g.add(basket);
+      g.visible = false;
+      scene.add(g);
+      var card = new THREE.Mesh(getBoxGeo(0.086, 0.002, 0.054), tealMat);
+      card.visible = false;
+      scene.add(card);
+      var p = avatarState({ group: g, av: null, moving: false, speed: 1.1 + (i % 4) * 0.06, phase: i * 1.37, yawGoal: null, cashier: false, agentBasket: basket });
+      return { i: i, p: p, st: "out", t: 0, wait: 0, route: null, ri: 0, then: "", L: null, avId: "", buy: [], inBasket: [], have: 0, put: 0,
+        packed: 0, took: -1, held: null, pack: null, u0: null, spot: null, bag: makeBag(), bagAt: null, card: card, blockT: 0, pushT: 0 };
+    }
+
+    // Yangi xaridor: boshqa model, yangi xaridlar ro'yxati
+    function newShopper(ag) {
+      var used = agents.map(function (a) { return a.avId; });
+      var pool = SHOPPERS.filter(function (id) { return used.indexOf(id) < 0; });
+      var p = ag.p, cats = Object.keys(SKUS);
+      ag.avId = pool[Math.floor(Math.random() * pool.length)];
+      if (p.av) {
+        p.group.remove(p.av.rig);
+        p.av.mesh.skeleton.dispose();
+      }
+      p.av = buildRig(avatarData[ag.avId]);
+      p.group.add(p.av.rig);
+      p.ikL.w = p.ikR.w = p.leanCur = p.nodCur = 0;
+      ag.inBasket.forEach(function (m) { p.agentBasket.remove(m); });
+      ag.buy = [];
+      ag.inBasket = [];
+      for (var k = 0, n = 3 + Math.floor(Math.random() * 3); k < n; k++) {
+        var list = SKUS[cats[Math.floor(Math.random() * cats.length)]], sku = list[Math.floor(Math.random() * list.length)];
+        var m = saleItem(sku);
+        m.position.set(BASKET_SLOTS[k][0], BASKET_SLOTS[k][1], BASKET_SLOTS[k][2]);
+        m.rotation.y = k * 1.1;
+        m.castShadow = false;
+        p.agentBasket.add(m);
+        ag.buy.push(sku);
+        ag.inBasket.push(m);
+      }
+      ag.have = ag.put = ag.packed = 0;
+      ag.took = -1;
+      ag.held = ag.pack = ag.u0 = ag.L = ag.bagAt = null;
+      ag.bag.visible = ag.card.visible = false;
+      ag.bag.scale.set(1, 0.72, 1);
+      showBasket(ag);
+    }
+    function showBasket(ag) {
+      for (var k = 0; k < ag.inBasket.length; k++) ag.inBasket[k].visible = k >= ag.put && k < ag.have;
+    }
+
+    function agentGo(ag, pts, then) {
+      ag.route = pts;
+      ag.ri = 0;
+      ag.then = then;
+      ag.st = "go";
+    }
+    // Oldida o'yinchi yoki boshqa xaridor tursa kutadi; 2 soniyadan keyin yonidan o'tib ketadi (tiqilib qolmasin)
+    function blocked(ag, ux, uz) {
+      if (ag.pushT > 0) { ag.pushT -= simDt; return false; }
+      var g = ag.p.group.position;
+      function near(x, z) {
+        var ex = x - g.x, ez = z - g.z, d2 = ex * ex + ez * ez;
+        return d2 < 0.4 && d2 > 1e-4 && ex * ux + ez * uz > 0.8 * Math.sqrt(d2);
+      }
+      var hit = near(player.x, player.z);
+      for (var i = 0; i < agents.length && !hit; i++) {
+        var o = agents[i].p.group;
+        hit = agents[i] !== ag && o.visible && near(o.position.x, o.position.z);
+      }
+      if (!hit) { ag.blockT = 0; return false; }
+      if ((ag.blockT += simDt) < 2) return true;
+      ag.blockT = 0;
+      ag.pushT = 1.5;
+      return false;
+    }
+    function stepTo(ag, x, z, dt) { // true — yetib keldi
+      var p = ag.p, pos = p.group.position, dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.05) { p.moving = false; return true; }
+      if (blocked(ag, dx / d, dz / d)) { p.moving = false; return false; }
+      var step = Math.min(d, p.speed * dt);
+      pos.x += dx / d * step;
+      pos.z += dz / d * step;
+      p.yawGoal = Math.atan2(dx, dz);
+      p.moving = true;
+      return false;
+    }
+
+    function laneLoad(L) { return L.queue.length + (L.belt ? 1 : 0) + (L.pay ? 1 : 0); }
+    function pickLane() {
+      var best = null;
+      simLanes.forEach(function (L) {
+        if (!best || laneLoad(L) < laneLoad(best) || laneLoad(L) === laneLoad(best) && Math.random() < 0.4) best = L;
+      });
+      return laneLoad(best) < 3 ? best : null;
+    }
+    function joinLane(ag, L, from) {
+      ag.L = L;
+      L.queue.push(ag);
+      agentGo(ag, from.concat([[L.x - CUST_LZ, 12.85]]), "queue");
+    }
+    function enterStore(ag) { // ko'chadan, chap tomondagi oyna ortidan kelib, eshikdan kiradi
+      newShopper(ag);
+      var p = ag.p;
+      p.group.position.set(-4.2, 0, DOOR_OUT);
+      p.group.rotation.y = Math.PI / 2;
+      p.group.visible = true;
+      agentGo(ag, [[0.9, DOOR_OUT], [0.9, 16.4], [BASKET_STACK[0] - 0.82, BASKET_STACK[1]]], "basket");
+    }
+    function toShelf(ag) {
+      var taken = agents.map(function (a) { return a.spot; });
+      var free = SHELF_SPOTS.filter(function (s) { return taken.indexOf(s) < 0; });
+      ag.spot = free[Math.floor(Math.random() * free.length)];
+      ag.wait = 4 + Math.random() * 8;
+      agentGo(ag, [[0.3, 12.85], [0.3, ag.spot[1]], ag.spot], "browse");
+    }
+
+    function updateAgent(ag, dt) {
+      var p = ag.p, L = ag.L, g = p.group, t = (ag.t += dt), u, it, i;
+      p.lean = p.nod = 0;
+      p.ikL.goal = p.ikR.goal = 0;
+      p.carry = true;
+      p.basketAt = null;
+      p.idleClip = "idle";
+      switch (ag.st) {
+        case "out":
+          if (t > ag.wait) enterStore(ag);
+          break;
+        case "go":
+          if (stepTo(ag, ag.route[ag.ri][0], ag.route[ag.ri][1], dt) && ++ag.ri >= ag.route.length) { ag.st = ag.then; ag.t = 0; }
+          break;
+        case "basket": // savatlar ustunidan savat oladi
+          p.yawGoal = Math.PI / 2;
+          p.lean = 0.55 * bump(t / 1.3);
+          if (t < 0.8) { p.carry = false; reach(p, "L", tA.set(BASKET_STACK[0] - 0.38, 0.76, BASKET_STACK[1] - 0.05)); }
+          if (t > 0.62) p.agentBasket.visible = true;
+          if (t > 1.4) toShelf(ag);
+          break;
+        case "browse": { // polka oldida: har ~2 soniyada bitta tovarni savatga soladi
+          p.yawGoal = Math.PI;
+          p.idleClip = "look";
+          var cyc = t % 2.2, n = Math.floor(t / 2.2);
+          if (ag.have < ag.buy.length && cyc > 0.9 && cyc < 1.9) {
+            reach(p, "R", tA.set(g.position.x - 0.16 + (n % 3) * 0.1, 1.0 + (n % 3) * 0.22, g.position.z - 0.5));
+            p.lean = 0.14 * bump(cyc - 0.9);
+            if (cyc > 1.45 && ag.took !== n) {
+              ag.took = n;
+              ag.have = Math.min(ag.buy.length, ag.have + (ag.have ? 1 : 2));
+              showBasket(ag);
+            }
+          }
+          if (t > ag.wait && ag.have >= ag.buy.length) {
+            var L2 = pickLane();
+            if (L2) {
+              joinLane(ag, L2, [[8.9, ag.spot[1]], [8.9, 12.85]]);
+              ag.spot = null;
+            }
+          }
+          break;
+        }
+        case "queue": { // navbat: lenta oldi bo'shasa oldinga o'tadi
+          var idx = L.queue.indexOf(ag);
+          p.idleClip = "wait";
+          if (idx === 0 && !L.belt) {
+            L.belt = ag;
+            L.queue.shift();
+            agentGo(ag, [[L.x - CUST_LZ, LANE_Z + BELT_LX]], "unload");
+          } else if (stepTo(ag, L.x - CUST_LZ, LANE_Z - 1.72 - idx * 0.64, dt)) p.yawGoal = 0;
+          break;
+        }
+        case "unload": // savatni lenta chetiga tirab, tovarlarni bittalab lentaga qo'yadi
+          p.yawGoal = Math.PI / 2;
+          p.nod = 0.22;
+          p.basketAt = BASKET_UP;
+          if (ag.put >= ag.buy.length && !ag.held) {
+            if (!L.pay) {
+              L.pay = ag;
+              L.belt = null;
+              agentGo(ag, [[L.x - PAY_LZ, LANE_Z + PAY_LX]], "await");
+            }
+            break;
+          }
+          if (ag.u0 == null) {
+            if (t < 0.5 || !beltRoom(L)) break;
+            ag.u0 = t;
+          }
+          u = t - ag.u0;
+          p.lean = 0.34 * smooth((u - 0.3) / 0.4) * (1 - smooth((u - 1.0) / 0.3));
+          localPt(p, 0.2, 1.12, 0.26, tA);
+          if (u < 0.42) reach(p, "R", tA);
+          else if (u < 1.02) {
+            if (!ag.held) ag.held = takeFromBasket(ag);
+            reach(p, "R", tA.lerp(lanePt(L, BELT_LX + 0.04, 0.95 + ag.held.sku.h, 0.2, tB), smooth((u - 0.42) / 0.5)));
+          } else if (ag.held) {
+            ag.held.st = "belt";
+            ag.held.holder = null;
+            ag.held.lx = BELT_LX + 0.04;
+            ag.held = null;
+          }
+          if (u > 1.3) ag.u0 = null;
+          break;
+        case "await": // kassir o'tkazgan tovarlarni paketga soladi; hammasi bo'lgach — to'lov
+          p.yawGoal = Math.PI / 2;
+          p.idleClip = "wait";
+          p.nod = 0.12;
+          if (L.sale !== ag) break;
+          if (!ag.pack) {
+            for (i = 0; i < L.items.length && !ag.pack; i++) if (L.items[i].st === "mat") ag.pack = L.items[i];
+            if (!ag.pack) {
+              if (L.done && ag.packed >= ag.buy.length) { ag.st = "pay"; ag.t = 0; }
+              break;
+            }
+            ag.u0 = t;
+            ag.pack.pick = ag.pack.mesh.position.clone().setY(ag.pack.mesh.position.y + ag.pack.sku.h + 0.02);
+          }
+          it = ag.pack;
+          u = t - ag.u0;
+          p.nod = 0.3;
+          p.lean = 0.5 * smooth(u / 0.35) * (1 - 0.55 * smooth((u - 0.5) / 0.4));
+          if (u < 0.45) reach(p, "R", it.pick);
+          else if (u < 1.0) {
+            if (it.st === "mat") { it.st = "hand"; it.holder = p; it.side = "R"; }
+            tB.copy(ag.bag.position).setY(ag.bag.position.y + 0.2 + it.sku.h);
+            reach(p, "R", tA.copy(it.pick).lerp(tB, smooth((u - 0.45) / 0.42)));
+          } else {
+            scene.remove(it.mesh);
+            L.items.splice(L.items.indexOf(it), 1);
+            ag.pack = null;
+            ag.packed++;
+            ag.bag.scale.y = 0.72 + 0.28 * ag.packed / ag.buy.length;
+          }
+          break;
+        case "pay": // kartani terminalga tutadi
+          p.yawGoal = Math.PI / 2;
+          p.nod = 0.3;
+          p.lean = 0.12;
+          ag.card.visible = t < 2.0;
+          if (t < 2.0) reach(p, "R", lanePt(L, 1.02, 1.21, 0.47, tA));
+          if (t > 1.2 && !L.paid) { L.paid = true; drawLaneScreens(L); }
+          if (t > 2.4) { ag.st = "take"; ag.t = 0; }
+          break;
+        case "take": // paketni tutqichidan oladi
+          p.yawGoal = Math.PI / 2;
+          p.lean = 0.3 * bump(t / 0.9);
+          reach(p, "R", tA.copy(ag.bag.position).setY(ag.bag.position.y + 0.3 * ag.bag.scale.y));
+          if (t > 0.5) ag.bagAt = p;
+          if (t > 0.8) {
+            L.pay = L.sale = null;
+            L.done = L.paid = false;
+            L.clearT = 1.4;
+            ag.L = null;
+            agentGo(ag, [[L.x - CUST_LZ, 17.75], [L.x - 1.2, 18.6], [4.0, 18.6], [BASKET_STACK[0], BASKET_STACK[1] + 0.67]], "return");
+          }
+          break;
+        case "return": // bo'sh savatni ustunga qaytaradi
+          p.yawGoal = Math.PI;
+          p.lean = 0.55 * bump(t / 1.2);
+          if (t < 0.75) { p.carry = false; reach(p, "L", tA.set(BASKET_STACK[0] - 0.22, 0.76, BASKET_STACK[1] + 0.14)); }
+          if (t > 0.55) p.agentBasket.visible = false;
+          if (t > 1.25) agentGo(ag, [[3.3, 17.6], [1.9, FRONT_Z - 1.2], [1.9, DOOR_OUT], [4.2, DOOR_OUT]], "gone");
+          break;
+        case "gone":
+          g.visible = ag.bag.visible = false;
+          ag.avId = "";
+          ag.st = "out";
+          ag.t = 0;
+          ag.wait = 1 + Math.random() * 14; // har xil vaqtda qaytadi — xaridorlar to'da bo'lib yurmasin
+          break;
+      }
+    }
+
+    function beltRoom(L) {
+      for (var i = 0; i < L.items.length; i++) if (L.items[i].st === "belt" && L.items[i].lx < BELT_LX + 0.27) return false;
+      return true;
+    }
+    function takeFromBasket(ag) {
+      var sku = ag.buy[ag.put++], it = { mesh: saleItem(sku), sku: sku, owner: ag, st: "hand", holder: ag.p, side: "R", lx: 0, rot: Math.random() * 3 };
+      gripPt(ag.p, "R", it.mesh.position).y -= sku.h;
+      scene.add(it.mesh);
+      ag.L.items.push(it);
+      showBasket(ag);
+      return it;
+    }
+
+    // Har kassaning o'z ekrani: savdo ketayotganda — shu xaridorning cheki; bo'sh paytda yoki o'yinchi shu kassa
+    // oldida turganda — umumiy ekran (o'yinchi savati, `updatePosDisplay`)
+    function drawLaneScreens(L) {
+      var c = L.posC.getContext("2d"), cu = L.cuC.getContext("2d"), txt = UI_TEXT[getLang()];
+      if (!L.sale || L.mine) {
+        c.drawImage(posScreenCanvas, 0, 0);
+        cu.drawImage(custCanvas, 0, 0);
+      } else {
+        c.fillStyle = "#0b141a";
+        c.fillRect(0, 0, 512, 320);
+        c.fillStyle = "#0d7490";
+        c.fillRect(0, 0, 512, 54);
+        c.fillStyle = "#ffffff";
+        c.font = "700 22px system-ui, sans-serif";
+        c.fillText(txt.posScreenTitle + " · #0" + (L.i + 1), 20, 35);
+        c.fillStyle = "#4ade80";
+        c.font = "700 16px monospace";
+        c.fillText(L.paid ? "E-POS · OK" : "SYNC · E-POS", 390, 34, 112);
+        c.font = "600 19px system-ui, sans-serif";
+        L.lines.slice(-4).forEach(function (r, k) {
+          c.fillStyle = "#cbd5e1";
+          c.fillText(r.name, 24, 90 + k * 30, 330);
+          c.fillStyle = "#ffffff";
+          c.textAlign = "right";
+          c.fillText(fmtMoney(r.price), 488, 90 + k * 30);
+          c.textAlign = "left";
+        });
+        c.fillStyle = "#172630";
+        c.fillRect(20, 212, 472, 90);
+        c.fillStyle = L.paid ? "#4ade80" : "#3fc0d4";
+        c.font = "700 18px system-ui, sans-serif";
+        c.fillText(txt.posTotal + " · " + L.lines.length, 32, 240);
+        c.fillStyle = "#ffffff";
+        c.font = "700 40px monospace";
+        c.fillText(fmtMoney(L.total) + " " + txt.uzs, 32, 286);
+
+        cu.fillStyle = "#0b141a";
+        cu.fillRect(0, 0, 256, 128);
+        cu.fillStyle = L.paid ? "#15803d" : "#0d7490";
+        cu.fillRect(0, 0, 256, 26);
+        cu.fillStyle = "#ffffff";
+        cu.font = "700 14px system-ui, sans-serif";
+        cu.fillText("TEZSAVDO · KASSA " + (L.i + 1), 12, 18);
+        cu.fillStyle = "#94a3b8";
+        cu.font = "600 13px system-ui, sans-serif";
+        cu.fillText(txt.posTotal, 12, 50);
+        cu.fillStyle = L.paid ? "#4ade80" : "#3fc0d4";
+        cu.font = "700 30px monospace";
+        cu.fillText(fmtMoney(L.total), 12, 86);
+      }
+      L.posT.needsUpdate = true;
+      L.cuT.needsUpdate = true;
+    }
+
+    function updateLane(L, dt) {
+      var c = L.cashier, i, it, front = null, limit = STOP_LX;
+      // Lenta: tovarlar chiqish tomonga suriladi, uchidagi plitada to'xtaydi; yo'lda kassir tomoniga yaqinlashadi
+      for (i = 0; i < L.items.length; i++) {
+        it = L.items[i];
+        if (it.st === "slide") { // kassir surib yuborgan tovar to'shamadagi joyiga sirpanadi
+          it.u += dt / 0.5;
+          it.mesh.position.lerpVectors(it.from, lanePt(L, MAT_SLOTS[it.slot][0], 0.922, MAT_SLOTS[it.slot][1], tA), smooth(it.u));
+          if (it.u >= 1) it.st = "mat";
+        }
+        if (it.st !== "belt") continue;
+        if (!front) front = it;
+        it.lx = Math.max(it.lx, Math.min(it.lx + 0.34 * dt, limit));
+        limit = it.lx - 0.21;
+        lanePt(L, it.lx, 0.931, 0.2 - 0.46 * smooth((it.lx - BELT_LX) / (STOP_LX - BELT_LX)), it.mesh.position);
+        it.mesh.rotation.set(0, it.rot, 0);
+      }
+      var ready = front && front.lx >= STOP_LX - 0.012;
+      if (!L.sale && ready) { // yangi xaridorning savdosi: bo'sh paket, yangi chek
+        L.sale = front.owner;
+        L.lines = [];
+        L.total = L.scanned = 0;
+        L.sale.bagAt = L;
+        L.sale.bag.visible = true;
+        drawLaneScreens(L);
+      }
+      if (L.sale && !L.done && L.scanned >= L.sale.buy.length) { L.done = true; drawLaneScreens(L); }
+      if (!L.sale && L.clearT > 0 && (L.clearT -= dt) <= 0) drawLaneScreens(L);
+      var mine = Math.abs(player.x - (L.x - CUST_LZ)) < 0.9 && Math.abs(player.z - (LANE_Z + 0.2)) < 1.9;
+      if (mine !== L.mine) { L.mine = mine; drawLaneScreens(L); }
+      // Chek qog'ozi: to'lovdan keyin chiqadi, xaridor ketgach yig'iladi
+      if (L.receipt && (L.paid || L.rcpt)) {
+        L.rcpt = L.paid || L.receipt.scale.y > 0.03;
+        L.receipt.scale.y += ((L.paid ? 1 : 0.01) - L.receipt.scale.y) * (1 - Math.exp(-6 * dt));
+        L.receipt.position.y = 0.98 + L.receipt.scale.y * 0.11;
+      }
+
+      c.lean = 0;
+      c.nod = L.sale ? 0.14 : 0.04;
+      c.ikL.goal = c.ikR.goal = 0;
+      L.ct += dt;
+      it = L.cur;
+      var hy = it ? it.sku.h + 0.02 : 0, over = Math.max(1.16, 0.98 + hy);
+      switch (L.cs) {
+        case "idle":
+          if (L.sale && ready && front.owner === L.sale) { L.cur = front; L.cs = "grab"; L.ct = 0; }
+          break;
+        case "grab": // o'ng qo'l lenta uchidagi tovarga cho'ziladi
+          c.lean = 0.32 * smooth(L.ct / 0.32);
+          reach(c, "R", tA.copy(it.mesh.position).setY(0.931 + hy));
+          if (L.ct > 0.45) { it.st = "hand"; it.holder = c; it.side = "R"; L.cs = "scan"; L.ct = 0; }
+          break;
+        case "scan": // skaner oynasi ustidan o'tkazadi
+          c.lean = 0.32 - 0.08 * smooth(L.ct / 0.5);
+          reach(c, "R", lanePt(L, STOP_LX, 0.931 + hy, -0.26, tA).lerp(lanePt(L, 0.3, over, -0.1, tB), smooth(L.ct / 0.5)));
+          if (L.ct > 0.66) {
+            L.lines.push({ name: it.sku.spec.word + (it.sku.spec.sub ? " " + it.sku.spec.sub : ""), price: skuPrice(it.sku) });
+            L.total += skuPrice(it.sku);
+            drawLaneScreens(L);
+            L.cs = "put";
+            L.ct = 0;
+          }
+          break;
+        case "put": // skanerdan nariga qo'yib, to'shama tomonga surib yuboradi (qolgan yo'lni tovar o'zi sirpanadi)
+          c.lean = 0.24;
+          reach(c, "R", lanePt(L, 0.3, over, -0.1, tA).lerp(lanePt(L, 0.5, 0.925 + hy, -0.14, tB), smooth(L.ct / 0.36)));
+          if (L.ct > 0.44) {
+            it.st = "slide";
+            it.holder = null;
+            it.u = 0;
+            it.slot = L.scanned++;
+            it.from = it.mesh.position.clone().setY(0.922);
+            L.cur = null;
+            L.cs = "idle";
+          }
+          break;
+      }
+    }
+
+    var simTmp = new THREE.Vector3();
+    function followHand(obj, p, side, drop, dt) {
+      gripPt(p, side, simTmp);
+      simTmp.y -= drop;
+      obj.position.lerp(simTmp, 1 - Math.exp(-26 * dt));
+    }
+    function updateSim(dt) {
+      var i, k, ag, L, it, open = 0;
+      simDt = dt;
+      for (i = 0; i < simLanes.length; i++) updateLane(simLanes[i], dt);
+      for (i = 0; i < agents.length; i++) {
+        ag = agents[i];
+        updateAgent(ag, dt);
+        if (!ag.p.group.visible) continue;
+        updateAvatar(ag.p, dt);
+        if (Math.abs(ag.p.group.position.x - 1.3) < 1.9 && Math.abs(ag.p.group.position.z - FRONT_Z) < 1.5) open = 1;
+      }
+      // Qo'ldagi narsalar (tovar, paket, karta) — skeletlar yangilangandan keyin
+      for (i = 0; i < simLanes.length; i++) {
+        L = simLanes[i];
+        for (k = 0; k < L.items.length; k++) {
+          it = L.items[k];
+          if (it.holder) followHand(it.mesh, it.holder, it.side, it.sku.h, dt);
+        }
+      }
+      for (i = 0; i < agents.length; i++) {
+        ag = agents[i];
+        if (ag.card.visible) {
+          gripPt(ag.p, "R", ag.card.position);
+          ag.card.rotation.y = ag.p.group.rotation.y;
+        }
+        if (ag.bagAt === ag.p) {
+          followHand(ag.bag, ag.p, "R", 0.3 * ag.bag.scale.y, dt);
+          ag.bag.rotation.y = ag.p.group.rotation.y + Math.PI / 2;
+        } else if (ag.bagAt) { // kassada, xaridor tomonda turadi
+          lanePt(ag.bagAt, BAG_LX, 0.9195, BAG_LZ, ag.bag.position);
+          ag.bag.rotation.y = Math.PI / 2;
+        }
+      }
+      // Suriladigan eshik: xaridor yaqinlashsa ochiladi
+      doorOpen += (open - doorOpen) * (1 - Math.exp(-5 * dt));
+      doorLeaves[0].position.x = 0.65 - 1.2 * doorOpen;
+      doorLeaves[1].position.x = 1.95 + 1.2 * doorOpen;
+    }
+
+    function startSim() {
+      var i;
+      simOn = true;
+      beltStatic.forEach(function (m) { m.visible = false; });
+      people.forEach(function (p) { // xaridorlar yuradigan yo'laklar bo'shatiladi
+        if (p.simPath) {
+          p.path = p.simPath;
+          p.idx = 1;
+          p.group.position.set(p.simPath[0][0], 0, p.simPath[0][1]);
+        }
+        if (p.simPos) p.group.position.set(p.simPos[0], 0, p.simPos[1]);
+      });
+      LANE_XS.forEach(function (lx, li) {
+        var L = { i: li, x: lx, cashier: null, queue: [], belt: null, pay: null, sale: null, items: [], lines: [], total: 0, scanned: 0,
+          done: false, paid: false, mine: false, cs: "idle", ct: 0, cur: null, clearT: 0, rcpt: false,
+          receipt: laneGroups[li].getObjectByName("pos-receipt"), posC: document.createElement("canvas"), cuC: document.createElement("canvas") };
+        L.posC.width = 512; L.posC.height = 320;
+        L.cuC.width = 256; L.cuC.height = 128;
+        L.posT = new THREE.CanvasTexture(L.posC);
+        L.cuT = new THREE.CanvasTexture(L.cuC);
+        [L.posT, L.cuT].forEach(function (t) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; });
+        var posM = posScreenMat.clone(), cuM = null;
+        posM.map = posM.emissiveMap = L.posT;
+        laneGroups[li].traverse(function (o) {
+          if (o.material === posScreenMat) o.material = posM;
+          else if (o.material && o.material.map === custTex) {
+            if (!cuM) { cuM = o.material.clone(); cuM.map = cuM.emissiveMap = L.cuT; }
+            o.material = cuM;
+          }
+        });
+        // «Keyingi xaridor» ajratgichi lenta ustidan yon to'siqqa olinadi — tovarlar yo'lini to'smasin
+        var div = laneGroups[li].getObjectByName("lane-divider");
+        if (div) { div.position.set(-0.98, 0.972, -0.32); div.rotation.y = Math.PI / 2; }
+        people.forEach(function (p) { if (p.cashier && Math.abs(p.group.position.x - lx - 0.93) < 0.5) L.cashier = p; });
+        simLanes.push(L);
+        drawLaneScreens(L);
+      });
+      for (i = 0; i < 9; i++) agents.push(makeAgent(i));
+      // Do'kon ochilganda savdo allaqachon ketayotgan bo'lsin
+      var seed = [["belt", 0], ["belt", 1], ["mouth", 1], ["lane", 2], ["browse", 0], ["browse", 5], ["browse", 2], ["out", 0], ["out", 0]];
+      seed.forEach(function (s, k) {
+        var ag = agents[k], p = ag.p, L = simLanes[s[1]];
+        ag.wait = 0.5 + (k - 7) * 6;
+        if (s[0] === "out") return;
+        newShopper(ag);
+        p.group.visible = true;
+        p.agentBasket.visible = true;
+        if (s[0] === "browse") {
+          ag.spot = SHELF_SPOTS[s[1]];
+          ag.wait = (k - 4) * 6;
+          p.group.position.set(ag.spot[0], 0, ag.spot[1]);
+          p.group.rotation.y = Math.PI;
+          ag.st = "browse";
+          return;
+        }
+        ag.have = ag.buy.length;
+        showBasket(ag);
+        ag.L = L;
+        if (s[0] === "belt") {
+          L.belt = ag;
+          p.group.position.set(L.x - CUST_LZ, 0, LANE_Z + BELT_LX);
+          p.group.rotation.y = Math.PI / 2;
+          ag.st = "unload";
+        } else if (s[0] === "mouth") {
+          L.queue.push(ag);
+          p.group.position.set(L.x - CUST_LZ, 0, LANE_Z - 1.72);
+          ag.st = "queue";
+        } else {
+          p.group.position.set(8.9, 0, 11.6);
+          joinLane(ag, L, [[8.9, 12.85]]);
+        }
+      });
+    }
+
+    if (!liteGpu) {
+      var need = SHOPPERS.slice();
+      people.forEach(function (p) { if (p.avatar && need.indexOf(p.avatar) < 0) need.push(p.avatar); });
+      Promise.all([loadAnims()].concat(need.map(loadAvatar))).then(function () {
+        for (var i = people.length - 1; i >= 0; i--) { // qotib turgan navbat o'rniga jonli xaridorlar keladi
+          if (!people[i].legacyQueue) continue;
+          scene.remove(people[i].group);
+          people.splice(i, 1);
+        }
+        people.forEach(function (p) { adoptAvatar(p, p.avatar); });
+        startSim();
+      }).catch(function () {}); // fayl kelmasa protsedura odamlar qoladi
+    }
 
     function updateStorePeople(dt) {
       for (var i = 0; i < people.length; i++) {
@@ -5566,7 +6507,8 @@
             var step = Math.min(d, p.speed * dt);
             p.group.position.x += dx / d * step;
             p.group.position.z += dz / d * step;
-            p.group.rotation.y = Math.atan2(dx, dz);
+            p.yawGoal = Math.atan2(dx, dz);
+            if (!p.av) p.group.rotation.y = p.yawGoal;
             p.phase += dt * (4.6 + p.speed * 3.2);
             p.moving = true;
             if (p.wheels) {
@@ -5580,6 +6522,7 @@
           p.phase += dt * 1.1;
           p.moving = false;
         }
+        if (p.av) { updateAvatar(p, dt); continue; }
         var sw = Math.sin(p.phase);
         if (p.cashier) {
           p.armL.rotation.x = -0.18 + sw * 0.03;
@@ -7033,6 +7976,7 @@
       }
 
       updateStorePeople(dt);
+      if (simOn) updateSim(dt);
       renderer.shadowMap.needsUpdate = true; // soya xaritasi kadrga bir marta (aks o'tishida qayta chizilmaydi)
       if (reflectOn) renderReflection();
       if (!postOn) {

@@ -685,6 +685,50 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(len(prod_ids), 70)
             self.assertEqual(len(prod_ids), len(set(prod_ids)), "Takroriy mahsulot ID topildi")
 
+    def test_demo_people_files_match_the_engine(self):
+        """3D do'kondagi tayyor odamlar: dvigatel so'ragan har model va harakat fayllarda bor, litsenziya joyida."""
+        import struct
+
+        folder = ROOT / "static" / "landing" / "people"
+        demo_js = (ROOT / "static" / "landing" / "demo-market.js").read_text(encoding="utf-8")
+
+        def pack(name):
+            raw = (folder / name).read_bytes()
+            size = struct.unpack("<I", raw[:4])[0]
+            meta = json.loads(raw[4:4 + size])
+            for key, (start, count) in meta["o"].items():     # har bo'lak fayl ichida
+                self.assertLessEqual(4 + size + start, len(raw), f"{name}: {key}")
+                self.assertGreater(count, 0, f"{name}: {key}")
+            return meta
+
+        base = dict(re.findall(r'(c\d\d): "([mf]\d\d)"', demo_js.split("var AVATAR_BASE = ", 1)[1].split(";", 1)[0]))
+        shoppers = re.findall(r'"([a-z0-9]+)"', demo_js.split("var SHOPPERS = ", 1)[1].split(";", 1)[0])
+        ids = set(re.findall(r'\bav: "([a-z0-9]+)"', demo_js)) | set(shoppers)
+        self.assertGreater(len(shoppers), 8)
+        self.assertEqual(len(base), 3)                          # uchta kassir — brend rangidagi ko'ylakda
+        self.assertTrue(set(base) <= ids)
+        bones = None
+        for one in sorted(ids):
+            model = base.get(one, one)
+            meta = pack(f"{model}.bin")
+            names = [b[0] for b in meta["bones"]]
+            for bone in ("Root", "Spine1", "Head", "L_UpperArm", "L_Forearm", "L_Hand", "R_UpperArm", "R_Forearm", "R_Hand"):
+                self.assertIn(bone, names, f"{model}: {bone}")   # egilish va qo'l harakati shu suyaklarda
+            kinds = {g[2] for g in meta["groups"]}
+            files = [f"{one}_b.webp", f"{model}_h.webp"] + ([f"{model}_o.webp"] if 2 in kinds else []) + ([f"{model}_e.webp"] if 3 in kinds else [])
+            for file in files:
+                self.assertGreater((folder / file).stat().st_size, 1000, file)
+            bones = bones or set(names)
+        anims = pack("anims.bin")
+        self.assertTrue(set(anims["bones"]) <= bones)
+        for sex in "mf":
+            for clip in ("walk", "slow", "idle", "look", "wait", "sit", "phone"):
+                self.assertIn(f"{sex}_{clip}", anims["clips"])
+        played = set(re.findall(r'idleClip = "([a-z]+)"', demo_js)) | {"walk", "slow", "idle", "sit", "phone"}
+        self.assertEqual({c for c in played if f"m_{c}" not in anims["clips"]}, set())
+        self.assertIn("MIT License", (folder / "LICENSE.txt").read_text(encoding="utf-8"))
+        self.assertIn("if (!liteGpu) {\n      var need = SHOPPERS.slice();", demo_js)   # telefonda yuklanmaydi
+
 
 if __name__ == "__main__":
     unittest.main()
