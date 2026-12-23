@@ -1,0 +1,54 @@
+3D cars for the TezSavdo landing demo store
+=========================================
+
+The GLB models in this folder are converted from free 3D models published on
+Sketchfab under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Attribution, source and license of every file (CC BY 4.0 means: credit the
+author, link the license, indicate changes):
+
+  nexia.glb — "Daewoo - Nexia\Cielo" by sMoKi
+              https://sketchfab.com/3d-models/none-90006f59fd594d2b95f1469f651491f1
+              License: CC BY 4.0 (Creative Commons Attribution)
+
+  cobalt.glb — based on "chevrolet Cobalt ltz" by uzb_rx7
+              https://sketchfab.com/3d-models/chevrolet-cobalt-ltz-6bbacfcb4c224acda978f5ee74554b58
+              License: CC BY 4.0 (Creative Commons Attribution)
+              (web-optimised copy hosted by idrivertaxi.uz/models/cobalt.glb;
+              the file header credits uzb_rx7)
+
+  onix.glb — "chevrolet onix" by uzb_rx7
+              https://sketchfab.com/3d-models/bfd798c2695847b28ab681d42abc7056
+              License: CC BY 4.0 (Creative Commons Attribution)
+
+  damas.glb — "Chevrolet Damas" by own.guest
+              https://sketchfab.com/3d-models/none-70f8556e4b3840e7b975f0e000b54757
+              License: CC BY 4.0 (Creative Commons Attribution)
+
+  byd.glb — "2024 BYD Seal Performance AWD" by Nazh Design
+              https://sketchfab.com/3d-models/96ec5c34852f4c3090a755d4445f5e98
+              License: CC BY 4.0 (Creative Commons Attribution)
+
+  tracker.glb — "Hyundai Creta" by Milan_reVel1
+              https://sketchfab.com/3d-models/3204c8ebbc40450687a692c4c9c1de98
+              License: CC BY 4.0 (Creative Commons Attribution)
+              NOTE: an exact modern Chevrolet Tracker model could not be found
+              with an open license, so this same-class compact crossover is
+              used for the "Tracker" parking bay (rescaled to Tracker size and
+              repainted red).
+
+The first five models (except cobalt.glb) were obtained from the open
+pedrosoandre/carros collection (https://github.com/pedrosoandre/carros),
+which republishes the Sketchfab models with their authors and licenses.
+
+What was changed: every file was optimised with glTF-Transform 4.5.1 —
+geometry was welded, simplified where it was very dense (triangle counts:
+cobalt ~123k, onix ~117k, byd ~76k, tracker ~65k, damas ~49k, nexia ~25k),
+compressed with EXT_meshopt_compression + KHR_mesh_quantization, and embedded
+textures were converted to WebP (max 1024 px). In the demo the models are
+rescaled/reoriented to match the parking bays, the Cobalt paint is recoloured
+dark blue, the Tracker/Creta paint is recoloured red, and shadows/lighting come
+from the scene. Runtime loading uses Three.js r170 GLTFLoader (MIT) and the
+meshoptimizer decoder (MIT, https://github.com/zeux/meshoptimizer); both are
+vendored in static/landing/gltf/ and static/vendor/.

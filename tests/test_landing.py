@@ -657,7 +657,8 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                     self.assertIn('id="demo-market"', r.text)
                     self.assertIn(phrase, r.text)
                     self.assertIn('src="/static/landing/demo-market.js"', r.text)
-            for asset in ("/static/landing/demo-market.js", "/static/vendor/three.module.min.js"):
+            for asset in ("/static/landing/demo-market.js", "/static/vendor/three.module.min.js",
+                          "/static/landing/gltf/GLTFLoader.js", "/static/landing/gltf/meshopt_decoder.module.js"):
                 res = await client.get(asset, headers={"Host": "tezsavdo.uz"})
                 self.assertEqual(res.status_code, 200, asset)
                 self.assertGreater(len(res.content), 10_000, asset)
@@ -672,8 +673,18 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                            'id="dmInspectMeta"', 'id="dmInspectPrice"', 'id="dmPutBasketBtn"', 'id="dmPutBackBtn"',
                            'id="dmFsPosClose"', 'data-dm-cam="walk"', 'data-dm-move="up"', 'data-dm-move="down"',
                            'data-dm-move="left"', 'data-dm-move="right"', 'data-dm-move="turnL"',
-                           'data-dm-move="turnR"', '#dmArena.is-fullscreen', '.dm-inspect:not([hidden]) ~ .dm-pad'):
+                           'data-dm-move="turnR"', 'id="dmViewBtn"', 'id="dmExitBtn"', 'id="dmExitCard"',
+                           'id="dmExitBackBtn"', 'id="dmExitNewBtn"', 'id="dmExitCloseBtn"',
+                           '#dmArena.is-fullscreen', '.dm-inspect:not([hidden]) ~ .dm-pad'):
                 self.assertIn(needle, sell_html, needle)
+            # To'liq ekran 3D sahnani butun balandlikka cho'zadi: qatorli grid o'rniga flex
+            # (maydon 100% bo'lishi shart), ortiqcha yozuvlar (credit) fullscreen'da yashiringan
+            for needle in ('#dmArena.is-fullscreen .dm-credit{display:none}',
+                           '#dmArena.is-fullscreen .dm-stage-col{display:flex;flex-direction:column;height:100%;min-height:0;gap:0}',
+                           '#dmArena.is-fullscreen .dm-viewport{flex:1 1 auto;width:100%;height:auto;min-height:0;border-radius:16px}',
+                           'grid-template-rows:minmax(0,1fr)',
+                           'document.body.classList.toggle("dm-body-fs", active);'):
+                self.assertIn(needle, demo_js if needle.startswith("document.") else sell_html, needle)
             expected_ids = set(re.findall(r'getElementById\("(dm[A-Za-z0-9]+)"\)', demo_js))
             self.assertEqual({i for i in expected_ids if f'id="{i}"' not in sell_html}, set())
             # Barcha 3D mahsulot ID lari noyob bo'lishi shart (dublikat bo'lsa stock/node ustidan yoziladi)
@@ -684,6 +695,49 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertGreater(len(prod_ids), 70)
             self.assertEqual(len(prod_ids), len(set(prod_ids)), "Takroriy mahsulot ID topildi")
+            # Ko'chadagi mahalliy avtomobillar (o'z protsedura modellari) va kengaytirilgan ko'cha
+            self.assertIn("function buildLocalCar(", demo_js)
+            for model in ("NEXIA", "DAMAS", "COBALT", "ONIX", "TRACKER", "BYD"):
+                self.assertIn(f'badge: "{model}"', demo_js, model)
+            # Haqiqiy 3D avtomobillar (CC BY 4.0): GLB fayllar, yuklagich va litsenziya matni joyida
+            cars = ROOT / "static" / "landing" / "cars"
+            credits = (cars / "CREDITS.txt").read_text(encoding="utf-8")
+            self.assertIn("CC BY 4.0", credits)
+            for model, author in (("nexia", "sMoKi"), ("damas", "own.guest"), ("cobalt", "uzb_rx7"),
+                                  ("onix", "uzb_rx7"), ("byd", "Nazh Design"), ("tracker", "Milan_reVel1")):
+                raw = (cars / f"{model}.glb").read_bytes()
+                self.assertEqual(raw[:4], b"glTF", model)
+                self.assertGreater(len(raw), 100_000, model)
+                self.assertIn(author, credits, model)
+            self.assertIn('import("/static/landing/gltf/GLTFLoader.js")', demo_js)
+            self.assertIn('loader.setMeshoptDecoder(mods[1].MeshoptDecoder)', demo_js)
+            self.assertIn('"/static/landing/cars/"', demo_js)
+            # Mashina GLB'lari darhol emas, eshikka yaqinlashganda/ko'chaga qaralganda yuklanadi
+            self.assertIn('loadExteriorCars = function () {', demo_js)
+            self.assertNotIn('loader.load("/static/landing/cars/"', demo_js)
+            self.assertIn('if (key === "exit") loadExteriorCars();', demo_js)
+            self.assertIn('loadExteriorCars();\n      }\n\n      // Held 3D Product', demo_js)
+            # Odamlar bosqichma-bosqich: animatsiya + eng ko'rinadigan modellar birinchi, qolgani fonda
+            self.assertIn('dmPrefetchPeople(true);', demo_js)
+            self.assertIn('function startPeopleLoading()', demo_js)
+            self.assertIn('PEOPLE_MIN_SIM_SHOPPERS', demo_js)
+            self.assertIn('DM_AVATAR_PRIORITY', demo_js)
+            self.assertIn('if (dmLiteGpu()) return;', demo_js)
+            # 3D faqat ko'ringanda ishlaydi: IntersectionObserver/visibility/idle rAF'ni to'xtatadi,
+            # fayllar (odamlar, mashinalar, Three, GLTF yuklagich) esa fonda oldindan yuklanadi
+            self.assertIn('var IDLE_PAUSE_MS = 5 * 60 * 1000;', demo_js)
+            self.assertIn('document.addEventListener("visibilitychange", onVisibilityChange);', demo_js)
+            self.assertIn('cancelAnimationFrame(rafId);', demo_js)
+            self.assertIn('window.addEventListener(name, noteUserActivity, { passive: true, capture: true });', demo_js)
+            self.assertIn('if (state.engine) state.engine.setActive(state.inViewport || state.isFullscreen);', demo_js)
+            self.assertIn('if (entry.isIntersecting && !reducedMotion && !state.engine && !state.loading3d) {', demo_js)
+            self.assertIn('state.engine.setActive(entry.isIntersecting || state.isFullscreen);', demo_js)
+            self.assertIn('function dmLoadThree()', demo_js)
+            self.assertIn('dmLoadThree()\n        .then(function (THREE) {', demo_js)
+            self.assertIn('function dmPrefetchCars()', demo_js)
+            self.assertIn('function dmCanPrefetchAll()', demo_js)
+            self.assertIn('dmLoadGltf().then(function (mods) {', demo_js)
+            self.assertIn('dmPrefetchPeople(true);\n          dmPrefetchCars();', demo_js)
 
     def test_demo_people_files_match_the_engine(self):
         """3D do'kondagi tayyor odamlar: dvigatel so'ragan har model va harakat fayllarda bor, litsenziya joyida."""
@@ -703,7 +757,9 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
 
         base = dict(re.findall(r'(c\d\d): "([mf]\d\d)"', demo_js.split("var AVATAR_BASE = ", 1)[1].split(";", 1)[0]))
         shoppers = re.findall(r'"([a-z0-9]+)"', demo_js.split("var SHOPPERS = ", 1)[1].split(";", 1)[0])
-        ids = set(re.findall(r'\bav: "([a-z0-9]+)"', demo_js)) | set(shoppers)
+        player = re.findall(r'var PLAYER_AVATAR = "([a-z0-9]+)"', demo_js)
+        self.assertEqual(len(player), 1)                        # o'yinchi qahramoni ham fayllarda bo'lishi shart
+        ids = set(re.findall(r'\bav: "([a-z0-9]+)"', demo_js)) | set(shoppers) | set(player)
         self.assertGreater(len(shoppers), 8)
         self.assertEqual(len(base), 3)                          # uchta kassir — brend rangidagi ko'ylakda
         self.assertTrue(set(base) <= ids)
@@ -727,7 +783,21 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
         played = set(re.findall(r'idleClip = "([a-z]+)"', demo_js)) | {"walk", "slow", "idle", "sit", "phone"}
         self.assertEqual({c for c in played if f"m_{c}" not in anims["clips"]}, set())
         self.assertIn("MIT License", (folder / "LICENSE.txt").read_text(encoding="utf-8"))
-        self.assertIn("if (!liteGpu) {\n      var need = SHOPPERS.slice();", demo_js)   # telefonda yuklanmaydi
+        self.assertIn("if (!liteGpu) {\n      startPeopleLoading();", demo_js)   # telefonda yuklanmaydi
+        # Oldindan yuklash manifesti to'liq va fayllari bor (masalan, sec_o.webp kabi 404 bo'lmasin)
+        prefetch_ids = re.findall(r'"([a-z0-9]+)"', demo_js.split("var DM_AVATAR_PRIORITY = [", 1)[1].split("];", 1)[0])
+        bases = dict(re.findall(r'(c\d\d): "([mf]\d\d)"', demo_js.split("var DM_PEOPLE_BASE = ", 1)[1].split(";", 1)[0]))
+        no_hair = set(re.findall(r'(\w+): 1', demo_js.split("var DM_PEOPLE_NO_HAIR = ", 1)[1].split(";", 1)[0]))
+        self.assertEqual(set(prefetch_ids), ids)
+        for one in sorted(prefetch_ids):
+            base = bases.get(one, one)
+            files = [f"{base}.bin", f"{one}_b.webp", f"{base}_h.webp"]
+            if base not in no_hair:
+                files.append(f"{base}_o.webp")
+            if base == "sec":
+                files.append("sec_e.webp")
+            for file in files:
+                self.assertGreater((folder / file).stat().st_size, 1000, file)
 
 
 if __name__ == "__main__":

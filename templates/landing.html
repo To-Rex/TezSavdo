@@ -784,7 +784,7 @@
 /* ---------- 3D Virtual Demo Market ---------- */
 .demo-sec{content-visibility:auto;contain-intrinsic-size:auto 780px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--surface2) 0%,var(--bg) 100%)}
 .dm-cams{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.dm-cam-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:650;cursor:pointer;transition:border-color .2s,background .2s,color .2s,transform .18s}
+.dm-cam-btn{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:650;cursor:pointer;transition:border-color .2s,background .2s,color .2s,transform .18s}
 .dm-cam-btn:hover{border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}
 .dm-cam-btn.is-on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dm-layout{display:grid;grid-template-columns:1.34fr .86fr;gap:18px;align-items:start;contain:layout style}
@@ -810,6 +810,8 @@
 .dm-poster-box{max-width:360px;display:grid;gap:12px;justify-items:center}
 .dm-poster-box p{margin:0;font-size:13.5px;color:var(--ink2)}
 .dm-hint{margin:0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dm-credit{margin:-4px 0 0;font-size:11px;line-height:1.5;color:var(--muted)}
+.dm-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .dm-quick{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
 .dm-quick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
 .dm-quick-head b{font-size:13px;letter-spacing:-.01em}
@@ -936,19 +938,41 @@
 .dm-inspect-btn.is-primary:hover{background:var(--accent2);color:#fff}
 .dm-inspect-btn:disabled{opacity:.45;cursor:not-allowed}
 .dm-inspect-btn svg{width:14px;height:14px}
+.dm-inspect-btn[hidden],.dm-hud-btn[hidden]{display:none}
+/* Chiqish kartasi (eshikdan chiqqanda xarid yakuni) */
+.dm-exit{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;width:min(580px,calc(100% - 24px));
+  display:grid;gap:9px;padding:12px 13px;border:1px solid var(--accent);border-radius:16px;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);box-shadow:var(--shadow);color:var(--ink)}
+.dm-exit[hidden],.dm-exit-badges[hidden]{display:none}
+.dm-exit:not([hidden]) ~ .dm-pad{display:none}
+.dm-exit-head{display:flex;align-items:center;gap:10px;min-width:0}
+.dm-exit-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.dm-exit-ic svg{width:19px;height:19px}
+.dm-exit-copy{display:grid;gap:1px;min-width:0}
+.dm-exit-copy b{font-size:13.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-exit-copy span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-exit-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dm-exit-stat{border:1px solid var(--line2);border-radius:10px;padding:6px 9px;background:var(--surface2);display:grid;gap:1px;min-width:0}
+.dm-exit-stat span{font-size:9px;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dm-exit-stat b{font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-exit-badges{display:flex;flex-wrap:wrap;gap:5px}
+.dm-exit-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .dm-toast{left:auto;right:12px;bottom:12px;max-width:min(360px,calc(100% - 130px))}
 
 /* `content-visibility:auto` bo'lgan section fixed bolani o'z ichida ushlab qolmasin */
 body.dm-fs-active #demo-market.demo-sec{content-visibility:visible;contain:none}
-#dmArena.is-fullscreen{position:fixed;inset:0;z-index:9999;background:var(--bg);padding:10px 12px 12px;height:100vh;height:100dvh;overflow:hidden;
+#dmArena.is-fullscreen{position:fixed;inset:0;z-index:9999;background:var(--bg);padding:10px 12px 12px;
+  width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;box-sizing:border-box;overflow:hidden;
   display:flex;flex-direction:column;contain:none;content-visibility:visible}
+#dmArena.is-fullscreen:fullscreen{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none}
 #dmArena.is-fullscreen .dm-cams{position:sticky;top:0;z-index:30;flex:none;margin:0 0 8px;padding:5px;
   background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);
   border-radius:12px;flex-wrap:nowrap;overflow-x:auto}
-#dmArena.is-fullscreen .dm-layout{flex:1;grid-template-columns:minmax(0,1fr);height:auto;min-height:0;gap:12px}
-#dmArena.is-fullscreen .dm-stage-col{height:100%;min-height:0}
-#dmArena.is-fullscreen .dm-viewport{height:100%}
-#dmArena.is-fullscreen .dm-quick,#dmArena.is-fullscreen .dm-hint{display:none}
+#dmArena.is-fullscreen .dm-layout{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  align-items:stretch;height:auto;min-height:0;gap:0}
+#dmArena.is-fullscreen .dm-stage-col{display:flex;flex-direction:column;height:100%;min-height:0;gap:0}
+#dmArena.is-fullscreen .dm-viewport{flex:1 1 auto;width:100%;height:auto;min-height:0;border-radius:16px}
+#dmArena.is-fullscreen .dm-quick,#dmArena.is-fullscreen .dm-hint,#dmArena.is-fullscreen .dm-credit{display:none}
 /* To'liq ekranda 3D sahna butun ekranni egallaydi - o'ng kassa paneli joy egallamaydi.
    Kassa faqat «Kassa» tugmasi bosilganda chetdan drawer bo'lib chiqadi. */
 #dmArena.is-fullscreen .dm-pos{position:fixed;top:0;right:0;bottom:0;width:min(430px,94vw);height:auto;z-index:10001;
@@ -970,6 +994,10 @@ body.dm-body-fs{overflow:hidden}
   .dm-inspect-price{font-size:11.5px;flex:1}
   .dm-inspect-acts{flex:1;justify-content:flex-end}
   .dm-inspect-btn{height:30px;padding:0 9px;font-size:11px}
+  .dm-exit{bottom:10px;padding:10px;gap:7px;width:calc(100% - 16px)}
+  .dm-exit-copy b,.dm-exit-copy span{white-space:normal}
+  .dm-exit-acts{justify-content:stretch}
+  .dm-exit-acts .dm-inspect-btn{flex:1 1 auto;justify-content:center}
   .dm-pad{grid-template-columns:repeat(3,31px);grid-template-rows:repeat(3,31px);left:10px;bottom:10px}
   .dm-pad button{width:31px;height:31px;border-radius:9px}
   .dm-toast{max-width:calc(100% - 120px)}
@@ -1214,6 +1242,15 @@ body.dm-body-fs{overflow:hidden}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 3v6"/></svg>
                   <span data-i18n="dm.look">Sichqoncha</span>
                 </button>
+                <button type="button" class="dm-hud-btn" id="dmViewBtn" aria-label="Ko'rinishni almashtirish (V)" data-i18n-aria="dm.viewToggle" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5.4 20c.7-3.7 3.2-5.7 6.6-5.7s5.9 2 6.6 5.7"/></svg>
+                  <span id="dmViewLabel" data-i18n="dm.viewThird">3-shaxs</span>
+                </button>
+                <span hidden data-i18n="dm.viewFirst">1-shaxs</span>
+                <button type="button" class="dm-hud-btn" id="dmExitBtn" aria-label="Chiqish eshigiga yo'l olish" data-i18n-aria="dm.exitBtn" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"/><path d="M3 12h11"/><path d="M10 8l4 4-4 4"/></svg>
+                  <span data-i18n="dm.exit">Chiqish</span>
+                </button>
                 <button type="button" class="dm-hud-btn" id="dmCarryBtn" aria-label="Savat yoki aravacha" data-i18n-aria="dm.carryToggle" aria-pressed="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2 11H6L4 9Z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/><path d="M8 13h8"/></svg>
                   <span id="dmCarryLabel" data-i18n="dm.basket">Savat</span>
@@ -1258,6 +1295,28 @@ body.dm-body-fs{overflow:hidden}
               </div>
             </div>
 
+            <div class="dm-exit" id="dmExitCard" hidden aria-live="polite">
+              <div class="dm-exit-head">
+                <span class="dm-exit-ic" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5"/><path d="M3 12h11"/><path d="M10 8l4 4-4 4"/></svg>
+                </span>
+                <div class="dm-exit-copy">
+                  <b id="dmExitTitle">Xarid yakunlandi!</b>
+                  <span id="dmExitSub">TezSavdo Demo Supermarket</span>
+                </div>
+              </div>
+              <div class="dm-exit-stats">
+                <div class="dm-exit-stat"><span data-i18n="dm.exitItems">Mahsulot</span><b id="dmExitItems">0</b></div>
+                <div class="dm-exit-stat"><span data-i18n="dm.exitTotal">Jami</span><b id="dmExitTotal">0 so'm</b></div>
+                <div class="dm-exit-stat"><span data-i18n="dm.exitCashback">Keshbek</span><b id="dmExitCashback">0 so'm</b></div>
+              </div>
+              <div class="dm-exit-badges" id="dmExitBadges" hidden></div>
+              <div class="dm-exit-acts">
+                <button type="button" class="dm-inspect-btn is-primary" id="dmExitBackBtn" data-i18n="dm.exitBack">Supermarketga qaytish</button>
+                <button type="button" class="dm-inspect-btn" id="dmExitNewBtn" data-i18n="dm.exitNew" hidden>Yana xarid qilish</button>
+                <button type="button" class="dm-inspect-btn" id="dmExitCloseBtn" data-i18n="dm.exitClose">Davom etish</button>
+              </div>
+            </div>
             <div class="dm-pad" role="group" aria-label="Yurish boshqaruvi" data-i18n-aria="dm.walkPad">
               <button type="button" data-dm-move="turnL" aria-label="Chapga burilish" data-i18n-aria="dm.turnLeft">&#8634;</button>
               <button type="button" data-dm-move="up" aria-label="Oldinga" data-i18n-aria="dm.walkUp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
@@ -1269,6 +1328,7 @@ body.dm-body-fs{overflow:hidden}
           </div>
 
           <p class="dm-hint" data-i18n="dm.hint">Sichqoncha / barmoq bilan 360° aylantiring · Tovar ustiga bosib ushlab ko'ring · WASD yoki ekrandagi tugmalar bilan yuring</p>
+          <p class="dm-credit"><span data-i18n="dm.credit">3D avtomobillar: sMoKi, own.guest, uzb_rx7, Milan_reVel1, Nazh Design</span> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <a href="/static/landing/cars/CREDITS.txt" target="_blank" rel="noopener">CREDITS</a></p>
 
           <div class="dm-quick">
             <div class="dm-quick-head">
@@ -1795,8 +1855,12 @@ body.dm-body-fs{overflow:hidden}
       "dm.sub":"Вращайте 3D-полки на 360°, нажимайте на товары или сканируйте штрихкод: товар летит в корзину, весы считают PLU, печатается фискальный чек E-POS, а продажа синхронизируется с сервером.",
       "dm.camWalk":"Прогулка 3D","dm.camAll":"Общий зал","dm.cam1":"01 · Молоко и напитки","dm.cam2":"02 · Чай и бакалея","dm.cam3":"03 · Пекарня и весы PLU","dm.cam4":"04 · Касса TezSavdo",
       "dm.startBtn":"Запустить 3D-магазин","dm.hint":"Вращайте на 360° мышью или пальцем · Нажмите на товар для добавления · WASD или экранные кнопки — ходьба",
+      "dm.credit":"3D автомобили: sMoKi, own.guest, uzb_rx7, Milan_reVel1, Nazh Design",
       "dm.fsBtn":"На весь экран","dm.fsExit":"Свернуть","dm.fpsLock":"Управление мышью","dm.look":"Мышь",
       "dm.basket":"Корзина","dm.trolley":"Тележка","dm.carryToggle":"Корзина или тележка",
+      "dm.viewThird":"3-е лицо","dm.viewFirst":"1-е лицо","dm.viewToggle":"Переключить вид (V)",
+      "dm.exit":"Выход","dm.exitBtn":"Пройти к выходу","dm.exitItems":"Товары","dm.exitTotal":"Итого","dm.exitCashback":"Кешбэк",
+      "dm.exitBack":"Вернуться в супермаркет","dm.exitNew":"Новая покупка","dm.exitClose":"Продолжить",
       "dm.posToggle":"Панель кассы","dm.pos":"Касса","dm.inspect":"Осмотр в руке","dm.putBasket":"В корзину",
       "dm.putBack":"На полку","dm.close":"Закрыть","dm.walkPad":"Управление ходьбой",
       "dm.walkUp":"Вперёд","dm.walkDown":"Назад","dm.walkLeft":"Влево","dm.walkRight":"Вправо",
@@ -1897,8 +1961,12 @@ body.dm-body-fs{overflow:hidden}
       "dm.sub":"Rotate the 3D shelves 360°, click any item or scan a barcode: products fly into the basket, scales compute PLU weight, an E-POS fiscal receipt prints and the sale syncs to the server.",
       "dm.camWalk":"3D Walk","dm.camAll":"Store overview","dm.cam1":"01 · Dairy and drinks","dm.cam2":"02 · Tea and grocery","dm.cam3":"03 · Bakery and PLU","dm.cam4":"04 · TezSavdo POS",
       "dm.startBtn":"Launch 3D supermarket","dm.hint":"Drag to orbit 360° · Click any product on the shelf to add · Walk with WASD or the on-screen D-pad",
+      "dm.credit":"3D cars: sMoKi, own.guest, uzb_rx7, Milan_reVel1, Nazh Design",
       "dm.fsBtn":"Fullscreen","dm.fsExit":"Exit fullscreen","dm.fpsLock":"Mouse look","dm.look":"Mouse",
       "dm.basket":"Basket","dm.trolley":"Trolley","dm.carryToggle":"Basket or trolley",
+      "dm.viewThird":"3rd person","dm.viewFirst":"1st person","dm.viewToggle":"Switch view (V)",
+      "dm.exit":"Exit","dm.exitBtn":"Head to the exit","dm.exitItems":"Items","dm.exitTotal":"Total","dm.exitCashback":"Cashback",
+      "dm.exitBack":"Return to supermarket","dm.exitNew":"New shopping trip","dm.exitClose":"Continue",
       "dm.posToggle":"POS panel","dm.pos":"POS","dm.inspect":"In hand","dm.putBasket":"Add to basket",
       "dm.putBack":"Put back","dm.close":"Close","dm.walkPad":"Walk controls",
       "dm.walkUp":"Forward","dm.walkDown":"Back","dm.walkLeft":"Left","dm.walkRight":"Right",
